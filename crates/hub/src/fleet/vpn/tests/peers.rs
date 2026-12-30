@@ -116,23 +116,19 @@ fn vpn_008_null_tailscale_ips_parse_as_empty() {
 }
 
 #[test]
-fn vpn_008_the_name_is_the_first_label_of_the_dns_name() {
-    let mut raw = json("status-idle.json");
-    peer_mut(&mut raw, "mac")["HostName"] = "Operator's MacBook".into();
-
-    let shown = picture(&reparse(&raw));
-
-    assert_eq!(node(&shown, "mac").address.to_string(), "100.64.0.2");
-}
-
-#[test]
 fn vpn_008_a_reply_of_another_shape_is_unreadable() {
+    let mut own = json("status-idle.json");
+    own["Self"] = serde_json::json!({ "Online": 1 });
+    let mut list = json("status-idle.json");
+    list["Peer"] = serde_json::json!([1, 2]);
     for body in [
         "",
         "[]",
         "{\"Self\": null}",
         &fixture("status-idle.json").replace("\"Online\"", "\"Offline\""),
         &fixture("status-idle.json").replace("\"100.64.0.1\"", "\"not an address\""),
+        &own.to_string(),
+        &list.to_string(),
     ] {
         assert!(
             matches!(parse(body.as_bytes()), Err(Error::Unreadable)),
@@ -173,19 +169,4 @@ fn vpn_008_an_unreadable_peer_is_skipped_and_the_rest_are_kept() {
 
     let names: Vec<&str> = shown.nodes.iter().map(|node| node.name.as_str()).collect();
     assert_eq!(names, ["mac", "router-home"]);
-}
-
-#[test]
-fn vpn_008_an_unreadable_self_or_peer_list_is_still_unreadable() {
-    let mut own = json("status-idle.json");
-    own["Self"] = serde_json::json!({ "Online": 1 });
-    let mut list = json("status-idle.json");
-    list["Peer"] = serde_json::json!([1, 2]);
-
-    for raw in [own, list] {
-        assert!(matches!(
-            parse(raw.to_string().as_bytes()),
-            Err(Error::Unreadable)
-        ));
-    }
 }

@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 import { familiesVerdict, labelValuesVerdict, labelsVerdict } from "./exposition.ts";
 import { ask, fakeCookie, hubOrigin, postGraphql, preflight, proxyConfigured, socketOutcome, type Answer, type Target } from "./hub-requests.ts";
 import { parseExposition, type Family } from "./prometheus-text.ts";
+import { PERMISSION_GATED_ROOTS, REFUSED_ROOTS } from "./refused-roots.ts";
 import * as refusals from "./refusals.ts";
 import { IMMUTABLE, NO_CACHE, cacheVerdict, fixedHeadersVerdict, immutableAssetPath, policyVerdict } from "./static-headers.ts";
 
@@ -108,7 +109,7 @@ async function* keyChecks(target: Target, key: string): AsyncGenerator<Check> {
   yield check("key-accepted", me, (answer) => refusals.keyAcceptedVerdict(answer.status, answer.body));
   const mutation = await postGraphql(target, refusals.ORDINARY_MUTATION, authorization);
   yield check("read-key-mutation", mutation, (answer) => refusals.readOnlyVerdict(answer.status, answer.body));
-  for (const root of [...refusals.REFUSED_ROOTS, ...refusals.PERMISSION_GATED_ROOTS]) {
+  for (const root of [...REFUSED_ROOTS, ...PERMISSION_GATED_ROOTS]) {
     const refused = await postGraphql(target, refusals.refusedRootDocument(root), authorization);
     yield check(`refused-root-${root}`, refused, (answer) => refusals.refusedRootVerdict(answer.status, answer.body));
   }

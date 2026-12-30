@@ -40,6 +40,10 @@
     onClearCredential: () => later(() => { device = { ...device, ssh: { ...device.ssh, credentialStored: false } }; return stored(false)(); }),
     onClearRdpCredential: () => later(() => { device = { ...device, rdp: { ...device.rdp, credentialStored: false } }; return stored(false)(); }),
     onClearVncCredential: () => later(() => { device = { ...device, vnc: { ...device.vnc, credentialStored: false } }; return stored(false)(); }),
+    keepAwake: {
+      read: () => later(() => ({ ok: true, value: { effective: 'ON_MAINS' as const, state: 'HELD' as const } })),
+      choose: (mode) => later(() => ({ ok: true, value: { effective: mode, state: mode === 'NEVER' ? ('OFF' as const) : ('HELD' as const) } })),
+    },
     webInterfaces: { onCreate: () => later(unavailable), onUpdate: () => later(unavailable), onDelete: () => later(unavailable), onAcceptSuggestion: () => later(unavailable), onDismissSuggestion: () => later(unavailable) },
   };
   const daemonCalls = { daemonStatus: () => later(unavailable), enrolDaemon: () => later(unavailable), revokeDaemonToken: () => later(unavailable) };

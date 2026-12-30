@@ -22,13 +22,13 @@ const MODEL_GATEWAY: Key = Key::new("model_gateway");
 static REGISTRY: [Entry; 15] = [
     Entry {
         key: MAP,
-        name: "Map",
+        name: "Personal map",
         data_class: Sensitivity::B,
         needs: &[],
         works_with: &[HEALTH, HISTORY, PEOPLE],
         navigation: Some(Navigation {
             group: NavigationGroup::Life,
-            label: "Map",
+            label: "Personal map",
             route: "/map",
         }),
         migrations: Some((2100, 2199)),

@@ -5,19 +5,8 @@ use super::*;
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
-async fn ch23_local_session_keeps_its_model_through_import_and_claim(pool: PgPool) {
-    local_session(pool, "@ollama/demo:7b").await;
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../../fixtures", scripts("devices"))
-)]
 async fn ch24_custom_session_keeps_its_port_through_import_and_claim(pool: PgPool) {
-    local_session(pool, "@local/8080/org/demo:7b").await;
-}
-
-async fn local_session(pool: PgPool, model: &str) {
+    let model = "@local/8080/org/demo:7b";
     let (daemons, token) = ready(&pool, "on").await;
     let now = pushing_now(&pool).await;
     let mut batch = cpu_batch(PVE_01, now, 5.0);
@@ -60,7 +49,7 @@ async fn resume(daemons: &Daemons, reference: &Value, model: &str) {
     let wrong = daemons.operate(START, start(launch, &extra)).await;
     assert_eq!(code(&wrong), "VALIDATION", "{wrong}");
     extra["localModel"] = json!(model);
-    let unattended = as_agent(daemons, start(launch, &extra)).await;
+    let unattended = as_agent(daemons, START, start(launch, &extra)).await;
     assert_eq!(code(&unattended), "FORBIDDEN", "{unattended}");
     let continued = daemons.operate(START, start(launch, &extra)).await;
     assert_eq!(

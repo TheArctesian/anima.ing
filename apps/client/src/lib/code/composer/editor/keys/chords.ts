@@ -44,7 +44,8 @@ function modChord(chord: Chord, page: Page): Action {
 export function chordAction(chord: Chord, page: Page): Action {
   const mod = chord.mac ? chord.metaKey && !chord.ctrlKey : chord.ctrlKey && !chord.metaKey;
   if (mod) return chord.altKey ? null : modChord(chord, page);
-  if (chord.altKey || chord.ctrlKey || chord.metaKey) return null;
+  // Alt+Enter does not reliably dispatch beforeinput across browser engines.
+  if (chord.ctrlKey || chord.metaKey || (chord.altKey && chord.key !== 'Enter')) return null;
   if (chord.key === 'Enter') {
     const line = broken(page.value, page.sel, page.mode);
     return { edit: line.edit, kind: line.plain ? 'insert' : 'other' };

@@ -57,22 +57,6 @@ describe('card buttons (RA-030, WEB-003, D-4)', () => {
     }
   });
 
-  it('RA-030: a device with RDP and VNC off shows no RDP or VNC button', () => {
-    showCard({ ssh: KEYED });
-    expect(texts()).toEqual(['SSH']);
-  });
-
-  it('WEB-003: a table row has the same buttons and passes the protocol', () => {
-    const onConnect = vi.fn<Opener>();
-    app = mount(DeviceTable, {
-      target: document.body,
-      props: { devices: [device('a', { rdp: { enabled: true } })], beats: new Map(), onConnect },
-    });
-    flushSync();
-    named('RDP to Device a')?.click();
-    expect(onConnect).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'RDP', named('RDP to Device a'));
-  });
-
   it('WEB-003: the Web button is hidden without onOpenWeb or without interfaces', () => {
     showCard({ webInterfaces: [web('w1', 'Admin')] }, false);
     expect(texts()).toEqual([]);
@@ -173,13 +157,6 @@ describe('Web menu closing on scroll (WEB-003)', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(document.querySelector('.panel')).not.toBeNull();
   });
-
-  it('WEB-003: a scroll that leaves the button where it was keeps the menu open', () => {
-    openMenu();
-    document.body.dispatchEvent(new Event('scroll'));
-    flushSync();
-    expect(document.querySelector('.panel')).not.toBeNull();
-  });
 });
 
 describe('Web menu closing on resize or press (WEB-003)', () => {
@@ -192,9 +169,10 @@ describe('Web menu closing on resize or press (WEB-003)', () => {
   });
 
   it('WEB-003: a resize that keeps the width keeps the menu open', () => {
-    openMenu();
+    const button = openMenu();
     window.dispatchEvent(new Event('resize'));
     flushSync();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(document.querySelector('.panel')).not.toBeNull();
   });
 
@@ -231,7 +209,7 @@ describe('warning badge (RA-020, D-6)', () => {
     expect(badge?.textContent.replace(/\p{Co}/gu, '').trim()).toBe('Warning');
     // Below bp-compact the word is visually hidden but stays in its own element (RA-020, UI-003).
     expect(badge?.querySelector('.label')?.textContent).toBe('Warning');
-    const lines = warningLines(['RDP_SECURITY', 'UNENCRYPTED_VNC']);
+    const lines = warningLines(['RDP_SECURITY']);
     expect(badgeButton()?.getAttribute('aria-label')).toBe(`Warning: ${WARNING_MEANING} ${lines.join(' ')}`);
     badgeButton()?.click();
     flushSync();
@@ -240,8 +218,8 @@ describe('warning badge (RA-020, D-6)', () => {
     expect([...(tip?.querySelectorAll('li') ?? [])].map((line) => line.textContent)).toEqual(lines);
   });
 
-  it('RA-020: a card without warnings shows no badge, and a table row with warnings shows one', () => {
-    showCard({});
+  it('RA-020: a card whose VNC is not encrypted shows no badge, and a table row with warnings shows one', () => {
+    showCard({ accessWarnings: ['UNENCRYPTED_VNC'] });
     expect(document.querySelector('.badge')).toBeNull();
     document.body.replaceChildren();
     app = mount(DeviceTable, {

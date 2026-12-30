@@ -56,12 +56,15 @@ pub struct Invocation {
 impl Invocation {
     #[must_use]
     pub fn new(environment: Environment, globals: Globals) -> Self {
+        let messages = environment.look(environment.terminals.stderr);
         let output = Output::new(
             globals.json,
             environment.terminals.stdout,
-            environment.no_colour,
+            environment.look(environment.terminals.stdout),
+            messages,
         );
-        let prompter = Prompter::new(environment.terminals.stdin, globals.no_input, globals.yes);
+        let prompter = Prompter::new(environment.terminals.stdin, globals.no_input, globals.yes)
+            .drawing(messages);
         Self {
             environment,
             globals,

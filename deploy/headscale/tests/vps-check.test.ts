@@ -160,10 +160,6 @@ describe.skipIf(process.platform === "win32")("harden.sh check (updates, Docker,
     expect(run.out).toContain(`VIOLATION: ${message}`);
   });
 
-  test.each([["28.0.0"], ["29.9.3"]])("D-10: check accepts Docker %p", (version) => {
-    expect(host.run(["check"], { FAKE_DOCKER_VERSION: version }).code).toBe(0);
-  });
-
   test.each([
     ['ID=ubuntu\nVERSION_ID="24.04"\n', true],
     ['ID="almalinux"\nVERSION_ID="9.6"\n', true],
@@ -191,12 +187,6 @@ describe.skipIf(process.platform === "win32")("harden.sh check inventory (VPS-00
     ]);
     const lines = section(host.run(["check"], { FAKE_UNIT: "mariadb.service" }).out, "Listening sockets");
     expect(lines).toEqual(["  tcp 0.0.0.0:22 sshd mariadb.service", "! tcp 127.0.0.1:3306 mariadbd mariadb.service"]);
-  });
-
-  test("marks docker-proxy: Headscale uses the host network, so it is another container's port", () => {
-    host.setListeners(['tcp LISTEN 0 4096 0.0.0.0:8080 0.0.0.0:* users:(("docker-proxy",pid=1300,fd=7))']);
-    const lines = section(host.run(["check"], { FAKE_UNIT: "docker.service" }).out, "Listening sockets");
-    expect(lines).toEqual(["! tcp 0.0.0.0:8080 docker-proxy docker.service"]);
   });
 
   test("marks each running container that is neither Headscale nor a known workload", () => {

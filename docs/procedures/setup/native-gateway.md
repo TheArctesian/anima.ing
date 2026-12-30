@@ -82,7 +82,7 @@ several displays is one screen.
   address, or to a network that only the hub can reach (GW-002). Any program that can
   connect to its port can open sessions and can take all 64 session places.
 - A VNC session with a VNC password or with Apple's method is not encrypted after the
-  sign-in. The client shows the "VNC without TLS" badge (RA-020).
+  sign-in. The VNC settings of the device say "not encrypted" (RA-020).
 - The gateway takes the device as an IP address only. The hub resolves and checks the
   device's host (R-032) before it sends the address.
 - No clipboard goes from the device to the client when copy is off for the device, and none

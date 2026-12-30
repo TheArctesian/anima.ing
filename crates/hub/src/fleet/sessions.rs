@@ -49,9 +49,9 @@ pub use model::{
 };
 pub use quality::QualityNumbers;
 pub use serving::Serving;
-pub use start::{DEFAULT_DPI, DisplayRequest, StartRequest, Waking, Woken, start};
+pub use start::{Command, DEFAULT_DPI, DisplayRequest, StartRequest, Waking, Woken, start};
 pub use terminal::terminal_router;
-pub use tickets::{PendingTicket, Presented, Ticket};
+pub use tickets::{AskedPicture, PendingTicket, Presented, Ticket};
 pub use tunnel::tunnel_router;
 pub use wake::{
     Error as WakeError, WakeRoute, WakeSent, WakeStores, graphql::Mutation as WakeMutation, wake,
@@ -171,6 +171,15 @@ pub async fn close_stale(db: &PgPool, now: DateTime<Utc>) -> Result<u64, Error> 
 /// A failed query.
 pub async fn live_total(db: &PgPool) -> Result<i64, Error> {
     store::live_total(db).await
+}
+
+/// Whether a session to `device` is open.
+///
+/// # Errors
+/// A failed query.
+pub async fn is_open(db: &PgPool, device: DeviceId) -> Result<bool, Error> {
+    let mut conn = db.acquire().await?;
+    Ok(!store::live_ids(&mut conn, device).await?.is_empty())
 }
 
 /// Ends what a previous process left open before it returns the `Live` that issues tickets (R-040, D-13).

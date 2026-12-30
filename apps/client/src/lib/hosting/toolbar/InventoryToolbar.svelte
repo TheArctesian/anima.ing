@@ -5,14 +5,14 @@
   import ComposeApply from '../compose/ComposeApply.svelte';
   import HostingToolbar from './HostingToolbar.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import { needingYou, placeGroups, type Place, type Show, type View } from '../list';
+  import { inventoryCounts, placeGroups, type Place, type Show, type View } from '../list';
   import type { HostingStore } from '../store.svelte';
 
   const { store, routes, inventory, canReadUsage, readInventory }: {
     store: HostingStore; routes?: RoutesStore; inventory: readonly Place[]; canReadUsage: boolean; readInventory: () => Promise<void>;
   } = $props();
 
-  const all = $derived(placeGroups(inventory, { search: '', machine: '', show: 'all', view: store.view }).flatMap((group) => group.rows));
+  const all = $derived(placeGroups(inventory, { search: store.search, machine: store.machine, show: 'all', view: store.view }));
   /** HOST-034: the same list, with each container of each machine as its own row. */
   const VIEWS = [
     { value: 'applications' as View, label: 'Applications' },
@@ -21,11 +21,15 @@
   const phones = $derived(store.android?.hosts ?? []);
   const androidOnly = $derived(store.only?.androidNode || phones.some((host) => host.machine.id === store.machine)
     || (phones.length > 0 && !store.places.length));
-  const mobile = $derived(store.view === 'applications' ? phones.flatMap((host) => host.rows) : []);
+  const mobile = $derived(store.view === 'applications' ? phones
+    .filter((host) => !store.machine || host.machine.id === store.machine)
+    .map((host) => ({ rows: host.filtered(store.search).length, attention: host.attention }))
+    .filter((host) => !store.search.trim() || host.rows > 0) : []);
+  const counts = $derived(inventoryCounts(all, mobile));
   const options = $derived([
-    { value: 'all' as Show, label: 'All', count: all.length + mobile.length },
-    { value: 'needs-you' as Show, label: 'Needs you', count: needingYou(inventory, store.view) + (store.view === 'applications' ? phones.filter((host) => host.attention).length : 0) },
-    { value: 'not-managed' as Show, label: routes === undefined ? 'Not managed' : 'Unmanaged', count: all.filter((row) => row.managedApplicationId === null).length },
+    { value: 'all' as Show, label: 'All', count: counts.all },
+    { value: 'needs-you' as Show, label: 'Needs you', count: counts.needs },
+    { value: 'not-managed' as Show, label: routes === undefined ? 'Not managed' : 'Unmanaged', count: counts.unmanaged },
   ]);
 </script>
 
@@ -60,6 +64,20 @@
 
 <style>
   a { color: var(--accent); font-size: var(--text-sm); text-underline-offset: var(--space-1); }
+  @media (max-width: 767.98px) {
+    a {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding-inline: var(--space-2);
+      border: var(--border-thin) solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      color: var(--text);
+      text-decoration: none;
+    }
+  }
   .note {
     margin: var(--space-2) 0;
     color: var(--text-secondary);

@@ -1,3 +1,5 @@
+import { afterTerms, confirmTerms } from '$lib/code/terms/gate.svelte';
+import type { AgentPlace } from '$lib/code/terms/place';
 import { graphql } from '$lib/hub/generated';
 import type { Workspace } from './receipts';
 import type { CodeInboxNodesQuery } from '$lib/hub/generated/graphql';
@@ -95,7 +97,13 @@ export function nodeCodeApi(hub: Hub) {
     replyLogin: (session: string, code: string) => hub.request(ProviderReply, { session, code }),
     enable: (device: string, workspace: string, enabled: boolean) => hub.request(Enable, { device, workspace, enabled }),
     submit: (device: string, request: string, workspace: Pick<Workspace, 'workspace' | 'generation'>, action: unknown) =>
-      hub.request(Submit, { device, input: { request, workspace: workspace.workspace, generation: String(workspace.generation), action } }),
+      afterTerms(hub, () => hub.request(Submit, { device, input: { request, workspace: workspace.workspace, generation: String(workspace.generation), action } })),
+    /** Asks once for the terms of the agent before a message to a `thread` from before the confirmation; throws after "Not now". */
+    async messageTerms(thread: string | object | null | undefined, at: AgentPlace): Promise<void> {
+      if (!thread) return;
+      const confirmed = await confirmTerms(hub, at);
+      if (!confirmed.ok) throw new Error(confirmed.error.message);
+    },
     receipt: (request: string) => hub.request(Receipt, { request }),
   };
 }

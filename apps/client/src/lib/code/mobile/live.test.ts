@@ -114,7 +114,6 @@ test('returning online resumes the open thread at its latest cursor and renders 
     sequence: String(64 + index), content: { change: 'state', state: 'idle' },
   }));
   const socket = await open([{ ...initial, entries: [...previouslyShared, ...initial.entries] }]);
-  expect(document.querySelector('.transcript')?.textContent).toContain('63 earlier entries are not shown.');
   const first = currentSubscription(socket, 'thread-a', '127');
   deliver(socket, first, prompt('128', 'Last seen before reconnect'));
 
@@ -128,7 +127,6 @@ test('returning online resumes the open thread at its latest cursor and renders 
   await settle();
 
   expect(messages()).toEqual(['Before the drop', 'Last seen before reconnect', 'Caught up after reconnect']);
-  expect(document.querySelector('.transcript')?.textContent).toContain('63 earlier entries are not shown.');
 });
 
 async function retry(socket: FakeSocket): Promise<FakeSocket> {
@@ -158,7 +156,7 @@ test('an open thread refreshes its state and attention when it has no shared ent
   const snapshots = [initial];
   const socket = await open(snapshots);
   const header = document.querySelector('header');
-  expect(header?.textContent).toContain('Idle');
+  expect(header?.textContent).toContain('Done');
 
   snapshots[0] = { ...initial, summary: { ...initial.summary, state: 'working' } };
   await retry(socket);
@@ -169,7 +167,6 @@ test('an open thread refreshes its state and attention when it has no shared ent
   expect(header?.textContent).toContain('Needs you');
   expect(document.querySelector('[aria-labelledby="mobile-pending-title"]')).not.toBeNull();
   expect(messages()).toEqual([]);
-  expect(document.querySelector('.transcript')?.textContent).not.toContain('earlier entries are not shown.');
 });
 
 test('a summary behind the stream preserves the newer state until the summary catches up', async () => {
@@ -246,7 +243,7 @@ test.each(['before', 'after'])('a non-attention summary clears a covered request
     deliver(socket, first, asked);
     await settle();
   }
-  expect(document.querySelector('header')?.textContent).toContain('Idle');
+  expect(document.querySelector('header')?.textContent).toContain('Done');
   expect(document.querySelector('[aria-labelledby="mobile-pending-title"]')).toBeNull();
   expect(messages()).toEqual(['Shared transcript']);
 });

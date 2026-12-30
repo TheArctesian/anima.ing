@@ -4,7 +4,7 @@ export type ConnectionReport =
 
 export function connectionWords(report: ConnectionReport): string {
   switch (report.state) {
-    case 'ready': return `MCP connected. ${String(report.tools)} tools available.`;
+    case 'ready': return report.tools === 1 ? 'MCP connected. 1 tool available.' : `MCP connected. ${String(report.tools)} tools available.`;
     case 'signed_out': return 'MCP could not sign in. Sign in to Anima.ing, then check again.';
     case 'unavailable': return 'The hub or key store is unavailable. Check the hub connection and unlock the desktop key store, then check again.';
     case 'failed': return 'MCP could not start. Run anima mcp in a terminal on this computer to see the cause.';

@@ -72,6 +72,7 @@ impl Loads {
             settings: &settings,
             reserve_bytes: None,
             keep: None,
+            voice: false,
         };
         let Some((node, scope)) = self.competitor(at, &ask).await else {
             return;

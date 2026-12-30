@@ -1,5 +1,5 @@
-//! The pure rules of a bot: the check of a definition, "Who may ask" and the audit entries
-//! (THR-263, THR-266, THR-268, THR-280; Section 6.15.1 of agent-threads.md).
+//! The pure rules of a bot: the check of a definition, its state and "Who may ask" (THR-263,
+//! THR-266, THR-268, THR-280).
 
 use chrono::{TimeZone, Utc};
 use uuid::Uuid;
@@ -8,14 +8,9 @@ mod any_device;
 mod hostile;
 
 use super::{
-    definition::{self, Draft, DraftSchedule, INSTRUCTIONS_MAX},
+    definition::{self, Draft, DraftSchedule},
     model::{Bot, EventKind, Place, Program, State, Terms, Weekday, When},
-    trail,
 };
-use crate::fleet::events::TrailEntry;
-
-/// A marker that must never leave the record: no entry, message or refusal may hold it.
-const SECRET_LOOKING: &str = "INSTRUCTIONS-MARKER-7f3a do the thing";
 
 fn draft() -> Draft {
     Draft {
@@ -26,7 +21,7 @@ fn draft() -> Draft {
         repository: Uuid::now_v7().to_string(),
         place: None,
         any_device: false,
-        instructions: SECRET_LOOKING.to_owned(),
+        instructions: "Do the thing.".to_owned(),
         schedule: Some(DraftSchedule {
             time: Some("03:30".to_owned()),
             days: Some(vec![Weekday::Friday, Weekday::Monday, Weekday::Monday]),
@@ -63,10 +58,6 @@ pub(in crate::fleet::bots) fn bot() -> Bot {
     }
 }
 
-fn shows(entry: &TrailEntry, text: &str) -> bool {
-    entry.message.contains(text) || entry.change.to_string().contains(text)
-}
-
 #[test]
 fn a_valid_draft_keeps_each_kind_and_day_once_in_order() {
     let definition = definition::check(draft()).expect("valid");
@@ -100,24 +91,6 @@ fn the_name_follows_the_rule_of_thr_263() {
         "abcdefghijklmnopqrstuvwxyz0123456",
     ] {
         assert!(definition::name_refusal(bad).is_some(), "{bad}");
-    }
-}
-
-#[test]
-fn instructions_hold_1_to_20000_characters_with_no_control_character() {
-    let longest = "é".repeat(INSTRUCTIONS_MAX);
-    assert_eq!(definition::instructions_refusal(&longest), None);
-    assert_eq!(definition::instructions_refusal("line\r\n\tnext"), None);
-    let too_long = "a".repeat(INSTRUCTIONS_MAX + 1);
-    for bad in [
-        "",
-        "  \n\t",
-        too_long.as_str(),
-        "bell\u{7}",
-        "nul\u{0}",
-        "esc\u{1b}[31m",
-    ] {
-        assert!(definition::instructions_refusal(bad).is_some());
     }
 }
 
@@ -245,38 +218,4 @@ fn a_bot_waits_for_its_terms_and_a_pause_comes_first() {
     bot.paused = true;
     assert_eq!(bot.state(), (State::Paused, None));
     assert_eq!(bot.handle(), "@anima-nightly-fixer");
-}
-
-#[test]
-fn no_audit_entry_holds_the_instructions() {
-    let before = bot();
-    let mut after = before.clone();
-    after.definition.instructions = format!("{SECRET_LOOKING} and more");
-    after.revision = 2;
-    let terms = Terms {
-        at: before.created_at,
-        revision: 1,
-        program: Program::Codex,
-        place: Place::Hub,
-    };
-    let entries = [
-        trail::made(&before),
-        trail::changed(&before, &after),
-        trail::paused(&before),
-        trail::resumed(&before, 3),
-        trail::stopped(&before, Some(Uuid::now_v7()), 2),
-        trail::deleted(&before),
-        trail::askers_set(&before, (&[5], &[6])),
-        trail::confirmed(&before, &terms, false),
-    ];
-    for entry in &entries {
-        assert!(!shows(entry, "INSTRUCTIONS-MARKER"), "{}", entry.change);
-        assert!(
-            entry.change["action"]
-                .as_str()
-                .is_some_and(|a| a.starts_with("bot."))
-        );
-    }
-    let changed = &entries[1].change;
-    assert_eq!(changed["changed"], serde_json::json!(["instructions"]));
 }

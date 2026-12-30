@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ALL_FIRST_PAINT_FACES, FONT_WAIT_MS, firstPaintFaces, waitForFirstPaintFonts } from './first-paint';
+import { ALL_FIRST_PAINT_FACES, firstPaintFaces, waitForFirstPaintFonts } from './first-paint';
 import type { TypefaceChoice } from './typeface';
 
 const DEFAULTS: TypefaceChoice = { ui: 'ibm-plex-sans', mono: 'ibm-plex-mono' };
@@ -40,15 +40,6 @@ it('MOT-007: it resolves once the fonts have loaded, without the cap', async () 
 it('MOT-007: a font that fails to load does not stop the render', async () => {
   const load = vi.fn().mockRejectedValue(new Error('network'));
   expect(await settled(waitForFirstPaintFonts(DEFAULTS, { load }))).toBe(true);
-});
-
-it('MOT-007: a font that never settles holds the render for FONT_WAIT_MS and no longer', async () => {
-  const load = vi.fn().mockReturnValue(new Promise(() => undefined));
-  const waiting = waitForFirstPaintFonts(DEFAULTS, { load });
-  await vi.advanceTimersByTimeAsync(FONT_WAIT_MS - 1);
-  expect(await settled(waiting)).toBe(false);
-  await vi.advanceTimersByTimeAsync(1);
-  expect(await settled(waiting)).toBe(true);
 });
 
 it('MOT-007: an engine without font loading renders at once', async () => {

@@ -5,30 +5,8 @@ use super::wanted;
 use super::{DAEMON, NO_NAME, fetched, host::Host, host::key, host::signed, names_in};
 use crate::fleet::rollout::release::Shelf;
 
-#[tokio::test]
-async fn rol_008_the_hub_keeps_the_current_release_and_the_one_before_it() {
-    let (key, public) = key();
-    let releases = ["0.1.0", "0.2.0", "0.3.0"].map(|text| signed(&key, text, DAEMON));
-    let host = Host::start(releases.to_vec()).await;
-    let root = tempfile::tempdir().unwrap();
-    let shelf = Shelf::open(root.path()).unwrap();
-    for text in ["0.1.0", "0.2.0", "0.3.0"] {
-        fetched(&host, text, &public, &shelf).await.unwrap();
-    }
-    shelf.prune(&[]).unwrap();
-    assert_eq!(
-        names_in(&root.path().join("linux-x86_64")),
-        ["0.2.0", "0.3.0"]
-    );
-    let held: Vec<String> = shelf
-        .held(&public)
-        .unwrap()
-        .iter()
-        .map(|kept| kept.release.version.to_string())
-        .collect();
-    assert_eq!(held, ["0.3.0", "0.2.0"]);
-}
-
+/// With no release needed, the current release and the one before it stay, the highest first
+/// (ROL-008).
 #[tokio::test]
 async fn rol_017_a_release_that_a_machine_goes_back_to_stays_below_the_two_highest() {
     let (key, public) = key();
@@ -49,6 +27,13 @@ async fn rol_017_a_release_that_a_machine_goes_back_to_stays_below_the_two_highe
         names_in(&root.path().join("linux-x86_64")),
         ["0.2.0", "0.3.0"]
     );
+    let held: Vec<String> = shelf
+        .held(&public)
+        .unwrap()
+        .iter()
+        .map(|kept| kept.release.version.to_string())
+        .collect();
+    assert_eq!(held, ["0.3.0", "0.2.0"]);
 }
 
 #[tokio::test]

@@ -249,3 +249,14 @@ func loadDevice(t *testing.T, state string) identity.Device {
 	}
 	return device
 }
+
+func checkJoined(t *testing.T, state, printed string) {
+	t.Helper()
+	device := loadDevice(t, state)
+	if device.HubName != "hub.example.org" || device.Hub.IsZero() || device.Expires.IsZero() {
+		t.Error("join did not save the hub address, the key's expiry time and the hub name")
+	}
+	if !strings.Contains(printed, device.Key.Public().Fingerprint()) {
+		t.Error("join did not print the fingerprint of the device's key")
+	}
+}

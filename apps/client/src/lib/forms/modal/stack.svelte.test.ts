@@ -17,7 +17,7 @@ function stacked() {
       return state.open;
     },
     title: `${name} dialog`,
-    body: 'Sure?',
+    body: `Consequence of ${name}`,
     confirmLabel: 'Confirm',
     onConfirm: () => Promise.resolve(OK),
     onCancel: () => {
@@ -106,4 +106,19 @@ it('SEC-007: one Escape with the focus in the inner dialog closes only the inner
   expect(heard).toEqual({ outer: 0, inner: 1 });
   expect([outer.open, inner.open]).toEqual([true, false]);
   unmountAll();
+});
+
+it('DS-05: stacked confirmations each describe their own consequence', () => {
+  const { unmountAll } = stacked();
+  try {
+    const dialogs = [...document.querySelectorAll('[role="dialog"]')];
+    expect(dialogs).toHaveLength(2);
+    for (const dialog of dialogs) {
+      const description = document.getElementById(dialog.getAttribute('aria-describedby') ?? '');
+      expect(dialog.contains(description)).toBe(true);
+      expect(description?.textContent).toMatch(/^Consequence of (inner|outer)$/u);
+    }
+  } finally {
+    unmountAll();
+  }
 });

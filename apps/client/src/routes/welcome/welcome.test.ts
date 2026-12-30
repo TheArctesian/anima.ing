@@ -1,32 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { firstRunChoices, hubChoices, signInChoice } from './welcome';
+import { firstRunChoices } from './welcome';
 
 describe('the first-run choices (FRN-001)', () => {
-  it('HMD-022: the first screen has one choice, the hosted sign-in', () => {
-    expect(signInChoice({ deviceLink: true, cloudAccount: true, localHub: true, carried: true })).toMatchObject({ title: 'Sign in', href: '/welcome/hosted', off: null });
-  });
-
-  it('CLI-001: in a browser the hosted sign-in needs the app', () => {
-    expect(signInChoice({ deviceLink: false, cloudAccount: false, localHub: false, carried: false }).off).toBe('Needs the Anima.ing app.');
-  });
-
-  it('M3-4: a phone app, which has the link and the cloud commands and no local hub, offers the hosted sign-in', () => {
-    expect(signInChoice({ deviceLink: true, cloudAccount: true, localHub: false, carried: false }).off).toBeNull();
-  });
-
   it('R-129: a shell with the link but no cloud commands does not offer the hosted sign-in', () => {
-    expect(signInChoice({ deviceLink: true, cloudAccount: false, localHub: false, carried: false }).off).toBe('Needs the Anima.ing app.');
-  });
-
-  it('M3-1: a phone joins with an invite or uses a hub address, but cannot create a hub', () => {
-    const choices = hubChoices({ deviceLink: true, cloudAccount: false, localHub: false, carried: false });
-    expect(choices.map((choice) => choice.off)).toEqual([null, null, 'Desktop app only.']);
-  });
-
-  it('CLI-001: a browser can only sign in to the hub that served it', () => {
-    const choices = hubChoices({ deviceLink: false, cloudAccount: false, localHub: false, carried: false });
-    expect(choices.map((choice) => choice.off)).toEqual(['Needs the Anima.ing app.', null, 'Desktop app only.']);
-    expect(choices[1]).toMatchObject({ title: 'Sign in to this hub', href: '/sign-in' });
+    const shell = firstRunChoices({ deviceLink: true, cloudAccount: false, localHub: false, carried: false });
+    expect(shell.ways.map((way) => way.title)).toEqual(['Continue with an invite', 'Continue with a hub address']);
+    expect([shell.create, shell.signUp]).toEqual([null, null]);
   });
 
   it('M3-1, HMD-022: a phone app lists the account, an invite and a hub address, with no hub of its own', () => {

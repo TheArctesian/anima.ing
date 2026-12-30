@@ -56,7 +56,7 @@
   {#if timeAxis}
     <div class="times" aria-hidden="true">
       {#each times as tick (tick.at)}
-        <span style:inset-inline-start={percentOf(tick.x, PLOT.width)}>{tick.text}</span>
+        <span style:--tick={tick.x / PLOT.width}>{tick.text}</span>
       {/each}
     </div>
   {/if}
@@ -139,14 +139,23 @@
   }
 
   .times {
+    container-type: inline-size;
     grid-column: 2;
     block-size: calc(var(--text-xs) * var(--leading-normal));
   }
 
   .times span {
     position: absolute;
-    translate: -50% 0;
+    /* Center the actual glyph run on the sample, constrained to the plot in every typeface. */
+    inset-inline-start: 0;
+    inline-size: max-content;
     white-space: nowrap;
+    --offset: clamp(0px, var(--tick) * 100cqi - 50%, 100cqi - 100%);
+    translate: var(--offset);
+  }
+
+  .times span:dir(rtl) {
+    translate: calc(-1 * var(--offset));
   }
 
   .legend {

@@ -1,23 +1,32 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { Snippet } from 'svelte';
   import type { DeviceStatus } from '$lib/devices/card/card';
   import { uptimeText } from '$lib/checks/heartbeats';
+  import type { HubResult } from '$lib/hub/hub';
+  import type { DownSince } from './down-since';
+  import DownSinceLine from './DownSinceLine.svelte';
   import StatusDot from './StatusDot.svelte';
 
   interface Props {
     status: DeviceStatus;
     day: number | null | undefined;
-    checks: readonly { readonly status: DeviceStatus; readonly name?: string; readonly paused?: boolean }[];
+    checks: readonly { readonly id?: string; readonly status: DeviceStatus; readonly name?: string; readonly paused?: boolean }[];
     pending: boolean;
     unavailable: boolean;
     children: Snippet;
     onReview?: (() => void) | undefined;
+    /** Asks the hub when the named checks went Down. */
+    readDownSince?: ((checkIds: readonly string[]) => Promise<HubResult<DownSince | null>>) | undefined;
+    now: () => Date;
   }
 
-  const { status, day, checks, pending, unavailable, children, onReview }: Props = $props();
+  const { status, day, checks, pending, unavailable, children, onReview, readDownSince, now }: Props = $props();
   const active = $derived(checks.filter((check) => !check.paused));
   const passing = $derived(active.filter((check) => check.status === 'UP').length);
   const failing = $derived(active.find((check) => check.status === 'DOWN') ?? active.find((check) => check.status === 'DEGRADED'));
+  /** One text, so a new heartbeat of the same failure does not ask again. */
+  const down = $derived(status === 'DOWN' && !unavailable ? active.flatMap((check) => check.status === 'DOWN' && check.id !== undefined ? [check.id] : []).join(' ') : '');
 </script>
 
 <details class="health" {@attach (node) => { node.open = node.parentElement !== null && node.parentElement.clientWidth > 0 && node.parentElement.clientWidth < 420 && window.innerWidth >= 1024; }}>
@@ -27,8 +36,9 @@
       {#if unavailable}<span>Checks unavailable</span>
       {:else if pending}<span>Loading checks…</span>
       {:else if active.length === 0}<span>No active checks</span>
-      {:else}<span>{passing} of {active.length} checks passing</span>{/if}
-      {#if day != null}<span class="uptime">{uptimeText(day, true)} uptime over 24 h</span>{/if}
+      {:else}<span><Odometer value={passing} /> of <Odometer value={active.length} /> checks passing</span>{/if}
+      {#if day != null}<span class="uptime"><Odometer value={uptimeText(day, true)} /> uptime over 24 h</span>{/if}
+      {#if readDownSince && down !== ''}{#key down}<DownSinceLine read={() => readDownSince(down.split(' '))} {now} />{/key}{/if}
     </span>
     <span class="details-label">Details</span>
   </summary>

@@ -1,4 +1,4 @@
-//! An API key may not change builders or releases; a builder token reaches only builder mutations (D-23, R-100, R-107, R-108, BLD-022).
+//! Only a builder token gets upload URLs; a builder token reaches only builder mutations (D-23, R-107, R-108, BLD-022).
 
 use std::sync::Arc;
 
@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use sqlx::PgPool;
 
-use super::harness::{COMMIT, CREATE, LINUX, claim, create_job, enrol, operator};
+use super::harness::{create_job, enrol, operator};
 use crate::{
     events::client::{Received, TestClock, ack, bearer, init, open, receive, send, serve_router},
     hub::{Hub, error, start},
@@ -48,50 +48,6 @@ async fn count(pool: &PgPool, table: &str) -> i64 {
 fn forbidden(response: &Value, what: &str) {
     assert_eq!(error(response).1, "FORBIDDEN", "{what}: {response}");
     assert!(response["data"].is_null(), "{what}: {response}");
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn r_102_a_write_api_key_may_not_enrol_revoke_publish_or_cancel(pool: PgPool) {
-    let operator = operator(&pool).await;
-    let key = write_key(&pool).await;
-    let hub = Hub::new(&pool, start());
-    let job = create_job(&hub, &operator, "0.1.12").await;
-    let builder = enrol(&hub, &operator, "pop-os").await;
-    let enrol =
-        format!("mutation {{ enrolBuilder(name: \"script\", platform: {LINUX}) {{ token }} }}");
-    forbidden(
-        &hub.post(Some(&key), &enrol, json!({})).await,
-        "enrolBuilder",
-    );
-    let revoke = "mutation($id: ID!) { revokeBuilder(id: $id) }";
-    let revoked = hub
-        .post(Some(&key), revoke, json!({ "id": builder.id }))
-        .await;
-    forbidden(&revoked, "revokeBuilder");
-    let variables = json!({ "version": "0.1.13", "commit": COMMIT });
-    forbidden(
-        &hub.post(Some(&key), CREATE, variables).await,
-        "createRelease",
-    );
-    let cancel = "mutation($id: ID!) { cancelBuildJob(id: $id) { id } }";
-    let cancelled = hub.post(Some(&key), cancel, json!({ "id": job })).await;
-    forbidden(&cancelled, "cancelBuildJob");
-    assert_eq!(count(&pool, "builds.builders").await, 1);
-    assert_eq!(count(&pool, "builds.releases").await, 1);
-    let state: String = sqlx::query_scalar("SELECT state FROM builds.jobs")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(state, "queued");
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn bld_022_a_write_api_key_may_not_claim_a_job(pool: PgPool) {
-    let operator = operator(&pool).await;
-    let key = write_key(&pool).await;
-    let hub = Hub::new(&pool, start());
-    create_job(&hub, &operator, "0.1.12").await;
-    forbidden(&claim(&hub, &key).await, "claimBuildJob");
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

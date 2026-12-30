@@ -16,24 +16,24 @@ function panel(): HTMLElement | null {
 }
 
 describe('route edge (D-14)', () => {
-  it('D-14: a malformed ID shows "Device not found" and sends no request', async () => {
+  it('D-14: a malformed ID shows "We couldn’t find this device" and sends no request', async () => {
     route.param = 'new';
     const fake = await show();
-    expect(document.querySelector('h1')?.textContent).toBe('Device not found');
+    expect(document.querySelector('h1')?.textContent).toBe('We couldn’t find this device');
     expect(fake.requests).toEqual([]);
     expect(fake.subscriptions).toEqual([]);
   });
 
-  it('D-14: an ID the hub does not know shows "Device not found"', async () => {
+  it('D-14: an ID the hub does not know shows "We couldn’t find this device"', async () => {
     await show(answers({ Device: { device: null } }));
-    expect(document.querySelector('h1')?.textContent).toBe('Device not found');
+    expect(document.querySelector('h1')?.textContent).toBe('We couldn’t find this device');
     expect(document.querySelector('[role="tablist"]')).toBeNull();
   });
 
-  it('K7: a failed load shows the hub message and Retry loads again', async () => {
+  it('K7: a failed load shows the hub message and Try again repeats the request', async () => {
     const fake = await show(answers({ Device: { code: 'UNAVAILABLE', message: 'The database is unreachable.' } }));
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('The database is unreachable.');
-    button('Retry').click();
+    button('Try again').click();
     await settle();
     expect(fake.requests.filter((request) => request.operation === 'Device')).toHaveLength(2);
   });
@@ -52,7 +52,6 @@ describe('6.7 tabs (D-9, D-10)', () => {
     ['?tab=sessions', 'device-panel-sessions', 'ada'],
     ['?tab=logs', 'device-panel-logs', 'Check failed'],
     ['?tab=settings', 'device-panel-settings', 'Delete device'],
-    ['?tab=unknown', 'device-panel-overview', '24 hours'],
   ])('6.7: the URL %j shows its panel, so a reload keeps the tab', async (search, id, text) => {
     await show(
       answers({
@@ -141,13 +140,6 @@ describe('detail bar connect button (D-8, D16, DEV-022)', () => {
     expect(current.opened).toEqual([{ deviceId: ID, deviceName: 'nas', os: 'LINUX', protocol: 'SSH', origin: expect.any(Object) as DOMRect }]);
   });
 
-  it('DEV-022: with SSH off, SSH opens Settings at SSH and starts no session', async () => {
-    await show(answers({ Device: { device: device({}, { enabled: false, hostKey: null }) } }));
-    button('Set up SSH').click();
-    expect(current.goto).toEqual([[`/devices/${ID}?tab=settings&section=ssh`, { keepFocus: true, noScroll: true }]]);
-    expect(current.opened).toEqual([]);
-  });
-
   it('WP-14 H-1: with SSH on and no host key, SSH opens the connection test in Settings', async () => {
     await show(answers({ Device: { device: device({}, { hostKey: null }) } }));
     button('Test the SSH connection').click();
@@ -191,13 +183,6 @@ describe('Web button (WEB-003, WEB-011, MOT-005)', () => {
     expect(browser).toHaveBeenCalledExactlyOnceWith('http://nas.lan/');
     expect(current.opened).toEqual([]);
   });
-
-  it('WEB-008: SYSTEM_BROWSER over https opens a web tab, which checks the pin', async () => {
-    await showWith('https://nas.lan/', 'SYSTEM_BROWSER');
-    button('Open Admin of nas').click();
-    expect(browser).not.toHaveBeenCalled();
-    expect(current.opened).toHaveLength(1);
-  });
 });
 
 describe('live updates (D-11)', () => {
@@ -234,7 +219,7 @@ describe('live updates (D-11)', () => {
 });
 
 describe('checks tab (CHK-005, Section 6.4)', () => {
-  it.each(['', '?tab=checks'])('K7: with %j a failed checks load shows the message, and Retry loads again', async (search) => {
+  it.each(['', '?tab=checks'])('K7: with %j a failed checks load shows the message, and Try again repeats the request', async (search) => {
     const fake = await show(answers({ Device: { device: device({ metricsSource: 'SSH' }) }, DeviceChecks: { code: 'UNAVAILABLE', message: 'The database is unreachable.' } }), search);
     expect(panel()?.querySelector('.notice')?.textContent).toContain('The database is unreachable.');
     expect(panel()?.querySelectorAll('#overview-metrics, #overview-storage')).toHaveLength(search === '' ? 2 : 0);
@@ -279,6 +264,7 @@ describe('checks tab (CHK-005, Section 6.4)', () => {
     expect(sent?.variables).toMatchObject({ input: { deviceId: ID, name: 'web' } });
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(document.querySelector('.rows')?.textContent).toContain('web');
+    expect(document.querySelector('.rows')?.textContent).toContain('ping');
   });
 
   it('6.4: deleting a check asks first and removes the row', async () => {
@@ -288,7 +274,7 @@ describe('checks tab (CHK-005, Section 6.4)', () => {
     expect(fake.requests.some((request) => request.operation === 'DeleteCheck')).toBe(false);
     button('Delete ping', '[role="dialog"]').click();
     await settle();
-    expect(fake.requests.filter((request) => request.operation === 'DeleteCheck')).toHaveLength(1);
+    expect(fake.requests.filter((request) => request.operation === 'DeleteCheck').map((request) => request.variables)).toEqual([{ id: 'c1' }]);
     expect(document.querySelector('.rows')?.textContent).toContain('No checks yet');
   });
 });

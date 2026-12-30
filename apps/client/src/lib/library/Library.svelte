@@ -249,6 +249,7 @@
       <Import
         {books}
         {shelves}
+        leave={close}
         update={(book) => {
           books = [...books.filter((b) => b.id !== book.id), book];
           void refresh();

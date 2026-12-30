@@ -150,6 +150,11 @@
   border-block-end: var(--border-thin) solid var(--border-subtle);
 }
 
+/* The meters are centred and nearly as tall as the row: padding would make their row taller than the others (R-224). */
+.device-rows .device > .c-detail {
+  padding-block: 0;
+}
+
 .device-rows .device:hover {
   background: linear-gradient(90deg, var(--surface-hover), transparent 85%);
 }

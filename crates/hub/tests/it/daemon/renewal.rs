@@ -205,6 +205,7 @@ async fn met_013_enrolling_again_ends_a_renewed_token_never_used(pool: PgPool) {
     let first = daemons.token_for(PVE_01).await;
     let renewed = daemons.renewed(&first).await;
     let again = daemons.token_for(PVE_01).await;
+    assert_eq!(daemons.renew(&first).await, refused());
     assert_eq!(daemons.renew(&renewed).await, refused());
     assert_eq!(daemons.renew(&again).await.0, StatusCode::OK);
 }

@@ -58,8 +58,10 @@
   }
 
   function back(): void {
-    (returnTo?.isConnected === true ? returnTo : form?.querySelector('input'))?.focus();
+    const target = returnTo;
     returnTo = undefined;
+    // The full inspector hides the inventory until the next render.
+    void tick().then(() => (target?.isConnected === true ? target : form?.querySelector('input'))?.focus());
   }
 
   async function findFeatured(name: string, control: HTMLButtonElement): Promise<void> {
@@ -73,14 +75,14 @@
   }
 </script>
 
-<Workspace title={store.selected} identity={store.selected} subtitle={store.repository?.organisation}
+<Workspace title={store.selected} sheetTitle="Model" identity={store.selected} subtitle={store.repository?.organisation}
   {open} onclose={back}
   previous={index > 0 ? () => move(-1) : undefined}
   next={index >= 0 && index + 1 < visible.length ? () => move(1) : undefined}>
   <section class="pane" aria-label="Models on Hugging Face">
     {#if store.status === 'ready'}
       <div class="totals">
-        <span><b>{store.results.length}</b> repositories</span>
+        <span><b>{store.results.length}</b> {store.results.length === 1 ? 'repository' : 'repositories'}</span>
         <span><b>{store.results.length - approved}</b> from unapproved publishers</span>
       </div>
     {/if}
@@ -92,14 +94,14 @@
       <div class="filters">
         <label class="scope">
           <span>Search scope</span>
-          <Select bind:value={store.scope}>
+          <Select wrap bind:value={store.scope}>
             <option value="APPROVED">Approved publishers</option>
             {#if store.settings.community}<option value="COMMUNITY">Community</option>{/if}
           </Select>
         </label>
         <label>
           <span>Sort</span>
-          <Select bind:value={store.sort}>
+          <Select wrap bind:value={store.sort}>
             {#each SORTS as sort (sort.value)}<option value={sort.value}>{sort.label}</option>{/each}
           </Select>
         </label>
@@ -119,7 +121,7 @@
       <ErrorState message={store.problem} onRetry={() => void (store.settingsLoaded ? store.search() : store.load())} />
     {:else}
       {#if store.results.length}
-        <Segmented label="Publisher approval" size="sm"
+        <Segmented reflow label="Publisher approval" size="sm"
           options={[{ value: 'all', label: 'All', count: store.results.length }, { value: 'approved', label: 'Approved', count: approved },
             { value: 'review', label: 'Unapproved', count: store.results.length - approved }]}
           bind:value={filter} onchange={() => { returnTo = undefined; }} />
@@ -141,6 +143,7 @@
   {#snippet inspector(full: boolean)}
     {#if store.repository !== undefined}
       <section class="selected" class:full aria-label="Selected repository" tabindex="-1" bind:this={detail}>
+        <h2 class="identifier">{store.selected}</h2>
         {#if returnTo !== undefined}
           <div class="back"><FormButton size="sm" icon="carbon:arrow-left" onclick={back}>Back to results</FormButton></div>
         {/if}
@@ -194,9 +197,20 @@
 
   .selected {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     scroll-margin-block-start: var(--space-4);
     gap: var(--space-2);
     min-inline-size: 0;
+  }
+
+  .identifier { display: none; }
+  :global([data-hosting-sheet]) .identifier {
+    display: block;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
   }
 
   .selected:focus {
@@ -226,6 +240,24 @@
   }
   @container (max-width: 43rem) {
     .back { display: block; }
-    .pane :global(.segmented) { flex-wrap: wrap; block-size: auto; }
+    .back :global(button) {
+      inline-size: 100%;
+      min-block-size: var(--target-min-touch);
+      block-size: auto;
+      white-space: normal;
+      padding-block: var(--space-2);
+    }
+  }
+
+  @container (max-width: 24rem) {
+    .tools, .query, .filters { grid-template-columns: minmax(0, 1fr); }
+    .manual { justify-self: stretch; }
+    .tools :global(button) {
+      inline-size: 100%;
+      white-space: normal;
+      block-size: auto;
+      padding-block: var(--space-2);
+      min-block-size: var(--target-min-touch);
+    }
   }
 </style>

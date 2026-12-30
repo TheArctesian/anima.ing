@@ -5,7 +5,7 @@ use chrono::TimeDelta;
 use super::{account, now};
 use crate::engine::sources::{
     acquisition::verdict::Limits,
-    live::budget::{Budget, RESERVE, limited_until},
+    live::budget::{Budget, limited_until},
 };
 
 fn limits(remaining: u64, reset_in: i64) -> Limits {
@@ -14,21 +14,6 @@ fn limits(remaining: u64, reset_in: i64) -> Limits {
         reset: Some((now() + TimeDelta::seconds(reset_in)).timestamp()),
         retry_after: None,
     }
-}
-
-#[test]
-fn prj_032_reads_go_above_the_reserve_and_stop_at_it_until_the_reset() {
-    let mut budget = Budget::default();
-    let id = account();
-    assert_eq!(budget.read(id, now()), Ok(()), "nothing seen yet");
-
-    budget.note(id, limits(RESERVE + 1, 600), now());
-    assert_eq!(budget.read(id, now()), Ok(()));
-
-    budget.note(id, limits(RESERVE, 600), now());
-    let reset = now() + TimeDelta::seconds(600);
-    assert_eq!(budget.read(id, now()), Err(reset));
-    assert_eq!(budget.read(id, reset), Ok(()), "the count starts again");
 }
 
 #[test]

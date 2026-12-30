@@ -51,12 +51,16 @@ export function baseName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
 }
 
-/** The kind of a file from the extension of its path; a path with no known extension is text. */
-export function fileKind(path: string): FileKind {
+/** Use only the final path component, even when a parent folder contains dots. */
+export function fileExtension(path: string): string {
   const name = baseName(path);
   const dot = name.lastIndexOf('.');
-  if (dot < 0) return 'text';
-  return KIND_BY_EXTENSION.get(name.slice(dot + 1).toLowerCase()) ?? 'text';
+  return dot < 0 ? '' : name.slice(dot + 1).toLowerCase();
+}
+
+/** The kind of a file from the extension of its path; a path with no known extension is text. */
+export function fileKind(path: string): FileKind {
+  return KIND_BY_EXTENSION.get(fileExtension(path)) ?? 'text';
 }
 
 /** The text limit of a file read: 1 MB (T3 Code's `FILE_TEXT_PREVIEW_MAX_BYTES`). */

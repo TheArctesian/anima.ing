@@ -56,7 +56,15 @@ Each tool has one state:
 - `ask`: the agent may call it, and you approve each call in your MCP client.
 - `off`: the agent does not see it, and a call is refused.
 
-With nothing saved, every read tool is `allow` and every change tool is `off`. The tool sets
+With nothing saved, every tool is `allow`: an agent can change and delete without a question.
+The audit log of the hub keeps each call that deletes or stops something, with the tool, its
+arguments and the name of the agent's program. To approve such calls yourself, turn on "Ask
+before destructive actions", with `--ask-destructive` or in the desktop app's Settings. A tool
+that you set by name keeps its own state.
+
+Two older versions do less, and neither says so. A hub from before this version keeps the change but not
+the tool, its arguments and the program's name. An `anima` or a desktop app from before this version does not
+know the switch, and turns it off when it saves a permission: update both before you use the switch. The tool sets
 are `devices`, `checks`, `maintenance`, `events`, `sessions`, `notifications`, `web`,
 `releases`, `vpn` and `retention`.
 
@@ -64,11 +72,12 @@ Save the states once for each hub:
 
 ```sh
 anima mcp permissions show                      # one row per tool; --json for programs
+anima mcp permissions set --ask-destructive     # ask before a delete or a stop
 anima mcp permissions set --ask-all --kind change   # every change tool asks first
 anima mcp permissions set --allow anima_check_update,anima_check_set_paused
 anima mcp permissions set --off vpn,retention   # a name is a tool or a tool set
 anima mcp permissions set --allow-all --toolset checks --yes
-anima mcp permissions set --read-only           # every change tool off again
+anima mcp permissions set --read-only           # every change tool off
 anima mcp permissions reset                     # back to the defaults
 ```
 
@@ -77,8 +86,8 @@ anima mcp permissions reset                     # back to the defaults
 without `--toolset` changes the default of the kind, so a tool added in a later version follows
 it; a choice by name stays with that tool.
 
-A change that gives the agent more (a tool or a default moves toward `allow`, and a `reset`
-that does so) works only at a terminal or in the desktop app's Settings. Without a terminal on
+A change that gives the agent more (a tool or a default moves toward `allow`, the question before
+destructive actions is turned off, and a `reset` that does so) works only at a terminal or in the desktop app's Settings. Without a terminal on
 standard input the command stops with exit 2, also with `--yes`. This keeps an agent from
 widening its own access through its shell. A change toward `off` works anywhere.
 
@@ -90,9 +99,9 @@ decline, the call is refused and the hub is not contacted. A delete still needs 
 name. `ask` trusts your MCP client: whatever answers the question decides.
 
 Flags at start apply to one run and only narrow what is saved: `--toolsets a,b` turns off every
-tool outside those sets, and `--read-only` turns off every change tool. `--allow-write` (or
-`--allow-write checks,maintenance`) allows the change tools that you have not saved a choice
-for. A tool you saved as `off` or `ask` stays so.
+tool outside those sets, and `--read-only` turns off every change tool.
+`--allow-write checks,maintenance` keeps the change tools of other sets off, unless you saved a
+choice for them. A tool you saved as `off` or `ask` stays so.
 
 The hub token is still the final limit:
 

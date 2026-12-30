@@ -54,7 +54,7 @@ impl GetArgs {
         let saved = target.display().to_string();
         invocation
             .output
-            .note(&format!("Saved {saved} ({size} bytes)."));
+            .done(&format!("Saved {saved} ({size} bytes)."));
         if invocation.output.json() {
             invocation
                 .output

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { SvelteSet } from 'svelte/reactivity';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Select from '$lib/forms/input/Select.svelte';
@@ -58,7 +59,7 @@
 <!-- Select mode (PRO-060, PRO-063): how many are selected, then what to do with them. Each action names the selected
      projects; none starts with no project selected. -->
 <div class="bar" role="toolbar" aria-label="Selected projects">
-  <span class="count" aria-live="polite">{count === 1 ? '1 selected' : `${String(count)} selected`}</span>
+  <span class="count" aria-live="polite"><Odometer value={count === 1 ? '1 selected' : `${String(count)} selected`} /></span>
   <FormButton tone="ghost" size="sm" onclick={selectAll} aria-disabled={shown.length === 0 || moving}>{allShown ? 'Clear selection' : 'Select all'}</FormButton>
   <span class="actions">
     <FormButton size="sm" onclick={() => (naming = true)} aria-disabled={disabled}>New group</FormButton>

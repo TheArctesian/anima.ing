@@ -30,7 +30,7 @@
 <!-- What a row of a model holds (03 A.2.4): the provider's icon, the name, the check of the model in use, the quiet
      sub-label, the badges, then the favourite mark and the jump key. The icon is drawn only, so the provider is named
      for assistive technology. -->
-<CodeIcon name={row.provider.icon} />
+<CodeIcon name={model.icon ?? row.provider.icon} />
 <span class="name" role="presentation" onpointerenter={nameIfCut}>{model.label}<span class="unseen">, {row.provider.name}{model.can.can ? '' : `. ${model.can.reason}`}</span></span>
 {#if chosen}<span class="check"><CodeIcon name="check" /></span>{/if}
 {#if !model.local && model.subLabel !== undefined}<span class="sub">{model.subLabel}</span>{/if}

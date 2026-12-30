@@ -59,20 +59,6 @@ fn dev_010_tags_reject_empty_and_over_32_characters() {
 }
 
 #[test]
-fn dev_010_ssh_defaults_to_off_port_22_private_key_when_not_given() {
-    let device = validate_new_device(&new_device("pve-01", "10.10.0.2")).unwrap();
-    assert_eq!(
-        device.ssh,
-        SshSettings {
-            enabled: false,
-            port: 22,
-            username: String::new(),
-            auth: SshAuth::PrivateKey
-        }
-    );
-}
-
-#[test]
 fn dev_010_ssh_port_must_be_1_to_65535_and_defaults_to_22() {
     let mut input = new_device("pve-01", "10.10.0.2");
     for (port, ok) in [

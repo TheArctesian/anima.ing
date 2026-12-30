@@ -1,4 +1,10 @@
 export interface LoginChallenge { url: string; code: string; session: string }
+const CODEX_PAGE = 'https://auth.openai.com/codex/device';
+
+/** The one page of each vendor where a person signs in: no other address becomes a link (K12 Section 8.4). */
+export function vendorPage(url: string, provider: 'codex' | 'claude_code'): boolean {
+  return provider === 'codex' ? url === CODEX_PAGE : claudeUrl(url);
+}
 export function challenge(value: unknown, provider: 'codex' | 'claude_code'): LoginChallenge | null {
   if (!value || typeof value !== 'object') return null;
   const input = value as Record<string, unknown>;
@@ -6,7 +12,7 @@ export function challenge(value: unknown, provider: 'codex' | 'claude_code'): Lo
 }
 function codex(input: Record<string, unknown>): LoginChallenge | null {
   if (input.state !== 'challenge' || typeof input.code !== 'string' || !/^[A-Za-z0-9-]{1,64}$/.test(input.code)
-    || input.verification_url !== 'https://auth.openai.com/codex/device') return null;
+    || input.verification_url !== CODEX_PAGE) return null;
   return { url: input.verification_url, code: input.code, session: '' };
 }
 function claude(input: Record<string, unknown>): LoginChallenge | null {

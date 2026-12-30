@@ -25,6 +25,11 @@ pub const RECORD_FILE: &str = "release-record.json";
 
 pub const SIGNATURE_FILE: &str = "release-record.json.sig";
 
+/// The folder below `<target>/<version>/` that holds the programs that host applications, with a
+/// record of their own. The daemons of the releases before them refuse a record that names a
+/// program they do not know, so the record of the daemon never names these.
+pub const HOSTING_FOLDER: &str = "hosting";
+
 /// The largest record that is read (K8 Section 8.3).
 pub const MAX_RECORD_BYTES: usize = 64 * 1024;
 

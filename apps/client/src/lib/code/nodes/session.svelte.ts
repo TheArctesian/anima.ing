@@ -1,6 +1,11 @@
 import type { NodeCodeApi } from './api';
 import { continuationIntent, load, object, receipt, save, type Intent, type Receipt, type Workspace } from './receipts';
 
+/** The storage of the browser; null when the browser refuses it. */
+export function commandStorage(): Storage | null {
+  try { return globalThis.localStorage ?? null; } catch { return null; }
+}
+
 /** Only routing identities survive reload; prompt and approval content never enters browser storage. */
 export class NodeSession {
   intents = $state<Intent[]>([]);

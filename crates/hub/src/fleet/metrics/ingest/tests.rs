@@ -7,6 +7,7 @@ mod managed_polls;
 mod refusals;
 mod renewal;
 mod stale;
+mod thread_upload;
 mod throttle;
 mod turns;
 mod update;

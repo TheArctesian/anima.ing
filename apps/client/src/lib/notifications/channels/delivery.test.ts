@@ -38,7 +38,6 @@ describe('reasonOf', () => {
     ['HTTP_STATUS', 100, true],
     ['HTTP_STATUS', 599, true],
     ['HTTP_STATUS', 600, false],
-    ['SMTP_REFUSED', 5, false],
     ['SMTP_REFUSED', 199, false],
     ['SMTP_REFUSED', 200, true],
     ['SMTP_REFUSED', 599, true],

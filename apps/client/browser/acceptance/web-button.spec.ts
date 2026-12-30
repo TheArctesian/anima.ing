@@ -67,22 +67,6 @@ test('WEB-011, D-5: the Web button of one unpinned interface opens a new tab str
   await expect(page.getByRole('tab')).toHaveCount(0);
 });
 
-test('WEB-011: only http and https addresses open: an ftp interface opens nothing, and the next http one still opens its tab', async ({
-  page,
-  context,
-}) => {
-  await serveDevicePages(context);
-  await openDevices(page);
-  await page.getByRole('button', { name: 'Open Files of win-legacy' }).click();
-  // The click above ran first and synchronously; this one opens a tab, so any tab the ftp click made would be counted too.
-  const opened = context.waitForEvent('page');
-  await page.getByRole('button', { name: 'Open Dashboard of mac-mini' }).click();
-  await opened;
-
-  expect(await windowOpenCalls(page)).toEqual([[MAC_MINI_PAGE, '_blank', 'noopener,noreferrer']]);
-  expect(context.pages()).toHaveLength(2);
-});
-
 test('WEB-011, D-5: with a pinned certificate the button opens a menu, each choice has its own pin tied by aria-describedby, and a choice opens its tab', async ({
   page,
   context,

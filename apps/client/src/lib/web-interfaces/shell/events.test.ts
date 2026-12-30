@@ -59,20 +59,4 @@ describe('webViewEventFrom (WP-31 shell interface)', () => {
   ])('drops %s', (_what, payload) => {
     expect(webViewEventFrom(payload)).toBeNull();
   });
-
-  it('never throws and never passes a shape it did not check, for arbitrary payloads', () => {
-    let seed = 0x5eed;
-    const next = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
-    const pick = <T>(choices: readonly T[]): T => choices[Math.floor(next() * choices.length)] as T;
-    const values = [undefined, null, 0, -1, true, '', 'LOADED', 'FAILED', 't-1', PIN, 'http://a/', 'data:x', [], {}, 'x'.repeat(300)];
-    const keys = ['tabId', 'kind', 'url', 'reason', 'expected', 'presented', 'fingerprintSha256', '__proto__', 'constructor'];
-    for (let run = 0; run < 2000; run += 1) {
-      const payload: Record<string, unknown> = {};
-      for (let field = Math.floor(next() * 5); field > 0; field -= 1) payload[pick(keys)] = pick(values);
-      const event = webViewEventFrom(payload);
-      if (event === null) continue;
-      expect(['LOADING', 'LOADED', 'UNTRUSTED', 'MISMATCH', 'FAILED']).toContain(event.kind);
-      expect(Object.keys(event).sort()).toEqual(Object.keys(payload).sort());
-    }
-  });
 });

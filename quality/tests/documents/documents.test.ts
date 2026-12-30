@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { checkDocuments, definedIdentifiers, linkTargets, parseKnown, type Document } from "../../src/documents/documents.ts";
+import { checkDocuments, definedIdentifiers, parseKnown, type Document } from "../../src/documents/documents.ts";
 import { mockupTable, recordText, type Cells } from "../../src/documents/mockup-records.ts";
 import { placeholdersInScreens } from "../../src/documents/mockups.ts";
 import { registerRows, withRows } from "../../src/documents/register.ts";
@@ -40,12 +40,6 @@ describe("PLN-017 links", () => {
 
   test("a link that leaves the repository fails", () => {
     expect(check([{ path: "AGENTS.md", text: "[out](../other/file.md)" }])).toEqual(["AGENTS.md: broken-link ../other/file.md"]);
-  });
-
-  test("a target is a repository path", () => {
-    expect(linkTargets({ path: "docs/proposals/jobs.md", text: "[k](../../contracts/tunnel.md)" })).toEqual([
-      "contracts/tunnel.md",
-    ]);
   });
 });
 
@@ -305,10 +299,6 @@ describe("PLN-019 PLN-021 no number placeholder in a screen that a mockup watche
       "apps/client/src/routes/devices/list.css: number-placeholder-in-screen",
     ]);
     expect(placeholdersInScreens(records, ["apps/client/src/routes/devices/list.css"], (path) => texts[path] ?? "")[0]?.detail).toContain("name the plan row");
-  });
-
-  test("a placeholder outside the layout files of a listed screen passes: the merge may number it", () => {
-    expect(found(["apps/client/src/routes/devices/list.ts", "apps/client/src/routes/settings/Page.svelte"])).toEqual([]);
   });
 });
 

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 16] = [
+const NOT_ON_WINDOWS: [(&str, &str); 22] = [
     (
         "daemon::enrollment::daemon_enrollment",
         "stores the preference in the private Unix daemon configuration directory (TH232)",
@@ -44,6 +44,10 @@ const NOT_ON_WINDOWS: [(&str, &str); 16] = [
         "the model address uses same-user model runtimes on macOS and Linux",
     ),
     (
+        "model_chat::model_chat_accounts",
+        "Chat, which uses these models, runs on macOS and Linux",
+    ),
+    (
         "model_chat::model_chat_send",
         "the model address uses same-user model runtimes on macOS and Linux",
     ),
@@ -67,18 +71,40 @@ const NOT_ON_WINDOWS: [(&str, &str); 16] = [
         "this_machine::this_machine_addresses",
         "lists the interfaces of this computer with getifaddrs of nix, which is Unix only (TRL-033)",
     ),
+    (
+        "voice::commands::voice_read",
+        "voice control hears on a Mac only (VOC-041)",
+    ),
+    (
+        "voice::commands::voice_microphone_ask",
+        "voice control hears on a Mac only (VOC-041)",
+    ),
+    (
+        "voice::commands::voice_speech_on",
+        "voice control hears on a Mac only (VOC-041)",
+    ),
+    (
+        "voice::commands::voice_talk",
+        "voice control hears on a Mac only (VOC-041)",
+    ),
+    (
+        "voice::commands::voice_settings_open",
+        "voice control hears on a Mac only (VOC-041)",
+    ),
 ];
 
 const ONLY_ON_WINDOWS: [(&str, &str); 0] = [];
 
 fn commands(source: &str) -> BTreeSet<&str> {
     let start = source.find("generate_handler![").expect("a command list");
-    let list = &source[start..];
-    let end = list.find(']').expect("the end of the command list");
-    list["generate_handler![".len()..end]
-        .split(',')
+    // One command on each line, some with the attribute of their system on the line before.
+    source[start..]
+        .lines()
+        .skip(1)
         .map(str::trim)
-        .filter(|path| !path.is_empty())
+        .take_while(|line| !line.starts_with(']'))
+        .filter(|line| !line.is_empty() && !line.starts_with("#[") && !line.starts_with("//"))
+        .map(|line| line.trim_end_matches(','))
         .collect()
 }
 

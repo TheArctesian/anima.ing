@@ -28,23 +28,23 @@ function isFirstRun(desktop: boolean, addressSaved: boolean): boolean {
  * A browser cannot read its `HttpOnly` cookie, so it asks the hub `me`: only UNAUTHENTICATED goes to sign-in, and any
  * other failure stays for the hub status to show (API-003, E-3, NET-004).
  */
-export async function startGuard(check: StartCheck): Promise<void> {
-  if (isSignedOut(check.route)) return;
+export async function startGuard(check: StartCheck): Promise<boolean> {
+  if (isSignedOut(check.route)) return false;
   if (check.firstRun !== undefined && isFirstRun(check.desktop, check.firstRun.addressSaved)) {
     check.firstRun.goToWelcome();
-    return;
+    return false;
   }
   if (!check.desktop) {
     const result = await check.me();
-    if (!result.ok) signInNeeded(result.error, check.goToSignIn);
-    return;
+    return result.ok || !signInNeeded(result.error, check.goToSignIn);
   }
   const read = await check.token(check.address).then(
     (token) => ({ ok: true as const, token }),
     () => ({ ok: false as const }),
   );
-  if (read.ok && read.token !== null && read.token !== '') return;
+  if (read.ok && read.token !== null && read.token !== '') return true;
   check.goToSignIn();
+  return false;
 }
 
 export function signInNeeded(error: HubError, goToSignIn: GoToSignIn): boolean {

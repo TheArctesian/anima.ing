@@ -143,3 +143,12 @@ describe('THR-016: a thread key acts over the order of the inbox', () => {
     expect(at.searched).toBe(1);
   });
 });
+
+it('DS-10: the page leaves composition cancellation and shortcuts to the active input', () => {
+  const field = place('<input data-at>');
+  for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+    expect(pageKey(press(field, 'Escape', init), false, document)).toBeNull();
+    expect(pageKey(press(field, 'n', { ...init, ctrlKey: true }), false, document)).toBeNull();
+  }
+  expect(pageKey(press(field, 'Escape'), false, document)).toEqual({ kind: 'leave' });
+});

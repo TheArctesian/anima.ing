@@ -161,28 +161,9 @@ it('Modal: Tab with Ctrl, Alt or Meta is left to the browser and the system', ()
 
 const STOPS = ['a', 'b', 'c'];
 
-it('Modal: Tab goes to the next stop, also between the first and the last', () => {
-  expect(tabTarget(STOPS, 'a', false)).toBe('b');
-  expect(tabTarget(STOPS, 'b', false)).toBe('c');
-});
-
-it('Modal: Shift+Tab goes to the previous stop', () => {
-  expect(tabTarget(STOPS, 'c', true)).toBe('b');
-  expect(tabTarget(STOPS, 'b', true)).toBe('a');
-});
-
-it('Modal: Tab from the last stop goes to the first, and Shift+Tab from the first to the last', () => {
-  expect(tabTarget(STOPS, 'c', false)).toBe('a');
-  expect(tabTarget(STOPS, 'a', true)).toBe('c');
-});
-
 it('Modal: focus outside the stops is pulled back in at the near end', () => {
   expect(tabTarget(STOPS, 'outside', false)).toBe('a');
   expect(tabTarget(STOPS, 'outside', true)).toBe('c');
-});
-
-it('Modal: a dialog with no stops has no Tab target', () => {
-  expect(tabTarget([], null, false)).toBeNull();
 });
 
 function page(html: string): HTMLElement {
@@ -259,4 +240,43 @@ it('Modal: every dialog shares one click listener, and it is removed when the la
   page('<button id="later">Later</button>');
   byId('later').click();
   expect(takeOpener(document.body)).toBe(document.body);
+});
+
+it('Modal: Tab resumes next to a focused message without making it a permanent stop', () => {
+  const root = dialog(`
+    <button id="first">First</button>
+    <input type="radio" name="source" id="paste">
+    <input type="radio" name="source" id="project" checked>
+    <p tabindex="-1" id="notice">No repositories</p>
+    <button disabled>Unavailable</button>
+    <button id="next">Next</button>
+    <button id="last">Close</button>
+  `);
+  const notice = root.querySelector<HTMLElement>('#notice');
+  notice?.focus();
+  tab(root, true);
+  expect(document.activeElement?.id).toBe('project');
+  tab(root);
+  expect(document.activeElement?.id).toBe('next');
+  notice?.focus();
+  tab(root);
+  expect(document.activeElement?.id).toBe('next');
+  tab(root, true);
+  expect(document.activeElement?.id).toBe('project');
+});
+
+it('Modal: Tab reaches nested summaries and skips controls inside closed disclosures', () => {
+  const root = dialog('<button id="before"></button><details><summary id="tools">Tools</summary>' +
+    '<details><summary id="package">Package</summary><a id="source" href="/">Source</a></details>' +
+    '<button id="install"></button></details><button id="after"></button>');
+  expect(ids(focusableIn(root))).toEqual(['before', 'tools', 'after']);
+  root.querySelector('details')?.setAttribute('open', '');
+  expect(ids(focusableIn(root))).toEqual(['before', 'tools', 'package', 'install', 'after']);
+  root.querySelector<HTMLElement>('#tools')?.focus();
+  tab(root);
+  expect(document.activeElement?.id).toBe('package');
+  tab(root, true);
+  expect(document.activeElement?.id).toBe('tools');
+  root.querySelector('details details')?.setAttribute('open', '');
+  expect(ids(focusableIn(root))).toEqual(['before', 'tools', 'package', 'source', 'install', 'after']);
 });

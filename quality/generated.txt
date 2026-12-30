@@ -11,3 +11,4 @@ apps/client/src/lib/sessions/tunnel/vendor/guacamole.js
 apps/desktop/remote-display/ios/Engine/**
 apps/client/src/lib/metrics/daemon/release.json
 os/console/tokens.css
+link/third_party/tailcat/**

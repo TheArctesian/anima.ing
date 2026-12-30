@@ -97,7 +97,7 @@ async fn cmd_010_browser_denial_saves_no_credentials(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let anima = hub.anima();
     let mut terminal = Terminal::start(&anima, &["auth", "login"]);
-    terminal.expect("Sign in:").await;
+    terminal.expect("Sign in").await;
     terminal.type_line("2").await;
     terminal.expect("Hub address:").await;
     terminal.type_line(&hub.origin).await;

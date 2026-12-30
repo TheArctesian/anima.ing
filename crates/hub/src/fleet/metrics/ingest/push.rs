@@ -26,7 +26,9 @@ use chrono::{DateTime, Utc};
 use daemon_core::{
     device_key::KeyId,
     readings::Drive,
-    wire::{Accepted, Batch, KeyVersion, PushAccepted, RefusalCode, UpdateInstruction},
+    wire::{
+        Accepted, Batch, KeyVersion, PushAccepted, RefusalCode, THREAD_PROGRAMS, UpdateInstruction,
+    },
 };
 
 use super::{
@@ -41,7 +43,7 @@ use super::{
 };
 use crate::{
     fleet::metrics::{self, Battery, Gpu, MetricSample, MetricsAdded, Readings},
-    fleet::{agent_usage, devices::Distribution, rollout},
+    fleet::{agent_threads, agent_usage, devices::Distribution, rollout},
     ids::DeviceId,
 };
 use batch::{Push, Receipts, Written};
@@ -146,6 +148,7 @@ async fn push(
         daemon_build: accepted.daemon_build.as_ref(),
         update: accepted.update.as_ref(),
         os_update: accepted.os_update.as_ref(),
+        keep_awake: accepted.keep_awake,
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads,
         session_references: accepted.session_references.as_ref(),
@@ -238,18 +241,13 @@ async fn answer(
     };
     let (browse_folders, storage_folders) = folders::settings(state, device, headers).await;
     let update = update(state, device, now).await?;
+    let thread_marks = agent_threads::marks::asked(&state.db, device, now)
+        .await
+        .map_err(failed)?;
     let accepted = PushAccepted {
         browse_folders,
         storage_folders,
-        request_estimate: if headers.get("x-anima-estimate").is_some_and(|v| v == "1") {
-            Some(
-                crate::fleet::devices::map::request_estimate(&state.db, device, now)
-                    .await
-                    .unwrap_or(false),
-            )
-        } else {
-            None
-        },
+        request_estimate: request_estimate(state, device, (now, headers)).await,
         keys,
         update,
         // This hub takes one account for each profile (K8 Section 8.2, R-784).
@@ -257,14 +255,34 @@ async fn answer(
         // This hub keeps the profile of each account (K8 Section 8.2, OD-E37).
         profile_handles: wants_salt.then_some(true),
         account_salt,
+        // Beside the receipt only: a daemon that sends no threads needs no list (K8 Section 8.2).
+        thread_programs: receipts
+            .threads
+            .is_some()
+            .then(|| THREAD_PROGRAMS.map(str::to_owned).to_vec()),
+        thread_marks,
         agent_threads: receipts.threads,
         session_references: receipts.sessions,
         sign_ins: receipts.sign_ins,
         screen_sharing,
+        keep_awake: receipts.keep_awake,
         rotate_key,
         hub,
     };
     Ok((accepted != PushAccepted::default()).then_some(accepted))
+}
+
+/// Whether the hub asks for an estimate of the place, of a daemon that said that it can give one.
+async fn request_estimate(
+    state: &DaemonState,
+    device: DeviceId,
+    (now, headers): (DateTime<Utc>, &HeaderMap),
+) -> Option<bool> {
+    if headers.get("x-anima-estimate").is_none_or(|v| v != "1") {
+        return None;
+    }
+    let asked = crate::fleet::devices::map::request_estimate(&state.db, device, now).await;
+    Some(asked.unwrap_or(false))
 }
 
 /// The version that the rollouts of the hub ask of the device (K8 Section 8.2); none when the hub

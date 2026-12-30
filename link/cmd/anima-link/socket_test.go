@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -257,5 +258,40 @@ func TestK8ADeviceLinkDoesNotStartWithADaemonSocketThatOtherUsersCanReach(t *tes
 	code := run(context.Background(), []string{"device", "-state", stateDir(t), "-daemon-socket", filepath.Join(folder, "link.sock")}, stdio{strings.NewReader(""), io.Discard, log})
 	if code == 0 || !strings.Contains(log.String(), "other users can reach") {
 		t.Fatalf("exit %d, log %q; want a refusal that names the exposed path", code, log)
+	}
+}
+
+func TestDRS002TheHubLinkTakesTheUDPPortThatItIsGivenAndSaysWhenItIsNotFree(t *testing.T) {
+	const notFree = "is not free"
+	held, err := net.ListenPacket("udp4", ":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := strconv.Itoa(held.LocalAddr().(*net.UDPAddr).Port)
+
+	state := stateDir(t)
+	seedRelay(t, state)
+	hub := startHubInFrontOf(t, state, fakeHub(t), "-udp-port", port)
+	if !strings.Contains(hub.log.String(), notFree) {
+		t.Errorf("a different program holds the port, and the log does not say so: %s", hub.log)
+	}
+
+	held.Close()
+	state = stateDir(t)
+	seedRelay(t, state)
+	hub = startHubInFrontOf(t, state, fakeHub(t), "-udp-port", port)
+	if strings.Contains(hub.log.String(), notFree) {
+		t.Errorf("the port is free, and the log says that it is not: %s", hub.log)
+	}
+	if second, err := net.ListenPacket("udp4", ":"+port); err == nil {
+		second.Close()
+		t.Error("the hub link runs and does not hold the port that it was given")
+	}
+}
+
+func TestDRS002AUDPPortOutOfRangeIsRefused(t *testing.T) {
+	args := []string{"hub", "-state", stateDir(t), "-target", "127.0.0.1:1", "-udp-port", "65536"}
+	if code := run(t.Context(), args, stdio{strings.NewReader(""), io.Discard, io.Discard}); code != 2 {
+		t.Errorf("exit %d, want 2 (the usage)", code)
 	}
 }

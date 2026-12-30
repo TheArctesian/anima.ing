@@ -8,16 +8,39 @@ use crate::drive::{Answer as ProgramAnswer, Request as ProgramRequest, RequestKi
 
 /// The largest request in an offer.
 const MOST_BYTES: usize = 16 * 1024;
+/// The room for the requests of one offer. The hub takes an offer of at most 64 KiB with what is
+/// around the requests: the IDs of the upload, the actions and the targets of a stop.
+const ROOM: usize = 60 * 1024;
 /// The longest key of a question that the hub takes.
 const MOST_KEY_BYTES: usize = 256;
+
+/// The requests of an offer from the `open` ones, oldest first, each with its ID.
+///
+/// The hub refuses a whole offer that is too large, so the first one with no room and each later
+/// one wait until an earlier one closes. A request that was offered then stays offered: a smaller
+/// later one never takes a place that it must give back. One that no offer can show takes no room.
+pub fn requests<'a>(open: impl IntoIterator<Item = (String, &'a ProgramRequest)>) -> Vec<Request> {
+    let mut left = ROOM;
+    open.into_iter()
+        .filter_map(|(id, request)| Request::sized(id, request))
+        .map_while(|(offered, bytes)| {
+            left = left.checked_sub(bytes)?;
+            Some(offered)
+        })
+        .collect()
+}
 
 impl Request {
     /// The form of `request` in an offer, under `id`. `None` for one that an offer cannot show: a
     /// tool with no input, an empty subject or details, no questions or one that the hub refuses,
     /// a NUL in a text, or one over its bound.
     /// The hub refuses a whole offer for one such request, so it must be left out.
-    #[must_use]
-    pub fn of_program(id: String, request: &ProgramRequest) -> Option<Self> {
+    pub(super) fn of_program(id: String, request: &ProgramRequest) -> Option<Self> {
+        Self::sized(id, request).map(|(offered, _)| offered)
+    }
+
+    /// [`Self::of_program`] with the bytes that it takes in an offer, its comma included.
+    fn sized(id: String, request: &ProgramRequest) -> Option<(Self, usize)> {
         if request.subject.is_empty() || has_nul(request) {
             return None;
         }
@@ -26,7 +49,8 @@ impl Request {
         } else {
             approval(id, request)?
         };
-        (serde_json::to_vec(&offered).ok()?.len() <= MOST_BYTES).then_some(offered)
+        let bytes = serde_json::to_vec(&offered).ok()?.len();
+        (bytes <= MOST_BYTES).then_some((offered, bytes + 1))
     }
 }
 

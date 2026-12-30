@@ -33,10 +33,41 @@ pub(in crate::fleet::link) struct Change<C, E, U> {
     pub unwritten: U,
 }
 
-/// Runs the call, then writes its entry in its own transaction, both in a spawned task, so
-/// dropping the request stops neither. A failed call is the K7 error on `field`. When the
-/// entry cannot be written, `unwritten` gets the value (an invite is then withdrawn, not
-/// shown) and the answer is `INTERNAL` with its words: the link acted (LOG-005).
+/// Who changes the link, when, and where the change is written.
+#[derive(Clone)]
+pub(crate) struct Record {
+    pub pool: PgPool,
+    pub bus: Bus,
+    pub who: (Operator, ClientAddr),
+    pub now: DateTime<Utc>,
+}
+
+impl Record {
+    pub fn from_context(ctx: &Context<'_>) -> Result<Self> {
+        Ok(Self {
+            pool: pool(ctx)?.clone(),
+            bus: schema_dependency::<Bus>(ctx)?.clone(),
+            who: (
+                schema_dependency::<Operator>(ctx)?.clone(),
+                *schema_dependency::<ClientAddr>(ctx)?,
+            ),
+            now: schema_dependency::<Arc<dyn Clock>>(ctx)?.now(),
+        })
+    }
+
+    /// Writes `entry` in a transaction of its own.
+    pub async fn note(&self, entry: TrailEntry) -> Result<()> {
+        write(&self.pool, self.trail(), entry)
+            .await
+            .map_err(internal)
+    }
+
+    pub fn trail(&self) -> Trail<'_> {
+        Trail::new(&self.bus, self.who.clone(), self.now)
+    }
+}
+
+/// [`run_by`] for the request of `ctx`.
 pub(super) async fn run<T, C, E, U, F>(ctx: &Context<'_>, change: Change<C, E, U>) -> Result<T>
 where
     T: Send + 'static,
@@ -45,13 +76,21 @@ where
     U: FnOnce(T) -> F + Send + 'static,
     F: Future<Output = &'static str> + Send,
 {
-    let pool = pool(ctx)?.clone();
-    let bus = schema_dependency::<Bus>(ctx)?.clone();
-    let who = (
-        schema_dependency::<Operator>(ctx)?.clone(),
-        *schema_dependency::<ClientAddr>(ctx)?,
-    );
-    let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
+    run_by(Record::from_context(ctx)?, change).await
+}
+
+/// Runs the call, then writes its entry in its own transaction, both in a spawned task, so
+/// dropping the request stops neither. A failed call is the K7 error on `field`. When the
+/// entry cannot be written, `unwritten` gets the value (an invite is then withdrawn, not
+/// shown) and the answer is `INTERNAL` with its words: the link acted (LOG-005).
+pub(super) async fn run_by<T, C, E, U, F>(record: Record, change: Change<C, E, U>) -> Result<T>
+where
+    T: Send + 'static,
+    C: Future<Output = Result<T, Error>> + Send + 'static,
+    E: FnOnce(&T) -> TrailEntry + Send + 'static,
+    U: FnOnce(T) -> F + Send + 'static,
+    F: Future<Output = &'static str> + Send,
+{
     let Change {
         call,
         field,
@@ -61,12 +100,10 @@ where
     let task = tokio::spawn(async move {
         let value = call.await?;
         let entry = entry_of(&value);
-        Ok::<_, Error>(
-            match write(&pool, Trail::new(&bus, who, now), entry).await {
-                Ok(()) => Ok(value),
-                Err(cause) => Err((unwritten(value).await, cause)),
-            },
-        )
+        Ok::<_, Error>(match write(&record.pool, record.trail(), entry).await {
+            Ok(()) => Ok(value),
+            Err(cause) => Err((unwritten(value).await, cause)),
+        })
     });
     match task
         .await

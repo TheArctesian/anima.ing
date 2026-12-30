@@ -2,7 +2,7 @@ use super::documents::{KeyList, KeyRevoke, key_list, key_revoke};
 use crate::failure::{Failure, Hint};
 use crate::hub::Hub;
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 
 #[derive(Debug, clap::Args)]
 pub struct RevokeArgs {
@@ -21,7 +21,7 @@ impl RevokeArgs {
         let id = resolve(&hub, &self.key).await?;
         invocation
             .prompter
-            .confirm(&format!("Revoke API key {}?", self.key))?;
+            .confirm(Phrase::from("Revoke API key ").strong(&self.key).plain("?"))?;
         let answer = hub.run::<KeyRevoke>(key_revoke::Variables { id }).await?;
         invocation.output.data(&answer.revoke_api_key, |id| {
             let mut table = Table::record();

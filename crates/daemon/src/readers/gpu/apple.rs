@@ -85,7 +85,10 @@ mod tests {
 
     #[test]
     fn met_006_a_failed_run_a_timed_out_run_and_an_empty_answer_give_no_gpus() {
-        let failed = Err(CommandError::Failed { program: "ioreg" });
+        let failed = Err(CommandError::Failed {
+            program: "ioreg",
+            output: b"cut".to_vec(),
+        });
         assert_eq!(readings(failed).len(), 0);
         let timed_out = Err(CommandError::Timeout { program: "ioreg" });
         assert_eq!(readings(timed_out).len(), 0);

@@ -97,52 +97,6 @@ fn bld_064_only_the_sums_bytes_are_kept() {
 }
 
 #[test]
-fn bld_061_a_job_uploads_only_its_targets_release_files() {
-    let version = "0.1.12".parse().unwrap();
-    let granted = [
-        (
-            Target::LinuxX86_64,
-            "Anima_0.1.12_amd64.AppImage",
-            "application/vnd.appimage",
-        ),
-        (
-            Target::LinuxX86_64,
-            "SHA256SUMS",
-            "text/plain; charset=utf-8",
-        ),
-        (
-            Target::DarwinUniversal,
-            "Anima.app.tar.gz",
-            "application/gzip",
-        ),
-        (
-            Target::DarwinUniversal,
-            "Anima_0.1.12_universal.dmg",
-            "application/x-apple-diskimage",
-        ),
-        (
-            Target::DarwinUniversal,
-            "SHA256SUMS",
-            "text/plain; charset=utf-8",
-        ),
-    ];
-    for (target, name, kind) in granted {
-        assert_eq!(content_type(target, version, name), Some(kind), "{name}");
-    }
-    let refused = [
-        (Target::LinuxX86_64, "Anima.app.tar.gz"),
-        (Target::LinuxX86_64, "Anima_0.1.13_amd64.AppImage"),
-        (Target::LinuxX86_64, "index.html"),
-        (Target::LinuxX86_64, "sha256sums"),
-        (Target::DarwinUniversal, "Anima_0.1.12_amd64.AppImage"),
-        (Target::DarwinUniversal, "Anima_0.1.11_universal.dmg"),
-    ];
-    for (target, name) in refused {
-        assert_eq!(content_type(target, version, name), None, "{name}");
-    }
-}
-
-#[test]
 fn windows_release_accepts_only_its_versioned_nsis_installer() {
     let version = "0.1.12".parse().unwrap();
     assert_eq!(

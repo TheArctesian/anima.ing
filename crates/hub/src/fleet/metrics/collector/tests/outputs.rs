@@ -18,6 +18,8 @@ use daemon_core::{
     },
 };
 
+mod failed;
+
 fn at() -> DateTime<Utc> {
     "2026-11-06T09:00:00Z".parse().unwrap()
 }
@@ -200,51 +202,6 @@ fn met_002_macos_outputs_give_every_field() {
         "a second volume of the container is no lone mount"
     );
     assert!(read.interfaces.iter().any(|one| one.name == "en0"));
-}
-
-#[test]
-fn met_002_cut_output_leaves_its_source_out_and_the_others_count() {
-    let mut cut = ok(PROC_MEMINFO);
-    cut.cut = true;
-    let read = reading(&with(linux_outputs(), Source::Meminfo, &cut), at());
-    assert_eq!(read.memory, None);
-    assert!(read.cpu.is_some());
-    assert!(read.load.is_some());
-    assert_eq!(read.disks.len(), 7);
-}
-
-#[test]
-fn met_002_a_failed_or_missing_exit_status_leaves_its_source_out() {
-    for exit_status in [Some(1), Some(127), None] {
-        let failed = CommandOutput {
-            exit_status,
-            ..ok(DF_LINUX)
-        };
-        let read = reading(&with(linux_outputs(), Source::DiskBytes, &failed), at());
-        assert!(read.disks.is_empty(), "{exit_status:?}");
-        assert!(read.memory.is_some(), "{exit_status:?}");
-    }
-}
-
-#[test]
-fn met_002_macos_memory_needs_both_sysctl_and_vm_stat() {
-    let failed = CommandOutput {
-        exit_status: Some(1),
-        ..ok(VM_STAT)
-    };
-    let read = reading(&with(macos_outputs(), Source::VmStat, &failed), at());
-    assert_eq!(read.memory, None);
-    assert!(read.load.is_some(), "sysctl still counts");
-    let failed = CommandOutput {
-        exit_status: Some(1),
-        ..ok(SYSCTL)
-    };
-    let read = reading(&with(macos_outputs(), Source::Sysctl, &failed), at());
-    assert_eq!(
-        (read.memory, read.load, read.uptime_seconds),
-        (None, None, None)
-    );
-    assert!(read.cpu.is_some(), "top still counts");
 }
 
 #[test]

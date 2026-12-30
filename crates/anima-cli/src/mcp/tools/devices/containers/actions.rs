@@ -35,7 +35,7 @@ pub(super) fn queue_definition() -> Definition {
     Definition::new::<Target>(
         "anima_container_action", Access::Write, Effect::Acts,
         "Queue one start, stop or restart on a specific Docker container and device. The daemon and its local hosting policy decide whether it runs. A queued request is not completion. Use anima_container_action_status with the returned action ID.",
-    ).returns(&[("action", "object", "The action ID, state and refusal reason when present.")])
+    ).destroys().returns(&[("action", "object", "The action ID, state and refusal reason when present.")])
 }
 
 pub(super) fn status_definition() -> Definition {

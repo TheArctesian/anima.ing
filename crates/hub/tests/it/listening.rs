@@ -85,6 +85,10 @@ fn net_003_start_up_refuses_an_unspecified_or_public_listen_address() {
             "ANIMA_LISTEN=8.8.8.8 is not a loopback, private",
         ),
         (
+            "[::ffff:8.8.8.8]:0",
+            "ANIMA_LISTEN=8.8.8.8 is not a loopback, private",
+        ),
+        (
             "[2001:db8::1]:0",
             "ANIMA_LISTEN=2001:db8::1 is not a loopback, private",
         ),

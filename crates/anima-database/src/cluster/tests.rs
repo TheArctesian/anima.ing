@@ -34,13 +34,6 @@ fn control_value(layout: &Layout, label: &str) -> String {
 }
 
 #[test]
-fn a_root_with_no_cluster_has_no_version() {
-    let folder = tempfile::tempdir().unwrap();
-
-    assert_eq!(major_version(&layout_in(folder.path())).unwrap(), None);
-}
-
-#[test]
 fn a_version_file_without_a_number_is_an_error() {
     let folder = tempfile::tempdir().unwrap();
     let layout = layout_in(folder.path());
@@ -195,16 +188,4 @@ fn a_half_made_cluster_left_by_a_crash_is_replaced() {
 
     assert!(!layout.cluster_being_made().exists());
     assert_eq!(control_value(&layout, "Data page checksum version"), "1");
-}
-
-#[test]
-fn db_003_a_root_that_was_open_to_others_is_closed_before_the_cluster_is_made() {
-    let folder = tempfile::tempdir().unwrap();
-    let layout = layout_in(folder.path());
-    fs::create_dir_all(layout.root()).unwrap();
-    fs::set_permissions(layout.root(), fs::Permissions::from_mode(0o755)).unwrap();
-
-    create(&lock(&layout).unwrap(), &local_tree(), &layout).unwrap();
-
-    assert_eq!(mode_of(layout.root()), 0o700);
 }

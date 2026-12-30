@@ -4,8 +4,8 @@ use super::documents::{DaemonRevoke, daemon_revoke};
 use crate::devices::get::resolve;
 use crate::failure::Failure;
 use crate::invocation::Invocation;
-use crate::output::Table;
 use crate::output::text::enum_name;
+use crate::output::{Phrase, Table};
 
 #[derive(Debug, clap::Args)]
 pub struct RevokeArgs {
@@ -22,8 +22,10 @@ impl RevokeArgs {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         let device_id = resolve(&hub, &self.device).await?;
-        let question = format!("Revoke the daemon token of {}?", self.device);
-        invocation.prompter.confirm(&question)?;
+        let question = Phrase::from("Revoke the daemon token of ")
+            .strong(&self.device)
+            .plain("?");
+        invocation.prompter.confirm(question)?;
         let device = hub
             .run::<DaemonRevoke>(daemon_revoke::Variables { device_id })
             .await?

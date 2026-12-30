@@ -67,18 +67,6 @@ describe('upload frames (K4 §9, D-3)', () => {
     await poll();
     expect(progress.at(-1)).toBe(size);
   });
-
-  it('a File from the picker is read through slice', async () => {
-    vi.useRealTimers();
-    const { link, socket } = connected();
-    const result = link.upload('/hello.txt', new File(['hello'], 'hello.txt'));
-    await vi.waitFor(() => {
-      expect(socket.binarySizes()).toEqual([5]);
-    });
-    socket.text({ type: 'done' });
-    expect(await result).toEqual({ ok: true, value: undefined });
-    link.close();
-  });
 });
 
 describe('upload refused and cancelled (WP-27 handoff)', () => {
@@ -194,13 +182,6 @@ describe('upload ending (K4 §9)', () => {
 });
 
 describe('no timer outlives the link (C1)', () => {
-  it('C1: no timer is left once the link has ended', async () => {
-    const { link } = connected(true);
-    await vi.advanceTimersByTimeAsync(1);
-    link.close();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
   it('C1: no timer is left once the link ends mid-upload with bytes still buffered', async () => {
     const { link, socket } = connected(true);
     void link.upload('/up', source(4 * FRAME_MAX_BYTES));

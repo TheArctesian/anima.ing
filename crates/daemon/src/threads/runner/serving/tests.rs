@@ -32,7 +32,9 @@ async fn ready_stop_discards_a_ready_project_before_publication() {
             folder: folder.clone(),
             name: None,
         };
-        tokio::time::timeout(Duration::from_secs(5), stage(&mut runner, action))
+        // On a Mac this starts `ps`, `launchctl` and Git in turn. The limit only catches a
+        // hang, so it is above the 30 seconds that `ps` and Git each have.
+        tokio::time::timeout(Duration::from_secs(60), stage(&mut runner, action))
             .await
             .expect("a project was prepared");
         assert!(has_stage(&daemon), "a successful preparation is waiting");

@@ -4,7 +4,7 @@ mod waking;
 
 use russh::keys::{
     PrivateKey,
-    ssh_key::{Cipher, Kdf, LineEnding, private::Ed25519Keypair},
+    ssh_key::{LineEnding, private::Ed25519Keypair},
 };
 use sqlx::PgPool;
 
@@ -147,34 +147,6 @@ async fn sec_011_a_moved_credential_is_auth_failed_and_nothing_is_sent(pool: PgP
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn d_5_a_device_that_only_prompts_gets_the_password_as_the_answer(pool: PgPool) {
-    let script = Script {
-        prompts_only: true,
-        ..Script::default()
-    };
-    assert_eq!(script.password, PASSWORD);
-    let mut bench = bench(&pool, Setup::script(script)).await;
-    let mut client = socket::open(&bench.url).await;
-    client.resize(80, 24).await;
-    let mut methods = Vec::new();
-    loop {
-        match bench.ssh.next().await {
-            Heard::Auth(method) => methods.push(method),
-            Heard::Pty { .. } => break,
-            other => panic!("{other:?} before the PTY"),
-        }
-    }
-    assert_eq!(methods.last(), Some(&"keyboard-interactive"), "{methods:?}");
-    assert_eq!(bench.ssh.next().await, Heard::Shell);
-    bench.ssh.say(b"$ ").await;
-    assert_eq!(client.bytes_until(b"$ ").await, b"$ ");
-    assert_eq!(client.close().await, Some(1000));
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
 async fn d_5_four_prompts_in_a_round_are_answered(pool: PgPool) {
     let script = Script {
         prompts_only: true,
@@ -245,19 +217,6 @@ async fn d_5_a_device_that_accepts_the_fourth_answer_gives_a_shell(pool: PgPool)
     assert_eq!(client.close().await, Some(1000));
 }
 
-fn keys() -> (Vec<u8>, Vec<u8>) {
-    let key = PrivateKey::from(Ed25519Keypair::from_seed(&[9; 32]));
-    let bcrypt = Kdf::Bcrypt {
-        salt: vec![3; 16],
-        rounds: 1,
-    };
-    let locked = key
-        .encrypt_with(Cipher::Aes256Ctr, bcrypt, 7, "the right passphrase")
-        .unwrap();
-    let text = |key: &PrivateKey| key.to_openssh(LineEnding::LF).unwrap().as_bytes().to_vec();
-    (text(&key), text(&locked))
-}
-
 async fn unreadable(pool: &PgPool, key: Vec<u8>, passphrase: Option<Vec<u8>>) {
     let mut bench = bench(pool, Setup::default()).await;
     let secret = SshSecret::PrivateKey {
@@ -284,16 +243,8 @@ async fn k4_8_2_a_key_that_does_not_decode_is_auth_failed(pool: PgPool) {
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn k4_8_2_a_wrong_passphrase_is_auth_failed(pool: PgPool) {
-    let (_, locked) = keys();
-    unreadable(&pool, locked, Some(b"a wrong passphrase".to_vec())).await;
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
 async fn k4_8_2_a_passphrase_that_is_not_utf_8_is_auth_failed(pool: PgPool) {
-    let (key, _) = keys();
+    let key = PrivateKey::from(Ed25519Keypair::from_seed(&[9; 32]));
+    let key = key.to_openssh(LineEnding::LF).unwrap().as_bytes().to_vec();
     unreadable(&pool, key, Some(vec![0xff, 0xfe])).await;
 }

@@ -8,6 +8,7 @@
   --code-composer-picker-word-max: 6rem;
 
   /* The popup (A.2.2): a 44 px rail, a list that ends 360 px from the start, a 192 px effort column, 346 px high. */
+  --code-composer-picker-titlebar: 0px;
   --code-composer-picker-rail: calc(var(--space-10) + var(--space-1));
   --code-composer-picker-list: 22.5rem;
   --code-composer-picker-effort: calc(var(--space-12) * 4);
@@ -54,4 +55,9 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The Code band shares the title bar. Its window controls stay above an open picker. */
+:root[data-titlebar='frameless'] {
+  --code-composer-picker-titlebar: calc(var(--space-12) + var(--space-1));
 }

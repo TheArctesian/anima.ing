@@ -205,6 +205,8 @@ const COMPUTER_KIND: &str = "server";
 pub struct LinkComputer<'a> {
     pub address: IpAddr,
     pub name: &'a str,
+    /// The SHA-256 of the install claim that it used.
+    pub claim: &'a [u8],
     pub os: OperatingSystem,
 }
 
@@ -228,6 +230,7 @@ pub async fn ensure_link_computer(
     let mut tx = conn.begin().await?;
     store::lock_hub_device(&mut tx).await?;
     if let Some(device) = store::device_at_host(&mut tx, &host).await? {
+        store::keep_install_claim(&mut tx, device.id, computer.claim).await?;
         tx.commit().await?;
         return Ok((device, false));
     }
@@ -247,6 +250,7 @@ pub async fn ensure_link_computer(
     };
     let new = validate_new_device(&form).map_err(Error::Validation)?;
     let device = store::create_device(&mut tx, DeviceId::from(Uuid::now_v7()), now, &new).await?;
+    store::keep_install_claim(&mut tx, device.id, computer.claim).await?;
     let entry = trail::device_added(&device, &new, false);
     let written = hub_trail(bus, client, now).write(&mut tx, entry).await;
     written.map_err(Error::Trail)?;

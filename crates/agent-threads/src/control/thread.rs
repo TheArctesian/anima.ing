@@ -91,6 +91,12 @@ pub struct ThreadRow {
     pub session: Option<String>,
     pub title: String,
     pub started: chrono::DateTime<chrono::Utc>,
+    /// The newest prompt; absent before the first and in older records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompted: Option<chrono::DateTime<chrono::Utc>>,
+    /// The end of the newest turn; absent before the first and in older records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_ended: Option<chrono::DateTime<chrono::Utc>>,
     /// Why the thread stopped, in words for the person.
     pub ended: Option<String>,
     /// The requests that wait for the person.

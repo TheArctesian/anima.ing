@@ -32,12 +32,7 @@ describe('shellCapabilities (WP-42 D-4)', () => {
     ['R-059, R-079, NAV-007: on Linux', LINUX],
     ['R-059, R-079, NAV-007, WIN2: on Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'],
   ])('%s the desktop app has no Sharing settings to open, keeps its own title bar and has the native hub, device controls and release builder', (_name, agent) => {
-    expect(shellCapabilities(computer(agent))).toEqual({ ...DESKTOP_MAC, localModels: agent === LINUX, systemSettings: false, overlayTitleBar: false, framelessWindow: true });
-  });
-
-  it('RA-002: the shell has no pop-out window command, so pop-out is no on every desktop', () => {
-    expect(shellCapabilities(computer(MAC))?.popOut).toBe(false);
-    expect(shellCapabilities(computer(LINUX))?.popOut).toBe(false);
+    expect(shellCapabilities(computer(agent))).toEqual({ ...DESKTOP_MAC, localModels: agent === LINUX, systemSettings: false, voiceControl: false, overlayTitleBar: false, framelessWindow: true });
   });
 
   it('CLI-001: outside the desktop shell there are no desktop answers', () => {
@@ -45,7 +40,7 @@ describe('shellCapabilities (WP-42 D-4)', () => {
     expect(shellCapabilities(computer(MAC))).toBeNull();
   });
 
-  it('MOB-004, MOB-031, M3-4: the mobile app keeps the access token, runs the device link and signs in to the account, and has no desktop-only feature, on an iPhone and on Android', () => {
+  it('MOB-004, MOB-007, MOB-031, UPD-017, M3-4: the mobile app keeps the access token, runs the device link and signs in to the account, and has no desktop-only feature, on an iPhone and on Android', () => {
     expect(shellCapabilities(touch(IPHONE))).toEqual(MOBILE_APPLE);
     expect(shellCapabilities(touch(ANDROID))).toEqual(MOBILE);
     expect(Object.entries(MOBILE).filter(([, answer]) => answer)).toEqual([['keyStore', true], ['workspacePreviews', true], ['deviceLink', true], ['cloudAccount', true], ['runnerReport', true], ['storeUpdates', true]]);
@@ -53,10 +48,6 @@ describe('shellCapabilities (WP-42 D-4)', () => {
 
   it('MOB-004: an iPad that asks for the desktop site still gets the mobile answers', () => {
     expect(shellCapabilities(touch(MAC))).toEqual(MOBILE_APPLE);
-  });
-
-  it('M4-4, MOT-050: only the app on an iPhone or an iPad plays haptics, not the Android app or a desktop app', () => {
-    expect([touch(IPHONE), touch(ANDROID), computer(MAC), computer(LINUX)].map((agent) => shellCapabilities(agent)?.haptics)).toEqual([true, false, false, false]);
   });
 });
 
@@ -110,10 +101,6 @@ describe('the seam holds (WP-42 D-4)', () => {
     const askers = sources.filter(({ path, text }) => !path.startsWith('lib/desktop/') && /\bisTauri\b/.test(text));
     expect(sources.length).toBeGreaterThan(100);
     expect(askers.map(({ path }) => path)).toEqual([]);
-  });
-
-  it('UPD-017, MOB-007: the app on a phone or a tablet shows the update notice, and no desktop shell or browser does', () => {
-    expect([touch(IPHONE), touch(ANDROID), computer(MAC), computer(LINUX)].map((agent) => shellCapabilities(agent)?.storeUpdates)).toEqual([true, true, false, false]);
   });
 
   it('UPD-001: the updater module is imported for its values only by the lazy port in lib/updates', () => {

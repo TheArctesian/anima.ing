@@ -15,10 +15,10 @@
   const where = $derived(machines.get(nodes.summaries.find((summary) => summary.id === id)?.deviceId ?? '') ?? 'another computer');
 </script>
 
-<!-- A thread of another node, as the phone reads it: its transcript, with no way to answer, until a handoff exists (TH183). -->
+<!-- A thread of another node, as the phone reads it: its transcript, with no composer until a handoff exists (TH183). -->
 {#if read !== undefined}
   <div class="remote">
-    <p class="why" role="note">Read only. This thread runs on {where}; it opens for work here after a handoff.</p>
+    <p class="why" role="note">This thread runs on {where}. Write to it there; it opens for work here after a handoff.</p>
     {#key id}<ThreadConversation api={read.api} {id} {machines} connection={read.connection()} embedded />{/key}
   </div>
 {/if}

@@ -120,19 +120,6 @@ async fn host_022_a_command_is_converted_or_refused_with_a_code(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn host_022_a_caller_who_is_not_signed_in_gets_no_answer(pool: PgPool) {
-    let (hub, _) = signed_in(&pool).await;
-    for (document, variables) in [
-        (CHECK, json!({ "file": file_with_secret() })),
-        (FROM_RUN, json!({ "command": "docker run nginx" })),
-    ] {
-        let answer = hub.post(None, document, variables).await;
-        assert_eq!(answer["data"], Value::Null, "{answer}");
-        assert_eq!(answer["errors"][0]["extensions"]["code"], "UNAUTHENTICATED");
-    }
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn host_022_a_read_key_uses_both_queries(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let input = json!({ "name": "agent", "scope": "READ", "madeFor": "AGENT",

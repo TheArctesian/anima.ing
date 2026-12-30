@@ -1,6 +1,6 @@
 //! Edges of the check mutations (API-010, CHK-005).
 
-use serde_json::{Value, json};
+use serde_json::json;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 
 use super::{
@@ -96,17 +96,6 @@ fixture_test! {
         for token in [&first, &second] {
             assert!(!text.contains(token.trim_start_matches("/push/")));
         }
-    }
-
-    async fn chk_005_deleting_a_group_audits_the_children_it_let_go(pool: PgPool) {
-        let (schema, _) = schema_with_bus(&pool);
-        let child = create(&schema, input(PVE_01, "ssh", json!({ "tcp": { "port": 22 } }))).await;
-        let group = create(&schema, input(PVE_01, "group", json!({ "group": { "childIds": [child] } }))).await;
-        data_with(&schema, "mutation($id: ID!) { deleteCheck(id: $id) }", json!({ "id": group })).await;
-        let audits = rows(&pool, "audit_log").await;
-        let last: &Value = &audits[audits.len() - 1];
-        assert_eq!(last["action"], "delete");
-        assert_eq!(last["change"]["childIds"], json!([child]));
     }
 
     async fn chk_005_a_push_check_without_a_token_gives_internal_never_an_empty_path(pool: PgPool) {

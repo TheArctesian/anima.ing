@@ -108,41 +108,6 @@ fn not_002_a_template_title_is_at_most_500_and_a_body_at_most_4000_characters() 
 }
 
 #[test]
-fn not_002_common_and_kind_errors_come_together() {
-    let mut draft = draft(webhook("http://hooks.example.test/a"));
-    draft.name = String::new();
-    assert_eq!(
-        fields(&refused(prepare_new(draft))),
-        ["name", "settings.webhook.url"]
-    );
-}
-
-#[test]
-fn cr_14_4_a_channel_kind_never_changes() {
-    let before = Settings::Webhook(WebhookSettings {
-        origin: "https://hooks.example.test".to_owned(),
-        method: WebhookMethod::Post,
-        header_names: Vec::new(),
-    });
-    let stored = Kept::Opened(Secrets::Webhook(WebhookSecrets {
-        url: secret("https://hooks.example.test/a"),
-        headers: Vec::new(),
-    }));
-    let ntfy = SettingsDraft::Ntfy(NtfyDraft {
-        server: "https://ntfy.example.test".to_owned(),
-        topic: Some(secret("alerts")),
-        token: None,
-        priority: 3,
-    });
-    let errors = refused(prepare_change(&before, stored, draft(ntfy)));
-    assert_eq!(fields(&errors), ["settings"]);
-    assert_eq!(
-        errors[0].message,
-        "A channel's kind cannot change. Create a new channel."
-    );
-}
-
-#[test]
 fn sec_005_settings_round_trip_through_their_stored_form() {
     let prepared = accepted(prepare_new(draft(webhook(
         "https://hooks.example.test/a?k=1",

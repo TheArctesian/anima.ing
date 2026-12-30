@@ -82,7 +82,11 @@ export function rootValue(state: HubState): Record<string, unknown> {
     projects: projectConnection,
     tags: () => [...new Set(state.fixtures.devices.flatMap((device) => (device.tags ?? []) as string[]))],
     device: ({ id }: { id: string }) => deviceOf(state, id),
-    devices: (page: Page) => connection(allDevices(state), page),
+    devices: (page: Args<{ filter?: { name?: string | null } | null }>) => {
+      const name = page.filter?.name?.toLowerCase();
+      const devices = allDevices(state);
+      return connection(name ? devices.filter(row => String(row.name).toLowerCase().includes(name)) : devices, page);
+    },
     check: ({ id }: { id: string }) => {
       const row = state.fixtures.checks.find((found) => found.id === id);
       return row === undefined ? null : checkView(state, row);

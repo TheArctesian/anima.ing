@@ -65,6 +65,14 @@ pub(in crate::model) fn open(path: &Path) -> Result<(File, u64), Cause> {
     }
 }
 
+/// The start of a model file, which has the metadata that the daemon reads.
+pub(in crate::model) fn prefix(path: &Path) -> Option<Vec<u8>> {
+    let (file, _) = open(path).ok()?;
+    let mut bytes = Vec::new();
+    file.take(256 << 10).read_to_end(&mut bytes).ok()?;
+    Some(bytes)
+}
+
 /// Reads at most one byte more than `MAX_CONFIG_BYTES`, so that a file that grew after its metadata fails the check.
 fn read(path: &Path) -> Result<Vec<u8>, Cause> {
     let (file, length) = open(path)?;

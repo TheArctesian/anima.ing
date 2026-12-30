@@ -54,6 +54,9 @@ pub enum Error {
     /// Only a `downloaded` or `validated` copy can be validated (K11 Section 11).
     #[error("the copy cannot be validated now")]
     NotValidatable(CopyState),
+    /// The machine checks a speech model itself, with its own recording (voice-models contract, Section 7).
+    #[error("the machine checks a speech model itself")]
+    ChecksItself,
     /// No server of the machine holds the copy ready, by its last model report (K11 Section 11.1).
     #[error("no server holds the copy ready")]
     NotLoaded,
@@ -133,8 +136,8 @@ pub async fn source_of(db: &PgPool, address: &str) -> Result<PullSource, Error> 
 }
 
 /// Asks `device` for the variant at `now`, in the caller's transaction: a new copy, or the
-/// pull of a copy that failed again with the same copy (K11 Section 11). The job writes its
-/// own audit entry.
+/// pull of a copy that failed again with the same copy (K11 Section 11). A speech model gets its
+/// runtime first. Each job writes its own audit entry.
 ///
 /// # Errors
 /// `Taken` when the machine has, pulls or removes the copy; `Jobs` when the machine can never
@@ -149,6 +152,9 @@ pub async fn pull(
     let key = (source.model.as_str(), source.variant.tag.as_str());
     let existing = store::at_locked(conn, device, key).await?;
     let again = again_or_free(conn, existing).await?;
+    if let Some(install) = order::runtime_for(source.variant.format, (device, actor)) {
+        jobs::enqueue_in(conn, install, asker.clone(), now).await?;
+    }
     let wanted = |id| order::pull(id, source, (device, actor));
     let fresh = |id, job| record(id, (device, source), job, now);
     ask(conn, (again, wanted, fresh), (asker, now)).await

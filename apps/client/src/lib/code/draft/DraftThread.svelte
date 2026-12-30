@@ -19,7 +19,9 @@
   import AddProject from '../add-project/AddProject.svelte';
   import { startFolder } from '../add-project/sources';
   import { folderListOf } from '../add-project/walk.svelte';
+  import { startsAfterTerms } from '../terms/context';
   import { accountWords, type ThreadDraft } from './thread-draft.svelte';
+  import { flip, measure, type Places } from '$lib/motion/roles/flip';
 
   interface Props {
     draft: ThreadDraft;
@@ -43,12 +45,28 @@
   const known = $derived(draftProjects(saved, added));
   const heading = $derived(headingOf(draft.folder, known, draft.scratch));
   const local = localPicker();
+  const confirmed = startsAfterTerms();
   const engine = $derived.by(() => {
-    const base = draft.engine((action) => live.call(action), onStarted, models, () => {
+    const base = draft.engine(confirmed((action) => live.call(action)), onStarted, models, () => {
       loadModels();
       void local?.refresh();
     });
     return local === undefined ? base : { ...base, catalogue: local.extend(base.catalogue) };
+  });
+  /** The send docks the page as the thread will be: the prompt at the top, the composer at the foot (T3 Code). */
+  const docked = $derived(draft.sent !== null);
+  let dock = $state<HTMLElement>();
+  let before: Places | null = null;
+  // Where the composer is before the page docks or comes back; then it moves from there to its new place (FLIP).
+  $effect.pre(() => {
+    void docked;
+    before = untrack(() => (dock === undefined ? null : measure([dock])));
+  });
+  $effect(() => {
+    void docked;
+    const first = before;
+    before = null;
+    if (first !== null) untrack(() => flip(first));
   });
   const notice = $derived(draft.notice !== null && draft.notice.folder === draft.folder && draft.notice.lines.length > 0 ? draft.notice.lines : null);
 
@@ -114,7 +132,7 @@
   }
 </script>
 
-<div class="draft">
+<div class="draft" class:docked>
   <div class="stack">
     {#if draft.sent !== null}
       <!-- The send is starting the thread: the prompt shows at once, with the program at work (T3 opens the thread on send). -->
@@ -138,7 +156,7 @@
           {/if}
         </div>
         <NodeChooser />
-        <button type="button" class="create" onclick={() => draft.newProject()}><CodeIcon name="plus" />New project</button>
+        <button type="button" class="create" aria-label="New project" title="New project" onclick={() => draft.newProject()}><CodeIcon name="folder-plus" /><span>New project</span></button>
       </div>
       {#if draft.accounts.length > 0}
         <!-- A program with more than its usual folder: the person chooses the account of the thread (R-784). -->
@@ -164,7 +182,7 @@
         {/each}
       </div>
     {/if}
-    {#key draft}<Card {engine} start={draft.handoff ?? ''} title="New thread" />{/key}
+    <div class="dock" bind:this={dock}>{#key draft}<Card {engine} start={draft.handoff ?? ''} title="New thread" />{/key}</div>
   </div>
 </div>
 
@@ -176,9 +194,9 @@
   .draft {
     display: flex;
     flex: 1;
-    align-items: center;
+    align-items: safe center;
     min-block-size: 0;
-    padding: var(--space-3);
+    padding: min(var(--space-3), 3vw);
     overflow-y: auto;
   }
 
@@ -190,7 +208,7 @@
 
   @media (height < 34rem) {
     .draft {
-      align-items: flex-end;
+      align-items: safe flex-end;
     }
   }
 
@@ -198,6 +216,43 @@
     display: flex;
     flex-direction: column;
     min-block-size: 0;
+  }
+
+  /* Docked: the canvas of a thread, so the page that replaces it when the thread starts draws the same. */
+  .draft.docked {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .docked .stack {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0;
+    max-inline-size: none;
+    min-block-size: 0;
+  }
+
+  .docked .sent {
+    flex: 1;
+  }
+
+  /* The lane of ChatFoot: 6 px over the composer and 1rem under it, 8 px and 1.25rem from 640 px. */
+  .docked .dock {
+    padding: calc(var(--space-3) / 2) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+
+  @media (width >= 40rem) {
+    .docked .dock {
+      padding: var(--space-2) var(--space-12) calc(var(--space-5) + env(safe-area-inset-bottom));
+    }
+  }
+
+  .docked .dock > :global(*) {
+    max-inline-size: var(--code-lane);
+    margin-inline: auto;
   }
 
   .stack {
@@ -208,6 +263,9 @@
     margin-inline: auto;
     min-inline-size: 0;
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .draft:not(.docked) .stack {
     --code-composer-radius: var(--space-3);
   }
 

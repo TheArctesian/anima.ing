@@ -3,7 +3,9 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { account, attempt, fakeHub, NOW, type FakeHub } from '../sources.fixture';
-import SourcesSection from '../SourcesSection.svelte';
+import { sourcesApi } from '../api';
+import SourceAccounts from '../SourceAccounts.svelte';
+import { SourcesStore } from '../store.svelte';
 import { HUB_RESTARTED, RESTARTED } from './attempt';
 import type { GithubConnectApi } from './api';
 import type { LinkOpening } from './browser';
@@ -63,7 +65,9 @@ async function show(current: ReturnType<typeof attempt> | null = null, page: str
   hub.connectPage = page === 'before' ? undefined : page;
   hub.connect = current;
   mocks.hub = hub;
-  app = mount(SourcesSection, { target: document.body, props: { now: () => NOW, opener } });
+  const store = new SourcesStore(sourcesApi(hub));
+  await store.load();
+  app = mount(SourceAccounts, { target: document.body, props: { store, source: { key: 'github', name: 'GitHub' }, now: () => NOW, opener } });
   flushSync();
   await settled();
 }
@@ -180,7 +184,7 @@ it('PRJ-039: a refused start shows the hub words and opens nothing', async () =>
   await show();
   hub.refuse = { code: 'CONFLICT', message: 'A GitHub App is made and waits for Install. Finish it or cancel it first.' };
   await click('Connect GitHub');
-  expect(document.querySelector('[role="alert"]')?.textContent).toBe('A GitHub App is made and waits for Install. Finish it or cancel it first.');
+  expect(document.querySelector('.connect [role="alert"]')?.textContent).toBe('A GitHub App is made and waits for Install. Finish it or cancel it first.');
   expect(opened).toEqual([]);
   expect(closed).toBe(1);
 });
@@ -215,4 +219,13 @@ it('HM-T29: an attempt that is open on a hub that cannot start the flow can be c
   await click('Cancel');
   expect(hub.sent.map((call) => call.operation)).toEqual(['CancelGithubConnect']);
   expect(opened).toEqual([]);
+});
+
+it('PRJ-039: a row that closes while it still reads leaves no open subscription', async () => {
+  const watch = vi.fn(() => () => undefined);
+  const store = new GithubConnectStore({ current: () => Promise.resolve({ ok: true, value: null }), browserPage: () => Promise.resolve(null), watch } as unknown as GithubConnectApi);
+  const reading = store.ensureLoaded();
+  store.stop();
+  await reading;
+  expect(watch).not.toHaveBeenCalled();
 });

@@ -6,6 +6,8 @@ pub enum Runtime {
     LlamaServer,
     MlxLm,
     Vllm,
+    /// The server of Anima for speech (`contracts/compute/voice-models.md`, Section 7).
+    AnimaSpeech,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -23,6 +25,8 @@ pub enum Format {
     Gguf,
     Safetensors,
     Mlx,
+    /// A speech model of four files: three networks and the list of tokens.
+    OnnxTransducer,
 }
 
 /// A fixed request of the daemon for `model_measure`.
@@ -30,6 +34,8 @@ pub enum Format {
 pub enum Probe {
     TextShort,
     VisionShort,
+    /// A short recording of a synthetic voice.
+    SpeechShort,
 }
 
 /// Who asked the hub for the item (Section 3, LOG-012).
@@ -50,12 +56,18 @@ pub trait Word: Sized + Copy + 'static {
 }
 
 impl Word for Runtime {
-    const ALL: &'static [Self] = &[Self::LlamaServer, Self::MlxLm, Self::Vllm];
+    const ALL: &'static [Self] = &[
+        Self::LlamaServer,
+        Self::MlxLm,
+        Self::Vllm,
+        Self::AnimaSpeech,
+    ];
     fn as_str(self) -> &'static str {
         match self {
             Self::LlamaServer => "llama_server",
             Self::MlxLm => "mlx_lm",
             Self::Vllm => "vllm",
+            Self::AnimaSpeech => "anima_speech",
         }
     }
 }
@@ -74,22 +86,29 @@ impl Word for Backend {
 }
 
 impl Word for Format {
-    const ALL: &'static [Self] = &[Self::Gguf, Self::Safetensors, Self::Mlx];
+    const ALL: &'static [Self] = &[
+        Self::Gguf,
+        Self::Safetensors,
+        Self::Mlx,
+        Self::OnnxTransducer,
+    ];
     fn as_str(self) -> &'static str {
         match self {
             Self::Gguf => "gguf",
             Self::Safetensors => "safetensors",
             Self::Mlx => "mlx",
+            Self::OnnxTransducer => "onnx_transducer",
         }
     }
 }
 
 impl Word for Probe {
-    const ALL: &'static [Self] = &[Self::TextShort, Self::VisionShort];
+    const ALL: &'static [Self] = &[Self::TextShort, Self::VisionShort, Self::SpeechShort];
     fn as_str(self) -> &'static str {
         match self {
             Self::TextShort => "text_short",
             Self::VisionShort => "vision_short",
+            Self::SpeechShort => "speech_short",
         }
     }
 }

@@ -82,7 +82,7 @@
 <section bind:this={panel} class="configuration" aria-label="Recorded configuration" aria-busy={reading || comparing}>
   <div class="head">
     <span>Recorded configuration</span>
-    <FormButton size="sm" tone="ghost" busy={reading} onclick={() => void observe()}>{read ? 'Read configuration again' : 'Read configuration'}</FormButton>
+    <FormButton reflow size="sm" tone="ghost" busy={reading} onclick={() => void observe()}>{read ? 'Read configuration again' : 'Read configuration'}</FormButton>
   </div>
   {#if reading}
     <p role="status">Reading recorded configuration…</p>
@@ -96,7 +96,7 @@
     {#if editing}
       <Draft record={version} {compared} {comparing} {clear} compare={(service) => void observe(service)} cancel={() => void edit(false)} />
     {:else}
-      <div class="start"><FormButton size="sm" onclick={() => void edit(true)}>Compare a restart policy</FormButton></div>
+      <div class="start"><FormButton reflow size="sm" onclick={() => void edit(true)}>Compare a restart policy</FormButton></div>
     {/if}
   {:else if configuration?.state === 'RECONCILING'}
     <p role="status">Installation is being reconciled. A verified configuration is unavailable.</p>
@@ -108,6 +108,8 @@
 <style>
   .configuration {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: var(--space-2);
   }
 

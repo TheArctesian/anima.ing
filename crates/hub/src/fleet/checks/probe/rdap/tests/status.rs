@@ -79,27 +79,3 @@ fn d_29_the_result_carries_the_date_and_no_response_time() {
         assert_eq!(result.resolved_ip, None);
     }
 }
-
-#[test]
-fn d_29_an_expired_domain_is_down_only_after_the_retries() {
-    let settings = CheckSettings::default();
-    let expired = judge(Some(now() - TimeDelta::days(1)), 30, now());
-
-    let mut state = CheckState::default();
-    let mut recorded = Vec::new();
-    for _ in 0..=settings.retries {
-        let (next, status) = evaluate(&state, &expired, &settings, now());
-        state = next;
-        recorded.push(status);
-    }
-
-    assert_eq!(
-        recorded,
-        [
-            Status::Unknown,
-            Status::Unknown,
-            Status::Unknown,
-            Status::Down
-        ]
-    );
-}

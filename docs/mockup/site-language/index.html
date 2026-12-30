@@ -225,6 +225,7 @@ a.row:hover .go, .row.link:hover .go { color:var(--accent); transform:translateX
 /* Review round (operator, 2026-12-04; R-687): the doors faded behind the form; a centred logo and a compact "Sign in". */
 .signin canvas { opacity:.35; }
 .signin .signhead { display:grid; justify-items:center; gap:12px; text-align:center; }
+.signin .signhead svg { border-radius:8px; box-shadow:0 0 0 8px var(--accent-tint); }
 .signin .signhead h1 { margin:0 0 10px; font-size:24px; font-weight:500; letter-spacing:0; }
 .field { display:flex; flex-direction:column; gap:6px; }
 .field > span { font-size:var(--text-sm); color:var(--text-secondary); }
@@ -1112,6 +1113,11 @@ p.dl-group { margin-top:18px; }
               <div class="setting"><div>Checks<p>One ping check, every 60 seconds, 3 retries 20 seconds apart.</p></div><a class="btn ghost" href="#device">Open Checks<iconify-icon icon="carbon:arrow-right"></iconify-icon></a></div>
             </section>
 
+            <section class="section" id="ds-power">
+              <div class="label"><iconify-icon icon="carbon:power"></iconify-icon>Power</div>
+              <div class="setting"><div>Keep awake<p>Awake now. The display can still sleep. Closing the lid of a laptop still makes it sleep.</p></div><label class="input select"><select><option>Never</option><option selected>On mains power</option><option>Always</option></select><iconify-icon icon="carbon:chevron-down"></iconify-icon></label></div>
+            </section>
+
             <section class="section" id="ds-connections">
               <div class="label"><iconify-icon icon="carbon:login"></iconify-icon>Connections</div>
               <details>
@@ -1206,7 +1212,7 @@ p.dl-group { margin-top:18px; }
 
             <section class="section" id="ds-hosting">
               <div class="label"><iconify-icon icon="carbon:server-dns"></iconify-icon>Hosting</div>
-              <div class="setting"><div>Manage applications<p>The hub can install and change applications on the system Docker engine of this computer. The system asks for your password. Off keeps the applications running.</p></div><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Manage applications"></button></div>
+              <div class="setting"><div>Manage applications<p>The hub can install and change applications on this computer. Setup enables hosting by default and asks for your password to install missing software. On Bazzite, restart after Docker is staged. Turning hosting off keeps applications running.</p></div><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Manage applications"></button></div>
             </section>
 
             <section class="section" id="ds-sessions">
@@ -1221,6 +1227,7 @@ p.dl-group { margin-top:18px; }
             <span class="caps">On this page</span>
             <a href="#ds-device" aria-current="true"><iconify-icon icon="carbon:data-base"></iconify-icon>Device</a>
             <a href="#ds-monitoring"><iconify-icon icon="carbon:activity"></iconify-icon>Monitoring</a>
+            <a href="#ds-power"><iconify-icon icon="carbon:power"></iconify-icon>Power</a>
             <a href="#ds-connections"><iconify-icon icon="carbon:login"></iconify-icon>Connections</a>
             <a href="#ds-hosting"><iconify-icon icon="carbon:server-dns"></iconify-icon>Hosting</a>
             <a href="#ds-sessions"><iconify-icon icon="carbon:recently-viewed"></iconify-icon>Sessions and files</a>
@@ -1423,7 +1430,7 @@ p.dl-group { margin-top:18px; }
               <div class="setting"><div>Projects<p>Your GitHub repositories as projects, and where each one runs.</p></div><button class="switch" role="switch" aria-checked="true" aria-label="Projects"></button></div>
               <div class="setting"><div>Model gateway<p>Needs Secrets</p></div><button class="switch" role="switch" aria-checked="false" aria-label="Model gateway"></button></div>
               <div class="setting off"><div>Secrets<p>Model gateway needs it. Setting Model gateway on sets this on too.</p></div><button class="switch" role="switch" aria-checked="false" aria-label="Secrets"></button></div>
-              <div class="setting off"><div>Map</div><span class="soon">Coming soon</span></div><div class="setting off"><div>Writing</div><span class="soon">Coming soon</span></div>
+              <div class="setting off"><div>Personal map</div><span class="soon">Coming soon</span></div><div class="setting off"><div>Writing</div><span class="soon">Coming soon</span></div>
               <button class="ext-more"><iconify-icon icon="carbon:chevron-down"></iconify-icon>8 more coming soon</button>
             </div>
           </div>

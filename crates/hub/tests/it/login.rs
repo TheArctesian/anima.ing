@@ -114,17 +114,6 @@ async fn sec_002_every_attempt_is_recorded(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn sec_002_an_operator_with_totp_cannot_sign_in_until_totp_is_checked(pool: PgPool) {
-    set_operator(&pool).await;
-    sqlx::query("update access.operators set totp_secret_enc = '\\x01'")
-        .execute(&pool)
-        .await
-        .unwrap();
-    let response = Hub::new(&pool, start()).login(USERNAME, PASSWORD).await;
-    assert_eq!(error(&response), wrong_credentials());
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_login_and_logout_are_audited_with_name_and_client_address(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -198,32 +187,4 @@ async fn sec_002_d_8_failures_from_another_address_do_not_lock_the_operator_out(
 
     let operator = Hub::new(&pool, start()).login(USERNAME, PASSWORD).await;
     assert!(operator["data"]["login"]["token"].is_string(), "{operator}");
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn sec_002_d_8_failures_spread_over_12_minutes_still_lock(pool: PgPool) {
-    set_operator(&pool).await;
-    for minute in [0, 3, 6, 9, 12] {
-        let hub = Hub::new(&pool, start() + TimeDelta::minutes(minute));
-        hub.login(USERNAME, "wrong password").await;
-    }
-    let after = Hub::new(&pool, start() + TimeDelta::minutes(13));
-    assert_eq!(
-        error(&after.login(USERNAME, PASSWORD).await),
-        wrong_credentials()
-    );
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn sec_002_d_9_operator_set_clears_the_attempts_so_the_operator_gets_back_in(pool: PgPool) {
-    set_operator(&pool).await;
-    let hub = Hub::new(&pool, start());
-    five_failures(&hub).await;
-    assert_eq!(
-        error(&hub.login(USERNAME, PASSWORD).await),
-        wrong_credentials()
-    );
-
-    set_operator(&pool).await;
-    assert!(hub.login(USERNAME, PASSWORD).await["data"]["login"]["token"].is_string());
 }

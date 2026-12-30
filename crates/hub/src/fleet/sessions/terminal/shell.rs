@@ -1,5 +1,6 @@
-//! The terminal up to a running shell (K4 Sections 8.4 and 8.5). The client sets only the PTY
-//! size: the terminal type, the command and the environment are the hub's (GW-013).
+//! The terminal up to a running shell (K4 Sections 8.4 and 8.5). The tunnel sets only the PTY
+//! size: the terminal type and the environment are the hub's (GW-013), and a command comes
+//! only from the ticket (K4 Section 8.8).
 
 use std::sync::Arc;
 
@@ -33,6 +34,7 @@ pub(super) async fn run(
     let SignedIn {
         mut handle,
         channel,
+        command,
     } = signed_in;
     let (reader, writer) = channel.split();
     let now = Instant::now();
@@ -42,12 +44,17 @@ pub(super) async fn run(
         writer: Arc::new(writer),
         tunnel,
         timing,
+        runs_command: command.is_some(),
         hub_quiet: Quiet::new(timing.hub_silence, now),
         client_quiet: Quiet::new(timing.client_idle, now),
         writing: None,
         write_due: now,
     };
-    let end = match link.start().await {
+    let started = match &command {
+        Some(command) => link.start_command(command).await,
+        None => link.start().await,
+    };
+    let end = match started {
         Ok(()) => link.relay(&mut handle).await,
         Err(end) => end,
     };
@@ -100,7 +107,7 @@ impl Link<'_> {
         }
     }
 
-    async fn replied(&mut self, refused: &'static str, due: Instant) -> Result<(), End> {
+    pub(super) async fn replied(&mut self, refused: &'static str, due: Instant) -> Result<(), End> {
         loop {
             let message = tokio::select! {
                 signal = self.tunnel.ended() => return Err(End::from(signal)),
@@ -144,6 +151,6 @@ pub(super) async fn handed(
 fn first(text: &str) -> Result<Size, End> {
     match control::parse(text) {
         Ok(Control::Resize(size)) => Ok(size),
-        Ok(Control::Ping) | Err(_) => Err(ended(Cause::InvalidInstruction)),
+        Ok(Control::Ping | Control::Eof) | Err(_) => Err(ended(Cause::InvalidInstruction)),
     }
 }

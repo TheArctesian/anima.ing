@@ -8,7 +8,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use sha2::{Digest as _, Sha256};
 use zeroize::Zeroizing;
 
-use super::{Woken, model::Protocol};
+use super::{Command, Woken, model::Protocol};
 use crate::{
     fleet::events::{ClientAddr, Operator},
     ids::{DeviceId, SessionId},
@@ -146,8 +146,20 @@ pub struct PendingTicket {
     pub expires_at: DateTime<Utc>,
     pub wake_sent: bool,
     pub view_only: bool,
-    /// The tunnel request asked for the device's own VNC stream (RA-084, K4 Section 2).
-    pub pass_through: bool,
+    /// What the SSH session runs in place of a shell (K4 Section 8.8).
+    pub command: Option<Command>,
+    pub picture: AskedPicture,
+}
+
+/// How the tunnel request asked to get the picture (K4 Section 2).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AskedPicture {
+    #[default]
+    Images,
+    /// The client decodes H.264 (DRS-004).
+    Video,
+    /// The device's own VNC stream (RA-084).
+    DeviceStream,
 }
 
 impl PendingTicket {

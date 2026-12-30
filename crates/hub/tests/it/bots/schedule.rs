@@ -155,15 +155,28 @@ async fn th190_a_due_time_writes_one_trigger_and_a_pending_time_waits_at_most_24
         ]
     );
 
-    let entries: Vec<String> = sqlx::query_scalar(
-        "SELECT change::text FROM events.audit_log \
+    let entries: Vec<Value> = sqlx::query_scalar(
+        "SELECT change FROM events.audit_log \
          WHERE change->>'action' = 'bot.trigger' ORDER BY id",
     )
     .fetch_all(&pool)
     .await
     .unwrap();
     assert_eq!(entries.len(), 4, "{entries:?}");
-    assert!(entries.iter().all(|entry| !entry.contains(INSTRUCTIONS)));
+    let first = &entries[0];
+    assert_eq!(first["kind"], "schedule", "{first}");
+    assert_eq!(first["outcome"], "waiting");
+    assert_eq!(first["reason"], "runner_not_ready");
+    assert_eq!(first.get("author"), Some(&Value::Null));
+    let messages: Vec<String> = sqlx::query_scalar(
+        "SELECT message FROM events.event_log WHERE message LIKE 'Bot hourly: a time of %'",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(messages.len(), 4, "{messages:?}");
+    let mut stored = entries.iter().map(Value::to_string).chain(messages);
+    assert!(stored.all(|text| !text.contains(INSTRUCTIONS)));
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
@@ -214,8 +227,20 @@ async fn th190_k1_serves_the_next_time_and_the_next_five(pool: PgPool) {
     let upcoming = instants(&shown["data"]["bot"]["upcoming"]);
     let first: DateTime<Utc> = "2030-05-06T01:30:00Z".parse().unwrap();
     let friday: DateTime<Utc> = "2030-05-10T01:30:00Z".parse().unwrap();
-    assert_eq!(upcoming[..2], [first, friday], "{shown}");
+    let next_monday: DateTime<Utc> = "2030-05-13T01:30:00Z".parse().unwrap();
+    assert_eq!(upcoming[..3], [first, friday, next_monday], "{shown}");
     assert_eq!(upcoming.len(), 5);
+
+    let mut events_only = input("events-only", INSTRUCTIONS);
+    events_only["schedule"] = Value::Null;
+    let made = bots
+        .post(&make_query(), json!({ "input": events_only }))
+        .await;
+    let id = &made["data"]["makeBot"]["id"];
+    let shown = bots.post(PLANNED, json!({ "id": id })).await;
+    let shown = &shown["data"]["bot"];
+    assert_eq!(shown["upcoming"], json!([]), "{made} {shown}");
+    assert_eq!(shown["nextAt"], Value::Null);
 }
 
 async fn offer(pool: &PgPool, enabled: bool) {

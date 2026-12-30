@@ -16,6 +16,7 @@ use crate::{
         self, HubPlace,
         any_device::{self, Candidate, Machine},
         remote::hub::{self, HubServed},
+        terms,
     },
     ids::DeviceId,
 };
@@ -112,7 +113,33 @@ async fn pick(
             last_run: None,
         });
     }
-    Ok(any_device::pick(&candidates).cloned())
+    let confirmed = confirmed(db, &candidates, pair.program).await?;
+    Ok(any_device::pick(&confirmed)
+        .or_else(|| any_device::pick(&candidates))
+        .cloned())
+}
+
+/// The candidates on which a person confirmed the terms of `program`: they go first, so that a
+/// start waits for a person only when it must (THR-233).
+async fn confirmed(
+    db: &sqlx::PgPool,
+    candidates: &[Candidate],
+    program: remote::Program,
+) -> Result<Vec<Candidate>> {
+    let mut kept = Vec::new();
+    for candidate in candidates {
+        let device = match &candidate.machine {
+            Machine::Hub => None,
+            Machine::Node { device, .. } => Some(*device),
+        };
+        if terms::confirmed(db, device, program.into())
+            .await
+            .map_err(internal)?
+        {
+            kept.push(candidate.clone());
+        }
+    }
+    Ok(kept)
 }
 
 /// The load of the runner of the hub when it can take the start; `None` on a one-click hub, whose

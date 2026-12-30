@@ -11,9 +11,12 @@ use crate::{fleet::credentials::Sealed, ids::DeviceId};
 /// The columns of a copy that a read may give: never the sealed value.
 const COPY: &str = "program, device_id, copied_at, copy";
 
-type Row = (String, DeviceId, DateTime<Utc>, i64);
-/// The node, the revision, and the key ID, nonce and ciphertext of a sealed copy.
-type SealedRow = (DeviceId, i64, String, Vec<u8>, Vec<u8>);
+type Row = (String, Option<DeviceId>, DateTime<Utc>, i64);
+/// The node (none for a sign-in that the hub made itself), the revision, and the key ID, nonce and ciphertext of a sealed copy.
+type SealedRow = (Option<DeviceId>, i64, String, Vec<u8>, Vec<u8>);
+
+/// The node of a copy and its revision.
+type Place = (Option<DeviceId>, u64);
 
 fn copied((program, device, copied_at, copy): Row) -> Result<CopiedSignIn, Error> {
     Ok(CopiedSignIn {
@@ -49,7 +52,7 @@ pub(in crate::fleet::bots) async fn list(
 /// next revision of the sequence, which never repeats (K12 Section 8.1). Returns the revision.
 pub(in crate::fleet::bots) async fn keep(
     conn: &mut PgConnection,
-    (program, device): (Program, DeviceId),
+    (program, device): (Program, Option<DeviceId>),
     sealed: &Sealed,
     now: DateTime<Utc>,
 ) -> Result<u64, Error> {
@@ -76,8 +79,8 @@ pub(in crate::fleet::bots) async fn keep(
 pub(in crate::fleet::bots) async fn current(
     conn: &mut PgConnection,
     program: Program,
-) -> Result<Option<(DeviceId, u64)>, Error> {
-    let row: Option<(DeviceId, i64)> = sqlx::query_as(
+) -> Result<Option<Place>, Error> {
+    let row: Option<(Option<DeviceId>, i64)> = sqlx::query_as(
         "SELECT device_id, copy FROM bots.hub_sign_ins WHERE program = $1 FOR UPDATE",
     )
     .bind(program.as_str())
@@ -146,7 +149,7 @@ pub(in crate::fleet::bots) async fn remove_from_device(
 pub(in crate::fleet::bots) async fn sealed(
     conn: impl PgExecutor<'_>,
     program: Program,
-) -> Result<Option<(DeviceId, u64, Sealed)>, Error> {
+) -> Result<Option<(Option<DeviceId>, u64, Sealed)>, Error> {
     let row: Option<SealedRow> = sqlx::query_as(
         "SELECT device_id, copy, key_id, nonce, ciphertext FROM bots.hub_sign_ins \
          WHERE program = $1",

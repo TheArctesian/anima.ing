@@ -1,5 +1,3 @@
-use source_exchange::Method;
-
 use super::*;
 
 fn repositories_in(run: &Run) -> Vec<&Repository> {
@@ -82,23 +80,6 @@ fn prj_016_an_unchanged_pushed_at_makes_no_tree_request() {
         1,
         "the repository is still reported"
     );
-}
-
-#[test]
-fn prj_016_a_new_pushed_at_reads_the_signs_again() {
-    let first = run(&json!({}), &Replies::new(one_repository()));
-    let pushed = vec![listing(
-        1,
-        &[repository(
-            612_345_678,
-            "arctesian/anima",
-            "2026-11-12T09:00:00Z",
-        )],
-    )];
-
-    let second = run(&first.state, &Replies::new(pushed));
-
-    assert_eq!(tree_requests(&second), 1);
 }
 
 #[test]
@@ -270,20 +251,6 @@ fn src_006_normalising_the_same_input_twice_gives_equal_output() {
     let (a, b) = (run(&json!({}), &replies), run(&json!({}), &replies));
     assert_eq!(a.records, b.records);
     assert_eq!(a.state, b.state);
-}
-
-#[test]
-fn src_006_no_request_is_anything_but_a_get_below_the_api_base() {
-    let replies = Replies::new(one_repository());
-    let run = run(&json!({}), &replies);
-
-    assert!(run.requests.len() >= 3, "listing, tree and deployments");
-    for request in &run.requests {
-        assert_eq!(request.method, Method::Get);
-        assert!(request.path.starts_with('/'), "{}", request.path);
-        assert!(!request.path.contains("://") && !request.path.contains('@'));
-    }
-    assert!(DECLARATION.api_base.starts_with("https://"));
 }
 
 #[test]

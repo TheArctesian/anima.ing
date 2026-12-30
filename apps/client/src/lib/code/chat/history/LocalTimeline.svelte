@@ -9,6 +9,7 @@
   import Timeline from '../../timeline/Timeline.svelte';
   import type { ReplySelectionHost } from '../../timeline/visual/selection';
   import { offersSideChat, SideChatLaunch } from '../side/launch.svelte';
+  import EarlierTurns from '../../timeline/history/EarlierTurns.svelte';
   import RetainedSession from './RetainedSession.svelte';
   import { works, type Turn } from '../../timeline/turns';
 
@@ -41,7 +42,11 @@
   timelines?.set(owner, () => ({ ...thread, entries, dropped: notShown }));
   onDestroy(() => { timelines?.delete(owner); });
   const mayHaveEarlier = $derived(thread.dropped > 0 || (thread.firstSeq ?? 0) > 1);
-  const provider = $derived(thread.row.program);
+  /** The session file of the program, for what the runner no longer holds. */
+  const retained = $derived.by(() => {
+    const { program: provider, session } = thread.row;
+    return (provider === 'codex' || provider === 'claude_code') && session !== null ? { provider, session } : null;
+  });
   const canLoad = $derived(mayHaveEarlier && history.canLoad(thread));
 </script>
 
@@ -52,8 +57,9 @@
   asks={thread.asks}
   approvalThread={thread.row}
   working={works(thread.row.state) || (sent !== null && thread.entries.length === 0)}
+  waiting={thread.row.state === 'needs_you'}
   dropped={thread.dropped}
-  {notShown}
+  notShown={canLoad ? 0 : notShown}
   {onDecide}
   {replySelection}
 >
@@ -73,20 +79,12 @@
     {@render afterTurn?.(turn)}
   {/snippet}
   {#snippet earlier(beforeAppend, pauseFollowing)}
-    {#if canLoad || history.exhausted || history.limited}
+    <EarlierTurns more={canLoad} loading={history.pending} problem={history.problem} load={() => void history.load(thread, beforeAppend)} />
+    {#if history.limited || (history.exhausted && retained !== null)}
       <div class="history">
-        <button type="button" aria-disabled={!canLoad || history.pending} onclick={() => { if (canLoad) void history.load(thread, beforeAppend); }}>
-          {history.pending ? 'Loading earlier turns…' : 'Load earlier turns'}
-        </button>
-        {#if history.problem !== null}
-          <p role="status">{history.problem}</p>
-        {:else if history.limited}
-          <p>The earlier turns shown reached this conversation’s display limit.</p>
-        {:else if history.exhausted}
-          <p>No more earlier turns are available from the local runner.</p>
-        {/if}
-        {#if (history.exhausted || history.limited) && (provider === 'codex' || provider === 'claude_code') && thread.row.session !== null}
-          {#key `${provider}:${thread.row.session}`}<RetainedSession {provider} session={thread.row.session} onOpen={pauseFollowing} />{/key}
+        {#if history.limited}<p>The earlier turns shown reached this conversation’s display limit.</p>{/if}
+        {#if retained !== null}
+          {#key `${retained.provider}:${retained.session}`}<RetainedSession {...retained} onOpen={pauseFollowing} />{/key}
         {/if}
       </div>
     {/if}
@@ -95,32 +93,18 @@
 
 <style>
   .history {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
     max-inline-size: var(--code-lane);
     margin-inline: auto;
-    padding-block-end: var(--space-4);
+    padding-block-end: var(--space-2);
     color: var(--code-quiet-text);
     font-size: var(--code-text-meta);
-  }
-
-  button {
-    min-block-size: var(--control-sm);
-    padding-inline: var(--space-2);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: var(--surface-raised);
-    color: var(--text);
-    font: inherit;
-  }
-
-  button:focus-visible {
-    outline: var(--border-focus) solid var(--focus-ring);
-  }
-
-  button[aria-disabled='true'] {
-    color: var(--code-quiet-text);
+    text-align: center;
   }
 
   p {
-    margin: var(--space-1) 0 0;
+    margin: 0;
   }
 </style>

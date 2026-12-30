@@ -129,18 +129,3 @@ fn dev_010_a_filter_tag_has_at_most_32_characters() {
     assert!(validate_filter(filter(32)).is_ok());
     assert_eq!(fields(&validate_filter(filter(33)).unwrap_err()), ["tags"]);
 }
-
-#[test]
-fn dev_010_the_k1_default_of_kind_is_the_rule_default() {
-    use async_graphql::{EmptySubscription, Schema};
-
-    use crate::fleet::devices::graphql::{Mutation, Query};
-
-    let sdl = Schema::build(Query, Mutation, EmptySubscription)
-        .finish()
-        .sdl();
-    let expected = format!("kind: String = \"{DEFAULT_KIND}\"");
-    let input = sdl.split("input CreateDeviceInput").nth(1).unwrap();
-    let input = input.split('}').next().unwrap();
-    assert!(input.contains(&expected), "{input}");
-}

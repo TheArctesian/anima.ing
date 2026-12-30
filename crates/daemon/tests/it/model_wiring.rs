@@ -8,10 +8,14 @@ use std::time::Duration;
 
 use anima_daemon::config::home::Home;
 use anima_daemon::hub::{HubClient, TIMEOUT};
+use anima_daemon::model::voice::switch as voice_switch;
 use anima_daemon::runtime::model_work::{Hub, ModelWork};
 use anima_daemon::token_store::{Credential, TokenStore};
 use anima_daemon::work_switch as switch;
+use daemon_core::model_work::voice::switch::{Agreed, AgreedFile, Switch};
+use daemon_core::wire::RefusalCode;
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 use crate::fake_hub::{FakeHub, Reply};
 use crate::kit::{at, origin, token, year};
@@ -161,4 +165,40 @@ async fn sf_259_each_server_ends_when_the_model_work_ends() {
     work.end().await;
 
     assert!(gone(child).await, "the server still runs after the end");
+}
+
+#[tokio::test]
+async fn voc_045_the_daemon_keeps_the_limits_of_the_hub_until_the_hub_refuses_its_token() {
+    let fake = FakeHub::start().await;
+    let root = tempfile::tempdir().expect("a folder");
+    let home = home_in(root.path());
+    let hub = hub(&fake, &home);
+    let node = node(root.path());
+    let kept = node.folders.state.join("voice/policy.json");
+    let agreed = Agreed {
+        copy: Uuid::from_u128(1),
+        files: vec![AgreedFile {
+            name: "model.gguf".to_owned(),
+            size_bytes: 4,
+            sha256: "0".repeat(64),
+        }],
+    };
+    voice_switch::write(home.dir(), &Switch::on(None, Some(agreed))).expect("on");
+    let limits = r#"{"version":2,"permitted":true,"memoryShare":70,"quietHours":null}"#;
+    fake.queue_permit(Reply::json(200, limits));
+    // The first question gives the limits; the second, after the first step of voice control, refuses the token.
+    let work = ModelWork::start(node.clone(), hub.clone(), home.clone());
+    seen(&fake, "permit", 1).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let learned = std::fs::read_to_string(&kept);
+    work.end().await;
+    fake.queue_permit(Reply::refuse(RefusalCode::TokenRefused));
+    let work = ModelWork::start(node, hub, home);
+    let asked = seen(&fake, "permit", 2).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    work.end().await;
+
+    assert_eq!(asked[0], json!({ "version": 2 }));
+    assert!(learned.is_ok_and(|text| text.contains("70")));
+    assert!(!kept.exists(), "a refused token ends the kept limits");
 }

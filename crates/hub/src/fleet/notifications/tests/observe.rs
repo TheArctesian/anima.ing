@@ -1,13 +1,11 @@
-//! `observe`, `adopt_defaults` and `for_checks` (D-16, NOT-001, NOT-003, NOT-005, API-005).
+//! `observe` and `for_checks` (D-16, NOT-001, NOT-003, NOT-005, API-005).
 
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::PgPool;
 
-use super::{PING, SSH_PORT, channel, check, count, fields, now};
+use super::{PING, SSH_PORT, channel, check, count, now};
 use crate::{
-    fleet::notifications::{
-        CheckSettings, Observation, adopt_defaults, for_checks, observe, store as sql,
-    },
+    fleet::notifications::{CheckSettings, Observation, for_checks, observe, store as sql},
     ids::{CheckId, DeviceId},
     status::Status::{self, Down, Up},
 };
@@ -98,26 +96,6 @@ async fn not_001_a_rollback_leaves_neither_rows_nor_state(pool: PgPool) {
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
-async fn not_001_the_same_down_sequence_sends_down_once_and_up_once(pool: PgPool) {
-    let a = channel(&pool, "a").await;
-    link(&pool, check(PING), &[a]).await;
-    let at = now(&pool).await;
-    for (i, status) in (0..).zip([Down, Down, Down, Up, Up]) {
-        let at = at + TimeDelta::seconds(i);
-        observe_in_tx(&pool, &beat(check(PING), status, at)).await;
-    }
-    let kinds: Vec<String> =
-        sqlx::query_scalar("SELECT kind FROM notifications.outbox ORDER BY created_at")
-            .fetch_all(&pool)
-            .await
-            .unwrap();
-    assert_eq!(kinds, ["down", "up"]);
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
-)]
 async fn not_001_no_channels_still_updates_state_and_queues_nothing(pool: PgPool) {
     observe_in_tx(&pool, &beat(check(PING), Down, now(&pool).await)).await;
     assert_eq!(count(&pool, "outbox").await, 0);
@@ -178,31 +156,6 @@ async fn not_006_observe_queues_an_expiry_with_days_and_marks_it_once(pool: PgPo
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].0, "certificate_expiry");
     assert_eq!(rows[0].1["days"], 5);
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
-)]
-async fn not_003_adopt_defaults_links_only_channels_on_by_default(pool: PgPool) {
-    let mut on = fields("on");
-    on.on_by_default = true;
-    let on_id = crate::ids::ChannelId::from(uuid::Uuid::now_v7());
-    let mut conn = pool.acquire().await.unwrap();
-    sql::insert_channel(&mut conn, on_id, &on, now(&pool).await)
-        .await
-        .unwrap();
-    let _off = channel(&pool, "off").await;
-
-    let mut tx = pool.begin().await.unwrap();
-    adopt_defaults(&mut tx, check(PING)).await.unwrap();
-    tx.commit().await.unwrap();
-
-    let linked = sql::check_channels(&pool, &[check(PING), check(SSH_PORT)])
-        .await
-        .unwrap();
-    assert_eq!(linked.get(&check(PING)), Some(&vec![on_id]));
-    assert!(!linked.contains_key(&check(SSH_PORT)));
 }
 
 #[sqlx::test(

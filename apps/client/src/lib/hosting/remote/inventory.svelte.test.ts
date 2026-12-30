@@ -230,3 +230,18 @@ it('keeps paired controls and Docker applications in the same filtered fleet', a
     await unmount(app);
   }
 });
+
+it('explains Link failures before reading the phone and clears them on recovery', async () => {
+  const devices = vi.fn().mockResolvedValueOnce({ ok: false, error: { code: 'UNAVAILABLE', message: '' } })
+    .mockResolvedValueOnce({ ok: true, value: [] }).mockResolvedValueOnce({ ok: true, value: links });
+  const command = vi.fn().mockResolvedValue(running);
+  const inventory = new AndroidInventory({ devices, command });
+  await inventory.load([phone]);
+  expect(inventory.hosts[0]?.message).toContain('Link is unavailable');
+  await inventory.load([phone]);
+  expect(inventory.hosts[0]?.message).toContain('No paired devices');
+  expect(command).not.toHaveBeenCalled();
+  await inventory.load([phone]);
+  expect(inventory.hosts[0]?.message).toBe('');
+  expect(command).toHaveBeenCalledWith('2', 'status');
+});

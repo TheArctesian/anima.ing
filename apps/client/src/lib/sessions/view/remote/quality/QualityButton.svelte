@@ -19,6 +19,27 @@
     if (refocus) trigger?.focus();
   }
 
+  function position(node: HTMLElement) {
+    const toolbar = node.offsetParent;
+    const place = () => {
+      if (!trigger || !toolbar) return;
+      const bar = toolbar.getBoundingClientRect();
+      const end = trigger.getBoundingClientRect().right - bar.left;
+      node.style.setProperty('--quality-end', String(end) + 'px');
+      node.style.setProperty('--quality-height', String(Math.max(0, window.innerHeight - bar.bottom)) + 'px');
+    };
+    place();
+    node.focus({ preventScroll: true });
+    window.addEventListener('resize', place);
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(place);
+    if (trigger) observer?.observe(trigger);
+    if (toolbar) observer?.observe(toolbar);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  }
+
   // A press outside the panel and its control closes it.
   $effect(() => {
     if (!open) return;
@@ -39,8 +60,9 @@
     class="trigger"
     class:slow
     bind:this={trigger}
+    aria-label={roundTrip === undefined ? 'Session quality' : 'Session quality, ' + String(Math.round(roundTrip)) + ' ms'}
     aria-expanded={open}
-    aria-controls={panelId}
+    aria-controls={open ? panelId : undefined}
     title="Session quality: {quality.slow}"
     onclick={() => (open = !open)}
     {@attach press()}
@@ -55,9 +77,16 @@
       class="panel"
       id={panelId}
       aria-label="Session quality"
+      tabindex="-1"
+      {@attach position}
       bind:this={panel}
       onkeydown={(event) => {
-        if (event.key === 'Escape') hide(true);
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          hide(true);
+        }
+        if (event.key === 'Tab') hide(false);
       }}
       transition:popover={{ from: trigger }}
     >
@@ -77,7 +106,6 @@
 <style>
   .quality {
     flex: none;
-    position: relative;
   }
 
   .trigger {
@@ -94,10 +122,22 @@
     font-variant-numeric: tabular-nums;
   }
 
+  @container remote-bar (max-width: 24rem) {
+    .trigger {
+      padding: 0;
+      justify-content: center;
+      inline-size: var(--target-min-touch);
+      block-size: var(--target-min-touch);
+    }
+
+    .trigger span { display: none; }
+  }
+
   .trigger.slow {
     color: var(--status-warning-text);
   }
 
+  .panel:focus-visible,
   .trigger:focus-visible {
     outline: var(--border-focus) solid var(--accent);
     outline-offset: calc(var(--border-focus) * -1);
@@ -106,10 +146,15 @@
   .panel {
     position: absolute;
     inset-block-start: calc(100% + var(--space-1));
-    inset-inline-end: 0;
+    /* The toolbar starts after the sidebar. Clamp both edges inside that space. */
+    --panel-width: min(calc(var(--space-16) * 5), calc(100% - 2 * var(--space-2)));
+    left: clamp(var(--space-2), calc(var(--quality-end) - var(--panel-width)), calc(100% - var(--panel-width) - var(--space-2)));
     z-index: var(--layer-popover);
     box-sizing: border-box;
-    min-inline-size: calc(var(--space-16) * 5);
+    inline-size: var(--panel-width);
+    max-block-size: calc(var(--quality-height) - var(--space-1) - var(--space-2));
+    overflow: auto;
+    overflow-wrap: anywhere;
     padding: var(--space-3);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);

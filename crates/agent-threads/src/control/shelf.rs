@@ -34,13 +34,11 @@ pub struct Marks {
 }
 
 impl Marks {
-    /// Settled at `now`, which ends a snooze and forgets a wake; or taken back to the active threads at `now`. To
-    /// take back a thread that is not settled changes nothing.
+    /// Settled at `now`, which ends a snooze and forgets a wake; or taken back to the active
+    /// threads at `now`, also when the thread settled by itself and so has no mark.
     #[must_use]
     pub const fn settled(self, on: bool, now: DateTime<Utc>) -> Self {
-        if !on && self.settled_at.is_none() {
-            self
-        } else if on {
+        if on {
             Self {
                 settled_at: Some(now),
                 snoozed_at: None,
@@ -84,6 +82,20 @@ impl Marks {
         }
     }
 
+    /// The newest change of the person; `None` before the first.
+    #[must_use]
+    pub fn changed_at(&self) -> Option<DateTime<Utc>> {
+        [
+            self.settled_at,
+            self.unsettled_at,
+            self.snoozed_at,
+            self.woke_at,
+        ]
+        .into_iter()
+        .flatten()
+        .max()
+    }
+
     /// Without the marks that can no longer change the shelf at `now` or later: a take-back, a
     /// wake or a snooze that ended more than [`SETTLE_AFTER`] ago. So a listing with only such
     /// marks is plain again and leaves the record.
@@ -116,6 +128,13 @@ pub struct Activity {
     pub asked: Option<DateTime<Utc>>,
 }
 
+impl Activity {
+    /// The person prompted the thread after `mark`, or a request from after it waits for them.
+    fn calls_since(&self, mark: DateTime<Utc>) -> bool {
+        self.prompted > mark || self.asked.is_some_and(|asked| asked > mark)
+    }
+}
+
 /// Where the list shows a thread.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "shelf", rename_all = "snake_case")]
@@ -132,13 +151,13 @@ pub enum Shelf {
 }
 
 impl Listing {
-    /// Where the list shows this thread at `now`. A prompt after the person settled the thread
-    /// takes it back; a prompt or a request after a snooze started ends the snooze; a pinned or
-    /// archived thread, or one that works or waits for the person, never settles by itself.
+    /// Where the list shows this thread at `now`. A prompt or a request after the person settled
+    /// or snoozed the thread takes it back; a request from before does not. A pinned or archived
+    /// thread, or one that works or waits for the person, never settles by itself.
     #[must_use]
     pub fn shelf(&self, activity: &Activity, now: DateTime<Utc>) -> Shelf {
         let marks = &self.marks;
-        if let Some(since) = marks.settled_at.filter(|at| activity.prompted <= *at) {
+        if let Some(since) = marks.settled_at.filter(|at| !activity.calls_since(*at)) {
             return Shelf::Settled { since, auto: false };
         }
         if let Some(until) = snoozed_until(marks, activity, now) {
@@ -157,8 +176,7 @@ impl Listing {
 fn snoozed_until(marks: &Marks, activity: &Activity, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
     let until = marks.snoozed_until.filter(|until| *until > now)?;
     let from = marks.snoozed_at?;
-    let woken = activity.prompted > from || activity.asked.is_some_and(|asked| asked > from);
-    (!woken).then_some(until)
+    (!activity.calls_since(from)).then_some(until)
 }
 
 /// The start of the quiet that auto-settle measures: the newest work, or the newest time the

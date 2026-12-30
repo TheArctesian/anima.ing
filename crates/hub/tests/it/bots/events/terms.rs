@@ -171,4 +171,19 @@ async fn th199_thr_280_no_title_body_email_token_or_login_of_github_is_written(p
             assert!(!text.contains(sentinel), "{sentinel} was written: {text}");
         }
     }
+    for row in &stored {
+        assert!(
+            !row.contains("Fix what the event names."),
+            "the instructions were written: {row}"
+        );
+    }
+    let run_entry: Value = sqlx::query_scalar(
+        "SELECT change FROM events.audit_log WHERE change->>'reference' = 'run#8'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(run_entry["author"], json!(STRANGER.to_string()));
+    assert_eq!(run_entry["outcome"], "refused");
+    assert_eq!(run_entry["reason"], "not_on_list");
 }

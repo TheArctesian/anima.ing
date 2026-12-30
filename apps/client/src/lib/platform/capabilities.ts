@@ -26,6 +26,8 @@ export interface Capabilities {
   readonly commandLine: boolean;
   /** The shell keeps this computer awake and has the tray item for it (AWK-004). */
   readonly stayAwake: boolean;
+  /** The shell hears the person while they hold a key, on a Mac only (VOC-001, VOC-046). */
+  readonly voiceControl: boolean;
   /** The shell installs, starts and stops the hub on this computer and joins this device to a hub over the link (FRN-002, FRN-005). */
   readonly localHub: boolean;
   /** The shell joins this device to a hub over the link; the hosted sign-in needs it (FRN-005, MOB-002, R-129, MOB-031). */
@@ -34,6 +36,8 @@ export interface Capabilities {
   readonly cloudAccount: boolean;
   /** The shell shows the account sign-in page inside the app, with no code to compare (mobile plan M3-5). */
   readonly accountSession: boolean;
+  /** The App Store sells the plan of a hosted hub, and no text or link sends the person to pay elsewhere (mobile plan M5-10). */
+  readonly storePurchases: boolean;
   /** The shell reads the sessions of Claude Code and Codex of this computer as threads (THR-011). */
   readonly agentThreads: boolean;
   readonly localModels: boolean;

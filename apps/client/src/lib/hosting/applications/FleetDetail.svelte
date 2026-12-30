@@ -68,6 +68,14 @@
   h3 { font-size: var(--text-md); font-weight: var(--weight-medium); margin: 0 0 var(--space-2); }
   p, a { margin: var(--space-2) 0; color: var(--text-secondary); }
   a { display: block; color: var(--accent); text-underline-offset: var(--space-1); }
+  @media (width < 48rem), (pointer: coarse) {
+    a {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--target-min-touch);
+      margin-block: 0;
+    }
+  }
   table { inline-size: 100%; table-layout: fixed; border-collapse: collapse; }
   @container (min-width: 40rem) {
     .full .facts { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-8); }

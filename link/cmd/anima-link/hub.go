@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"math"
 	"sync/atomic"
 	"time"
 
@@ -42,13 +43,14 @@ func runHub(ctx context.Context, args []string, streams stdio) error {
 	target := flags.String("target", "", "the path of the hub's socket for the link; or a loopback address, host:port, for a service that needs no device names")
 	relay := flags.String("relay", "", "the hub's relay: host or host:port, with commas between the nodes of one relay; a hub that has a different relay moves to it")
 	replaceRelay := flags.Bool("replace-relay", false, "with -relay: take this relay now; the devices of a hub that had a different relay cannot follow")
+	udpPort := flags.Uint("udp-port", 0, "the UDP port of the direct paths, to open in a router or a firewall; 0 for a random one")
 	stopWithStdin := flags.Bool("stop-with-stdin", false, "stop when standard input closes")
 	controller := flags.String("relay-keys", "", "the https URL of the controller of a relay that admits only known keys")
 	tokenFile := flags.String("relay-keys-token-file", "", "with -relay-keys: the absolute path of the file that holds the token of this hub")
-	if err := flags.Parse(args); err != nil || *statePath == "" || *target == "" || flags.NArg() != 0 {
+	if err := flags.Parse(args); err != nil || *statePath == "" || *target == "" || *udpPort > math.MaxUint16 || flags.NArg() != 0 {
 		return errUsage
 	}
-	hub := hubRun{target: *target, log: slog.New(slog.NewTextHandler(streams.err, nil))}
+	hub := hubRun{target: *target, udpPort: uint16(*udpPort), log: slog.New(slog.NewTextHandler(streams.err, nil))}
 	var err error
 	if *relay != "" {
 		if hub.relay, err = tunnel.OwnRelay(*relay); err != nil {
@@ -115,6 +117,8 @@ type hubRun struct {
 	lists  hubLists
 	mover  *relaymove.Mover
 	target string
+	// udpPort is the UDP port that the link is given; zero when it is given none.
+	udpPort uint16
 	// relay is the relay that the link is given; zero when it is given none.
 	relay tunnel.Relay
 	// controller takes the keys of the hub; zero when none is given.
@@ -153,11 +157,14 @@ func (h hubRun) start(ctx context.Context) (*hublink.Link, error) {
 	ctx, cancel := context.WithTimeout(ctx, startLimit)
 	defer cancel()
 	link, err := hublink.Start(ctx, hublink.Config{
-		Identity: hub, Target: h.target,
+		Identity: hub, Target: h.target, UDPPort: h.udpPort,
 		Devices: h.lists.devices, Invites: h.lists.invites, Log: h.log, Controller: h.controller,
 	})
 	if err != nil {
 		return nil, err
+	}
+	if h.udpPort != 0 && link.UDPPort() != h.udpPort {
+		h.log.Warn("the UDP port of the direct paths is not free; the hub link uses a random one, and some devices stay relayed", "port", h.udpPort)
 	}
 	// A first start saves the relay it chose, so that the address stays the same (LNK-001).
 	if hub.Relay.IsZero() {

@@ -167,9 +167,11 @@ async fn record_offer(
         excluded: known.is_some_and(|old| old.excluded),
     };
     store::save_machine(conn, &machine, now).await?;
-    store::save_said(conn, (device, name), claim).await?;
+    let hosting_stands = store::save_said(conn, (device, name), claim, now).await?;
     if claim.applications == Switch::Off {
-        store::hosting::adopted::forget(conn, device).await?;
+        if !hosting_stands {
+            store::hosting::adopted::forget(conn, device).await?;
+        }
     } else if let Some(list) = &claim.adopted {
         store::hosting::adopted::save(conn, device, (list, now)).await?;
     }
@@ -212,6 +214,9 @@ async fn reconcile(
             } else {
                 slots.job = true;
             }
+            continue;
+        }
+        if host && !scope::covers_hosting(claim) || !host && !scope::covers_jobs(claim) {
             continue;
         }
         let next = lifecycle::answer_lost(&held, now);
@@ -308,3 +313,4 @@ fn wire_job(job: &Job) -> Result<WorkJob, Error> {
 }
 pub(in crate::work) mod checkout;
 pub(super) mod graphics;
+pub(in crate::work) mod scope;

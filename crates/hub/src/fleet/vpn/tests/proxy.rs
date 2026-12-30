@@ -24,16 +24,12 @@ impl Reply {
 
 pub struct Proxy {
     port: u16,
-    seen: Arc<Mutex<Vec<String>>>,
+    pub seen: Arc<Mutex<Vec<String>>>,
 }
 
 impl Proxy {
     pub fn address(&self) -> String {
         format!("127.0.0.1:{}", self.port)
-    }
-
-    pub fn seen(&self) -> Vec<String> {
-        self.seen.lock().unwrap().clone()
     }
 }
 

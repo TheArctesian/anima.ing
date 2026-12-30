@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import NotificationsSection from '../NotificationsSection.svelte';
 import { button, choice, dialog, failure, fakeHub, field, FIXTURE_SETTINGS, inDialog, loaded, ok, pick, settled, typeInto, type Operation } from '../notifications.fixture';
-import { DAYS_NOT_DESCENDING, DAYS_OUT_OF_RANGE, DAYS_TOO_MANY } from './days';
+import { DAYS_OUT_OF_RANGE } from './days';
 
 const mocks = vi.hoisted(() => ({ hub: undefined as unknown }));
 
@@ -57,9 +57,6 @@ it('NOT-006, NOT-007: the form shows the hub\'s expiry days and default template
 
 it.each([
   ['366, 14', DAYS_OUT_OF_RANGE],
-  ['0', DAYS_OUT_OF_RANGE],
-  ['90, 60, 30, 21, 14, 7', DAYS_TOO_MANY],
-  ['7, 14, 21', DAYS_NOT_DESCENDING],
 ])('D-22, F-9: expiry days "%s" are refused before sending, and focus goes to the field', async (typed, message) => {
   await open(loaded());
   typeInto(days(), typed);

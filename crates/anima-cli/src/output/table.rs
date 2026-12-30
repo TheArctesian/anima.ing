@@ -1,21 +1,16 @@
 //! Cells are cleaned of control characters, and colour goes on after the padding, so escape codes
 //! never shift a column (CMD-020, CMD-027).
 
-use super::text::clean;
+mod layout;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tone {
-    Plain,
-    Good,
-    Bad,
-    Warning,
-    Muted,
-}
+use super::look::{Look, Symbols, Tone};
+use super::text::clean;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Cell {
     text: String,
     tone: Tone,
+    status: bool,
 }
 
 #[derive(Debug, Default)]
@@ -23,8 +18,6 @@ pub struct Table {
     header: Vec<&'static str>,
     rows: Vec<Vec<Cell>>,
 }
-
-const GAP: &str = "  ";
 
 impl Cell {
     #[must_use]
@@ -37,6 +30,7 @@ impl Cell {
         Self {
             text: clean(text),
             tone,
+            status: false,
         }
     }
 
@@ -48,11 +42,27 @@ impl Cell {
             "DEGRADED" => Tone::Warning,
             _ => Tone::Muted,
         };
-        Self::toned(name, tone)
+        Self {
+            status: true,
+            ..Self::toned(name, tone)
+        }
     }
 
-    fn width(&self) -> usize {
-        self.text.chars().count()
+    /// A status has a symbol and its word, so that colour never carries it alone (TUI-032).
+    fn shown(&self, symbols: Symbols) -> String {
+        let marks = match (self.status, self.text.as_str()) {
+            (true, "UP") => ('▲', '+'),
+            (true, "DOWN") => ('▼', '!'),
+            (true, "DEGRADED") => ('◆', '~'),
+            (true, "MAINTENANCE") => ('■', 'm'),
+            (true, "UNKNOWN") => ('?', '?'),
+            _ => return self.text.clone(),
+        };
+        match symbols {
+            Symbols::None => self.text.clone(),
+            Symbols::Ascii => format!("{} {}", marks.1, self.text),
+            Symbols::Unicode => format!("{} {}", marks.0, self.text),
+        }
     }
 }
 
@@ -92,55 +102,8 @@ impl Table {
     }
 
     #[must_use]
-    pub fn render(&self, colour: bool) -> String {
-        let header: Vec<Cell> = self.header.iter().map(|name| Cell::new(name)).collect();
-        let lines = std::iter::once(&header)
-            .filter(|header| !header.is_empty())
-            .chain(&self.rows);
-        let widths = self.widths(&header);
-        let mut out = String::new();
-        for cells in lines {
-            let last = cells.len().saturating_sub(1);
-            for (index, cell) in cells.iter().enumerate() {
-                let pad = if index == last {
-                    0
-                } else {
-                    widths[index] - cell.width()
-                };
-                out.push_str(&paint(&cell.text, cell.tone, colour));
-                out.push_str(&" ".repeat(pad));
-                out.push_str(if index == last { "\n" } else { GAP });
-            }
-        }
-        out
-    }
-
-    fn widths(&self, header: &[Cell]) -> Vec<usize> {
-        let mut widths = vec![0; header.len()];
-        for cells in std::iter::once(header).chain(self.rows.iter().map(Vec::as_slice)) {
-            if widths.len() < cells.len() {
-                widths.resize(cells.len(), 0);
-            }
-            for (width, cell) in widths.iter_mut().zip(cells) {
-                *width = (*width).max(cell.width());
-            }
-        }
-        widths
-    }
-}
-
-fn paint(text: &str, tone: Tone, colour: bool) -> String {
-    let code = match tone {
-        Tone::Plain => return text.to_owned(),
-        Tone::Good => "32",
-        Tone::Bad => "31",
-        Tone::Warning => "33",
-        Tone::Muted => "2",
-    };
-    if colour {
-        format!("\u{1b}[{code}m{text}\u{1b}[0m")
-    } else {
-        text.to_owned()
+    pub fn render(&self, look: Look) -> String {
+        layout::render(&self.header, &self.rows, look)
     }
 }
 
@@ -148,27 +111,84 @@ fn paint(text: &str, tone: Tone, colour: bool) -> String {
 mod tests {
     use super::*;
 
+    const COLOUR: Look = Look {
+        colour: true,
+        symbols: Symbols::Unicode,
+        columns: None,
+    };
+
     fn sample() -> Table {
         let mut table = Table::new(vec!["NAME", "STATUS"]);
-        table.row(vec!["nas".into(), Cell::toned("DOWN", Tone::Bad)]);
-        table.row(vec!["laptop-é".into(), Cell::toned("UP", Tone::Good)]);
+        table.row(vec!["nas".into(), Cell::status("DOWN")]);
+        table.row(vec!["laptop-é".into(), Cell::status("UP")]);
         table
     }
 
+    fn devices(columns: usize) -> String {
+        let mut table = Table::new(vec!["NAME", "STATUS", "ID"]);
+        table.row(vec![
+            "nas".into(),
+            Cell::status("UP"),
+            "0190a000-0000".into(),
+        ]);
+        table.render(Look {
+            colour: false,
+            symbols: Symbols::Ascii,
+            columns: Some(columns),
+        })
+    }
+
     #[test]
-    fn cmd_020_columns_line_up_by_characters() {
+    fn cmd_020_a_pipe_gets_the_words_alone_in_columns() {
         assert_eq!(
-            sample().render(false),
+            sample().render(Look::PLAIN),
             "NAME      STATUS\nnas       DOWN\nlaptop-é  UP\n"
         );
     }
 
     #[test]
     fn cmd_027_colour_does_not_shift_the_columns() {
-        let painted = sample().render(true);
+        let painted = sample().render(COLOUR);
         assert!(
-            painted.contains("nas       \u{1b}[31mDOWN\u{1b}[0m\n"),
+            painted.contains("\u{1b}[1mnas\u{1b}[0m       \u{1b}[31m▼ DOWN\u{1b}[0m\n"),
             "{painted:?}"
+        );
+    }
+
+    #[test]
+    fn cmd_020_a_narrow_terminal_keeps_every_value_whole() {
+        assert_eq!(
+            devices(27),
+            "NAME  STATUS  ID\nnas   + UP    0190a000-0000\n"
+        );
+        assert_eq!(
+            devices(26),
+            "NAME  STATUS\nnas   + UP\n  ID  0190a000-0000\n"
+        );
+        assert_eq!(
+            devices(12),
+            "NAME    nas\nSTATUS  + UP\nID      0190a000-0000\n"
+        );
+    }
+
+    #[test]
+    fn cmd_020_a_long_last_column_wraps_under_itself() {
+        let mut table = Table::new(vec!["AT", "MESSAGE"]);
+        table.row(vec![
+            "09:00".into(),
+            "the disk of nas is nearly full".into(),
+        ]);
+        let look = Look {
+            columns: Some(24),
+            ..COLOUR
+        };
+        let narrow = table.render(Look {
+            colour: false,
+            ..look
+        });
+        assert_eq!(
+            narrow,
+            "AT     MESSAGE\n09:00  the disk of nas\n       is nearly full\n"
         );
     }
 
@@ -177,6 +197,6 @@ mod tests {
         let mut table = Table::record();
         table.pair("Name", "nas");
         table.pair("Host", "10.0.0.2\u{1b}[2J");
-        assert_eq!(table.render(false), "Name  nas\nHost  10.0.0.2 [2J\n");
+        assert_eq!(table.render(Look::PLAIN), "Name  nas\nHost  10.0.0.2 [2J\n");
     }
 }

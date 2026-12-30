@@ -34,7 +34,7 @@ use sqlx::PgPool;
 use tower::ServiceExt as _;
 
 use super::signer::{self, Signers};
-use crate::hub::{dependencies, set_operator, start};
+use crate::hub::{confirm_agent_terms, dependencies, set_operator, start};
 use daemon_core::device_key::Proof;
 
 pub const PVE_01: &str = "0190a000-0000-7000-8002-000000000001";
@@ -71,7 +71,7 @@ fn configured(pool: &PgPool, clock: Arc<dyn Clock>, config: Option<Config>) -> R
     let bus = Bus::new(64);
     let mut parts = dependencies(pool, clock.clone(), bus.clone());
     parts.config = config.map_or(parts.config, Arc::new);
-    let reads = parts.session_reads.clone();
+    let (reads, arrivals) = (parts.session_reads.clone(), parts.thread_arrivals.clone());
     let schema = build_schema(parts);
     let daemon = daemon_router(
         (pool.clone(), bus.clone(), clock.clone()),
@@ -79,7 +79,7 @@ fn configured(pool: &PgPool, clock: Arc<dyn Clock>, config: Option<Config>) -> R
         crate::hub::test_vault(),
         (None, FileTurns::default()),
     )
-    .layer(axum::Extension(reads))
+    .layer((axum::Extension(reads), axum::Extension(arrivals)))
     .layer(axum::Extension(
         anima_hub::fleet::compute::policy::model_budget as anima_hub::work::jobs::ModelPolicy,
     ))
@@ -137,10 +137,9 @@ impl Daemons {
         routes: fn(&PgPool, Arc<dyn Clock>) -> Router,
     ) -> Self {
         set_operator(pool).await;
-        let networks: Vec<IpNet> = vec![
-            "100.64.0.0/10".parse().unwrap(),
-            "127.0.0.0/8".parse().unwrap(),
-        ];
+        confirm_agent_terms(pool).await;
+        let networks: [IpNet; 2] =
+            ["100.64.0.0/10", "127.0.0.0/8"].map(|range| range.parse().unwrap());
         access::permit_networks(pool, &networks).await.unwrap();
         let clock = Arc::new(SetClock(Mutex::new(now)));
         let mut daemons = Self {

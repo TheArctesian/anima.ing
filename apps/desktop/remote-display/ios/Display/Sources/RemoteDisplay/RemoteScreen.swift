@@ -73,9 +73,16 @@ public final class RemoteScreen {
 
   /// Shows the canvas above `page` at `frame`, a rectangle of the page; no frame hides it.
   public func place(over page: UIView, at frame: CGRect?, holes: [CGRect]) {
-    session.isHidden = frame == nil
-    canvas.isHidden = frame == nil
-    guard let frame, let parent = page.superview, !isClosed else { return }
+    guard !isClosed else { return }
+    guard let frame, let parent = page.superview else {
+      // Switching tabs hides the canvas without removing it from its window.
+      if !canvas.isHidden { canvas.releaseAllInput() }
+      canvas.isHidden = true
+      session.isHidden = true
+      return
+    }
+    session.isHidden = false
+    canvas.isHidden = false
     if canvas.superview !== parent { parent.insertSubview(canvas, aboveSubview: page) }
     canvas.place(at: page.convert(frame, to: parent), holes: holes.map { page.convert($0, to: parent) })
   }

@@ -16,7 +16,9 @@ export type Block =
   | { readonly kind: 'code'; readonly language: string; readonly text: string; readonly unterminated?: true }
   | { readonly kind: 'table'; readonly head: Cells; readonly rows: readonly Cells[]; readonly align: readonly Alignment[] };
 
-const FENCE = /^\s{0,3}(`{3,}|~{3,})\s*([\w+#.-]*)\s*$/;
+// Keep the language only. Optional titles and line hints are never rendered or copied.
+const FENCE = /^\s{0,3}(`{3,}|~{3,})[ \t]*(?:([\w+#.-]+)(?:[ \t](.*))?)?$/;
+const FENCE_END = /^\s{0,3}(`{3,}|~{3,})[ \t]*$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*)$/;
 const ITEM = /^\s*(?:([-*+])|(\d{1,9})[.)])\s+(.*)$/;
 const CODE = /(`+)([^`]|[^`].*?[^`])\1(?!`)/u;
@@ -54,8 +56,14 @@ export function inlineParts(line: string): readonly Inline[] {
   return parts;
 }
 
+function openingFence(line: string): RegExpExecArray | null {
+  const match = FENCE.exec(line);
+  // Only backtick fences forbid backticks in their info string.
+  return match?.[1]?.startsWith('`') && match[3]?.includes('`') ? null : match;
+}
+
 function endsTable(line: string): boolean {
-  return line.trim() === '' || FENCE.test(line) || HEADING.test(line) || ITEM.test(line) || TABLE_END.test(line);
+  return line.trim() === '' || openingFence(line) !== null || HEADING.test(line) || ITEM.test(line) || TABLE_END.test(line);
 }
 
 function literalTableTail(lines: readonly string[], at: number): { block: Block; next: number } {
@@ -96,8 +104,8 @@ function fenced(lines: readonly string[], at: number, fence: string): { readonly
   let index = at + 1;
   for (; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
-    const close = FENCE.exec(line);
-    if (close?.[1] !== undefined && close[1].startsWith(fence) && close[2] === '') return { text: body.join('\n'), next: index + 1 };
+    const close = FENCE_END.exec(line);
+    if (close?.[1] !== undefined && close[1].startsWith(fence)) return { text: body.join('\n'), next: index + 1 };
     body.push(line);
   }
   return { text: body.join('\n'), next: index, unterminated: true };
@@ -135,7 +143,7 @@ export function markdownBlocks(text: string): readonly Block[] {
   };
   for (let index = 0; index < lines.length; ) {
     const line = lines[index] ?? '';
-    const fence = FENCE.exec(line);
+    const fence = openingFence(line);
     if (fence?.[1] === undefined) {
       const table = tableAt(lines, index);
       if (table === null) {

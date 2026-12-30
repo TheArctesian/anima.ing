@@ -2,9 +2,9 @@ import { visit, type DocumentNode } from 'graphql';
 import { graphql } from '$lib/hub/generated';
 import type {
   AgentThreadLaunchProgram, BotImportInput, BotInput, CodeBotFieldsFragment, CodeFixedBotFieldsFragment, CodeBotImportPreviewQuery, CodeBotTriggerFieldsFragment, CodeBotChoicesQuery, CodeHubRunnerQuery,
-  CodeHubSignInsQuery, CodeSignInSourcesQuery,
+  CodeHubSignInsQuery, CodeHubSignInSubscription, CodeSignInSourcesQuery,
 } from '$lib/hub/generated/graphql';
-import type { Hub, HubResult } from '$lib/hub/hub';
+import type { Hub, HubResult, Sink } from '$lib/hub/hub';
 
 // The bots of Code (THR-261 to THR-284; K1 of R-768): the one GraphQL client of the domain `bots` in the client.
 
@@ -151,11 +151,16 @@ const CopySignIn = graphql(`
   mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }
 `);
 const RemoveSignIn = graphql(`mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }`);
+const SignIn = graphql(`
+  subscription CodeHubSignIn($program: AgentThreadLaunchProgram!) { hubAgentSignIn(program: $program) { session state url code expiresAt } }
+`);
+const SignInReply = graphql(`mutation CodeHubSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }`);
 
 export type Bot = CodeBotFieldsFragment;
 export type BotTrigger = CodeBotTriggerFieldsFragment;
 export type HubRunner = CodeHubRunnerQuery['hubRunner'];
 export type HubSignIn = CodeHubSignInsQuery['hubAgentSignIns'][number];
+export type HubSignInStep = CodeHubSignInSubscription['hubAgentSignIn'];
 export type SignInSource = CodeSignInSourcesQuery['agentSignInSources'][number];
 export type BotChoices = CodeBotChoicesQuery & { supportsAnyDevice?: boolean };
 export type BotImportPreview = CodeBotImportPreviewQuery['botImportPreview'];
@@ -284,6 +289,16 @@ export function botsApi(hub: Pick<Hub, 'request'>) {
     copySignIn: async (program: AgentThreadLaunchProgram, device: string) => pick(await hub.request(CopySignIn, { program, device }), 'copyAgentSignInToHub'),
     /** Person only, in the app (R-771). */
     removeSignIn: async (program: AgentThreadLaunchProgram) => pick(await hub.request(RemoveSignIn, { program }), 'removeHubAgentSignIn'),
+  };
+}
+
+/** The sign-in of the hub itself (IT-3, K12 Section 8.4). Person only, in the app or a browser. The hub ends it when the reader stops. */
+export function hubSignInApi(hub: Pick<Hub, 'request' | 'subscribe'>) {
+  return {
+    /** Never tried again by itself: a second try is a new sign-in, which the person starts. */
+    start: (program: AgentThreadLaunchProgram, sink: Sink<HubSignInStep>) =>
+      hub.subscribe(SignIn, { program }, { next: (step) => sink.next(step.hubAgentSignIn), error: sink.error, complete: sink.complete }, { retry: false }),
+    reply: async (session: string, code: string) => pick(await hub.request(SignInReply, { session, code }), 'replyHubAgentSignIn'),
   };
 }
 

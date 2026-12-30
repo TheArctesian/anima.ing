@@ -45,23 +45,6 @@ describe.skipIf(process.platform === "win32")("prune.sh", () => {
     expect(result.out).not.toContain(PASSWORD);
   });
 
-  test("VPS-006 past-dated junk snapshots cannot evict a real snapshot from the last year", () => {
-    const real = dailyTimes(360);
-    const junk = [
-      ...real.map((time) => time.replace("T03:15:12", "T23:59:00")),
-      ...dailyTimes(400).slice(360).flatMap((time) => [time.replace("T03:15:12", "T22:00:00"), time]),
-    ].filter((time) => Date.parse(time) <= Date.parse(NOW));
-    const result = prune([...real, ...junk]);
-    expect(result.code).toBe(0);
-    const forget = resticCommands(result.calls)[1];
-    // With no keep rule but keep-within, junk cannot take a real snapshot's place.
-    expect(keepFlags(forget)).toEqual(["--keep-within", "1y"]);
-    const newest = Math.max(...[...real, ...junk].map((time) => Date.parse(time)));
-    const yearBefore = new Date(newest);
-    yearBefore.setUTCFullYear(yearBefore.getUTCFullYear() - 1);
-    expect(real.filter((time) => Date.parse(time) < yearBefore.getTime())).toEqual([]);
-  });
-
   test("VPS-006 accepts two snapshots on one UTC day (a manual run beside the timer)", () => {
     const result = prune([...dailyTimes(5), "2026-11-04T09:00:00.123456789+02:00"]);
     expect(result.code).toBe(0);

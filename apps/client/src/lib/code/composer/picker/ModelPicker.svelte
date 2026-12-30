@@ -3,13 +3,14 @@
   import { HANDOFF, type Handoff } from '../run/handoff';
   import './picker.css';
   import ChoiceLabel from './popup/ChoiceLabel.svelte';
-  import { menuPlace } from '../../kit/menu';
+  import { placePicker } from './popup/place';
   import Tooltip from '../../kit/Tooltip.svelte';
   import { popover } from '$lib/motion/roles/transitions';
   import { isMac } from '$lib/platform/mac';
   import Control from '../Control.svelte';
+  import IconButton from '../../kit/IconButton.svelte';
   import type { Can } from '../draft';
-  import { FAVOURITES, chosenModel, describeEffort, jumpKeys, litRow, modelKey, nextRow, nextTab, openingTab, pickModel, rowsOf } from './catalogue';
+  import { EVERY, FAVOURITES, chosenModel, describeEffort, jumpKeys, litRow, modelKey, nextRow, nextTab, openingTab, pickModel, rowsOf } from './catalogue';
   import type { Catalogue, Choice, Model, Row } from './catalogue';
   import { composes, jumpLabel, popupIntent, searchIntent } from './keys';
   import EffortColumn from './popup/EffortColumn.svelte';
@@ -34,6 +35,8 @@
     shortcut?: string;
     /** Open from the start, for the specimen page; a shortcut of the composer can set it too. */
     open?: boolean;
+    /** A keyboard command can open the picker without going through the footer chip. */
+    onEscape?: (() => void) | undefined;
     /** The edge of the trigger the popup lines up with: `end` in the wide footer, `start` in the resting row (03 B.6.4). */
     align?: 'start' | 'end';
     /** The footer's chip, or the small chip of the resting row. */
@@ -46,7 +49,7 @@
     onAsk?: (() => void) | undefined;
   }
 
-  let { draft, chatOnly = false, catalogue, value, onChange, can, shortcut, open = $bindable(false), align = 'start', size = 'sm', effortDisplay = 'label', onFavourite, onAsk }: Props = $props();
+  let { draft, chatOnly = false, catalogue, value, onChange, can, shortcut, onEscape, open = $bindable(false), align = 'start', size = 'sm', effortDisplay = 'label', onFavourite, onAsk }: Props = $props();
   const id = $props.id();
   const desktop = localPicker();
   const offeredHandoff = getContext<(() => Handoff | undefined) | undefined>(HANDOFF);
@@ -59,7 +62,8 @@
   let list = $state<ModelList>();
   let actions = $state<LocalActions>();
   let column = $state<EffortColumn>();
-  let tab = $state(untrack(() => openingTab(catalogue, value)));
+  const opening = (): string => (chatOnly ? EVERY : openingTab(catalogue, value));
+  let tab = $state(untrack(opening));
   let query = $state('');
   let expanded = $state<readonly string[]>([]);
   let wanted = $state<string | null>(untrack(() => modelKey({ provider: value.provider, id: value.model })));
@@ -90,7 +94,7 @@
   });
 
   async function enter(): Promise<void> {
-    tab = openingTab(catalogue, value);
+    tab = opening();
     query = '';
     wanted = chosen;
     await tick();
@@ -156,46 +160,31 @@
     if (intent.to === 'pass' || (chatOnly && intent.to === 'tab')) return;
     event.preventDefault();
     event.stopPropagation();
-    if (intent.to === 'close') close();
+    if (intent.to === 'close' && onEscape) {
+      const resume = onEscape;
+      open = false;
+      resume();
+    } else if (intent.to === 'close') close();
     else if (intent.to === 'tab') {
       query = '';
       toTab(nextTab(catalogue, tab, intent.direction));
     } else activate(rows.find((row) => row.key === jumpKeys(rows)[intent.index]));
   }
 
-  function onOutside(event: PointerEvent): void {
-    if (open && root !== undefined && event.target instanceof Node && !root.contains(event.target)) open = false;
-  }
-
-  /* Focus went on, out of the trigger and the popup, as after Tab: the popup would stay open where Escape cannot reach it. */
-  function onFocusOut(event: FocusEvent): void {
-    if (open && event.relatedTarget instanceof Node && root?.contains(event.relatedTarget) === false) open = false;
-  }
-
-  function onTrigger(): void {
-    if (can.can) open = !open;
+  // A pointer press or a Tab out of the picker dismisses it. Keep it open across internal focus changes.
+  function onOutside(event: PointerEvent | FocusEvent): void {
+    const target = event.type === 'focusout' ? event.relatedTarget : event.target;
+    if (open && target instanceof Node && root?.contains(target) === false) open = false;
   }
 
   function place(element: HTMLElement): void {
     panel = element;
-    if (trigger === undefined) return;
-    const spot = menuPlace(
-      trigger.getBoundingClientRect(),
-      { width: element.offsetWidth, height: element.offsetHeight },
-      { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
-      { side: 'above', align, gap: Number.parseFloat(getComputedStyle(element).marginBlockEnd) || 0 },
-    );
-    element.style.insetInlineStart = `${String(spot.left)}px`;
-    element.style.insetBlockStart = `${String(spot.top)}px`;
+    if (trigger !== undefined) placePicker(element, trigger, align, chatOnly);
   }
 </script>
 
 <svelte:document onpointerdown={onOutside} />
-<svelte:window
-  onresize={() => {
-    if (open && panel !== undefined) place(panel);
-  }}
-/>
+<svelte:window onresize={() => { if (open && panel !== undefined) place(panel); }} />
 
 {#snippet chip()}
   <Control
@@ -208,21 +197,22 @@
     aria-disabled={can.can ? undefined : 'true'}
     aria-describedby={can.can ? undefined : `${id}-why`}
     bind:element={trigger}
-    onclick={onTrigger}
+    onclick={() => { if (can.can) open = !open; }}
   >
-    <ChoiceLabel {provider} {name} {summary} {size} unavailable={model?.can.can === false} />
+    <ChoiceLabel {chatOnly} icon={model?.icon ?? provider?.icon} {name} {summary} {size} unavailable={model?.can.can === false} />
   </Control>
 {/snippet}
 
 <!-- The model and effort trigger of the composer and its popup (03 A.2, A.3, B.6.4): the rail of providers, the search
      and the list, the effort column, and a foot with the speed and the permissions. It opens over the trigger. -->
-<span class="root" bind:this={root} onfocusout={onFocusOut}>
+<span class="root" bind:this={root} onfocusout={onOutside}>
   <!-- The reason on the control itself: a tip describes its wrapper, and only while it shows. -->
   {#if !can.can}<span id="{id}-why" hidden>{can.reason}</span>{/if}
   <!-- T3 Code `ProviderModelPicker.tsx:275-281`: the model, the effort and the shortcut; ours gives the reason when it cannot open. -->
   <Tooltip text={can.can ? [name, summary.detail, shortcut ?? ''].filter((part) => part !== '').join(' · ') : can.reason}>{@render chip()}</Tooltip>
   {#if open && can.can}
-    <div class="popup" id="{id}-popup" role="dialog" aria-label="Model" tabindex="-1" onkeydown={onPopupKey} transition:popover={{ from: trigger }} {@attach place}>
+    <div class="popup" data-chat-model={chatOnly || undefined} id="{id}-popup" role="dialog" aria-label="Model" tabindex="-1" onkeydown={onPopupKey} transition:popover={{ from: trigger }} {@attach place}>
+      {#if chatOnly}<span class="dismiss"><IconButton label="Close model picker" icon="x" onclick={close} /></span>{/if}
       <div class="body" class:local={local !== undefined}>
         <div class="models">
           {#if !chatOnly && !searching && catalogue.providers.length > 0}
@@ -234,6 +224,7 @@
             {chosen}
             {jumps}
             {empty}
+            grouped={tab === EVERY && !searching && catalogue.providers.length > 1}
             quietMarks={tab === FAVOURITES && !searching}
             {onSearchKey}
             onLight={(key) => (wanted = key)}
@@ -245,7 +236,7 @@
             {#if draft && !chatOnly && tab === 'local' && !searching}
               <SuggestLocal {draft} models={catalogue.models} highlight={local?.id} onPick={(model) => void pick(model)} />
             {/if}
-            {#if desktop && (tab === 'local' || local)}
+            {#if desktop && (chatOnly || tab === 'local' || local)}
               <RuntimeControls changes={desktop.changes} model={local?.id} bytes={local?.local?.facts?.bytes} loaded={local?.local?.facts?.loaded} />
             {/if}
           </ModelList>
@@ -266,7 +257,7 @@
       </div>
       <!-- Why the list is short, on a line of its own under the list with the whole reason, never inside a row. -->
       {#if notice !== undefined}<ModelsNotice {notice} onRetry={onAsk} />{/if}
-      {#if !local && tab !== 'local'}
+      {#if !chatOnly && !local && tab !== 'local'}
         <PickerFooter {model} modes={catalogue.modes} {value} {onChange} />
       {/if}
       <span class="picker-announcement" role="status">{said}</span>
@@ -294,7 +285,7 @@
     z-index: var(--layer-popover);
     flex-direction: column;
     max-inline-size: calc(100vw - var(--space-8));
-    max-block-size: calc(100vh - var(--space-8));
+    max-block-size: calc(100vh - max(var(--space-8), var(--code-composer-picker-titlebar)));
     margin-block-end: var(--space-1);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);
@@ -303,6 +294,8 @@
     color: var(--text);
     font-family: var(--font-ui);
   }
+
+  .popup[data-chat-model] { box-sizing: border-box; }
 
   /* One height, so a model with more options never changes the size of the popup; a short window makes it smaller
      and keeps the foot (03 A.2.2). */

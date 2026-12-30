@@ -173,10 +173,13 @@
     addressProblem = saveHubAddress(localStorage, addressText, reloadClient) ?? undefined;
   }
 
-  function cancelAddress(): void {
+  async function cancelAddress(): Promise<void> {
     editingAddress = false;
     addressText = hub.address.origin;
     addressProblem = undefined;
+    // Compact mode remounts HubSlot in place of HubLine when editing ends.
+    await tick();
+    doorway?.querySelector<HTMLButtonElement>('[data-change-hub-address]')?.focus();
   }
 </script>
 
@@ -238,7 +241,7 @@
     {#if phone && desktop && !editingAddress}
       <HubSlot host={hubHost(hub.address.origin)} unreachable={unreachable !== null} onchange={() => { editingAddress = true; }} onretry={reloadClient} />
     {:else}
-      <HubLine host={hubHost(hub.address.origin)} fixed={!desktop} bind:editing={editingAddress} bind:text={addressText} problem={addressProblem}
+      <HubLine host={hubHost(hub.address.origin)} fixed={!desktop} {phone} bind:editing={editingAddress} bind:text={addressText} bind:problem={addressProblem}
         onsave={saveAddress} oncancel={cancelAddress} />
     {/if}
   </div>
@@ -284,6 +287,9 @@
 
   .mark {
     justify-self: center;
+    border-radius: var(--radius-control);
+    box-shadow: 0 0 0 var(--space-2) var(--accent-tint);
+    margin-block-end: var(--space-2);
     inline-size: var(--space-8);
     block-size: var(--space-8);
   }
@@ -324,7 +330,7 @@
     inline-size: 100%;
     block-size: var(--control-lg);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     background: var(--accent);
     color: var(--on-accent);
     font: inherit;

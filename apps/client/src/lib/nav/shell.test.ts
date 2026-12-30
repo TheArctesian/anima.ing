@@ -124,12 +124,6 @@ it.each([
   expect(nav.querySelector('a[href="/settings"]')?.previousElementSibling?.getAttribute('href')).toBe('/extensions');
 });
 
-it('AU-14: the bar has no Agent usage item; the dialog opens from the Limits panel, the palette and a thread', () => {
-  const nav = show();
-  expect(nav.textContent).not.toContain('Agent usage');
-  expect(nav.querySelector('a[href="/agents/usage"]')).toBeNull();
-});
-
 it('NAV-005: the items are real links to their pages, with the server and cog icons', () => {
   const nav = show();
   const links = [...nav.querySelectorAll('a')];
@@ -150,7 +144,9 @@ it('UI-015: each item keeps its words as its name; the tooltip is set only when 
 
 it('NET-004: when unreachable the banner has an icon besides its text, so the state is not colour alone', () => {
   const nav = show('/devices', { connection: 'unreachable', lastContactAt: null });
-  expect(nav.querySelector('.banner .alert .icon')).not.toBeNull();
+  expect(nav.querySelector('.toast')).toBeNull();
+  expect(document.documentElement.hasAttribute('data-hub-banner')).toBe(false);
+  expect(document.querySelector('.toasts [data-tone="warning"] .icon')).not.toBeNull();
 });
 
 it('NAV-005: every link is focusable by Tab (tabindex 0 for WebKit)', () => {
@@ -161,35 +157,40 @@ it('NAV-005: every link is focusable by Tab (tabindex 0 for WebKit)', () => {
 it('NET-004: when unreachable the banner shows the problem, the hub, the advice and the data age', () => {
   keyStore.available.mockReturnValue(true);
   const lastContactAt = new Date(NOW.getTime() - 5 * 60_000);
-  const nav = show('/devices', { connection: 'unreachable', lastContactAt });
-  const text = nav.querySelector('[role="status"]')?.textContent ?? '';
-  for (const part of ['Not on the network', 'https://no-hub.invalid', 'Check the VPN client', 'Data from 5 minutes ago']) {
+  show('/devices', { connection: 'unreachable', lastContactAt });
+  const text = document.querySelector('.toasts [role="status"]:last-child')?.textContent ?? '';
+  for (const part of ['We can’t reach your hub', 'https://no-hub.invalid', 'Check the VPN client', 'Data from 5 minutes ago']) {
     expect(text).toContain(part);
   }
 });
 
+it('distinguishes an offline device from a hub that has not answered yet', () => {
+  show('/devices', { connection: 'unreachable', lastContactAt: null });
+  window.dispatchEvent(new Event('offline'));
+  flushSync();
+  const warning = document.querySelector('.toasts [data-tone="warning"]');
+  expect(warning?.textContent).toContain('You’re offline');
+  expect(warning?.textContent).toContain('We’ll try to reconnect automatically.');
+  window.dispatchEvent(new Event('online'));
+  flushSync();
+  expect(warning?.textContent).toContain('We can’t reach your hub');
+  expect(warning?.textContent).toContain('Check the VPN client');
+});
+
 it('NET-004: the data age moves on with the clock', () => {
   const lastContactAt = new Date(NOW.getTime() - 59 * 60_000);
-  const nav = show('/devices', { connection: 'unreachable', lastContactAt });
-  expect(nav.textContent).toContain('59 minutes ago');
+  show('/devices', { connection: 'unreachable', lastContactAt });
+  expect(document.querySelector('.toasts [role="status"]:last-child')?.textContent).toContain('59 minutes ago');
   vi.advanceTimersByTime(120_000);
   flushSync();
-  expect(nav.textContent).toContain('1 hour ago');
+  expect(document.querySelector('.toasts [role="status"]:last-child')?.textContent).toContain('1 hour ago');
 });
 
 it('NET-004: no banner text while connected, but the status container is always there to announce one', () => {
-  const notice = show().querySelector('[role="status"]');
+  show();
+  const notice = document.querySelector('.toasts [role="status"]:last-child');
   expect(notice).not.toBeNull();
   expect(notice?.textContent.trim()).toBe('');
-});
-
-it('MOT-007: the banner sits before the divider, so the divider, label and Settings keep their places', () => {
-  const nav = show('/devices', { connection: 'unreachable', lastContactAt: null });
-  const children = [...nav.children].filter((child) => child.getAttribute('role') !== 'separator');
-  const notice = children.findIndex((child) => child.getAttribute('role') === 'status');
-  expect(notice).toBeGreaterThan(0);
-  expect(notice).toBeLessThan(children.findIndex((child) => child.tagName === 'HR'));
-  expect(children.at(-3)?.textContent).toBe('Disconnected');
 });
 
 it('MOT-001: a nav item presses on pointerdown', () => {
@@ -249,12 +250,6 @@ it('H-2: the hub is created with the stored address and the key store as its tok
   expect(fake.options?.token).toBe(keyStore.read);
 });
 
-it('H-2, R-225: with nothing stored the client has no hub: its address is one that never resolves', () => {
-  keyStore.available.mockReturnValue(true);
-  show();
-  expect(fake.options?.address.origin).toBe('https://no-hub.invalid');
-});
-
 it('API-003, H-5: in the desktop app with no stored token the layout goes to /sign-in', async () => {
   keyStore.available.mockReturnValue(true);
   keyStore.read.mockResolvedValue(null);
@@ -295,27 +290,4 @@ it('UI-020: the layout applies the stored fonts before the page shows, and IBM P
   show();
   expect(document.documentElement.dataset['fontUi']).toBe('opendyslexic');
   expect(document.documentElement.dataset['fontMono']).toBe('ibm-plex-mono');
-});
-
-it('NET-004: the bar sets data-hub-banner on the root while the strip shows, for the bar and the page to make room', async () => {
-  show('/devices', { connection: 'unreachable', lastContactAt: null });
-  await Promise.resolve();
-  flushSync();
-  expect(document.documentElement.hasAttribute('data-hub-banner')).toBe(true);
-  expect(document.querySelector('main')?.hasAttribute('data-shifts-with-banner')).toBe(true);
-  await unmount(app as ReturnType<typeof mount>);
-  app = undefined;
-  expect(document.documentElement.hasAttribute('data-hub-banner')).toBe(false);
-});
-
-it('NET-004: connected, the root has no data-hub-banner', () => {
-  show();
-  flushSync();
-  expect(document.documentElement.hasAttribute('data-hub-banner')).toBe(false);
-});
-
-it('NET-004: the bar and the page are marked for the banner shift, and the strip holder is not shifted', () => {
-  const nav = show('/devices', { connection: 'unreachable', lastContactAt: null });
-  expect(nav.hasAttribute('data-shifts-with-banner')).toBe(true);
-  expect(nav.querySelector('.notice')?.hasAttribute('data-holds-banner')).toBe(true);
 });

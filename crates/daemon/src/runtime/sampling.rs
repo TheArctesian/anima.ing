@@ -1,7 +1,7 @@
 //! Inventory probing and telemetry sampling have independent clocks and task lifetimes.
 #[cfg(target_os = "linux")]
 pub(super) mod containers;
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", all(unix, test)))]
 mod os_update;
 use crate::{
     push::Event,

@@ -133,14 +133,6 @@ fixture_test! {
         assert!(receiver.try_recv().is_err(), "the scheduler publishes status changes, not push");
     }
 
-    async fn chk_003_post_works_like_get_and_needs_no_sign_in(pool: PgPool) {
-        let rig = rig(pool).await;
-        let (id, path) = rig.push_check("backup").await;
-        let (status, _) = rig.call(Method::POST, &path, b"anything".to_vec()).await;
-        assert_eq!(status, StatusCode::OK);
-        assert_eq!(rig.beats(&id).await.len(), 1);
-    }
-
     async fn chk_003_status_down_with_no_retries_records_a_down_beat(pool: PgPool) {
         let rig = rig(pool).await;
         let (id, path) = rig.push_check("backup").await;
@@ -156,27 +148,6 @@ fixture_test! {
         let swapped = if last == 'A' { 'B' } else { 'A' };
         let off = format!("{}{swapped}", &path[..path.len() - 1]);
         for uri in [off.as_str(), "/push/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"] {
-            let (status, body) = rig.get(uri).await;
-            assert_eq!((status, body.len()), (StatusCode::NOT_FOUND, 0), "{uri}");
-        }
-        assert_eq!(rig.beats(&id).await.len(), 0);
-    }
-
-    async fn chk_003_a_token_of_the_wrong_shape_is_a_bare_404_before_any_lookup(pool: PgPool) {
-        let rig = rig(pool).await;
-        let (id, path) = rig.push_check("backup").await;
-        let token = path.strip_prefix("/push/").unwrap();
-        let malformed = [
-            format!("/push/{}", &token[..42]),
-            format!("/push/{token}A"),
-            format!("/push/{}!", &token[..42]),
-            format!("/push/{}=", &token[..42]),
-            "/push/".to_owned(),
-            format!("/push/{token}/extra"),
-            format!("/push/{}.", &token[..42]),
-            format!("/push/{}%2F", &token[..42]),
-        ];
-        for uri in &malformed {
             let (status, body) = rig.get(uri).await;
             assert_eq!((status, body.len()), (StatusCode::NOT_FOUND, 0), "{uri}");
         }
@@ -228,6 +199,7 @@ fixture_test! {
         assert_eq!(rig.beats(&id).await.len(), 0);
         let (status, _) = rig.call(Method::POST, &path, vec![b'x'; 1024]).await;
         assert_eq!(status, StatusCode::OK);
+        assert_eq!(rig.beats(&id).await.len(), 1);
     }
 
     async fn log_007_the_token_is_never_logged_not_even_when_the_write_fails(pool: PgPool) {
@@ -280,7 +252,18 @@ fixture_test! {
         sqlx::query("DROP TABLE checks.checks CASCADE").execute(&rig.pool).await.unwrap();
         // With the table gone any lookup fails with 500; the shape check answers first.
         let short = &path[..path.len() - 1];
-        assert_eq!(rig.get(short).await.0, StatusCode::NOT_FOUND);
+        let malformed = [
+            short.to_owned(),
+            format!("{path}A"),
+            format!("{short}!"),
+            format!("{short}="),
+            format!("{short}."),
+            format!("{short}%2F"),
+        ];
+        for uri in &malformed {
+            let (status, body) = rig.get(uri).await;
+            assert_eq!((status, body.len()), (StatusCode::NOT_FOUND, 0), "{uri}");
+        }
         assert_eq!(rig.get(&path).await.0, StatusCode::INTERNAL_SERVER_ERROR);
     }
 

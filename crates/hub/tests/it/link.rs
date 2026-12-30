@@ -3,7 +3,7 @@
 //! entries and their errors (FRN-009, LNK-003, LNK-004, LOG-005, LOG-007, D-23).
 
 mod computer;
-mod control;
+pub(crate) mod control;
 mod devices;
 mod hosted;
 mod hosted_browser;

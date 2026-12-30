@@ -1,4 +1,4 @@
-import { readChat, type Turn } from '../plain/record';
+import { readChat, writeChat, type Turn } from '../plain/record';
 
 export interface Details {
   title: string;
@@ -86,4 +86,11 @@ export function forget(entry: Entry, clear: () => boolean): void {
   const name = entry.key + SUFFIX;
   if (entry.raw !== localStorage.getItem(name) || !clear()) throw new Error('Chat changed');
   localStorage.removeItem(name);
+}
+
+/** Removes the saved text of a chat that is not open. Text that changed since the chat was listed stays. */
+export function erase(entry: Entry): boolean {
+  const { raw, saved } = readChat(entry.key);
+  if (describe(entry.key, saved?.draft ?? '', saved?.turns ?? []).text !== entry.text) return false;
+  return writeChat(entry.key, raw, { draft: '', turns: [] }).issue === undefined;
 }

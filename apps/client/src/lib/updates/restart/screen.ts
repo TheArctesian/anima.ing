@@ -1,3 +1,5 @@
+import { isSignedOut, routePath } from '$lib/access/routes';
+
 /** The screen that was open before a restart for an update, so the new start opens it again (UPD-003). */
 const KEY = 'anima.update.screen';
 
@@ -11,7 +13,8 @@ const BASE = 'http://screen.invalid';
 function pathOf(text: string): string | null {
   if (text.length > MOST || !text.startsWith('/') || !URL.canParse(text, BASE)) return null;
   const url = new URL(text, BASE);
-  return url.origin === BASE ? `${url.pathname}${url.search}${url.hash}` : null;
+  if (url.origin !== BASE || url.pathname.startsWith('//') || isSignedOut(routePath(url.pathname, ''))) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /** Keeps the path of `url`. A store that refuses it only means the start opens its first screen. */

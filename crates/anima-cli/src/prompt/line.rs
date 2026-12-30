@@ -10,6 +10,9 @@ pub enum Key {
     Enter,
     Interrupt,
     End,
+    /// The arrow keys; a typed line ignores them.
+    Up,
+    Down,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -66,8 +69,12 @@ impl Keys {
                 None
             }
             (Escape::Started, 0x20..=0x7e) | (Escape::Sequence, 0x40..=0x7e) => {
-                self.escape = Escape::Outside;
-                None
+                let sequence = std::mem::take(&mut self.escape) == Escape::Sequence;
+                match byte {
+                    b'A' if sequence => Some(Key::Up),
+                    b'B' if sequence => Some(Key::Down),
+                    _ => None,
+                }
             }
             (Escape::Sequence, 0x20..=0x3f) => None,
             _ => {
@@ -163,6 +170,7 @@ impl Line {
                 self.too_long = false;
                 None
             }
+            Key::Up | Key::Down => None,
             Key::Enter if self.too_long => Some(Ending::TooLong),
             Key::Enter => Some(Ending::Answered),
             Key::Interrupt => Some(Ending::Interrupted),
@@ -199,18 +207,6 @@ mod tests {
             }
         }
         (line.text().to_owned(), None)
-    }
-
-    #[test]
-    fn cmd_010_return_ends_the_line_and_is_not_part_of_it() {
-        assert_eq!(
-            typed(b"secret\r", 64),
-            ("secret".to_owned(), Some(Ending::Answered))
-        );
-        assert_eq!(
-            typed(b"secret\n", 64),
-            ("secret".to_owned(), Some(Ending::Answered))
-        );
     }
 
     #[test]
@@ -258,6 +254,14 @@ mod tests {
         assert_eq!(
             typed(bytes, 64),
             ("abcde".to_owned(), Some(Ending::Answered))
+        );
+    }
+
+    #[test]
+    fn cmd_023_both_forms_of_the_arrow_keys_are_read() {
+        assert_eq!(
+            keys(b"\x1b[A\x1bOB\x1b[1;2A\x1b[C\x1bA"),
+            [Key::Up, Key::Down, Key::Up]
         );
     }
 

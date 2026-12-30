@@ -14,6 +14,7 @@
   let problem = $state('');
   let saved = $state(false);
   let actions = $state<HTMLElement>();
+  let heading: HTMLHeadingElement;
   let form = $state<HTMLElement>();
 
   onMount(() => { void load(); });
@@ -22,6 +23,12 @@
     read = null;
     saved = false;
     read = await calls.show(deviceId);
+  }
+
+  function reread(): void {
+    // The read action disappears while the policy loads.
+    heading.focus();
+    void load();
   }
 
   async function edit(): Promise<void> {
@@ -57,11 +64,11 @@
 
 <section class="policy" aria-labelledby="machine-compute">
   <header>
-    <h3 id="machine-compute">Compute policy</h3>
+    <h3 id="machine-compute" tabindex="-1" bind:this={heading}>Compute policy</h3>
     {#if read?.ok === true && read.value !== null && !editing}
       <div class="actions" bind:this={actions}>
         <FormButton size="sm" onclick={() => void edit()}>Edit policy</FormButton>
-        <FormButton size="sm" tone="ghost" onclick={() => void load()}>Refresh</FormButton>
+        <FormButton size="sm" tone="ghost" onclick={reread}>Refresh</FormButton>
       </div>
     {/if}
   </header>
@@ -69,10 +76,10 @@
     <LoadingState label="Reading compute policy" />
   {:else if !read.ok}
     <p role="alert">{read.error.message}</p>
-    <div><FormButton size="sm" onclick={() => void load()}>Read again</FormButton></div>
+    <div><FormButton size="sm" onclick={reread}>Read again</FormButton></div>
   {:else if read.value === null}
     <p>The hub has no compute policy to show for this machine.</p>
-    <div><FormButton size="sm" onclick={() => void load()}>Read again</FormButton></div>
+    <div><FormButton size="sm" onclick={reread}>Read again</FormButton></div>
   {:else}
     {@const policy = read.value}
     <div class="state">

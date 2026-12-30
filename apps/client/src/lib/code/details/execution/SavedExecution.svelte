@@ -17,6 +17,7 @@
   };
 
   let reading = $state<Reading>({ phase: 'idle' });
+  let summary: HTMLElement;
   let active = true;
   onDestroy(() => { active = false; });
 
@@ -41,6 +42,12 @@
     }
   }
 
+  function retry(event: MouseEvent): void {
+    // Loading removes the button. Keep keyboard focus inside the disclosure.
+    if (event.currentTarget === document.activeElement) summary.focus();
+    void load();
+  }
+
   function toggle(event: Event): void {
     if (event.currentTarget instanceof HTMLDetailsElement && event.currentTarget.open && reading.phase === 'idle') void load();
   }
@@ -48,14 +55,14 @@
 
 <Section label="Run history">
   <details ontoggle={toggle}>
-    <summary>Saved command results</summary>
+    <summary bind:this={summary}>Saved command results</summary>
     {#if reading.phase === 'loading'}
       <p role="status">Reading saved command results…</p>
     {:else if reading.phase === 'unsupported'}
       <p>The connected runner does not provide saved command results.</p>
     {:else if reading.phase === 'unavailable'}
       <p role="status">Saved command results are unavailable.</p>
-      <button type="button" onclick={() => void load()}>Try again</button>
+      <button type="button" onclick={retry}>Try again</button>
     {:else if reading.phase === 'ready'}
       {#if reading.receipts.length === 0}
         <p>No saved command results for this thread.</p>
@@ -95,5 +102,17 @@
     color: var(--text);
     font: inherit;
     cursor: pointer;
+  }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    summary {
+      box-sizing: border-box;
+      padding-block: var(--space-3);
+      min-block-size: var(--target-min-touch);
+    }
+
+    button {
+      min-block-size: var(--target-min-touch);
+    }
   }
 </style>

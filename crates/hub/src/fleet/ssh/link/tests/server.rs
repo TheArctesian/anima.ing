@@ -16,6 +16,7 @@ use russh::{
 };
 use tokio::net::TcpListener;
 
+use super::answer::{Answer, reply};
 use crate::fleet::{ssh::tests::fixture::PASSWORD, trust::PublicKey};
 
 /// The user `docker-host`'s SSH settings name in the devices fixture.
@@ -28,20 +29,6 @@ pub(crate) enum Heard {
     Exec(String),
     Close,
     Forbidden(&'static str),
-}
-
-#[derive(Clone, Debug)]
-pub(crate) enum Answer {
-    Exit {
-        stdout: Vec<u8>,
-        stderr: Vec<u8>,
-        status: u32,
-    },
-    Echo,
-    Hang,
-    /// Closes the channel with no exit status, as a command ended by a signal does.
-    NoStatus,
-    Refuse,
 }
 
 pub(crate) struct Server {
@@ -67,7 +54,7 @@ impl Server {
     }
 }
 
-pub(crate) fn host_key(seed: u8) -> PublicKey {
+pub(super) fn host_key(seed: u8) -> PublicKey {
     let key = private(seed);
     PublicKey::from_blob(key.public_key().to_bytes().unwrap()).unwrap()
 }
@@ -129,38 +116,6 @@ impl Device {
         self.hear(Heard::Forbidden(name));
         session.channel_failure(channel)
     }
-}
-
-async fn reply(handle: server::Handle, channel: ChannelId, answer: Answer, line: Vec<u8>) {
-    let (stdout, stderr, status) = match answer {
-        Answer::Exit {
-            stdout,
-            stderr,
-            status,
-        } => (stdout, stderr, status),
-        Answer::Echo => ([line, b"\n".to_vec()].concat(), Vec::new(), 0),
-        Answer::NoStatus => {
-            let _ = async {
-                handle.eof(channel).await?;
-                handle.close(channel).await
-            }
-            .await;
-            return;
-        }
-        Answer::Hang | Answer::Refuse => return,
-    };
-    let sent = async {
-        handle
-            .extended_data(channel, 1, stderr)
-            .await
-            .map_err(drop)?;
-        handle.data(channel, stdout).await.map_err(drop)?;
-        handle.exit_status_request(channel, status).await?;
-        handle.eof(channel).await?;
-        handle.close(channel).await
-    };
-    // The hub may have closed the channel first, which ends the reply.
-    let _ = sent.await;
 }
 
 impl server::Handler for Device {

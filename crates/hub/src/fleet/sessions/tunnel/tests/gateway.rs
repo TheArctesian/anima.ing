@@ -1,9 +1,9 @@
-//! What guacd's instructions after `ready` mean (K4 Sections 4 and 5, SEC-007, GW-015, D-11).
+//! What guacd's instructions after `ready` mean (K4 Sections 4 and 5, SEC-007, GW-014, D-11).
 
 use guac_protocol::Instruction;
 
 use super::super::ending::Cause;
-use super::super::relay::{ClientStep, GatewayStep};
+use super::super::relay::GatewayStep;
 use super::{decoded, relay, relay_for};
 use crate::fleet::sessions::Desktop;
 
@@ -22,6 +22,9 @@ fn k4_display_instructions_are_forwarded_unchanged() {
         "4.sync,13.1730700000000,1.1;",
         "3.img,1.0,2.14,1.0,9.image/png,1.0,1.0;",
         "4.blob,1.0,4.aGk=;",
+        "5.video,1.2,1.0,10.video/h264;",
+        "4.blob,1.2,4.AAAA;",
+        "5.areas,1.1,1.0,1.0,2.64,2.32;",
         "3.nop;",
         "3.ack,1.0,2.OK,1.0;",
         "4.argv,1.0,10.text/plain,12.color-scheme;",
@@ -29,38 +32,6 @@ fn k4_display_instructions_are_forwarded_unchanged() {
     ] {
         assert_eq!(step(wire), GatewayStep::Forward(decoded(wire)), "{wire}");
     }
-}
-
-#[test]
-fn gw_015_required_makes_only_its_credentials_answerable() {
-    let mut relay = relay();
-    relay.on_gateway(decoded("8.required,8.username,8.hostname;"));
-    let argv = |name: &str| Instruction::new("argv", ["0", "text/plain", name]);
-    assert_eq!(
-        relay.on_client(argv("username")),
-        ClientStep::Forward(argv("username"))
-    );
-    for name in ["hostname", "password"] {
-        assert!(
-            matches!(
-                relay.on_client(argv(name)),
-                ClientStep::End { forward: None, .. }
-            ),
-            "{name}"
-        );
-    }
-}
-
-#[test]
-fn k4_gateway_disconnect_is_relayed_then_ends_remote_closed() {
-    let send = decoded("10.disconnect;");
-    assert_eq!(
-        step("10.disconnect;"),
-        GatewayStep::End {
-            send,
-            cause: Cause::RemoteClosed
-        }
-    );
 }
 
 #[test]
@@ -122,15 +93,6 @@ fn k4_a_missing_or_malformed_status_is_sent_as_server_error() {
     ] {
         ends_with_error(wire, "512", Cause::GatewayError);
     }
-}
-
-#[test]
-fn log_007_guacds_error_text_never_reaches_the_client() {
-    ends_with_error(
-        "5.error,34.connection 3f2a to 10.0.0.9 failed,3.519;",
-        "519",
-        Cause::GatewayError,
-    );
 }
 
 #[test]

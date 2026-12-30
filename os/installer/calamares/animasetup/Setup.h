@@ -9,6 +9,7 @@
 #include <QComboBox>
 #include <QLabel>
 #include <QScrollArea>
+#include <QPushButton>
 class PLUGINDLLEXPORT Setup : public Calamares::ViewStep {
     Q_OBJECT
 public:
@@ -28,6 +29,12 @@ private:
     QWidget* page = nullptr;
     QVBoxLayout* layout = nullptr;
     QJsonArray disks;
+    QVBoxLayout* driveLayout = nullptr;
+    QLabel* scanStatus = nullptr;
+    QLabel* selectionWarning = nullptr;
+    int previousSystem = 0;
+    QPushButton* reset = nullptr;
+    QPushButton* rescan = nullptr;
     QComboBox* systemDisk = nullptr;
     QList<QCheckBox*> dataDisks;
     QCheckBox* confirmation = nullptr;
@@ -35,6 +42,9 @@ private:
     QVariantList reviewSelection;
     bool failed = false;
     void storage();
+    void refreshDrives();
+    void resetStorage();
+    void populateDrives(bool initial);
     void dataDrives();
     void selectionChanged();
     void refreshReview();

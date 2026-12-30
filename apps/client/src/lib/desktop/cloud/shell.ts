@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { sealAccess } from '$lib/hosted/access';
+import { endedOf, soloOf, type AppleSolo, type Ended } from '$lib/hosted/apple/solo';
 import { answer, refusal, type Answer, type HostedAccount, type HubState, type Problem, type SignInCode } from '$lib/hosted/account';
 
 /** Mirrors the codes of `apps/desktop/src-tauri/src/cloud/error.rs`. */
@@ -12,6 +13,13 @@ const PROBLEMS: Readonly<Record<string, Problem>> = {
   'payment-failed': 'payment',
   unauthenticated: 'signed-out',
 };
+
+export interface AppleStore {
+  readonly solo: () => Promise<Answer<AppleSolo>>;
+  readonly subscribe: () => Promise<Answer<Ended>>;
+  readonly restore: () => Promise<Answer<Ended>>;
+  readonly manage: () => Promise<Answer<true>>;
+}
 
 function problemOf(reason: unknown): Problem {
   const code = typeof reason === 'object' && reason !== null && 'code' in reason ? reason.code : undefined;
@@ -42,6 +50,19 @@ const HUB_STATES: readonly unknown[] = ['ready', 'making', 'waking'] satisfies H
 export function cloudHubUsage(): Promise<Answer<unknown>> {
   return command('cloud_hub_usage', (value) => (value === undefined ? undefined : value));
 }
+
+/** Shows the page that deletes the account inside the iPhone app; it answers when the page is gone (mobile plan M3-11, R-701). */
+export function showDeletePage(): Promise<Answer<true>> {
+  return command('cloud_account_delete_page', (value) => (value === null ? true : undefined));
+}
+
+/** Solo through Apple (mobile plan M5-10, `contracts/apple-subscription.md`); what Apple signed stays in the shell. */
+export const appleStore: AppleStore = {
+  solo: () => command('cloud_apple_solo', soloOf),
+  subscribe: () => command('cloud_apple_subscribe', endedOf),
+  restore: () => command('cloud_apple_restore', endedOf),
+  manage: () => command('cloud_apple_manage', (value) => (value === null ? true : undefined)),
+};
 
 export async function clearCloudSession(): Promise<void> {
   await invoke('cloud_sign_out');

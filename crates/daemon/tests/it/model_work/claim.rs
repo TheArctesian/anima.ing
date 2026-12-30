@@ -34,6 +34,10 @@ async fn the_claim_names_only_the_built_model_types() {
     assert_eq!(node.cycle(&client, &token()).await, Ok(None));
     let claim = &hub.seen("claim")[0].body;
     assert_eq!(claim["kinds"], json!(["model"]));
+    let hears = claim["os"] == "macos" && claim["architecture"] == "aarch64";
+    let formats = claim["modelFormats"].as_array().expect("the formats");
+    assert!(formats.contains(&json!("gguf")));
+    assert_eq!(formats.contains(&json!("onnx_transducer")), hears);
     assert_eq!(
         claim["types"],
         json!([

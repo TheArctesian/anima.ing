@@ -186,6 +186,14 @@
     color: var(--status-down-text);
   }
 
+  @container (max-inline-size: 16rem) {
+    .head {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-1);
+    }
+  }
+
   @container (max-inline-size: 32rem) {
     li {
       grid-template-columns: minmax(0, 1fr);

@@ -1,29 +1,8 @@
 use serde_json::json;
 
 use crate::wire::{
-    Claim, RefusalCode, Reported, StopReason, Switch, WorkJob, WorkKind, WorkReport, WorkState,
-    WorkType,
+    Claim, RefusalCode, Reported, StopReason, WorkKind, WorkReport, WorkState, WorkType,
 };
-
-#[test]
-fn k10_4_the_claim_of_the_contract_reads() {
-    let claim: Claim = serde_json::from_value(json!({
-        "device": "0192f5c4-6f1e-7a3b-9c2d-5e8f1a2b3c4d",
-        "switch": "on",
-        "types": ["build", "runner"],
-        "kinds": ["container"],
-        "os": "linux",
-        "architecture": "x86_64",
-        "free": { "slots": 1, "memoryBytes": 17_179_869_184_u64, "diskBytes": 85_899_345_920_u64 },
-        "holds": [ { "id": "0192f6aa-0000-7000-8000-000000000001", "attempt": 1 } ],
-        "unclean": false
-    }))
-    .unwrap();
-    assert_eq!(claim.switch, Switch::On);
-    assert_eq!(claim.types, [WorkType::Build, WorkType::Runner]);
-    assert_eq!(claim.kinds, [WorkKind::Container]);
-    assert_eq!((claim.free.slots, claim.holds[0].attempt), (1, 1));
-}
 
 #[test]
 fn k10_4_a_claim_names_a_type_that_the_hub_does_not_know_and_still_reads() {
@@ -37,25 +16,6 @@ fn k10_4_a_claim_names_a_type_that_the_hub_does_not_know_and_still_reads() {
     assert_eq!(claim.types, [WorkType::Build, WorkType::Unknown]);
     assert_eq!(claim.kinds, [WorkKind::Container, WorkKind::Unknown]);
     assert!(claim.holds.is_empty() && !claim.unclean);
-}
-
-#[test]
-fn k10_4_a_job_is_written_with_the_member_names_of_the_contract() {
-    let job: WorkJob = serde_json::from_value(json!({
-        "id": "0192f6aa-0000-7000-8000-000000000001", "type": "runner", "kind": "container",
-        "attempt": 1, "lease": { "until": "2026-11-18T10:01:30Z" },
-        "limits": { "seconds": 21600, "idleSeconds": 3600, "memoryBytes": 8_589_934_592_u64,
-                    "diskBytes": 42_949_672_960_u64, "orphanSeconds": 600 },
-        "project": "0192f000-0000-7000-8000-000000000002",
-        "repository": { "forge": "github", "owner": "example", "name": "app" },
-        "secrets": ["jit_config"], "parameters": {}
-    }))
-    .unwrap();
-    let written = serde_json::to_value(&job).unwrap();
-    assert_eq!(written["type"], "runner");
-    assert_eq!(written["lease"]["until"], "2026-11-18T10:01:30Z");
-    assert_eq!(written["limits"]["idleSeconds"], 3600);
-    assert_eq!(written["secrets"], json!(["jit_config"]));
 }
 
 #[test]

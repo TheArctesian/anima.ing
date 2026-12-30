@@ -13,6 +13,7 @@ export class GithubConnectStore {
   refusal = $state('');
   busy = $state(false);
   #unwatch: (() => void) | null = null;
+  #stopped = false;
 
   constructor(private readonly api: GithubConnectApi) {}
 
@@ -26,7 +27,9 @@ export class GithubConnectStore {
   }
 
   async ensureLoaded(): Promise<void> {
+    this.#stopped = false;
     const [page] = await Promise.all([this.api.browserPage(), this.load()]);
+    if (this.#stopped) return;
     this.browserPage = page;
     this.#unwatch ??= this.api.watch({
       next: (attempt) => {
@@ -38,7 +41,9 @@ export class GithubConnectStore {
     });
   }
 
+  /** Also while `ensureLoaded` still reads: it then watches nothing. */
   stop(): void {
+    this.#stopped = true;
     this.#unwatch?.();
     this.#unwatch = null;
   }

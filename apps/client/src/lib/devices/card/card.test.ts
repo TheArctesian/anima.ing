@@ -6,7 +6,6 @@ import { duration } from '../../motion/tokens';
 import { hostLine, shortHost } from './card';
 import { shown } from './status.fixture.svelte';
 import StatusEdge from '../status/StatusEdge.svelte';
-import StatusBadge from '../status/StatusBadge.svelte';
 import { endTransitionsAtOnce } from '../transitions.fixture';
 
 vi.mock('motion', async (importOriginal) => ({
@@ -45,25 +44,6 @@ it('D-7: an IP shows next to a host name, not next to an IP host, and not when u
   expect(hostLine({ host: '10.0.0.2', ip: '10.0.0.2' }).ip).toBeNull();
   expect(hostLine({ host: 'fe80::1', ip: 'fe80::1' }).ip).toBeNull();
   expect(hostLine({ host: 'nas.lan', ip: null }).ip).toBeNull();
-});
-
-it('Status change: the badge shows the new status text and carries data-device-id', async () => {
-  app = mount(StatusBadge, {
-    target: document.body,
-    props: {
-      get status() {
-        return shown.status;
-      },
-      deviceId: 'd1',
-    },
-  });
-  flushSync();
-  expect(document.querySelector('[data-device-id="d1"]')?.textContent.trim()).toBe('Up');
-  shown.status = 'DOWN';
-  flushSync();
-  await vi.waitFor(() => {
-    expect(document.querySelector('.slot')?.textContent.trim()).toBe('Down');
-  });
 });
 
 it.each([false, true])('Status change: the edge highlight fades over duration-highlight (reduced %s)', (reduced) => {

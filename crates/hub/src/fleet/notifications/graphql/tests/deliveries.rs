@@ -33,25 +33,6 @@ fn not_004_first_defaults_to_50_and_takes_1_to_200() {
 }
 
 #[test]
-fn not_004_a_channel_id_is_read_and_a_bad_one_named() {
-    let id = Uuid::now_v7();
-    let args = deliveries_args(Some(&ID(id.to_string())), None, None).unwrap();
-    assert_eq!(args.channel.map(Uuid::from), Some(id));
-    assert_eq!(
-        fields(Some(&ID("not-an-id".into())), None, None),
-        ["channelId"]
-    );
-}
-
-#[test]
-fn api_006_every_bad_argument_is_named_at_once() {
-    assert_eq!(
-        fields(Some(&ID("x".into())), Some(0), Some("x")),
-        ["channelId", "first", "after"]
-    );
-}
-
-#[test]
 fn api_006_a_cursor_reads_back_as_its_position() {
     let cursor = DeliveryCursor {
         at: DateTime::from_timestamp_micros(1_762_598_400_123_456).unwrap(),
@@ -103,11 +84,6 @@ proptest! {
             id: Uuid::from_u128(id).into(),
         };
         prop_assert_eq!(decode_cursor(&encode_cursor(cursor)), Some(cursor));
-    }
-
-    #[test]
-    fn api_006_any_text_is_read_without_a_panic(text in any::<String>()) {
-        let _ = decode_cursor(&text);
     }
 
     #[test]

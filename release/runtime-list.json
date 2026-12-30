@@ -1,5 +1,5 @@
 {
-  "sequence": 4,
+  "sequence": 5,
   "runtimes": [
     {
       "runtime": "llama_server",
@@ -72,6 +72,15 @@
       "architecture": "aarch64",
       "program": "llama-b13146/ggml-rpc-server",
       "sha256": "49328546e556f1e8700ef3b3434524ac5d3ae05dbbfde288bd4616c1ddc79a3e"
+    },
+    {
+      "runtime": "anima_speech",
+      "version": "v1",
+      "backend": "cpu",
+      "os": "macos",
+      "architecture": "aarch64",
+      "program": "anima-speech-v1/anima-speech",
+      "sha256": "9d0c7c0ef4615f88b06e6529774fcec39900aa8690c2a923f6c37b7aee6fcfae"
     }
   ]
 }

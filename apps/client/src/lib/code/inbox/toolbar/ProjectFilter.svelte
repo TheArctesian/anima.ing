@@ -13,11 +13,11 @@
     onChoose: (next: ReadonlySet<string | null>) => void;
     /** Open from the start, for the specimen and the gallery. */
     open?: boolean;
+    trigger?: HTMLButtonElement | undefined;
   }
 
-  let { projects, chosen, onChoose, open = $bindable(false) }: Props = $props();
+  let { projects, chosen, onChoose, open = $bindable(false), trigger = $bindable() }: Props = $props();
   const id = $props.id();
-  let trigger = $state<HTMLButtonElement>();
   let panel = $state<HTMLElement>();
   let query = $state('');
   /** The highlighted row: 0 is "All projects", then the shown projects. */
@@ -83,7 +83,7 @@
 <svelte:document onpointerdown={onOutside} />
 
 <!-- The project filter (02 section 5.3): a click picks one project; Shift-click or Shift+Enter adds or removes one. -->
-<Tooltip text="Filter threads by project">
+<Tooltip text="Filter threads by project" side="below">
   <button
     type="button"
     class="trigger"

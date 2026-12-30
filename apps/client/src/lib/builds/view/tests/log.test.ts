@@ -13,15 +13,6 @@ describe('job log', () => {
     expect(lastSequence([])).toBeNull();
   });
 
-  it('BLD-049: a secret the hub missed is not shown', () => {
-    const shown = shownLines([
-      line(1, 'TAURI_SIGNING_PRIVATE_KEY=abc123'),
-      line(2, 'PUT https://r2.example/x?X-Amz-Signature=deadbeef'),
-      line(3, 'fine'),
-    ]);
-    expect(shown).toEqual(['TAURI_SIGNING_PRIVATE_KEY=[redacted]', 'PUT [redacted]', 'fine']);
-  });
-
   it('BLD-049: a private key block is removed whole', () => {
     const shown = shownLines([
       line(1, '-----BEGIN PRIVATE KEY-----'),

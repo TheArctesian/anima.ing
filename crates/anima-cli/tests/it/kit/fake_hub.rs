@@ -5,6 +5,7 @@ use axum::Router;
 use axum::extract::State;
 use axum::http::{HeaderMap, header};
 use axum::routing::{MethodRouter, post};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
 
@@ -15,6 +16,8 @@ pub struct Seen {
     pub authorization: Option<String>,
     /// The `Anima-Actor` header, when the request declared itself (LOG-016).
     pub actor: Option<String>,
+    /// The `Anima-Tool-Call` header, decoded (MCP-026).
+    pub tool_call: Option<Value>,
     pub variables: Value,
 }
 
@@ -113,6 +116,10 @@ async fn answer(State(script): State<Shared>, headers: HeaderMap, body: String) 
             .get("anima-actor")
             .and_then(|value| value.to_str().ok())
             .map(str::to_owned),
+        tool_call: headers.get("anima-tool-call").map(|value| {
+            let text = URL_SAFE_NO_PAD.decode(value.as_bytes()).expect("base64url");
+            serde_json::from_slice(&text).expect("JSON")
+        }),
         variables: request["variables"].clone(),
     });
     let reply = request["variables"]["deviceId"]

@@ -2,6 +2,7 @@ import { visit, type DocumentNode } from 'graphql';
 import { graphql } from '$lib/hub/generated';
 import type { AgentSessionStartInput, CodeSessionFieldsFragment, CodeSessionContentQuery, CodeSessionStartChoicesQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
+import { afterTerms } from '../terms/gate.svelte';
 
 // The agent sessions of all computers in Code (THR-286 to THR-288; K1 of R-770): the one GraphQL client of the domain.
 
@@ -133,7 +134,7 @@ export function sessionsApi(hub: Pick<Hub, 'request'>) {
       return result.ok ? { ok: true, value: result.value.removeAgentSessionImport } : result;
     },
     start: async (input: AgentSessionStartInput) => {
-      const result = await hub.request(Start, { input });
+      const result = await afterTerms(hub, () => hub.request(Start, { input }));
       return result.ok ? { ok: true as const, value: result.value.startAgentSession } : result;
     },
   };

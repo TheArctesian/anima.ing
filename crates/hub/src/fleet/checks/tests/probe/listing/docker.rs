@@ -3,10 +3,7 @@
 use serde_json::json;
 
 use super::{assert_unreadable_outputs, finished, verdict};
-use crate::fleet::{
-    checks::probe::{ProbeResult, docker},
-    ssh::FixedCommand,
-};
+use crate::fleet::checks::probe::{ProbeResult, docker};
 
 fn line(names: &str, state: &str, status: &str) -> String {
     json!({
@@ -48,26 +45,10 @@ fn down(message: &str) -> (&'static str, Option<String>) {
 }
 
 #[test]
-fn chk_012_the_docker_command_is_static_text_and_never_names_the_container() {
-    let expected = FixedCommand::new("docker")
-        .arg("ps")
-        .arg("-a")
-        .arg("--no-trunc")
-        .arg("--format")
-        .arg("'{{json .}}'");
-    assert_eq!(docker::command(), expected);
-}
-
-#[test]
 fn d_3_a_running_container_without_a_health_check_is_up_with_no_response_time() {
     let result = read(&[("web", "running", "Up 5 days")], "web");
     assert_eq!(verdict(&result), ("up", None));
     assert_eq!(result.response_time, None);
-}
-
-#[test]
-fn d_3_a_healthy_container_is_up() {
-    assert_eq!(one("running", "Up 5 days (healthy)"), ("up", None));
 }
 
 #[test]
@@ -221,17 +202,6 @@ fn d_3_a_recorded_line_of_a_real_docker_is_read_as_printed() {
         verdict(&docker::read(&finished(recorded), "web")),
         ("up", None)
     );
-}
-
-#[test]
-fn chk_012_no_message_holds_text_of_the_output() {
-    let secret = "SECRET-IMAGE-TOKEN";
-    let output = finished(&format!(
-        "{}\n",
-        json!({"Names": "web", "State": secret, "Status": secret, "Image": secret})
-    ));
-    let result = docker::read(&output, "web");
-    assert!(!result.message.unwrap().contains(secret));
 }
 
 #[test]

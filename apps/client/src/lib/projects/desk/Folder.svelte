@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { Attachment } from 'svelte/attachments';
   import Icon from '$lib/icons/Icon.svelte';
   import { chipFacts } from './chip';
@@ -47,7 +48,7 @@
     {/each}
     {#if rest > 0}<span class="mini more">+{rest}</span>{/if}
   </button>
-  <span class="label"><span class="name">{section.title}</span><span class="count">{count}</span></span>
+  <span class="label"><span class="name">{section.title}</span><span class="count"><Odometer value={count} /></span></span>
 </div>
 
 <style>

@@ -71,6 +71,8 @@ pub enum KeyPermission {
     /// Recorded declarations for exact managed installations (H89).
     ApplicationConfiguration,
     DeviceThresholdRequest,
+    /// Listing, creating and deleting servers in the connected cloud accounts (CVM-030).
+    CloudServers,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).

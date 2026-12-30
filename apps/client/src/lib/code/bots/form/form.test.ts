@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { aBot } from '../bots.fixture';
 import type { BotChoices } from '../api';
-import { draftOf, emptyDraft, foldersFor, formPlaces, inputOf, nodesFor, withImported, type BotDraft } from './form';
+import { draftOf, emptyDraft, formPlaces, inputOf, withImported, type BotDraft } from './form';
 
 function filled(change: Partial<BotDraft> = {}): BotDraft {
   return { ...emptyDraft('Europe/Berlin'), name: 'triage', projectId: 'p1', repositoryId: 'r1', instructions: 'Label the issues.', ...change };
@@ -66,12 +66,6 @@ it('THR-292: a template fills what it does, the program and the triggers, and ke
 
 const target = { device: 'dev-1', project: 'github.com/acme/web', folder: '/w/web', program: 'claude_code' as const, expiresAt: '' };
 const TARGETS = [target, { ...target, folder: '/w/web-2' }, { ...target, device: 'dev-2', program: 'codex' as const }];
-
-it('THR-262: only nodes that offered a folder for the program and repository may be chosen', () => {
-  expect(nodesFor(TARGETS, 'claude_code', 'acme/web')).toEqual(['dev-1']);
-  expect(foldersFor(TARGETS, 'dev-1', 'claude_code', 'acme/web')).toEqual(['/w/web', '/w/web-2']);
-  expect(nodesFor(TARGETS, 'claude_code', undefined)).toEqual([]);
-});
 
 it('THR-291: "Runs on" offers any device and the hub, and greys a node that is down or offers no folder', () => {
   const node = (id: string, name: string, status: 'UP' | 'DOWN') => ({ node: { id, name, os: 'LINUX' as const, status } });

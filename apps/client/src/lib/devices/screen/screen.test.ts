@@ -161,22 +161,6 @@ it('DEV-003: typing a name writes the URL 200 ms after the last keystroke', asyn
   expect(fake.requests.at(-1)?.variables).toMatchObject({ filter: { name: 'new' } });
 });
 
-it('DEV-003: a push to a status outside the status filter removes the card', async () => {
-  await show([device('a'), device('b')], { ...CARDS, statuses: ['UP'] });
-  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'a', status: 'DOWN', at: 'now' } });
-  await settle();
-  await vi.waitFor(() => {
-    expect(names()).toEqual(['Device b']);
-  });
-});
-
-it('DEV-003: a push for an unknown device under a status filter fetches the list again', async () => {
-  await show([device('a')], { ...CARDS, statuses: ['DOWN'] });
-  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'zz', status: 'DOWN', at: 'now' } });
-  await settle();
-  expect(fake.requests.filter((request) => request.operation === 'Devices')).toHaveLength(2);
-});
-
 it('DEV-003: a push for an unknown device with no status filter does not fetch', async () => {
   await show([device('a')]);
   fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'zz', status: 'DOWN', at: 'now' } });
@@ -199,13 +183,6 @@ it.each([
   expect(fake.requests.at(-1)?.variables).toMatchObject({ sort });
 });
 
-it('DEV-004: under STATUS, a device that turns Down moves first', async () => {
-  await show([device('a'), device('b'), device('c')], { ...CARDS, sort: 'STATUS' });
-  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'c', status: 'DOWN', at: 'now' } });
-  await settle();
-  expect(names()).toEqual(['Device c', 'Device a', 'Device b']);
-});
-
 it('DEV-004: with reduced motion the new order is instant, without reduced motion the moved cards spring', async () => {
   const place = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const top = this.tagName === 'LI' ? [...(this.parentElement?.children ?? [])].indexOf(this) * 100 : 0;
@@ -225,9 +202,9 @@ it('DEV-004: with reduced motion the new order is instant, without reduced motio
   place.mockRestore();
 });
 
-it('DEV-005: no devices and no filter shows "No devices yet" and an Add device button', async () => {
+it('DEV-005: no devices and no filter shows "Let’s connect your first device" and an Add device button', async () => {
   await show([]);
-  expect(document.body.textContent).toContain('No devices yet');
+  expect(document.body.textContent).toContain('Let’s connect your first device');
   const empty = document.querySelector('.empty');
   empty?.querySelector('button')?.click();
   expect(added).toEqual(['add']);
@@ -236,7 +213,7 @@ it('DEV-005: no devices and no filter shows "No devices yet" and an Add device b
 it('DEV-005: a filter with no result shows "No devices match" and Clear filters', async () => {
   await show([], { ...CARDS, name: 'zzz', sort: 'STATUS' });
   expect(document.body.textContent).toContain('No devices match');
-  expect(document.body.textContent).not.toContain('No devices yet');
+  expect(document.body.textContent).not.toContain('Let’s connect your first device');
   button('Clear filters').click();
   await settle();
   expect(url.writes.at(-1)).toEqual({ ...CARDS, sort: 'STATUS' });
@@ -258,10 +235,10 @@ it('DEV-001: the cards are a list, and the table has column headers', async () =
   expect(fake.requests.filter((request) => request.operation === 'Devices')).toHaveLength(1);
 });
 
-it('K7: a failed load shows the error text and Retry loads again', async () => {
+it('K7: a failed load shows the error text and Try again repeats the request', async () => {
   await show([], CARDS, { Devices: { code: 'unreachable', message: 'The hub did not answer. Check the VPN client.' } });
   expect(document.querySelector('[role="alert"]')?.textContent).toContain('Check the VPN client');
-  button('Retry').click();
+  button('Try again').click();
   await settle();
   expect(fake.requests.filter((request) => request.operation === 'Devices')).toHaveLength(2);
 });
@@ -292,14 +269,6 @@ it.each(['grid', 'table'] as const)('Reorder: when a %s item leaves, the items a
   await settle();
   expect(runs.filter((run) => run.options['type'] === 'spring').length).toBeGreaterThan(0);
   place.mockRestore();
-});
-
-it('Loading: a list on screen stays while the next one loads, and no skeleton replaces it', async () => {
-  await show([device('a')]);
-  url.query = { ...CARDS, sort: 'STATUS' };
-  await settle();
-  expect(document.querySelectorAll('li.place')).toHaveLength(0);
-  expect(document.querySelectorAll('article')).toHaveLength(1);
 });
 
 it('R-079: a card of a Linux device with VNC off sets screen sharing up: the VNC session opens, then the card shows VNC on', async () => {

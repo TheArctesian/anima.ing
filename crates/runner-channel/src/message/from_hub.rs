@@ -5,7 +5,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
-use super::values::{Code, Program, RefreshOutcome, RunKind, StopReason, Version};
+use super::{
+    login::{Login, LoginCancel, LoginReply},
+    values::{Code, Program, RefreshOutcome, RunKind, StopReason, Version},
+};
 use crate::{
     proof::{Challenge, Proof, base64_bytes},
     secret::{GitToken, Prompt, SignIn, git_token_text, prompt_text, sign_in_base64},
@@ -226,6 +229,9 @@ pub enum FromHub {
     ForgetSignIn(ForgetSignIn),
     Ack(Ack),
     RefreshAck(RefreshAck),
+    Login(Login),
+    LoginReply(LoginReply),
+    LoginCancel(LoginCancel),
     Ping,
     Pong,
 }

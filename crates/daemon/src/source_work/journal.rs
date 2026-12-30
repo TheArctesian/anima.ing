@@ -128,7 +128,7 @@ impl Journal {
                     daemon_core::source_jobs::LINK_ORIGIN_PREFIX.len() + 64,
                 )?;
                 let saved = std::str::from_utf8(&bytes).map_err(|_| Error::Conflict)?;
-                LinkIdentity::parse(saved.to_owned()).ok_or(Error::Conflict)
+                LinkIdentity::parse(saved).ok_or(Error::Conflict)
             }
             Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
                 if self.entries.iter().any(|entry| {

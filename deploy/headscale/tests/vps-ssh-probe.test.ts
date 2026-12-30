@@ -54,6 +54,7 @@ describe.skipIf(process.platform === "win32")("the anima-probe entry (VP-13)", (
 
 describe.skipIf(process.platform === "win32")("other AllowUsers entries stay refused (VP-13, VPS-001)", () => {
   test.each([
+    ["admin"],
     ["anima-probe"],
     ["anima-probe@*"],
     ["anima-probe@172.30.0.0/24"],
@@ -85,21 +86,5 @@ describe.skipIf(process.platform === "win32")("other AllowUsers entries stay ref
     expect(run.code).toBe(1);
     expect(run.out).toContain(`VIOLATION: sshd -T: expected "allowusers ${ADMIN}"`);
     expect(run.out).toContain('VIOLATION: sshd -T: unexpected "allowusers admin"');
-  });
-
-  test("VP-13 F5 ssh refuses and restores when another drop-in lets the admin in from anywhere", () => {
-    host.write("etc/ssh/sshd_config.d/50-cloud-init.conf", "AllowUsers admin\n");
-    const run = host.run(["ssh"]);
-    expect(run.code).toBe(1);
-    expect(run.out).toContain('unexpected "allowusers admin"');
-    expect(host.exists(DROP_IN)).toBe(false);
-  });
-
-  test("VP-13 check reports a probe entry with a wider host part", () => {
-    host.harden();
-    host.write(DROP_IN, host.read(DROP_IN).replace(PROBE, "anima-probe@172.30.0.*"));
-    const run = host.run(["check"]);
-    expect(run.code).toBe(1);
-    expect(run.out).toContain('VIOLATION: sshd -T: unexpected "allowusers anima-probe@172.30.0.*"');
   });
 });

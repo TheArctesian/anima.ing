@@ -1,5 +1,6 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Switch from '$lib/forms/switch/Switch.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import { useHub } from '$lib/hub/context';
   import ErrorState from '$lib/states/ErrorState.svelte';
@@ -7,7 +8,7 @@
   import { capabilities } from '$lib/platform/platform';
   import BulkActions from './BulkActions.svelte';
   import { allowQuestion } from './allowance';
-  import { groupTools, needsConfirmation, TOOLSET_COUNT, type McpChange } from './permissions';
+  import { groupTools, needsConfirmation, TOOLSET_COUNT, type AllowingChange, type McpChange } from './permissions';
   import { desktopMcpShell, type McpShell } from '$lib/desktop/mcp/shell';
   import { McpPermissionsStore } from './store.svelte';
   import ToolSetGroup from './ToolSetGroup.svelte';
@@ -23,21 +24,22 @@
 
   const { shell = desktopMcpShell, agents = capabilities().commandLine }: Props = $props();
   const hub = useHub();
+  const id = $props.id();
   // The hub address is fixed for the life of the section: changing the hub signs out and reloads the client.
   // svelte-ignore state_referenced_locally
   const store = new McpPermissionsStore(shell, hub.address.origin);
   const groups = $derived(groupTools(store.tools));
-  /** The "Allow all" waiting for the operator's yes. */
-  let confirming = $state<Extract<McpChange, { type: 'bulk' }> | null>(null);
+  /** The "Allow all" or "Reset" waiting for the operator's yes. */
+  let confirming = $state<AllowingChange | null>(null);
   const question = $derived(confirming === null ? null : allowQuestion(confirming, groups.map((group) => group.toolset)));
 
   $effect(() => {
     void store.load();
   });
 
-  /** Allow-all turns change tools on, so it waits for a yes; every other change is saved at once (MCP-020). */
+  /** Allow-all and Reset turn change tools on, so each waits for a yes; every other change is saved at once (MCP-020). */
   function request(change: McpChange): void {
-    if (needsConfirmation(change) && change.type === 'bulk') confirming = change;
+    if (needsConfirmation(change)) confirming = change;
     else void store.change(change);
   }
 
@@ -48,6 +50,21 @@
     return { ok: true, value: undefined };
   }
 </script>
+
+{#snippet asking(blocked: boolean)}
+  <div class="all">
+    <div>
+      <span class="name" id="{id}-ask{blocked ? '-loading' : ''}">Ask before destructive actions</span>
+      <p class="hint">The agent's app asks you before a tool deletes or stops something. A tool that you set yourself keeps its own state.</p>
+    </div>
+    <Switch
+      labelledby="{id}-ask{blocked ? '-loading' : ''}"
+      checked={store.askDestructive}
+      disabled={blocked}
+      onchange={(on) => { request({ type: 'askDestructive', on }); }}
+    />
+  </div>
+{/snippet}
 
 <div class="mcp">
   <div class="intro">
@@ -71,6 +88,7 @@
   <div class="stack" aria-busy={store.status === 'loading'}>
     {#if store.status === 'ready'}
       <div class="listed">
+        {@render asking(false)}
         <div class="all">
           <span class="name">All tools</span>
           <BulkActions scope="all tools" onrequest={request} />
@@ -90,6 +108,7 @@
         aria-hidden={store.status === 'failed'}
         inert={store.status === 'failed'}
       >
+        {@render asking(true)}
         <div class="all">
           <span class="name">All tools</span>
           <BulkActions scope="all tools" onrequest={request} blocked />
@@ -193,6 +212,15 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
+  }
+
+  .all > div {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .hint {
+    color: var(--text-secondary);
   }
 
   .name {

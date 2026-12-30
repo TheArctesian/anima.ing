@@ -200,6 +200,12 @@ fn saved(entry: &keyring::Entry) -> Result<Option<(Uuid, Zeroizing<String>)>, Fa
     Ok(Some((device, Zeroizing::new(key))))
 }
 
+/// Where the daemon of this user says which models run; the speech model of voice control is in it.
+#[must_use]
+pub fn speech_folder() -> Option<PathBuf> {
+    inventory_directory(None)
+}
+
 pub(super) fn inventory_directory(home: Option<PathBuf>) -> Option<PathBuf> {
     let path = match home {
         Some(home) => home,

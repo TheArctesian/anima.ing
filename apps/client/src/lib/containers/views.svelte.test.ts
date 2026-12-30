@@ -182,11 +182,14 @@ it('HOST-020: the networks have their own read, and a failed read offers a retry
   await settle();
   expect(document.querySelector('[role="alert"]')?.textContent).toContain('docker did not succeed');
   calls.fail = null;
-  button('Retry')?.click();
+  button('Try again')?.click();
   await settle();
   expect(calls.networksAsked).toBe(2);
   expect(calls.storageAsked).toBe(0);
-  expect(rowTexts()[1]).toEqual(['backend', 'bridge', 'local', 'Inside the device only', 'None']);
+  expect(rowTexts()).toEqual([
+    ['tracks_default', 'bridge', 'local', 'Outside too', 'tracks-app-1, tracks-worker-1'],
+    ['backend', 'bridge', 'local', 'Inside the device only', 'None'],
+  ]);
   view('containers')?.click();
   flushSync();
   expect(document.querySelectorAll('tbody tr:not(.group):not(.adopted)')).toHaveLength(5);

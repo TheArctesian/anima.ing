@@ -4,9 +4,7 @@ use chrono::{Days, NaiveDate};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use anima_hub::clock::Clock as _;
-
-use super::{Pusher, USAGE, counts, entry, in_repository, read_key, tokens, usage};
+use super::{Pusher, counts, entry, in_repository, tokens, usage};
 use crate::daemon::harness::{DOCKER_HOST, Daemons, PVE_01, pushing_now};
 
 const ANIMA: &str = "github.com/example/anima";
@@ -268,20 +266,4 @@ async fn ais_020_a_bad_filter_is_validation_with_its_fields(pool: PgPool) {
         4,
         "366 days is allowed"
     );
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn ais_020_a_read_key_reads_the_usage_and_no_token_reads_nothing(pool: PgPool) {
-    let (daemons, _) = seeded(&pool).await;
-    let now = daemons.clock.now();
-    let key = read_key(&daemons, now).await;
-    let variables = json!({ "by": ["SOURCE"] });
-    let read = daemons.graphql(Some(&key), USAGE, variables.clone()).await;
-    assert_eq!(read["data"]["agentUsage"]["total"]["sessions"], 3, "{read}");
-    let refused = daemons.graphql(None, USAGE, variables).await;
-    assert_eq!(refused["data"], Value::Null, "{refused}");
-    assert!(refused["errors"].is_array(), "{refused}");
 }

@@ -112,6 +112,35 @@
     padding-block-start: calc(45cqb - var(--row) * 2.5);
   }
 
+  /* A stopped request has no earlier steps to reserve room for. */
+  @container (max-width: 26rem) or (max-height: 22rem) {
+    .connection:has(.step:first-child[data-mark='failed']) {
+      padding-block-start: max(0px, 30cqb - var(--row));
+
+      .reel {
+        margin-block-start: 0;
+      }
+
+      .step {
+        font-size: var(--text-lg);
+      }
+
+      .caption {
+        margin-block-start: var(--space-1);
+        block-size: auto;
+      }
+
+      .line {
+        white-space: normal;
+        text-align: center;
+      }
+
+      .wake:empty {
+        display: none;
+      }
+    }
+  }
+
   .reel {
     display: grid;
     inline-size: 100%;
@@ -244,7 +273,8 @@
 
   .progress {
     display: grid;
-    grid-template-columns: repeat(var(--steps), var(--space-6));
+    max-inline-size: 100%;
+    grid-template-columns: repeat(var(--steps), minmax(0, var(--space-6)));
     gap: var(--space-1);
     margin-block-start: var(--space-4);
   }

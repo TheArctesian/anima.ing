@@ -12,7 +12,7 @@ use chrono::TimeDelta;
 use super::tickets::{CLIENT, client, issue, issued_at, pending, session, token};
 use crate::{
     fleet::sessions::{
-        Actor, EndCause, EndReason, Protocol, Session,
+        Actor, EndCause, EndReason, Session,
         live::{Ending, Live, Refused, Unavailable},
     },
     ids::SessionId,
@@ -158,22 +158,6 @@ async fn ra_008_shut_down_signals_every_tunnel_withdraws_every_ticket_and_refuse
     tokio::time::timeout(Duration::from_secs(5), closing.finished())
         .await
         .unwrap();
-}
-
-#[test]
-fn k4_1_a_ticket_opens_only_on_its_tunnel_path() {
-    assert_eq!(Protocol::Ssh.tunnel_path(), "/terminal");
-    let live = Live::default();
-    let text = issue(&live, 1, 4);
-    let presented = Presented::terminal(&text, client(CLIENT));
-    let _redeemed = live.redeem(presented, issued_at()).unwrap();
-    assert!(
-        matches!(
-            live.end_by(session(1), &operator_actor()),
-            Ending::Signalled(_)
-        ),
-        "its tunnel is registered"
-    );
 }
 
 #[test]

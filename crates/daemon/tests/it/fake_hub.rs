@@ -44,6 +44,7 @@ impl Reply {
 pub struct Seen {
     pub route: &'static str,
     pub bearer: Option<String>,
+    pub estimate: bool,
     pub cookie: bool,
     pub body: serde_json::Value,
 }
@@ -56,6 +57,7 @@ struct Script {
     claim: VecDeque<Reply>,
     report: VecDeque<Reply>,
     key: VecDeque<Reply>,
+    permit: VecDeque<Reply>,
     seen: Vec<Seen>,
 }
 
@@ -73,6 +75,10 @@ fn routes(script: Shared) -> Router {
         .route("/daemon/v1/enrol", post(|s, h, b| answer("enrol", s, h, b)))
         .route("/work/v1/claim", post(|s, h, b| answer("claim", s, h, b)))
         .route("/work/v1/report", post(|s, h, b| answer("report", s, h, b)))
+        .route(
+            "/work/v1/model-permit",
+            post(|s, h, b| answer("permit", s, h, b)),
+        )
         .route(
             "/daemon/v1/device-key",
             post(|s, h, b| answer("device-key", s, h, b)),
@@ -138,6 +144,14 @@ impl FakeHub {
         self.script.lock().expect("lock").claim.push_back(reply);
     }
 
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "read only by the Linux-only tests")
+    )]
+    pub fn queue_permit(&self, reply: Reply) {
+        self.script.lock().expect("lock").permit.push_back(reply);
+    }
+
     pub fn seen(&self, route: &str) -> Vec<Seen> {
         let script = self.script.lock().expect("lock");
         script
@@ -164,6 +178,7 @@ async fn answer(
             .and_then(|value| value.to_str().ok())
             .and_then(|value| value.strip_prefix("Bearer "))
             .map(str::to_owned),
+        estimate: headers.get("x-anima-estimate").is_some_and(|v| v == "1"),
         cookie: headers.contains_key(header::COOKIE),
         body: serde_json::from_slice(&body).unwrap_or(serde_json::Value::Null),
     });
@@ -173,6 +188,7 @@ async fn answer(
         "claim" => &mut script.claim,
         "report" => &mut script.report,
         "device-key" => &mut script.key,
+        "permit" => &mut script.permit,
         _ => &mut script.enrol,
     };
     let reply = queue.pop_front().unwrap_or_else(|| {

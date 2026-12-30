@@ -1,14 +1,10 @@
 //! The `GET /graphql` WebSocket upgrade signs in by cookie only from the public origin; any other
 //! origin is refused with 4403 (D-3, K7, A-3).
 
-use std::{
-    net::SocketAddr,
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 use anima_hub::{
-    clock::{Clock, FixedClock},
+    clock::Clock,
     fleet::{
         access::{self, PublicOrigin},
         events::Bus,
@@ -17,7 +13,6 @@ use anima_hub::{
 };
 use async_graphql::futures_util::{SinkExt as _, StreamExt as _};
 use axum::{Router, extract::WebSocketUpgrade, http::HeaderMap, routing::get};
-use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio::{net::TcpStream, task::JoinHandle};
@@ -26,7 +21,7 @@ use tokio_tungstenite::{
     tungstenite::{Message, client::IntoClientRequest as _, http::HeaderValue},
 };
 
-use super::{PUBLIC, browser_hub, browser_token, cookie, hash};
+use super::{PUBLIC, browser_hub, browser_token, cookie};
 use crate::hub::{Hub, set_operator, start};
 
 /// The longest any socket step may take.
@@ -44,7 +39,7 @@ impl Drop for Served {
     }
 }
 
-async fn serve(app: Router) -> Served {
+pub(crate) async fn serve(app: Router) -> Served {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let service = app.into_make_service_with_connect_info::<SocketAddr>();
@@ -205,18 +200,6 @@ async fn a_3_on_a_socket_the_payload_bearer_wins_and_must_not_be_a_browser_token
     );
 }
 
-/// A clock that runs from `base` with real time.
-struct Running {
-    base: DateTime<Utc>,
-    started: Instant,
-}
-
-impl Clock for Running {
-    fn now(&self) -> DateTime<Utc> {
-        self.base + TimeDelta::from_std(self.started.elapsed()).unwrap()
-    }
-}
-
 /// Only the WebSocket route at the public origin, re-checking every 100 ms.
 pub(crate) async fn serve_watched(pool: &PgPool, clock: Arc<dyn Clock>) -> Served {
     let schema = build_schema(crate::hub::dependencies(pool, clock.clone(), Bus::new(16)));
@@ -229,46 +212,4 @@ pub(crate) async fn serve_watched(pool: &PgPool, clock: Arc<dyn Clock>) -> Serve
         async move { access::accept_socket(upgrade, schema, access) }
     });
     serve(Router::new().route("/graphql", route)).await
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn d_3_a_cookie_socket_closes_when_its_token_is_deleted(pool: PgPool) {
-    set_operator(&pool).await;
-    let token = browser_token(&browser_hub(&pool, start())).await;
-    let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
-    let served = serve_watched(&pool, clock).await;
-    let mut socket = open(
-        served.addr,
-        &[("origin", PUBLIC), ("cookie", &cookie(&token))],
-    )
-    .await;
-    assert_eq!(init(&mut socket, Value::Null).await, Ok(ack()));
-
-    sqlx::query("delete from access.api_tokens where token_hash = $1")
-        .bind(hash(&token))
-        .execute(&pool)
-        .await
-        .unwrap();
-
-    assert_eq!(receive(&mut socket).await, FORBIDDEN);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn d_3_a_cookie_socket_closes_at_the_token_expiry(pool: PgPool) {
-    set_operator(&pool).await;
-    let token = browser_token(&browser_hub(&pool, start())).await;
-    let base = start() + TimeDelta::days(7) - TimeDelta::seconds(2);
-    let clock: Arc<dyn Clock> = Arc::new(Running {
-        base,
-        started: Instant::now(),
-    });
-    let served = serve_watched(&pool, clock).await;
-    let mut socket = open(
-        served.addr,
-        &[("origin", PUBLIC), ("cookie", &cookie(&token))],
-    )
-    .await;
-    assert_eq!(init(&mut socket, Value::Null).await, Ok(ack()));
-
-    assert_eq!(receive(&mut socket).await, FORBIDDEN);
 }

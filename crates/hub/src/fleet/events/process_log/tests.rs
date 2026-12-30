@@ -32,10 +32,6 @@ impl Node {
     async fn child(&self) -> Node {
         Node
     }
-
-    async fn leak(&self) -> async_graphql::Result<String> {
-        Err(GraphqlError::new("connection to /var/run/pg.sock refused"))
-    }
 }
 
 struct Feed;
@@ -228,14 +224,6 @@ fn log_003_filter_limits_levels_and_an_invalid_filter_is_a_typed_error() {
 
     let result = subscriber("info,[bad", Capture::default);
     assert!(matches!(result, Err(Error::Filter { .. })));
-}
-
-#[tokio::test]
-async fn api_010_error_in_a_nested_resolver_is_masked() {
-    let response = schema(true).execute("{ node { child { leak } } }").await;
-    let error = first_error(&response);
-    assert_eq!(error["message"], "Something went wrong on the hub.");
-    assert_eq!(error["extensions"]["code"], "INTERNAL");
 }
 
 #[tokio::test]

@@ -8,7 +8,7 @@
   import { SHELF_ORDER, SHELF_TITLES, type InboxParts, type InboxRow, type ShelfKey } from './inbox';
   import { rowMotion } from './rows/motion.svelte';
   import NodeHead from './nodes/NodeHead.svelte';
-  import { isRemote, READ_ONLY_WHY } from './nodes/remote';
+  import { isRemote } from './nodes/remote';
   import type { NodeSection } from './nodes/group';
   import Row from './rows/Row.svelte';
   import Shelf from './rows/Shelf.svelte';
@@ -57,7 +57,7 @@
     open={item.row.id === chosen}
     selected={selected.has(item.row.id)}
     renaming={item.row.id === renaming}
-    marksOff={isRemote(item) ? READ_ONLY_WHY : marksOff}
+    marksOff={isRemote(item) ? null : marksOff}
     showNode={sections === null}
     onclick={(event) => {
       onRowClick(item.row.id, event);

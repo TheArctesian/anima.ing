@@ -5,6 +5,9 @@
   import { homeOf } from '../home';
   import HomeGroup from './HomeGroup.svelte';
   import Strangers from './Strangers.svelte';
+  import { usePage } from '$lib/page/workspace/context';
+
+  const panelPage = usePage();
 
   interface Props {
     bots: BotsState;
@@ -32,7 +35,7 @@
       read = new Date();
     };
     void load();
-    const timer = setInterval(() => void load(), POLL_MS);
+    const timer = setInterval(() => { if (panelPage.active && !document.hidden) void load(); }, POLL_MS);
     return () => {
       live = false;
       clearInterval(timer);

@@ -24,7 +24,7 @@ Rules:
 | --- | --- | --- | --- |
 | 1. Releases, signing and installation | 2 | 5 | Before the first public release (tasks R5 to R7 of projects-and-builds-plan.md). The first public releases are published (0.8.24, 2026-11-29); read the list again at the next release change. |
 | 2. Later phases and proposals | 15 | 65 | When the proposal or the phase of the item gets a ruling. Each proposal has a row in the work plan Section 9. |
-| 3. Ideas from other products | 2 | 17 | When the plan that owns the subject is changed next. |
+| 3. Ideas from other products | 3 | 29 | When the plan that owns the subject is changed next. |
 | 4. Hub: access, logs and security | 7 | 24 | Before a hub is hosted for a different person, and at the next security review of access. |
 | 5. Hub: devices, checks and metrics | 9 | 20 | When the domain of the item is changed next. |
 | 6. Sessions and the gateway | 7 | 37 | With the native gateway work (S2), or when sessions change next. |
@@ -253,6 +253,23 @@ Read from `coollabsio/coolify` (Apache-2.0, PHP) on 2026-11-12. Coolify is a dep
 - [ ] **Scheduler locks** (CHK-001, CHK-010): one overlap lock for each schedule type so that a slow type does not delay the others, and one timestamp for all items in a run.
 - [ ] **Image and package scan** (later check type for Docker hosts): Grype and Syft, with a digest notification.
 - [ ] **Automatic security updates procedure** (VPS-004): `unattended-upgrades` or `dnf-automatic` limited to security origins, as a documented procedure that the operator runs (VPS-005).
+
+### Ideas from Factory AI and HumanLayer (agents and the client)
+
+Added 2026-12-28, from [the record](research/workstreams/factory-and-humanlayer.md). The larger ideas are drafts in their plans. These are details with no plan of their own.
+
+- [ ] **A session of a terminal, with control from both sides** (THR-286 to THR-289): a session that a person started in a terminal shows in Code; the first answer to an approval wins and closes the other one. HumanLayer `apps/riptide-claude-code-plugin/src/mirror.ts@4537129` (Apache-2.0).
+- [ ] **A trailer in each commit of an agent** that names the thread, with no file in the repository of the person: Git settings in the environment of the agent only, and the hooks of the repository still run. HumanLayer `packages/git-attribution/src/evidence/trailer@4537129` (Apache-2.0).
+- [ ] **The end of a command**: wait at most 500 ms for the output after the program ended, because a child in the background can hold it open. First examine what the runner does now.
+- [ ] **The last line of a session file**: a line that is not complete is not an error of the file. First add a test to the reader.
+- [ ] **The transcript of Code**: open at the oldest approval, else at the end; only a scroll up stops the follow; the jump to the end stops at the first touch. HumanLayer `apps/riptide-ui/src/hooks/useSmartSessionEntryScroll.ts@4537129` (Apache-2.0).
+- [ ] **A stream that is dead and an agent that is quiet** must not look the same: after 30 seconds with no event, ask the server, and show "as of 14:32" when it does not answer.
+- [ ] **Lints**: no ambient time or random value in core logic of TypeScript; no fixed height on a block of text; no pipe of test output into `head` or `grep` by an agent, because it hides the failure. HumanLayer and fold have such rules; make our own.
+- [ ] **Tests of the real agent programs**: a small set, outside the gates, that a person starts for each new version of Claude Code and Codex. It proves the facts on which the runner depends.
+- [ ] **Two programs, same input**: for a large refactor, run the old and the new binary in two clean folders and compare output, exit status and files. Idea from `Factory-AI/pb-gdal-fable@fd67f6a`; copy no code, its licence list is mixed.
+- [ ] **Search for a better number**: one number, its value before the work, its noise, a limit, then keep or discard each try and measure again on a clean branch. It can become a kind of goal ([goals-with-proof.md](proposals/goals-with-proof.md)).
+- [ ] **Take a computer out of use**: "Finish up" (THR-321) for each thread with an end time, or stop now.
+- [ ] **Texts for new bots** in the menu of templates (TH223): the health of the code, failures of CI, updates of packages.
 
 ## 4. Hub: access, logs and security
 

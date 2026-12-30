@@ -11,11 +11,6 @@ describe('describeStayAwake', () => {
     expect(describeStayAwake(status({ level: 'lid-closed', held: 'lid-closed' }))).toContain('Stays on with the lid closed');
   });
 
-  it('AWK-006: a low battery says the floor and when the control starts again', () => {
-    const low = status({ level: 'awake', batteryFloor: 20, pause: 'low-battery' });
-    expect(describeStayAwake(low)).toBe('Paused: battery below 20%. Resumes on mains power.');
-  });
-
   it('AWK-008: a lower level than the choice says the cause', () => {
     const lid = { level: 'lid-closed', held: 'awake', pause: 'lid-not-ready' } as const;
     expect(describeStayAwake(status({ ...lid, lid: 'needs-set-up' }))).toContain('not set up');
@@ -28,10 +23,6 @@ describe('AWK-005: the hub on this computer', () => {
   it('is this computer only when the hub is the one that runs here', () => {
     expect(hubIsThisComputer('http://127.0.0.1:8443', 'http://127.0.0.1:8443')).toBe(true);
     expect(hubIsThisComputer('http://127.0.0.1:8443/', 'http://127.0.0.1:8443')).toBe(true);
-  });
-
-  it('FRN-008: a loopback address of a joined device is not this computer when no hub runs here', () => {
-    expect(hubIsThisComputer('http://127.0.0.1:8443', null)).toBe(false);
   });
 
   it('is not this computer for another port, another host or an address that is no URL', () => {

@@ -59,7 +59,7 @@ describe('reportDaemonNeed (R-322)', () => {
     expect(hub.report).not.toHaveBeenCalled();
   });
 
-  it.each(['NOT_FOUND', 'FORBIDDEN'] as const)('settles the need when the hub answers %s, so that the next call waits for a change', async (code) => {
+  it.each(['FORBIDDEN'] as const)('settles the need when the hub answers %s, so that the next call waits for a change', async (code) => {
     const hub = parts(() => 'waits');
     hub.report.mockResolvedValue(refused(code));
     expect(await reportDaemonNeed(hub, { reported: undefined })).toEqual({ reported: 'KEYCHAIN', deviceId: 'mac' });

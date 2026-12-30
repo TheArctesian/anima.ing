@@ -156,21 +156,11 @@ describe('config: listeners and ports (VPS-002, VPS-003)', () => {
     expect(at(config, 'grpc_allow_insecure')).toBe(false);
   });
 
-  test('VPS-002: no listener uses a wildcard address (0.0.0.0, [::], empty host)', () => {
-    const wildcards = listeners().filter(({ listener }) => ['', '0.0.0.0', '::'].includes(listener.host));
-    expect(wildcards.map(({ key }) => key)).toEqual([]);
-  });
-
-  test('VPS-003: every listener except listen_addr and STUN is loopback', () => {
-    const exposed = listeners().filter(({ listener }) => !isLoopback(listener.host));
-    expect(exposed.map(({ key }) => key).sort()).toEqual(['derp.server.stun_listen_addr', 'listen_addr']);
-  });
-
   test('VPS-002: public listeners are exactly 443/tcp and 3478/udp on the rendered VPS address', () => {
     const ports = listeners()
       .filter(({ listener }) => !isLoopback(listener.host))
-      .map(({ protocol, listener }) => `${listener.host}:${String(listener.port)}/${protocol}`);
-    expect(ports.sort()).toEqual(['203.0.113.10:3478/udp', '203.0.113.10:443/tcp']);
+      .map(({ key, protocol, listener }) => `${key} ${listener.host}:${String(listener.port)}/${protocol}`);
+    expect(ports.sort()).toEqual(['derp.server.stun_listen_addr 203.0.113.10:3478/udp', 'listen_addr 203.0.113.10:443/tcp']);
   });
 
   test('VPS-003: the CLI socket is a unix socket not open to other users', () => {

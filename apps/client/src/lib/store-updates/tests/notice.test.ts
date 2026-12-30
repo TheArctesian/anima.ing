@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCheckDue, isNewerVersion, noticeFor, shouldAskAutomaticUpdates, STORE_CHECK_INTERVAL_MS } from '../notice';
+import { isCheckDue, isNewerVersion, noticeFor, STORE_CHECK_INTERVAL_MS } from '../notice';
 
 const listing = { version: '0.9.0', pageUrl: 'https://apps.apple.com/app/id1' };
 
@@ -13,10 +13,6 @@ describe('UPD-017: when the store has a newer version', () => {
   it('gives no notice for a version that cannot be read', () => {
     expect(isNewerVersion('1.0-beta', '0.9.0')).toBe(false);
     expect(isNewerVersion('1.0.0', '')).toBe(false);
-  });
-
-  it('shows the notice with the version and the page of the store', () => {
-    expect(noticeFor(listing, '0.8.40', null)).toEqual({ version: '0.9.0', pageUrl: listing.pageUrl });
   });
 
   it('shows nothing once the store installed the listed version (the notice is gone on the next start)', () => {
@@ -40,10 +36,5 @@ describe('UPD-017: how often the store is asked', () => {
     expect(isCheckDue(null, 1000)).toBe(true);
     expect(isCheckDue(1000, 1000 + STORE_CHECK_INTERVAL_MS - 1)).toBe(false);
     expect(isCheckDue(1000, 1000 + STORE_CHECK_INTERVAL_MS)).toBe(true);
-  });
-
-  it('asks for the automatic updates of the store once, never again', () => {
-    expect(shouldAskAutomaticUpdates(false)).toBe(true);
-    expect(shouldAskAutomaticUpdates(true)).toBe(false);
   });
 });

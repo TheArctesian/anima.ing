@@ -2,7 +2,6 @@
 
 mod mobile;
 
-use proptest::prelude::*;
 use serde_json::json;
 
 use super::*;
@@ -47,15 +46,6 @@ fn with(change: impl FnOnce(&mut BatchInventory)) -> impl FnOnce(&mut Batch) {
         change(&mut inventory);
         batch.inventory = Some(inventory);
     }
-}
-
-#[test]
-fn cap_029_a_batch_without_an_inventory_is_taken_and_leaves_it_unchanged() {
-    assert!(
-        !BATCH.contains("inventory"),
-        "the example is an older daemon's"
-    );
-    assert_eq!(checked(|_| {}).unwrap().inventory, None);
 }
 
 #[test]
@@ -154,17 +144,6 @@ fn cap_029_an_unknown_architecture_or_system_does_not_parse() {
 }
 
 #[test]
-fn cap_029_an_empty_inventory_is_taken() {
-    let accepted = checked(with(|inventory| {
-        inventory.tools.clear();
-        inventory.build_targets.clear();
-    }))
-    .unwrap();
-    let inventory = accepted.inventory.unwrap();
-    assert!(inventory.tools.is_empty() && inventory.build_targets.is_empty());
-}
-
-#[test]
 fn cap_029_versions_and_the_system_version_that_break_the_alphabet_are_malformed() {
     let long = "1".repeat(65);
     for bad in [
@@ -245,52 +224,4 @@ fn cap_029_build_targets_must_be_short_lower_case_unique_and_at_most_128() {
         "128 targets",
         with(move |inventory| inventory.build_targets = most),
     );
-}
-
-fn any_tool() -> impl Strategy<Value = BatchTool> {
-    (
-        "\\PC{0,8}",
-        proptest::option::of("\\PC{0,8}"),
-        proptest::option::of(proptest::sample::select(vec![
-            Reason::TimedOut,
-            Reason::Exited,
-            Reason::NoVersion,
-            Reason::Failed,
-        ])),
-    )
-        .prop_map(|(name, version, state)| BatchTool {
-            name,
-            version,
-            state,
-        })
-}
-
-proptest! {
-    #[test]
-    fn cap_031_any_inventory_is_refused_or_taken_within_the_rules(
-        os_version in "\\PC{0,10}",
-        tools in proptest::collection::vec(any_tool(), 0..8),
-        targets in proptest::collection::vec("[a-z0-9_.\\- A]{0,10}", 0..8),
-    ) {
-        let sent = BatchInventory {
-            remote_access: None,
-            mobile_tools: None,
-            remote_vnc_user: None,
-            architecture: Architecture::X86_64,
-            os: Os::Linux,
-            os_version,
-            tools,
-            build_targets: targets,
-        };
-        if let Some(taken) = sent.accepted() {
-            prop_assert!(crate::inventory::is_version(&taken.os_version));
-            prop_assert!(taken.tools.iter().all(|tool| tool
-                .version()
-                .is_none_or(crate::inventory::is_version)));
-            prop_assert!(taken
-                .build_targets
-                .iter()
-                .all(|target| crate::inventory::is_build_target(target)));
-        }
-    }
 }

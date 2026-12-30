@@ -1,5 +1,6 @@
 //! In-crate tests, so the loopback policy stays crate-private.
 
+pub(crate) mod answer;
 mod command;
 mod opening;
 mod running;
@@ -9,7 +10,8 @@ use std::time::Duration;
 
 use sqlx::PgPool;
 
-use server::{Answer, Server, serve};
+use answer::Answer;
+use server::{Server, serve};
 
 use super::{Error, SshLink, link};
 use crate::fleet::{
@@ -39,7 +41,7 @@ pub(crate) async fn bench(pool: &PgPool, answer: Answer) -> Bench {
     bench_accepting(pool, server, server::host_key(SEED)).await
 }
 
-pub(crate) async fn bench_accepting(
+async fn bench_accepting(
     pool: &PgPool,
     server: Server,
     accepted: crate::fleet::trust::PublicKey,

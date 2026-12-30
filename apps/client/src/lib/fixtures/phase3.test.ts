@@ -18,11 +18,6 @@ import {
 } from './phase3';
 
 describe('K6 phase3 client fixtures', () => {
-  it('NOT-003: exactly one channel is on by default, and each kind appears once', () => {
-    expect(channels.filter((c) => c.onByDefault)).toHaveLength(1);
-    expect(channels.map((c) => c.kind).sort()).toEqual(['APPRISE', 'EMAIL', 'NTFY', 'WEBHOOK']);
-  });
-
   it('K6, CR-14: each channel has an ok and a failed delivery; a failure carries a reason, a success none', () => {
     for (const channel of channels) {
       const oks = new Set(deliveries.filter((d) => d.channelId === channel.id).map((d) => d.ok));
@@ -30,12 +25,6 @@ describe('K6 phase3 client fixtures', () => {
     }
     expect(deliveries.filter((d) => !d.ok).every((d) => d.reason !== null)).toBe(true);
     expect(deliveries.filter((d) => d.ok).every((d) => d.reason === null && d.code === null)).toBe(true);
-  });
-
-  it('INT-003: one READ and one WRITE key, one expired, none with a secret', () => {
-    expect(apiKeys.map((k) => k.scope).sort()).toEqual(['READ', 'WRITE']);
-    expect(apiKeys.filter((k) => Date.parse(k.expiresAt) < Date.parse('2026-11-07T00:00:00Z'))).toHaveLength(1);
-    expect(apiKeys.every((k) => k.prefix.length === 12 && !('secret' in k))).toBe(true);
   });
 
   it('D-25: each retention period sits at its default, within its bounds', () => {

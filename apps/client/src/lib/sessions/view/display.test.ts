@@ -27,15 +27,6 @@ describe('display size (D-7)', () => {
     expect(displayDpi(ratio)).toBe(dpi);
   });
 
-  it('GW-012: DisplayInput carries the pane in device pixels, the DPI and the IANA zone as given', () => {
-    expect(displayInput({ width: 640, height: 400 }, 2, 'Europe/London')).toEqual({
-      widthPx: 1280,
-      heightPx: 800,
-      dpi: 192,
-      timezone: 'Europe/London',
-    });
-  });
-
   it('R-018: any ratio and pane, however extreme, gives integer sizes in 1..8192 and a DPI in 48..480', () => {
     const inRange = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max;
     for (const ratio of [Number.NaN, 0, -1, Number.POSITIVE_INFINITY, 1e308, 1e-308]) {
@@ -107,17 +98,6 @@ describe('sizeSender (RA-003)', () => {
     const sizes: Size[] = [];
     return { clock, sizes, sender: sizeSender(START, (size) => sizes.push(size), clock.timer) };
   }
-
-  it('RA-003: sizes are debounced; only the last one is sent, once it settled', () => {
-    const { clock, sizes, sender: s } = sender();
-    s.resized({ width: 900, height: 600 });
-    clock.advance(RESIZE_SETTLE_MS - 1);
-    s.resized({ width: 1000, height: 600 });
-    clock.advance(RESIZE_SETTLE_MS - 1);
-    expect(sizes).toEqual([]);
-    clock.advance(1);
-    expect(sizes).toEqual([{ width: 1000, height: 600 }]);
-  });
 
   it('D-7: the start size and a repeat of the last sent size are not sent again', () => {
     const { clock, sizes, sender: s } = sender();

@@ -6,7 +6,8 @@
   import { resolve } from '$app/paths';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import { untrack } from 'svelte';
-  import { page } from '$app/state';
+  import { usePage } from '$lib/page/workspace/context';
+  const page = usePage();
   import { devicesApi } from '$lib/devices/client';
   import { useHub } from '$lib/hub/context';
   import { mobileCodeApi, remoteCodeApi } from './api';
@@ -32,6 +33,7 @@
 
   let edge: Touch | undefined;
   function begin(event: TouchEvent): void {
+    if (!page.active) return;
     const touch = event.touches[0];
     edge = event.touches.length === 1 && touch && touch.clientX < 24 ? touch : undefined;
   }
@@ -118,7 +120,7 @@
 
 <svelte:window onpagehide={() => backup?.flush()} />
 <svelte:document onvisibilitychange={() => { if (document.hidden) backup?.flush(); }} />
-{#if warning}<p role="status">{warning}</p>{/if}
+{#if warning && id === null}<p role="status">{warning}</p>{/if}
 <div class="mobile-code" role="group" aria-label="Code workspace" ontouchstart={begin} ontouchend={finish} ontouchcancel={() => { edge = undefined; }}>
   {#if id === null}
     {#if scope !== null && composing}
@@ -133,7 +135,7 @@
     {/if}
   {:else}
     {#key id}
-      <ThreadConversation {api} {remote} {scope} {id} {machines} {connection} onhistory={openHistory} />
+      <ThreadConversation recoveryWarning={warning} {api} {remote} {scope} {id} {machines} {connection} onhistory={openHistory} />
     {/key}
   {/if}
   <Modal open={history} title="History" onClose={() => { history = false; }} dismissible solid>

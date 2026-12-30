@@ -1,4 +1,4 @@
-import { applyChange, controlOf, describeChange, nameChange, type McpChange, type McpTool } from './permissions';
+import { applyChange, askDestructiveAfter, controlOf, describeChange, nameChange, type McpChange, type McpPermissions, type McpTool } from './permissions';
 import { McpShellError, type McpShell } from '$lib/desktop/mcp/shell';
 
 export type McpStatus = 'loading' | 'ready' | 'failed';
@@ -25,9 +25,11 @@ export class McpPermissionsStore {
   /** What the last saved change did; one quiet line that a screen reader announces (MCP-022). */
   saved = $state('');
   #confirmed = $state.raw<readonly McpTool[]>([]);
+  #askConfirmed = $state(false);
   #queue = $state.raw<readonly McpChange[]>([]);
   #tail: Promise<void> = Promise.resolve();
   readonly tools = $derived(this.#queue.reduce(applyChange, this.#confirmed));
+  readonly askDestructive = $derived(this.#queue.reduce(askDestructiveAfter, this.#askConfirmed));
 
   constructor(
     private readonly shell: McpShell,
@@ -37,7 +39,7 @@ export class McpPermissionsStore {
   async load(): Promise<void> {
     this.status = 'loading';
     try {
-      this.#confirmed = (await this.shell.read(this.hub)).tools;
+      this.#confirm(await this.shell.read(this.hub));
       this.loadProblem = '';
       this.status = 'ready';
     } catch (reason) {
@@ -56,10 +58,15 @@ export class McpPermissionsStore {
     this.problem = null;
   }
 
+  #confirm(answer: McpPermissions): void {
+    this.#confirmed = answer.tools;
+    this.#askConfirmed = answer.askDestructive;
+  }
+
   async #save(change: McpChange): Promise<void> {
     try {
       const next = await this.shell.write(this.hub, change);
-      this.#confirmed = next.tools;
+      this.#confirm(next);
       if (this.problem?.control === controlOf(change)) this.problem = null;
       this.saved = describeChange(change, next.tools);
     } catch (reason) {

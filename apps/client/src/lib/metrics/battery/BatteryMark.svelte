@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import type { IconName } from '$lib/icons/icons';
   import type { BatteryBar } from './battery';
@@ -24,7 +25,7 @@
   aria-valuetext={battery.percent === null ? undefined : battery.spoken}
   title={battery.tooltip}
 >
-  <Icon name={icon} size="sm" /><span class="value">{battery.text}</span>
+  <Icon name={icon} size="sm" /><span class="value"><Odometer value={battery.text} /></span>
 </span>
 
 <style>

@@ -11,6 +11,7 @@ use super::{
     model::{Container, ContainerLog, ContainerState, Health, LogLine, Tail},
     project,
 };
+pub(super) use crate::fleet::ssh::docker::{cli, inventory, socket_restricted};
 use crate::fleet::ssh::{CommandOutput, FixedCommand};
 
 const LIST_FORMAT: &str = concat!(
@@ -30,18 +31,16 @@ const NO_SUCH_CONTAINER: [&str; 2] = [
     "Error: No such container",
 ];
 
-pub(super) fn list_command() -> FixedCommand {
-    FixedCommand::new("docker")
-        .arg("ps")
+pub(super) fn list_command(cli: FixedCommand) -> FixedCommand {
+    cli.arg("ps")
         .arg("-a")
         .arg("--no-trunc")
         .arg("--format")
         .arg(LIST_FORMAT)
 }
 
-pub(super) fn log_command(tail: &Tail) -> FixedCommand {
-    FixedCommand::new("docker")
-        .arg("logs")
+pub(super) fn log_command(cli: FixedCommand, tail: &Tail) -> FixedCommand {
+    cli.arg("logs")
         .arg("--timestamps")
         .arg("--tail")
         .number(tail.lines.get())

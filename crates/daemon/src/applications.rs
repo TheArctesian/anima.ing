@@ -5,6 +5,7 @@ mod causes;
 mod follow;
 mod frames;
 mod graphics;
+mod owner;
 mod pairing;
 mod public;
 
@@ -12,10 +13,11 @@ pub(crate) use apply::{ApplyFiles, NotStaged, StagedApply, reason as apply_failu
 pub(crate) use follow::PreparedFollow;
 pub(crate) use frames::read;
 use frames::{frame, read_within, send};
-use std::{path::Path, time::Duration};
+pub(crate) use owner::Owner;
+use std::time::Duration;
 
 use anima_applications_wire::{
-    Command, Decision, MAX_REPLY_BYTES, MAX_REQUEST_BYTES, Message, Reply, SOCKET,
+    Command, Decision, MAX_REPLY_BYTES, MAX_REQUEST_BYTES, Message, Reply,
 };
 use chrono::Utc;
 use daemon_core::wire::{Held, Reported};
@@ -34,13 +36,14 @@ const OPERATION: Duration = Duration::from_secs(123);
 pub struct Client {
     device: String,
     hub: pairing::Hub,
+    owner: Owner,
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("the applications socket is unavailable")]
     Connection,
-    #[error("the applications socket peer is not root")]
+    #[error("the applications socket is not of the user that the program runs as")]
     Owner,
     #[error("the applications socket sent an invalid result")]
     Protocol,
@@ -73,12 +76,27 @@ pub enum Outcome {
 impl Client {
     /// Creates the K10 pair for an HTTPS or installed private-link enrollment.
     pub(crate) async fn enrolled(origin: &Origin, device: Uuid) -> Option<Self> {
+        Self::of(Owner::of_this_computer()?, origin, device).await
+    }
+
+    pub(crate) async fn of(owner: Owner, origin: &Origin, device: Uuid) -> Option<Self> {
         if device.is_nil() {
             return None;
         }
         Some(Self {
             hub: pairing::Hub::enrolled(origin).await?,
             device: device.to_string(),
+            owner,
+        })
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) fn worker(origin: &str, device: Uuid) -> Option<Self> {
+        daemon_core::source_jobs::link_fingerprint(origin)?;
+        Some(Self {
+            owner: Owner::of_this_computer()?,
+            device: device.to_string(),
+            hub: pairing::Hub::Worker(origin.to_owned()),
         })
     }
 
@@ -160,7 +178,7 @@ impl Client {
         command: Command,
         deadline: Duration,
     ) -> Result<(UnixStream, Reply), Error> {
-        let mut stream = time::timeout(CONNECT, root_peer(Path::new(SOCKET)))
+        let mut stream = time::timeout(CONNECT, self.owner.connect())
             .await
             .map_err(|_| Error::Connection)??;
         let message = Message {
@@ -247,16 +265,6 @@ pub(crate) fn identity(item: &Value) -> Result<Held, Error> {
         .filter(|id| !id.is_nil())
         .ok_or(Error::Protocol)?;
     Ok(Held { id, attempt: 1 })
-}
-
-async fn root_peer(path: &Path) -> Result<UnixStream, Error> {
-    let stream = UnixStream::connect(path)
-        .await
-        .map_err(|_| Error::Connection)?;
-    if stream.peer_cred().map_err(|_| Error::Owner)?.uid() != 0 {
-        return Err(Error::Owner);
-    }
-    Ok(stream)
 }
 
 #[cfg(test)]

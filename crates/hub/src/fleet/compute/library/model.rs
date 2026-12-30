@@ -16,6 +16,8 @@ pub enum Format {
     Gguf,
     Mlx,
     Safetensors,
+    /// The four files of a speech model of voice control (voice-models contract, Section 7).
+    OnnxTransducer,
 }
 
 impl Format {
@@ -25,14 +27,20 @@ impl Format {
             Self::Gguf => "gguf",
             Self::Mlx => "mlx",
             Self::Safetensors => "safetensors",
+            Self::OnnxTransducer => "onnx_transducer",
         }
     }
 
     #[must_use]
     pub fn from_stored(text: &str) -> Option<Self> {
-        [Self::Gguf, Self::Mlx, Self::Safetensors]
-            .into_iter()
-            .find(|format| format.as_str() == text)
+        [
+            Self::Gguf,
+            Self::Mlx,
+            Self::Safetensors,
+            Self::OnnxTransducer,
+        ]
+        .into_iter()
+        .find(|format| format.as_str() == text)
     }
 }
 
@@ -133,7 +141,7 @@ pub enum Refusal {
     Untrusted,
     #[error("the repository is private, gated or turned off")]
     Closed,
-    #[error("the repository has no GGUF, MLX or safetensors model files")]
+    #[error("the repository has no GGUF, MLX, safetensors or speech model files")]
     NoVariant,
     #[error("a file of the repository has no SHA-256 value")]
     NoHash,
@@ -148,7 +156,9 @@ impl Refusal {
                 "The organisation is not a trusted source. Confirm the add to read it anyway."
             }
             Self::Closed => "The repository is private, gated or turned off.",
-            Self::NoVariant => "The repository has no GGUF, MLX or safetensors model files.",
+            Self::NoVariant => {
+                "The repository has no GGUF, MLX, safetensors or speech model files."
+            }
             Self::NoHash => "A file of the repository has no SHA-256 value.",
         };
         FieldError::new("repository", message)

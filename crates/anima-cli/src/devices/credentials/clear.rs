@@ -7,6 +7,7 @@ use crate::devices::get::resolve;
 use crate::failure::Failure;
 use crate::hub::Hub;
 use crate::invocation::Invocation;
+use crate::output::Phrase;
 
 #[derive(Debug, clap::Args)]
 pub struct ClearArgs {
@@ -63,8 +64,10 @@ impl ClearArgs {
     ) -> Result<(Hub, String), Failure> {
         let hub = invocation.hub()?;
         let device_id = resolve(&hub, &self.device).await?;
-        let question = format!("Clear the stored {protocol} credential of {}?", self.device);
-        invocation.prompter.confirm(&question)?;
+        let question = Phrase::from(&format!("Clear the stored {protocol} credential of "))
+            .strong(&self.device)
+            .plain("?");
+        invocation.prompter.confirm(question)?;
         Ok((hub, device_id))
     }
 }

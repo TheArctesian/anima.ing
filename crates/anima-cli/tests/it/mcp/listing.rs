@@ -8,13 +8,14 @@ use serde_json::json;
 use super::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub, hub_holding};
 use crate::kit::fake_hub::{FakeHub, refusal};
 
-const DEVICE_READ_TOOLS: [&str; 50] = [
+const DEVICE_READ_TOOLS: [&str; 51] = [
     "anima_fleet_overview",
     "anima_devices_search",
     "anima_device_get",
     "anima_device_os_update_list",
     "anima_device_os_update_history",
     "anima_device_metrics",
+    "anima_problem_brief",
     "anima_capability_list",
     "anima_compute_policy_list",
     "anima_agents_usage",
@@ -62,7 +63,7 @@ const DEVICE_READ_TOOLS: [&str; 50] = [
 ];
 
 #[tokio::test]
-async fn mcp_002_the_default_lists_only_read_tools_and_warns_that_device_text_is_data() {
+async fn mcp_024_the_default_lists_change_tools_and_tells_of_ssh_and_that_device_text_is_data() {
     let hub = hub().await;
     let desk = Desk::new();
     let (mut session, initialised) = desk.start(&hub, LOGIN_TOKEN, &[]).await;
@@ -74,20 +75,35 @@ async fn mcp_002_the_default_lists_only_read_tools_and_warns_that_device_text_is
         "{instructions}"
     );
     assert!(
-        instructions.contains("Change tools allowed: none."),
+        instructions.contains("anima ssh DEVICE -- COMMAND"),
         "{instructions}"
     );
     let listed = session.request("tools/list", json!({})).await;
     let tools = listed["tools"].as_array().expect("tools");
     assert!(tools.len() >= 4);
     for tool in tools {
-        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{tool}");
         assert_eq!(tool["annotations"]["openWorldHint"], false, "{tool}");
         assert_eq!(tool["outputSchema"]["type"], "object", "{tool}");
     }
+    let changes = tools
+        .iter()
+        .filter(|tool| tool["annotations"]["readOnlyHint"] == false);
+    assert!(changes.count() > 50, "the change tools are listed");
     assert_eq!(hub.seen()[0].operation, "Me");
     let (printed, stderr) = session.finish().await;
     assert_protocol_only(&printed, &stderr, LOGIN_TOKEN);
+}
+
+#[tokio::test]
+async fn mcp_060_a_read_only_agent_and_an_api_key_are_not_told_of_ssh() {
+    let hub = hub().await;
+    for (token, flags) in [(LOGIN_TOKEN, &["--read-only"][..]), (API_KEY, &[])] {
+        let desk = Desk::new();
+        let (session, initialised) = desk.start(&hub, token, flags).await;
+        let instructions = initialised["instructions"].as_str().unwrap_or_default();
+        assert!(!instructions.contains("anima ssh"), "{instructions}");
+        session.finish().await;
+    }
 }
 
 #[tokio::test]
@@ -136,11 +152,11 @@ async fn mcp_003_a_login_token_with_allow_write_gets_the_login_tools() {
 }
 
 #[tokio::test]
-async fn mcp_002_toolsets_limit_the_list_and_write_can_be_given_per_set() {
+async fn mcp_015_toolsets_limit_the_list_and_change_tools_can_be_limited_per_set() {
     let hub = hub().await;
     let desk = Desk::new();
     let (mut session, _) = desk
-        .start(&hub, LOGIN_TOKEN, &["--toolsets", "devices"])
+        .start(&hub, LOGIN_TOKEN, &["--read-only", "--toolsets", "devices"])
         .await;
     let names = session.tool_names().await;
     assert_eq!(names, DEVICE_READ_TOOLS);
@@ -192,7 +208,7 @@ async fn mcp_002_an_unknown_tool_set_is_a_usage_error_that_lists_the_sets() {
 async fn mcp_002_a_tool_that_is_not_offered_does_not_run() {
     let hub = hub().await;
     let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, LOGIN_TOKEN, &[]).await;
+    let (mut session, _) = desk.start(&hub, LOGIN_TOKEN, &["--read-only"]).await;
     let answer = session
         .call(
             "anima_device_delete",

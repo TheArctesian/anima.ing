@@ -36,13 +36,16 @@
   let input: HTMLInputElement | undefined = $state();
   let shadedId = $state<string | undefined>(undefined);
 
-  const groups = $derived(walk.groups);
+  // Only offer actions that belong to the current listing. A typed path can recover from a refusal.
+  const showProblem = $derived(walk.problem !== null && !walk.query.trim().startsWith('/'));
+  const groups = $derived(walk.loading || showProblem ? [] : walk.groups);
   const rows = $derived(groups.flatMap((group) => group.rows));
   const active = $derived.by(() => {
     const at = rows.findIndex((row) => row.id === shadedId && !row.disabled);
     return at >= 0 ? at : firstEnabled(rows);
   });
-  const note = $derived(walk.loading ? 'Loading folders…' : walk.more ? 'Some folders are not shown: type a path.' : undefined);
+  const partial = $derived(walk.folder !== null && walk.problem === null && walk.more);
+  const note = $derived(walk.loading ? 'Loading folders…' : partial ? 'Some folders are not shown: type a path.' : undefined);
   const rowId = (index: number): string => `${id}-row-${String(index)}`;
 
   coverWhile(() => open);
@@ -136,7 +139,7 @@
           />
         </div>
         <div class="results">
-          {#if walk.problem !== null}
+          {#if showProblem}
             <p class="empty" role="alert">{walk.problem}</p>
           {:else if rows.length > 0}
             <PaletteResults id="{id}-list" {groups} {active} shortcut={() => undefined} {rowId} onpoint={(index) => (shadedId = rows[index]?.id)} onchoose={choose} />

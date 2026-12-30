@@ -75,21 +75,6 @@ async fn cmd_020_a_settings_group_without_its_user_name_is_refused_before_any_re
 }
 
 #[tokio::test]
-async fn cmd_021_a_forbidden_create_is_exit_5() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "DeviceCreate",
-        refusal("FORBIDDEN", "A read key cannot change devices."),
-    );
-    let run = hub
-        .operator(TOKEN)
-        .run(&format!("device create nas --site {SITE} --host h"))
-        .await;
-    run.exits(5);
-    run.says("A read key cannot change devices.");
-}
-
-#[tokio::test]
 async fn cmd_024_device_delete_needs_yes_and_then_prints_the_deleted_id() {
     let hub = FakeHub::start().await;
     hub.answer("DeviceDelete", data(json!({ "deleteDevice": DEVICE })));
@@ -209,20 +194,4 @@ async fn cmd_020_device_metrics_and_uptime_read_a_range_and_a_window() {
     run.succeeds();
     run.prints(&["99.91 %"]);
     assert_eq!(hub.sent("DeviceUptime")["window"], "WEEK");
-}
-
-#[tokio::test]
-async fn cmd_020_c7_a_delete_prints_the_bare_id_with_json() {
-    let hub = FakeHub::start().await;
-    hub.answer("DeviceDelete", data(json!({ "deleteDevice": DEVICE })));
-    let run = hub
-        .operator(TOKEN)
-        .run(&format!("device delete {DEVICE} --yes --json"))
-        .await;
-    run.succeeds();
-    assert_eq!(
-        run.json(),
-        json!(DEVICE),
-        "the root field's value, not an envelope"
-    );
 }

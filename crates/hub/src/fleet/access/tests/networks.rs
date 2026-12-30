@@ -1,5 +1,6 @@
-//! Permitted-network rules without a database (NET-002, D-10, D-11): membership for IPv4,
-//! IPv6 and IPv4-mapped addresses, how long a list is used, and the refusal-event limit.
+//! Permitted-network rules without a database (NET-002, D-10, D-11): IPv4-mapped
+//! addresses, an empty list, how long a list is used, and the refusal-event limit. Membership of
+//! a listed network is tested through the layer in `tests/it/networks.rs`.
 
 use std::net::{IpAddr, Ipv4Addr};
 
@@ -7,9 +8,7 @@ use chrono::TimeDelta;
 use ipnet::IpNet;
 
 use super::now;
-use crate::fleet::access::networks::{
-    Loaded, OncePerSpan, Refusals, canonical_net, only_untrusted, permits, untrusted,
-};
+use crate::fleet::access::networks::{Loaded, OncePerSpan, Refusals, canonical_net, permits};
 
 fn ip(text: &str) -> IpAddr {
     text.parse().unwrap()
@@ -17,37 +16,6 @@ fn ip(text: &str) -> IpAddr {
 
 fn nets(texts: &[&str]) -> Vec<IpNet> {
     texts.iter().map(|text| text.parse().unwrap()).collect()
-}
-
-#[test]
-fn net_002_ipv4_inside_a_network_passes_and_outside_is_refused() {
-    let permitted = nets(&["100.64.0.0/10", "192.168.10.0/24"]);
-    for inside in [
-        "100.64.0.0",
-        "100.100.7.7",
-        "100.127.255.255",
-        "192.168.10.200",
-    ] {
-        assert!(permits(&permitted, ip(inside)), "{inside}");
-    }
-    for outside in [
-        "100.63.255.255",
-        "100.128.0.0",
-        "192.168.11.1",
-        "8.8.8.8",
-        "127.0.0.1",
-    ] {
-        assert!(!permits(&permitted, ip(outside)), "{outside}");
-    }
-}
-
-#[test]
-fn net_002_ipv6_inside_a_network_passes_and_outside_is_refused() {
-    let permitted = nets(&["fd7a:115c:a1e0::/48"]);
-    assert!(permits(&permitted, ip("fd7a:115c:a1e0::1")));
-    assert!(permits(&permitted, ip("fd7a:115c:a1e0:ffff::9")));
-    assert!(!permits(&permitted, ip("fd7a:115c:a1e1::1")));
-    assert!(!permits(&permitted, ip("::1")));
 }
 
 #[test]
@@ -67,33 +35,6 @@ fn d_11_an_ipv4_client_is_never_inside_an_ipv6_network() {
     assert!(permits(&everything_v6, ip("2001:db8::1")));
     assert!(!permits(&everything_v6, ip("10.1.2.3")));
     assert!(!permits(&everything_v6, ip("::ffff:10.1.2.3")));
-}
-
-#[test]
-fn h_2_container_and_proxy_addresses_are_untrusted() {
-    for addr in [
-        "172.16.0.0",
-        "172.30.0.1",
-        "172.31.255.255",
-        "::ffff:172.30.0.10",
-    ] {
-        assert!(untrusted(ip(addr)), "{addr}");
-    }
-    for addr in [
-        "172.15.255.255",
-        "172.32.0.0",
-        "100.64.0.7",
-        "10.0.0.1",
-        "fd00::172",
-    ] {
-        assert!(!untrusted(ip(addr)), "{addr}");
-    }
-    for net in ["172.30.0.0/24", "172.16.0.0/12", "::ffff:172.20.0.0/112"] {
-        assert!(only_untrusted(net.parse().unwrap()), "{net}");
-    }
-    for net in ["172.0.0.0/8", "0.0.0.0/0", "172.32.0.0/16", "100.64.0.0/10"] {
-        assert!(!only_untrusted(net.parse().unwrap()), "{net}");
-    }
 }
 
 #[test]

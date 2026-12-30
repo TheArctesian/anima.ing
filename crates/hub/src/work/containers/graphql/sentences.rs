@@ -40,6 +40,11 @@ const fn stated(error: &Error) -> Option<(ErrorCode, &'static str)> {
             "Docker was not read: the device's SSH user finds no docker command in PATH. \
              Check that Docker is installed and its command is in PATH for non-interactive SSH commands.",
         )),
+        Error::RestrictedSocket => Some((
+            ErrorCode::Conflict,
+            "Anima OS restricts Docker access for this SSH account. The container list is unavailable. \
+             Hosting runs separately through the applications service.",
+        )),
         Error::DockerFailed => Some((
             ErrorCode::Unavailable,
             "Docker was not read: docker did not succeed on the device. Check that the engine \

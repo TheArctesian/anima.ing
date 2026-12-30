@@ -57,6 +57,7 @@ test('RA-001, D-5: a VNC session opens over the Guacamole tunnel and draws the r
       ),
     )
     .toBe(true);
+  await expect(page.locator('[data-display] canvas').first()).toBeVisible();
   expect(watch.pageErrors).toEqual([]);
   await expectNoViolations(page, watch, policy);
 });
@@ -81,6 +82,24 @@ test('M4-3: VNC uses the iPad viewport with a narrow margin and Back keeps the s
   await expect(session).toBeVisible();
   expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
 });
+
+for (const [width, height] of [[1280, 800], [1024, 768]] as const) {
+  test(`NAV-005: the tab of an open session stays in reach over the device map at ${String(width)} px`, async ({ page, hub }) => {
+    await page.setViewportSize({ width, height });
+    await openDevices(page);
+    await page.getByRole('button', { name: 'VNC to mac-mini' }).click();
+    const session = page.getByRole('region', { name: 'VNC session on mac-mini' });
+    await expect(session).toBeVisible();
+    await page.getByRole('link', { name: 'Devices', exact: true }).first().click();
+    await expect(session).toBeHidden();
+    await expect(page.getByRole('region', { name: /^3D map/ })).toBeVisible();
+    // The map gives the tabs their line and still ends with the window.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+    await page.getByRole('tab', { name: /mac-mini/ }).click();
+    await expect(session).toBeVisible();
+    expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
+  });
+}
 
 test('MOB-021: on an iPhone VNC fills the screen in each orientation, with one bar under the display', async ({ page, hub }) => {
   await page.setViewportSize({ width: 844, height: 390 });
@@ -107,12 +126,4 @@ test('MOB-021: on an iPhone VNC fills the screen in each orientation, with one b
   await back.click();
   await expect(session).toBeHidden();
   expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
-});
-
-test('RA-002, CLI-001: a session tab offers no Pop out', async ({ page }) => {
-  await openDevices(page);
-  await page.getByRole('button', { name: 'SSH to gpu-box' }).click();
-  await expect(page.getByRole('tab', { name: /gpu-box/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^More for / })).toHaveCount(0);
-  await expect(page.getByText('Pop out')).toHaveCount(0);
 });

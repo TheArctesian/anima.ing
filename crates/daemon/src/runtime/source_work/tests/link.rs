@@ -115,6 +115,7 @@ fn enrollment(home: &Home, device: Uuid) -> HubTarget {
         origin,
         device,
         tokens,
+        keeps_grok: Arc::default(),
     }
 }
 

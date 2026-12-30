@@ -86,4 +86,8 @@
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: var(--border-focus);
   }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    button { min-block-size: var(--target-min-touch); }
+  }
 </style>

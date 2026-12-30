@@ -11,13 +11,21 @@
   }
 
   const { count, onRemove, onClose }: Props = $props();
+  const description = $props.id();
+  const many = $derived(count > 1);
 </script>
 
 <!-- Asks before threads leave the list: Anima's "Remove from the list" in place of T3's Delete. -->
-<Modal open={count > 0} title={count > 1 ? `Remove ${String(count)} threads from the list` : 'Remove from the list'} {onClose} preset="sm" warning>
-  <p>{REMOVE_QUESTION}</p>
+<Modal open={count > 0} title={many ? `Remove ${String(count)} threads from the list` : 'Remove from the list'} {onClose} preset="sm" describedBy={description} centered reflow warning>
+  <p id={description}>
+    {#if many}
+      Removing these threads also clears their pins, archive status and custom titles. The session files of Claude Code or Codex stay on disk.
+    {:else}
+      {REMOVE_QUESTION}
+    {/if}
+  </p>
   <div class="acts">
-    <FormButton data-autofocus onclick={onClose}>Keep it</FormButton>
+    <FormButton data-autofocus onclick={onClose}>{many ? 'Keep them' : 'Keep it'}</FormButton>
     <FormButton tone="danger" onclick={onRemove}>Remove from the list</FormButton>
   </div>
 </Modal>
@@ -25,6 +33,7 @@
 <style>
   .acts {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     justify-content: flex-end;
   }

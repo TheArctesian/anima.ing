@@ -14,13 +14,21 @@ def storage_reporting(machine, output):
     machine.command(f"printf '%s' '{script}' | base64 -d > /tmp/anima-storage-probe.py")
     machine.command("python=$(nix-store -qR /run/current-system | grep -E '/[^/]+-python3-[0-9.]+$' | head -n1); systemd-run --unit=anima-storage-fixture --uid=anima-daemon --collect $python/bin/python3 /tmp/anima-storage-probe.py; timeout 15 sh -c 'until test -S /var/lib/anima-daemon/link.sock; do sleep 1; done'")
     try:
+        # Exercise the packaged daemon and socket without external VM traffic.
+        machine.command(r"""test "$(stat -c '%a:%G' /run/anima-location.sock)" = "660:anima-daemon"
+            test "$(systemctl show anima-daemon -p IPAddressDeny --value)" != ""
+            mkdir -p /run/systemd/system/anima-location@.service.d
+            printf '%s\n' '[Service]' 'ExecStart=' 'ExecStart=/run/current-system/sw/bin/echo [35,-120,true]' > /run/systemd/system/anima-location@.service.d/fixture.conf
+            systemctl daemon-reload
+        """)
         machine.command("printf 'anima_enrol_AAAAAAAAAAAAAAAAAAAAAA\\n' | runuser -u anima-daemon -- env ANIMA_DAEMON_HOME=/var/lib/anima-daemon anima-daemon enrol - --hub unix:/var/lib/anima-daemon/link.sock; systemctl start anima-daemon")
         machine.command("timeout 120 sh -c 'until test -s /var/lib/anima-daemon/fixture-pushes.jsonl && jq -e -s \"any(.[]; (.drives // [] | length) > 0) and any(.[]; any(.series[]; .kind == \\\"disk_percent\\\"))\" /var/lib/anima-daemon/fixture-pushes.jsonl >/dev/null; do sleep 2; done'", timeout=125)
+        machine.command(r"""timeout 60 sh -c 'until jq -es "any(.[1:][]; .location.fix | .source == \"network\" and .latitude == 35 and .longitude == -120 and .accuracy == 100000)" /var/lib/anima-daemon/fixture-pushes.jsonl >/dev/null; do sleep 1; done'""", timeout=65)
         start = machine.offset
         machine.command("jq -s '[.[] | {drives,series}]' /var/lib/anima-daemon/fixture-pushes.jsonl")
         (output/'storage-wire.txt').write_text(machine.buffer[start:machine.offset])
     finally:
-        machine.command('systemctl stop anima-daemon anima-storage-fixture; rm -f /var/lib/anima-daemon/daemon.json /var/lib/anima-daemon/token /var/lib/anima-daemon/link.sock /var/lib/anima-daemon/fixture-pushes.jsonl /tmp/anima-storage-probe.py')
+        machine.command('systemctl stop anima-daemon anima-storage-fixture; rm -f /run/systemd/system/anima-location@.service.d/fixture.conf; systemctl daemon-reload; rm -f /var/lib/anima-daemon/daemon.json /var/lib/anima-daemon/token /var/lib/anima-daemon/link.sock /var/lib/anima-daemon/fixture-pushes.jsonl /tmp/anima-storage-probe.py')
 
 
 def seed_data_volume(machine):

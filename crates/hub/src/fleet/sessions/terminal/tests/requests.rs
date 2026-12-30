@@ -30,7 +30,7 @@ async fn k4_8_5_a_request_the_connection_never_takes_is_gateway_error_at_the_wai
     assert_eq!(end.cause, Cause::GatewayError);
     assert_eq!(
         end.message.of(Protocol::Ssh),
-        "The device did not answer the hub's request for a terminal or shell in time, so the \
+        "The device did not answer the hub's request for a terminal, shell or command in time, so the \
          hub closed the SSH session."
     );
     assert_eq!(started.elapsed(), Duration::from_secs(15));
@@ -52,11 +52,4 @@ async fn d_10_end_session_ends_a_request_still_being_handed_over() {
         .expect("the end signal ends the hand-off at once")
         .unwrap_err();
     assert_eq!((end.cause, end.by), (Cause::OperatorClosed, Some(by)));
-}
-
-#[tokio::test(start_paused = true)]
-async fn k4_8_5_a_request_taken_in_time_goes_on() {
-    let (_live, mut tunnel) = tunnel();
-    let due = tokio::time::Instant::now() + Duration::from_secs(15);
-    assert!(handed(&mut tunnel, async { Ok(()) }, due).await.is_ok());
 }

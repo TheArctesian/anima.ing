@@ -86,6 +86,54 @@ fn hmd_023_each_poll_answer_of_the_reference_has_its_meaning() {
 }
 
 #[test]
+fn m5_10_the_answers_of_the_contract_are_read() {
+    use api::apple::Answer;
+    let read = |value: serde_json::Value| serde_json::from_value::<Answer>(value).ok();
+    assert_eq!(
+        read(serde_json::json!({ "state": "off" })),
+        Some(Answer::Off)
+    );
+    assert_eq!(
+        read(serde_json::json!({ "state": "card" })),
+        Some(Answer::Card)
+    );
+    assert_eq!(
+        read(serde_json::json!({ "state": "offer", "product": "p", "token": "t" })),
+        Some(Answer::Offer {
+            product: "p".into(),
+            token: "t".into()
+        })
+    );
+    assert_eq!(
+        read(
+            serde_json::json!({ "state": "apple", "until": null, "renews": false, "failed": true })
+        ),
+        Some(Answer::Apple {
+            until: None,
+            renews: false,
+            failed: true
+        })
+    );
+    assert_eq!(read(serde_json::json!({ "state": "offer" })), None);
+}
+
+#[test]
+fn m5_10_a_transaction_is_finished_only_when_the_account_needs_it_no_more() {
+    let taken = |state: &str| {
+        serde_json::from_value::<api::apple::Taken>(serde_json::json!(state))
+            .ok()
+            .map(api::apple::Taken::is_final)
+    };
+    for state in ["solo", "lapsed", "other_account"] {
+        assert_eq!(taken(state), Some(true), "{state}");
+    }
+    for state in ["waiting", "card"] {
+        assert_eq!(taken(state), Some(false), "{state}");
+    }
+    assert_eq!(taken("gift"), None);
+}
+
+#[test]
 fn hmd_043_the_cloud_errors_of_the_contract() {
     let refusal = |status: u16, body: &str| {
         api::refusal(StatusCode::from_u16(status).unwrap(), body.as_bytes())

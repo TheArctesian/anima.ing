@@ -45,7 +45,7 @@ async fn managed_sign_in_shares_only_the_selected_provider_and_permitted_source(
         sign_ins::keep(
             &mut pool.acquire().await.unwrap(),
             (&vault, &value),
-            (program, source),
+            (program, Some(source)),
             workspace.now,
         )
         .await

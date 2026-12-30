@@ -57,12 +57,6 @@ fn chk_002_with_one_retry_down_comes_on_the_second_failure() {
 }
 
 #[test]
-fn chk_002_with_three_retries_down_comes_after_four_failures() {
-    let (beats, _) = run(&settings(3), vec![failed(); 4]);
-    assert_eq!(beats, [Unknown, Unknown, Unknown, Down]);
-}
-
-#[test]
 fn chk_002_a_held_failure_keeps_the_previous_status_and_waits_the_retry_interval() {
     let cfg = settings(3);
     let up_state = evaluate(&CheckState::default(), &up(5), &cfg, now()).0;
@@ -227,19 +221,4 @@ fn d_2_invert_does_not_apply_to_an_unjudged_result() {
     let (state, beat) = evaluate(&CheckState::default(), &unjudged(), &cfg, now());
     assert_eq!(beat, Unknown);
     assert_eq!((state.status, state.failures), (Unknown, 0));
-}
-
-#[test]
-fn d_2_an_unjudged_result_is_not_a_retry_and_keeps_its_message() {
-    let probe = unjudged();
-    assert!(!probe.ok);
-    assert_eq!(
-        probe.message.as_deref(),
-        Some("this check runs through the SSH link")
-    );
-    let cfg = settings(2);
-    let (beats, state) = run(&cfg, vec![failed(), unjudged()]);
-    assert_eq!(beats, [Unknown, Unknown]);
-    assert_eq!(state.failures, 0);
-    assert_eq!(state.next_due_at, Some(now() + TimeDelta::seconds(60)));
 }

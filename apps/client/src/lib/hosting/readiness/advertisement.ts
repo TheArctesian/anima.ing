@@ -4,8 +4,8 @@ import type { ApplyTarget } from '../compose/api';
 import type { ToolProbe } from './api';
 import { COMPOSE_STEP } from './steps';
 
-/** The words of `anima hosting setup` and its MCP tool (H227). H62 removes the limit for a Mac. */
-export const LINUX_ONLY = 'Hosting takes container work only from Linux machines now.';
+/** The words of `anima hosting setup` and its MCP tool (H227). */
+export const HOSTING_LIMIT = 'Hosting takes container work only from Linux machines and Macs now.';
 const HUB_SWITCH = 'The Hub lists no advertisement while its work setting for this device is off.';
 const MACHINE_OWNER = `${COMPOSE_STEP.owner} · ${COMPOSE_STEP.action}`;
 
@@ -27,11 +27,11 @@ export interface AdvertisementLine {
   readonly text: string;
 }
 
-type KnownOs = 'linux' | 'not-linux' | 'unknown';
+type KnownOs = 'hosts' | 'never-hosts' | 'unknown';
 
-/** The systems other than Linux that the device record and the tool inventory can name; any other value says nothing. */
-const RECORDED_NOT_LINUX: ReadonlySet<string> = new Set(['MACOS', 'WINDOWS', 'IPADOS', 'ANDROID']);
-const REPORTED_NOT_LINUX: ReadonlySet<string> = new Set(['macos', 'windows', 'android']);
+/** The systems that the device record and the tool inventory can name, in lower case; any other value says nothing (H62). */
+const HOSTS: ReadonlySet<string> = new Set(['linux', 'macos']);
+const NEVER_HOSTS: ReadonlySet<string> = new Set(['windows', 'ipados', 'android']);
 
 /**
  * The Hub keeps container work by the operating system of the claim, which K1 does not give. The daemon reports its tool
@@ -39,26 +39,22 @@ const REPORTED_NOT_LINUX: ReadonlySet<string> = new Set(['macos', 'windows', 'an
  * default Other, which is never set from a claim, and a value that this build does not know leave the system unknown.
  */
 function knownOs({ recordOs, capabilityOs }: AdvertisementEvidence): KnownOs {
-  if (capabilityOs !== null) return systemOf(capabilityOs, 'linux', REPORTED_NOT_LINUX);
-  return recordOs === undefined ? 'unknown' : systemOf(recordOs, 'LINUX', RECORDED_NOT_LINUX);
+  const os = capabilityOs ?? recordOs?.toLowerCase() ?? '';
+  if (HOSTS.has(os)) return 'hosts';
+  return NEVER_HOSTS.has(os) ? 'never-hosts' : 'unknown';
 }
 
-function systemOf(os: string, linux: string, notLinux: ReadonlySet<string>): KnownOs {
-  if (os === linux) return 'linux';
-  return notLinux.has(os) ? 'not-linux' : 'unknown';
-}
-
-/** The whole guidance of the row. A machine on the Compose list was claimed from Linux (`save_said` in the Hub), so it has none. */
+/** The whole guidance of the row. A machine on the Compose list claimed container work (`save_said` in the Hub), so it has none. */
 export function advertisementGuidance(evidence: AdvertisementEvidence): readonly AdvertisementLine[] {
   const { listed, hubWorkOff } = evidence;
   if (listed === true || listed === null) return [];
   const known = knownOs(evidence);
-  const owner = listed === false && !hubWorkOff && known !== 'not-linux';
+  const owner = listed === false && !hubWorkOff && known !== 'never-hosts';
   const lines: AdvertisementLine[] = [];
   if (listed === false && hubWorkOff) lines.push({ role: 'hub-switch', text: HUB_SWITCH });
   if (owner) lines.push({ role: 'machine-owner', text: MACHINE_OWNER });
-  if (known === 'not-linux') lines.push({ role: 'limit', text: LINUX_ONLY });
-  else if (known === 'unknown' && owner) lines.push({ role: 'note', text: LINUX_ONLY });
+  if (known === 'never-hosts') lines.push({ role: 'limit', text: HOSTING_LIMIT });
+  else if (known === 'unknown' && owner) lines.push({ role: 'note', text: HOSTING_LIMIT });
   return lines;
 }
 

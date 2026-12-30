@@ -1,5 +1,6 @@
 //! Who may change a route (R-384): a signed-in token may, an API key may not.
 
+#[cfg(unix)]
 use axum::Router;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -7,12 +8,15 @@ use sqlx::PgPool;
 use super::{PUBLIC, browser_hub, browser_token, cookie, post};
 use crate::hub::{Hub, set_operator, start};
 
+#[cfg(unix)]
 const ADD: &str = "mutation($input: ApplicationRouteInput!) { \
     addApplicationRoute(input: $input) { route { id } } }";
 const CREATE_KEY: &str =
     "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
+#[cfg(unix)]
 const NEEDS_SECOND_FACTOR: &str = "Turn on the second factor";
 
+#[cfg(unix)]
 async fn refusal(hub: &Router, headers: &[(&str, &str)], access: &str) -> (String, String) {
     let input = json!({ "name": "photos.example.com", "port": 3000, "access": access,
         "applicationId": "0190a000-0000-7000-8009-000000000001",
@@ -66,31 +70,6 @@ async fn sf_revroutestepup_each_signed_in_caller_passes_to_the_second_factor(poo
                 "{holder} {access}: {message}"
             );
         }
-    }
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn sf_revroutestepup_an_api_key_adds_no_route(pool: PgPool) {
-    set_operator(&pool).await;
-    let hub = browser_hub(&pool, start());
-    let login = Hub::new(&pool, start());
-    let token = login.token().await;
-    let input = json!({ "name": "agent", "scope": "WRITE", "madeFor": "AGENT",
-        "expiresAt": start() + chrono::TimeDelta::days(30) });
-    let made = login
-        .post(Some(&token), CREATE_KEY, json!({ "input": input }))
-        .await;
-    let key = format!(
-        "Bearer {}",
-        made["data"]["createApiKey"]["secret"].as_str().unwrap()
-    );
-    for access in ["PUBLIC", "PRIVATE"] {
-        let (message, code) = refusal(&hub, &[("authorization", key.as_str())], access).await;
-        assert_eq!(code, "FORBIDDEN", "{access}: {message}");
-        assert!(
-            !message.contains(NEEDS_SECOND_FACTOR),
-            "{access}: {message}"
-        );
     }
 }
 

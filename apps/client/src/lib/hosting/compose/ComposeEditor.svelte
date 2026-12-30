@@ -263,4 +263,12 @@
   .problems button.error {
     color: var(--status-down);
   }
+
+  @media (max-width: 767.98px) {
+    .file-tabs :global([role="radio"]),
+    .row :global(button),
+    .problems button {
+      min-block-size: var(--target-min-touch);
+    }
+  }
 </style>

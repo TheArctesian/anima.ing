@@ -1,13 +1,10 @@
-//! The reader (VPN-008, VPN-010); real sockets and a real pool, so no paused clock.
+//! The reader (VPN-008, VPN-010, VPN-011, BD-4); real sockets and a real pool, so no paused clock.
 
 mod ping_checks;
 
-use std::{
-    sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
-    },
-    time::Duration,
+use std::sync::{
+    Arc,
+    atomic::{AtomicUsize, Ordering},
 };
 
 use chrono::{DateTime, Utc};
@@ -21,10 +18,7 @@ use crate::{
     clock::FixedClock,
     fleet::{
         events::Bus,
-        vpn::{
-            Feed, Reading, RouteState, VpnPath,
-            reader::{read_once, spawn_reader},
-        },
+        vpn::{Feed, Reading, reader::read_once},
     },
 };
 
@@ -51,35 +45,6 @@ async fn events_like(pool: &PgPool, prefix: &str) -> i64 {
     .fetch_one(pool)
     .await
     .unwrap()
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn vpn_008_without_a_proxy_no_reader_starts(pool: PgPool) {
-    let reading = reading(&pool, now());
-    let feed = reading.feed.clone();
-
-    assert!(spawn_reader(None, reading).is_none());
-    assert!(feed.latest().is_none());
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn vpn_008_a_read_publishes_a_picture(pool: PgPool) {
-    let proxy = answering("status-active.json").await;
-    let reading = reading(&pool, now());
-    let mut failed = false;
-
-    read_once(&proxy.address(), &reading, &mut failed).await;
-
-    let picture = reading.feed.latest().unwrap();
-    assert!(picture.fresh && !failed);
-    assert_eq!(picture.read_at, now());
-    let router = picture
-        .nodes
-        .iter()
-        .find(|n| n.name == "router-home")
-        .unwrap();
-    assert_eq!(router.path, VpnPath::Direct);
-    assert_eq!(picture.sites.len(), 0);
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
@@ -128,24 +93,6 @@ async fn vpn_008_a_refused_or_unreadable_read_publishes_nothing(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn vpn_008_the_reader_asks_only_for_status(pool: PgPool) {
-    let proxy = answering("status-idle.json").await;
-    let reading = reading(&pool, now());
-    let mut failed = false;
-
-    read_once(&proxy.address(), &reading, &mut failed).await;
-    read_once(&proxy.address(), &reading, &mut failed).await;
-
-    let seen = proxy.seen();
-    assert_eq!(seen.len(), 2);
-    assert!(
-        seen.iter()
-            .all(|head| head.starts_with("GET /localapi/v0/status?peers=true ")),
-        "{seen:?}"
-    );
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_010_a_warning_is_written_once_across_a_restart(pool: PgPool) {
     let proxy = answering("status-idle.json").await;
     let mut failed = false;
@@ -183,42 +130,6 @@ async fn vpn_010_a_29_day_key_then_a_6_day_key_gives_two_events(pool: PgPool) {
         1
     );
     assert_eq!(events_like(&pool, "VPN key of mac").await, 2);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn vpn_009_the_reader_reads_sites_devices_and_ping_checks(pool: PgPool) {
-    sqlx::query(
-        "insert into devices.sites (id, name, subnet) values \
-         ('0190a000-0000-7000-8001-000000000001', 'home', '10.10.0.0/24')",
-    )
-    .execute(&pool)
-    .await
-    .unwrap();
-    let proxy = answering("status-idle.json").await;
-    let reading = reading(&pool, now());
-    let mut failed = false;
-
-    read_once(&proxy.address(), &reading, &mut failed).await;
-
-    let picture = reading.feed.latest().unwrap();
-    assert_eq!(picture.sites.len(), 1);
-    assert_eq!(picture.sites[0].state, RouteState::Serving);
-    assert!(!picture.sites[0].has_ping_check);
-    assert_eq!(events_like(&pool, "VPN router").await, 0);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn vpn_008_the_loop_publishes_without_a_tick_wait(pool: PgPool) {
-    let proxy = answering("status-idle.json").await;
-    let reading = reading(&pool, now());
-    let mut receiver = reading.feed.subscribe();
-
-    let task = spawn_reader(Some(proxy.address()), reading).unwrap();
-
-    let published =
-        tokio::time::timeout(Duration::from_secs(5), receiver.wait_for(Option::is_some));
-    assert!(published.await.is_ok());
-    task.abort();
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]

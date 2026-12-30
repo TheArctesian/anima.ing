@@ -1,4 +1,6 @@
 use chrono::{DateTime, Utc};
+use daemon_core::wire::ThreadMarks;
+use sqlx::types::Json;
 use uuid::Uuid;
 
 use crate::ids::DeviceId;
@@ -14,6 +16,9 @@ pub(super) struct Summary {
     pub started_at: DateTime<Utc>,
     pub activity_at: DateTime<Utc>,
     pub repository: Option<String>,
+    /// The newest prompt, or the start of the thread.
+    pub prompted_at: DateTime<Utc>,
+    pub marks: Json<ThreadMarks>,
     /// The newest `asked` entry that is still open while the thread needs the person (TH185).
     pub asked: Option<serde_json::Value>,
 }
@@ -39,4 +44,18 @@ pub(super) struct Filter {
     pub project: Option<String>,
     pub state: Option<String>,
     pub after: Option<(DateTime<Utc>, Uuid)>,
+}
+
+/// The last turn of a thread on a node, from what its daemon uploaded.
+#[derive(Clone, Debug, PartialEq, Eq, sqlx::FromRow)]
+pub(in crate::fleet) struct LastTurn {
+    /// The state of the thread now (K8), for example `idle` or `stopped`.
+    pub state: String,
+    /// How the last turn that ended did: `completed`, `interrupted` or `failed`; `None` when no
+    /// turn ended.
+    pub outcome: Option<String>,
+    /// A prompt or a turn came after that end.
+    pub work_after: bool,
+    /// A thread below this one works, or its report was no turn of its parent yet.
+    pub child_works: bool,
 }

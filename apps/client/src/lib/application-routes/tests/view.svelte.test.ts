@@ -89,7 +89,7 @@ it('H21: the loading state shows while the hub answers, and a failed list shows 
   await settle();
   expect(text()).toContain('The hub did not answer.');
   calls.listFails = undefined;
-  button('Retry')?.click();
+  button('Try again')?.click();
   await settle();
   expect(calls.listAsked).toBe(2);
   expect(row('vault.example.com')).toBeDefined();

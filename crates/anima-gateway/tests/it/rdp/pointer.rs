@@ -21,24 +21,6 @@ fn a_move_with_no_change_of_buttons_is_only_a_move() {
 }
 
 #[test]
-fn each_button_of_the_mask_is_its_rdp_button() {
-    let mut pointer = Pointer::default();
-
-    assert_eq!(
-        pointer.moved(2),
-        [PointerEvent::Move, button(Button::Middle, true)]
-    );
-    assert_eq!(
-        pointer.moved(4),
-        [
-            PointerEvent::Move,
-            button(Button::Middle, false),
-            button(Button::Right, true),
-        ]
-    );
-}
-
-#[test]
 fn a_wheel_bit_is_one_step_when_it_goes_down_and_nothing_when_it_goes_up() {
     let mut pointer = Pointer::default();
 

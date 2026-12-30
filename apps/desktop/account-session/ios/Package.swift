@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
   name: "tauri-plugin-account-session",
   platforms: [
-    .iOS(.v13)
+    .iOS("15.0")
   ],
   products: [
     .library(
@@ -23,6 +23,10 @@ let package = Package(
       dependencies: [
         .byName(name: "Tauri")
       ],
-      path: "Sources")
+      path: "Sources"),
+    .testTarget(
+      name: "AccountSessionTests",
+      dependencies: [.target(name: "tauri-plugin-account-session"), .byName(name: "Tauri")],
+      path: "Tests")
   ]
 )

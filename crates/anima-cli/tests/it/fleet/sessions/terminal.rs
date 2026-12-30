@@ -1,5 +1,7 @@
 //! `anima ssh <device>` with standard input from a pipe (K4 Section 8).
 
+use serde_json::json;
+
 use super::{DEVICE, LOGIN_TOKEN, ended, started};
 use crate::kit::Anima;
 use crate::kit::fake_hub::refusal;
@@ -59,6 +61,29 @@ async fn k4_8_6_a_changed_host_key_warns_and_exits_non_zero() {
         "{run:?}"
     );
     run.assert_never_shows(TERMINAL_TICKET);
+}
+
+#[tokio::test]
+async fn ra_091_a_hub_that_knows_no_command_is_named_as_too_old() {
+    let hub = TunnelHub::start(Terminal::Hold, Files::default()).await;
+    let anima = Anima::new().with("ANIMA_TOKEN", LOGIN_TOKEN);
+    let refused = |field: &str| {
+        let message = "An argument has the wrong type or shape.";
+        json!({ "data": null, "errors": [{ "message": message, "extensions": {
+            "code": "VALIDATION", "fields": [{ "field": field, "message": message }] } }] })
+    };
+    let command = ["ssh", DEVICE, "--hub", &hub.origin, "--", "uptime"];
+    // One answer for each run: a hub without the field, a hub with it, and a plain terminal.
+    hub.answer("SessionStart", refused("input"))
+        .answer("SessionStart", refused("command"))
+        .answer("SessionStart", refused("input"));
+    let run = anima.run(&command).await;
+    assert_eq!(run.code, 2, "{run:?}");
+    assert!(run.stderr.contains("This hub is too old"), "{run:?}");
+    let run = anima.run(&command).await;
+    assert!(!run.stderr.contains("too old"), "{run:?}");
+    let run = anima.run(&command[..4]).await;
+    assert!(!run.stderr.contains("too old"), "{run:?}");
 }
 
 #[tokio::test]

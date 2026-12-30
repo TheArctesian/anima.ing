@@ -1,3 +1,4 @@
+import { NAVIGATION_SCREENS } from './navigation/screens-navigation';
 import { DEVICE_LIST_SCREENS } from './screens-devices';
 import { DEVICE_PAGE_SCREENS } from './screens-device-page';
 import { SESSION_SCREENS } from './screens-sessions';
@@ -22,7 +23,12 @@ export const SCREENS: readonly Screen[] = [
     name: 'agent-usage',
     open: async (page) => {
       await page.goto(`${HUB_ORIGIN}/agents/usage`);
-      await expect(page.getByRole('table', { name: 'By device' })).toBeVisible();
+      const usage = page.getByRole('dialog', { name: 'Agent usage' });
+      await usage.getByRole('tab', { name: /^Device/ }).click();
+      const devices = usage.getByRole('table', { name: 'By device' });
+      await expect(devices).toBeVisible();
+      await expect(devices).toContainText('mac-mini');
+      await expect(devices.getByRole('rowheader').first()).toBeInViewport({ ratio: 1 });
     },
   },
   ...ERROR_SCREENS,
@@ -34,4 +40,5 @@ export const SCREENS: readonly Screen[] = [
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     },
   },
+  ...NAVIGATION_SCREENS,
 ];

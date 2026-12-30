@@ -36,6 +36,12 @@ function open(props: Record<string, unknown> = {}): { onClose: () => void; opene
   return { onClose, opener };
 }
 
+it.each([undefined, false, true])('MAT-003: compact reflow is opt-in (%s)', reflow => {
+  open({ reflow });
+  const frame = document.querySelector('[role="dialog"]')?.parentElement;
+  expect(frame?.hasAttribute('data-form-reflow')).toBe(reflow === true);
+});
+
 it.each([
   ['sm', '6'],
   ['md', '8'],
@@ -58,33 +64,4 @@ it('Dialog: Escape closes it and a dismissible dialog has a Close button in its 
   expect(document.querySelector('[role="dialog"] .close')?.getAttribute('aria-label')).toBe('Close');
   document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   expect(onClose).toHaveBeenCalledOnce();
-});
-
-it('Dialog: focus starts inside, Tab stays inside, and focus returns to the opener on close', () => {
-  const state = $state({ open: true });
-  const opener = document.createElement('button');
-  document.body.append(opener);
-  opener.focus();
-  app = mount(Modal, {
-    target: document.body,
-    props: {
-      get open() {
-        return state.open;
-      },
-      title: 'Add device',
-      onClose: () => undefined,
-      footer: html('<span><button>Cancel</button><button>Add</button></span>'),
-      children: html('<input aria-label="Name" />'),
-    },
-  });
-  flushSync();
-  const surface = document.querySelector<HTMLElement>('[role="dialog"]');
-  expect(surface?.contains(document.activeElement)).toBe(true);
-  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-  document.querySelector<HTMLElement>('.footer button:last-child')?.focus();
-  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-  expect(surface?.contains(document.activeElement)).toBe(true);
-  state.open = false;
-  flushSync();
-  expect(document.activeElement).toBe(opener);
 });

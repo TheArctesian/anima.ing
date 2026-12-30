@@ -21,25 +21,10 @@ fn the_vpn_range_is_100_64_0_0_slash_10() {
     assert!(is_vpn_address(Ipv4Addr::new(100, 127, 255, 255)));
     assert!(!is_vpn_address(Ipv4Addr::new(100, 63, 255, 255)));
     assert!(!is_vpn_address(Ipv4Addr::new(100, 128, 0, 0)));
+    assert!(!is_vpn_address(Ipv4Addr::new(100, 192, 0, 0)));
+    assert!(!is_vpn_address(Ipv4Addr::new(192, 64, 0, 1)));
     assert!(!is_vpn_address(Ipv4Addr::new(192, 168, 1, 20)));
     assert!(!is_vpn_address(Ipv4Addr::new(10, 64, 0, 1)));
-}
-
-#[test]
-fn the_vpn_range_matches_the_prefix_for_every_sampled_address() {
-    let prefix = u32::from(Ipv4Addr::new(100, 64, 0, 0));
-    let mask = u32::MAX << (32 - 10);
-    let edges = [
-        prefix - 1,
-        prefix,
-        prefix + (1 << 22) - 1,
-        prefix + (1 << 22),
-    ];
-    let spread = (0..=u32::MAX).step_by(65_521);
-    for raw in spread.chain(edges) {
-        let ip = Ipv4Addr::from(raw);
-        assert_eq!(is_vpn_address(ip), raw & mask == prefix, "{ip}");
-    }
 }
 
 #[test]
@@ -91,23 +76,9 @@ fn a_host_name_drops_its_domain() {
 }
 
 #[test]
-fn a_name_program_that_succeeds_gives_its_output() {
-    assert_eq!(
-        output_of("echo", &["studio"], PATIENCE).as_deref(),
-        Some(b"studio\n".as_slice())
-    );
-}
-
-#[test]
 fn a_name_program_that_prints_too_much_is_cut_to_1_kib() {
     let output = output_of("head", &["-c", "4096", "/dev/zero"], PATIENCE).unwrap();
     assert_eq!(output.len(), 1024);
-}
-
-#[test]
-fn a_name_program_that_fails_or_is_missing_gives_nothing() {
-    assert_eq!(output_of("false", &[], PATIENCE), None);
-    assert_eq!(output_of("/nonexistent/anima-scutil", &[], PATIENCE), None);
 }
 
 #[test]

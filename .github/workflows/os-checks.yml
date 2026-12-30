@@ -32,6 +32,10 @@ on:
         description: Qualify the fresh graphical install and private access on an unsigned ISO
         type: boolean
         default: false
+      install_matrix:
+        description: Exercise every disposable storage layout and the graphical installer on one unsigned ISO
+        type: boolean
+        default: false
       railpack:
         description: Build an unsigned ISO and qualify Node, Python and Rust
         type: boolean
@@ -162,7 +166,7 @@ jobs:
           CHECK: ${{ matrix.check }}
         run: nix build --impure --file os/checks.nix "$CHECK" --no-link -L
   candidate-build:
-    if: github.event_name == 'workflow_dispatch' && (inputs.fresh_install || inputs.railpack || inputs.pre_move_revision != '')
+    if: github.event_name == 'workflow_dispatch' && (inputs.fresh_install || inputs.install_matrix || inputs.railpack || inputs.pre_move_revision != '')
     runs-on: ${{ vars.ANIMA_OS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 350
     outputs:
@@ -186,7 +190,8 @@ jobs:
       - id: candidate
         name: Freeze the candidate and optional upgrade baseline
         env:
-          FRESH_INSTALL: ${{ inputs.fresh_install }}
+          FRESH_INSTALL: ${{ inputs.fresh_install || inputs.install_matrix }}
+          INSTALL_MATRIX: ${{ inputs.install_matrix }}
           RAILPACK: ${{ inputs.railpack }}
           PRE_MOVE_REVISION: ${{ inputs.pre_move_revision }}
         run: |
@@ -205,6 +210,10 @@ jobs:
           options = [('fresh-install', os.environ['FRESH_INSTALL'] == 'true'),
                      ('railpack', os.environ['RAILPACK'] == 'true'),
                      ('upgrade', bool(os.environ['PRE_MOVE_REVISION']))]
+          if os.environ['INSTALL_MATRIX'] == 'true':
+              sys.path.insert(0, 'os/tests/vm')
+              from storage_fixtures import CASES
+              options.extend((f'storage-{case}', True) for case in CASES)
           lanes = json.dumps([lane for lane, selected in options if selected])
           Path(sys.argv[1]).write_text(lanes + '\n')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
@@ -251,6 +260,8 @@ jobs:
           out="$RUNNER_TEMP/candidate"
           if [[ "$CHECK" == upgrade ]]; then
             python3 os/release/rehearsal.py "$out" --output "$RUNNER_TEMP/acceptance"
+          elif [[ "$CHECK" == storage-* ]]; then
+            python3 os/tests/vm/install_matrix.py "$out/candidate" "$RUNNER_TEMP/acceptance" "${CHECK#storage-}"
           else
             python3 os/release/qualification.py --unsigned "$out/candidate" \
               --lane "$CHECK" --output "$RUNNER_TEMP/acceptance"

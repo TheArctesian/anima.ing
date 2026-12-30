@@ -80,9 +80,6 @@ pub(super) async fn runtime(stream: &TcpStream, tree: &RuntimeTree) -> bool {
         .is_ok_and(std::convert::identity)
 }
 
-#[cfg(test)]
-mod tests;
-
 /// Ollama's Linux service normally runs under a dedicated system account.
 pub(super) async fn runtime_owner(stream: &TcpStream, ollama: bool) -> bool {
     if same_user(stream).await {

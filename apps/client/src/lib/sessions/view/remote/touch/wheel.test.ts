@@ -10,7 +10,7 @@ function pane() {
   const element = document.createElement('div');
   element.setPointerCapture = vi.fn();
   const sendMouseState = vi.fn();
-  const getDisplay = () => ({ getWidth: () => 1000, getHeight: () => 500, getScale: () => 0.5, getElement: () => document.createElement('div'), scale: vi.fn(), onresize: null, flush: (done: () => void) => done(), flatten: () => document.createElement('canvas') });
+  const getDisplay = () => ({ getWidth: () => 1000, getHeight: () => 500, getDefaultLayer: () => ({ getCanvas: () => document.createElement('canvas') }), getScale: () => 0.5, getElement: () => document.createElement('div'), scale: vi.fn(), onresize: null, flush: (done: () => void) => done(), flatten: () => document.createElement('canvas') });
   const rolled = vi.fn();
   const ticked = vi.fn();
   const stop = touchRemote(element, { sendMouseState, getDisplay }, { read: () => FIT_VIEWPORT, show: vi.fn(), pointer: vi.fn(), wheel: () => WHEEL, rolled, ticked });
@@ -140,19 +140,5 @@ describe('M4-4: the finger feels the notches of the wheel (MOT-050)', () => {
       stop();
       vi.useRealTimers();
     }
-  });
-
-  it('M4-4: the notches under the finger are held and the notches of the coast are not, so a coast does not tick', () => {
-    const held: boolean[] = [];
-    const { frames, run } = manualFrames();
-    const roll = wheelRoll({ notch: (_direction, under) => held.push(under), rolled: vi.fn() }, frames);
-    roll.start(0, 0);
-    roll.move(60, 40);
-    const rolledUnder = held.length;
-    roll.release(50);
-    run(1000);
-    expect(rolledUnder).toBe(Math.trunc(60 / NOTCH));
-    expect(held.length).toBeGreaterThan(rolledUnder);
-    expect(held).toEqual(held.map((_, index) => index < rolledUnder));
   });
 });

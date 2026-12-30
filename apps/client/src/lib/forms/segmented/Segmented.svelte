@@ -1,5 +1,5 @@
 <script lang="ts" generics="Value extends string">
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import { movedTo } from './segmented';
 
   interface Option {
@@ -12,15 +12,20 @@
   interface Props {
     label: string;
     options: readonly Option[];
+    preview?: Snippet<[Value]>;
     value: Value;
     size?: 'sm' | 'md' | 'lg';
     /** False: arrows only move focus, stopping at the ends, for a choice risky to pass through. */
     arrowsChoose?: boolean;
+    /** Allow multiple rows and finger-sized controls in compact layouts. */
+    reflow?: boolean;
+    /** Prefer two columns for a long set of choices on a phone. */
+    paired?: boolean;
     onchange?: (value: Value) => void;
   }
 
   /* A radio group, not toggle buttons: `aria-pressed` would read as independent switches. */
-  let { label, options, value = $bindable(), size = 'md', arrowsChoose = true, onchange }: Props = $props();
+  let { label, options, preview, value = $bindable(), size = 'md', reflow = false, paired = false, arrowsChoose = true, onchange }: Props = $props();
   let radios: (HTMLButtonElement | undefined)[] = $state([]);
 
   function choose(next: Value): void {
@@ -40,7 +45,7 @@
   }
 </script>
 
-<div class="segmented {size}" role="radiogroup" aria-label={label}>
+<div class="segmented {size}" class:reflow class:paired role="radiogroup" aria-label={label}>
   {#each options as option, index (option.value)}
     <button
       type="button"
@@ -54,7 +59,7 @@
       }}
       onkeydown={(event) => onkeydown(event, index)}
     >
-      {option.label}{#if option.count !== undefined}<span class="count">{option.count}</span>{/if}
+      {@render preview?.(option.value)}{option.label}{#if option.count !== undefined}<span class="count">{option.count}</span>{/if}
     </button>
   {/each}
 </div>
@@ -68,7 +73,7 @@
     padding: var(--space-1);
     background: var(--surface-sunken);
     box-shadow: inset 0 0 0 var(--border-thin) var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
   }
 
   .sm {
@@ -86,7 +91,7 @@
     padding: 0 var(--space-3);
     background: none;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     color: var(--text-secondary);
     font: inherit;
     font-size: var(--text-sm);
@@ -113,8 +118,32 @@
   }
 
   .count {
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
     font-weight: var(--weight-regular);
+  }
+
+  .reflow {
+    max-inline-size: 100%;
+    flex-wrap: wrap;
+    block-size: auto;
+  }
+
+  .reflow button {
+    min-inline-size: 0;
+    min-block-size: calc(var(--control-sm) - 2 * var(--space-1));
+    justify-content: center;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  @media (max-width: 767.98px), (pointer: coarse) {
+    .reflow.paired button { flex-basis: 44%; }
+    .reflow button {
+      min-block-size: var(--target-min-touch);
+      min-inline-size: var(--target-min-touch);
+      flex: 1 1 auto;
+      padding-inline: var(--space-2);
+    }
   }
 </style>

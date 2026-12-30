@@ -47,6 +47,7 @@ impl Relay {
             },
             "ack" => ack(i),
             "preset" => preset(i),
+            "video" => no_video(i),
             "clipboard" => self.clipboard(i),
             "argv" => self.argv(i),
             "audio" if self.policy.microphone => self.open_stream(i, 2, 0),
@@ -165,7 +166,6 @@ fn client_report(numbers: &[String]) -> Option<ClientReport> {
     })
 }
 
-/// Bounds per K4 Section 4 and R-018; guacamole-common-js sends no DPI (WP-08 H-6).
 /// A switch of the preset passes to Anima's gateway, which changes the pictures that follow;
 /// guacd ignores the opcode. A malformed one is dropped: the session stays (RA-069).
 fn preset(i: Instruction) -> ClientStep {
@@ -175,6 +175,15 @@ fn preset(i: Instruction) -> ClientStep {
     }
 }
 
+/// A client whose decoder failed gets pictures from here on (DRS-004); it cannot turn video on.
+fn no_video(i: Instruction) -> ClientStep {
+    match i.args.as_slice() {
+        [off] if off == "off" => ClientStep::Forward(i),
+        _ => ClientStep::Drop,
+    }
+}
+
+/// Bounds per K4 Section 4 and R-018; guacamole-common-js sends no DPI (WP-08 H-6).
 fn size(i: &Instruction) -> ClientStep {
     let numbers: Option<Vec<u32>> = i.args.iter().map(|arg| decimal(arg, SIZE_DIGITS)).collect();
     let sides = Display::MIN_SIDE_PX..=Display::MAX_SIDE_PX;

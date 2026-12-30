@@ -1,4 +1,5 @@
 import { SvelteSet } from 'svelte/reactivity';
+import type { Hub } from '$lib/hub/hub';
 import type { Project, ProjectBrowse, ProjectResource, ProjectsApi } from './api';
 import { ProjectPreviews } from './desk/previews.svelte';
 import { isLeftOut } from './words';
@@ -8,6 +9,8 @@ export type ProjectsStatus = 'loading' | 'ready' | 'failed';
 export interface Refusal {
   readonly message: string;
 }
+
+const mounted = new WeakMap<Pick<Hub, 'request'>, Set<ProjectsStore>>();
 
 type View = 'main' | 'leftOut';
 
@@ -44,6 +47,17 @@ export class ProjectsStore {
 
   constructor(private readonly api: ProjectsApi) {
     this.previews = new ProjectPreviews(api);
+  }
+
+  // The desk and detail have independent filters, pagination and loading state.
+  // Share only confirmed edits between mounted pages for this hub.
+  #peers?: Set<ProjectsStore>;
+  connect(hub: Pick<Hub, 'request'>): () => void {
+    const peers = mounted.get(hub) ?? new SvelteSet<ProjectsStore>();
+    mounted.set(hub, peers);
+    peers.add(this);
+    this.#peers = peers;
+    return () => { peers.delete(this); };
   }
 
   hasMore(view: View): boolean {
@@ -117,8 +131,10 @@ export class ProjectsStore {
     this.refusal = null;
     this.#confirming = [...this.#confirming, resourceId];
     const result = await this.api.confirm(resourceId);
-    if (result.ok) this.#replaceResource(result.value);
-    else this.refusal = { message: result.error.message };
+    if (result.ok) {
+      this.#replaceResource(result.value);
+      this.#peers?.forEach((peer) => { if (peer !== this) peer.#replaceResource(result.value); });
+    } else this.refusal = { message: result.error.message };
     this.#confirming = this.#confirming.filter((each) => each !== resourceId);
   }
 
@@ -128,6 +144,9 @@ export class ProjectsStore {
     const result = await (leftOut ? this.api.leaveOut(repositoryId) : this.api.restore(repositoryId));
     if (result.ok) {
       this.#merge([result.value]);
+      this.#peers?.forEach((peer) => {
+        if (peer !== this) peer.#known = peer.#known.map((row) => row.id === result.value.id ? result.value : row);
+      });
       if (this.filtered || !this.byName) await this.load();
     } else this.refusal = { message: result.error.message };
     this.#leaving = Object.fromEntries(Object.entries(this.#leaving).filter(([id]) => id !== repositoryId));
@@ -143,13 +162,15 @@ export class ProjectsStore {
   }
 
   #replaceResource(resource: ProjectResource): void {
-    this.#known = this.#known.map((project) => ({
+    this.#known = this.#known.map((project) => project.resources.some((each) => each.id === resource.id) ? ({
       ...project,
       resources: project.resources.map((each) => (each.id === resource.id ? resource : each)),
-    }));
+    }) : project);
   }
 
   #overlaid(project: Project): Project {
+    if (!project.repositories.some((row) => row.id in this.#leaving) &&
+        !project.resources.some((row) => this.#confirming.includes(row.id))) return project;
     return {
       ...project,
       repositories: project.repositories.map((repository) => ({ ...repository, leftOut: this.#leaving[repository.id] ?? repository.leftOut })),

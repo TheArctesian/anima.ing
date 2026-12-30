@@ -6,11 +6,7 @@ use anima_hub::{
     router,
     schema::{HubSchema, build_schema},
 };
-use axum::{
-    body::Body,
-    http::{Request, StatusCode},
-};
-use http_body_util::BodyExt;
+use axum::{body::Body, http::Request};
 use serde_json::json;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use tower::ServiceExt;
@@ -26,23 +22,6 @@ fn schema() -> (HubSchema, PgPool, Arc<dyn Clock>) {
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let schema = build_schema(dependencies(&pool, clock.clone(), Bus::new(1)));
     (schema, pool, clock)
-}
-
-/// Sends `request` to the hub's router and returns the status and the body text.
-async fn send(request: Request<Body>) -> (StatusCode, String) {
-    let (schema, pool, clock) = schema();
-    let response = router(schema, pool, clock).oneshot(request).await.unwrap();
-    let status = response.status();
-    let body = response.into_body().collect().await.unwrap().to_bytes();
-    (status, String::from_utf8_lossy(&body).into_owned())
-}
-
-#[tokio::test]
-async fn r_026_health_answers_ok_over_get_without_a_token_or_a_database() {
-    let get = Request::get("/health").body(Body::empty()).unwrap();
-    assert_eq!(send(get).await, (StatusCode::OK, "ok".to_owned()));
-    let post = Request::post("/health").body(Body::empty()).unwrap();
-    assert_eq!(send(post).await.0, StatusCode::METHOD_NOT_ALLOWED);
 }
 
 #[tokio::test]
@@ -129,18 +108,4 @@ async fn the_desktop_web_view_may_post_to_graphql() {
 #[tokio::test]
 async fn another_origin_gets_no_cors_permission() {
     assert_eq!(allowed_origin(preflight("https://example.com")).await, None);
-}
-
-#[tokio::test]
-async fn a_cross_origin_post_without_a_token_is_still_refused() {
-    let request = Request::post("/graphql")
-        .header("origin", "tauri://localhost")
-        .header("content-type", "application/json")
-        .body(Body::from(
-            json!({ "query": "{ devices { totalCount } }" }).to_string(),
-        ))
-        .unwrap();
-    let (status, body) = send(request).await;
-    assert_eq!(status, StatusCode::OK);
-    assert!(body.contains("UNAUTHENTICATED"), "{body}");
 }

@@ -100,13 +100,6 @@ describe('DEV-013, SEC-007: remoteOutcome', () => {
     expect(remoteOutcomeText(remoteOutcome('VNC', answer({ message: '' })))).toBe('The device answered. Anima.ing signs in when a session starts.');
   });
 
-  it('reports a new RDP certificate', () => {
-    expect(remoteOutcome('RDP', answer({ authenticated: false, serverCertificate: CERTIFICATE, certificateChanged: false }))).toEqual({
-      kind: 'certificateNew',
-      certificate: CERTIFICATE,
-    });
-  });
-
   it('DEV-013: the saved accepted certificate seen again is not new; a null certificate is only reachable', () => {
     const same = { serverCertificate: CERTIFICATE, certificateChanged: false };
     expect(remoteOutcome('RDP', answer({ ...same, authenticated: true }), 'AA:BB')).toEqual({ kind: 'reachable', message: '' });

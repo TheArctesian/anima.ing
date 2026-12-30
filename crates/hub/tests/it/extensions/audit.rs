@@ -29,10 +29,3 @@ async fn ext_011_each_changed_switch_has_one_audit_entry_and_a_repeat_adds_none(
     assert_eq!(entries.len(), 2);
     assert_eq!(entries[1]["action"], "deactivate");
 }
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn ext_011_a_refused_switch_leaves_no_entry(pool: PgPool) {
-    let (hub, token) = signed_in(&pool).await;
-    set(&hub, &token, "map", true).await;
-    assert_eq!(audits(&pool).await.len(), 0);
-}

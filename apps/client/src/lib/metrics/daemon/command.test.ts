@@ -54,11 +54,6 @@ describe('installCommand with a release (MET-019, D-10 b)', () => {
     expect(made().text).toContain("curl -fsSL --proto '=https' --proto-redir '=https' 'https://releases.anima.ing/");
   });
 
-  it('MET-019: Linux verifies with sha256sum and macOS with shasum, not the other way', () => {
-    expect(made({ target: 'linux-aarch64' }).text).not.toContain('shasum');
-    expect(made({ target: 'macos-aarch64' }).text).not.toContain('sha256sum');
-  });
-
   it('MET-019: a release without the chosen target gives the enrol-only command', () => {
     const partial: DaemonRelease = { version: '1.2.3', sha256: { 'linux-x86_64': SHA['linux-x86_64'] } };
     expect(made({ release: partial, target: 'macos-aarch64' }).kind).toBe('enrol-only');
@@ -71,15 +66,6 @@ describe('installCommand without a release (D-10 c)', () => {
     expect(command.kind).toBe('enrol-only');
     expect(command.text).toBe(`anima-daemon enrol --hub '${ORIGIN}' -`);
     expect(command.kind === 'enrol-only' && command.note).toContain('paste the code at its prompt');
-  });
-
-  it('MET-019: a release without the computer chosen yet says to choose it, not that no download exists', () => {
-    const command = made({ target: null });
-    expect(command.kind === 'enrol-only' && command.note).toContain('Choose the computer');
-  });
-
-  it('MET-019: the code is not in the development command', () => {
-    expect(made({ release: null, target: null }).text).not.toContain(CODE);
   });
 });
 

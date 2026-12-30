@@ -89,7 +89,7 @@ impl BillingArgs {
                     .map_err(failure)?;
                 invocation
                     .output
-                    .note("Signed in to your Anima.ing account.");
+                    .done("Signed in to your Anima.ing account.");
                 Ok(())
             }
             Some(BillingCommand::Logout) => {

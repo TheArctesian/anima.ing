@@ -19,14 +19,14 @@ afterEach(() => {
 });
 
 function click(name: string): void {
-  const button = [...document.querySelectorAll('button')].find((node) => node.textContent.trim() === name);
+  const button = [...document.querySelectorAll('button')].find((node) => (node.getAttribute('aria-label') ?? node.textContent.trim()) === name);
   if (!button) expect.fail('Missing ' + name);
   button.click();
   flushSync();
 }
 
 it('asks before sharing restored messages through Open in Chat and sends only on explicit consent', async () => {
-  window.matchMedia = (media: string) => ({ media, matches: false }) as MediaQueryList;
+  window.matchMedia = (media: string) => ({ media, matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList;
   Element.prototype.animate ??= () => ({ cancel: () => undefined, finished: Promise.resolve() }) as unknown as Animation;
   const key = 'saved';
   writeChat(key, null, {

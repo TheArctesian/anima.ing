@@ -77,6 +77,10 @@ its limits are details that the task chose; they go to the operator as a questio
 It is an optional member: a hub older than R-911 ignores it, and a daemon older than R-911 sends none, so the change
 needs no new version of this contract.
 
+The `keepAwake` members of Section 4 and of `Accepted` (Section 15) were added by R-939 (operator, 2026-12-24;
+CON-001). They are optional: a hub older than this change ignores the member of the batch, and a daemon that does not send
+it gets none in the answer, so the change needs no new version of this contract.
+
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
 
 ## 1. Transport
@@ -660,6 +664,7 @@ Request:
     change. After a restart it sends every session day again, so the hub's upsert must be idempotent.
 - `update`: optional (R-139). What the daemon says about its own update, in each batch (Section 8). Absent
   means a daemon that cannot update itself (ROL-044), and a hub older than R-139 ignores it.
+- `keepAwake`: optional (R-939). What the daemon does about the sleep of its computer, in each batch (Section 15).
 - `osUpdate`: optional (R-905; AOS-026, AOS-034, AOS-046). What the updater of Anima OS says, in each batch. Only a
   daemon that sends `daemonBuild.updater` `anima_os` sends it; from each other daemon, and in a batch with no
   `daemonBuild`, it makes the batch `MALFORMED`. The daemon reads it from `anima-os-update status` (OS5-R1): on Anima OS
@@ -756,6 +761,8 @@ The hub:
   clock and no batch came for the stale time of MET-018, 30 seconds (AOS-046): a daemon that still sends batches is
   never Expected offline. It answers with no instruction: the device decides its own restart (Decision 27). Deleting the
   device deletes its report and its history;
+- keeps the `keepAwake.state` of the newest accepted batch, or no state when that batch had none, and whether the
+  device hosted applications at that batch (Section 15). `Device.keepAwake` serves the state;
 - with `update` present, keeps it as the update state of the device (Section 8), and forgets it when it gives
   the device a new token; with `update` absent, the device has no update function (ROL-044);
 - records the time of the last accepted batch for MET-018 (R-098 a). Any accepted batch resets it, even one
@@ -779,11 +786,17 @@ across restarts, increasing the revision of a count or row when it changes. Ever
 is an integer from 1 to 2⁵³ − 1. A batch can send a subset of summaries.
 
 A summary has `runnerId` (a non-nil UUID, unique within the list), `program` (`claude_code` or
-`codex`), `state` (`starting`, `working`, `needs_you`, `idle`, `stopped` or `unknown`), `title`
+`codex`; also `grok`, only to a hub that named it in `threadPrograms`, Section 8.2), `state` (`starting`, `working`, `needs_you`, `idle`, `stopped` or `unknown`), `title`
 (at most 80 characters, no control characters), `startedAt` and `activityAt` (Section 1 times,
 with activity at or after start), and `revision`. The optional `repository` is the normalized
 repository name of `agentUsage.sessionDays.repository`. A summary carries no local path or
-full transcript. The daemon applies the exclusions of AIS-008 before it collects and sends the
+full transcript. Two optional members carry what each client shows (TH61): `promptedAt`, the time of the
+newest prompt (always after the newest mark that the runner held at the prompt), absent when the runner does not know it, and `marks`, the times at which the person last settled, took back,
+snoozed or woke the thread: `settledAt`, `unsettledAt`, `snoozedAt`, `snoozedUntil` and `wokeAt`, each optional.
+The device keeps the marks. A daemon that reads them sends `marks` in each row, `{}` when there is none. A row
+without `marks` leaves the marks of the hub as they are. `activityAt` is the time of the newest work; a mark
+or a restart of the daemon does not move it. The hub keeps the later of the time that it holds and the one of the
+row, and takes a time after its own clock as the time of its own clock. The daemon applies the exclusions of AIS-008 before it collects and sends the
 count or rows. A malformed member refuses the batch.
 
 The hub writes the count and rows in the push transaction. It takes the device from the
@@ -962,6 +975,16 @@ different version, and the batch had an `update` member, it answers 200 with `Ac
 - 200 and 204 acknowledge the metrics batch. A push with no optional answer member gets 204.
   For thread summaries, only the explicit `agentThreads` receipt acknowledges their revisions
   (Section 4.1).
+- `threadPrograms`: beside each `agentThreads` receipt, the values of `program` that this hub takes in a
+  summary (Section 4.1). Absent means `claude_code` and `codex`. A daemon sends a summary or an entry of
+  another program only after the hub named that program, because an older hub refuses the whole batch. While
+  only such summaries wait, the daemon sends `count` again each 10 minutes, so that a hub that was updated can
+  name the program.
+- `threadMarks` (TH61): 1 to 64 rows of `runnerId` and `marks`, the marks that the person made on another client
+  and that the device does not hold yet. The daemon puts them in its runner when they are newer than the marks
+  there, and its next summary carries the result. The hub repeats a row in each answer until a summary has marks
+  that are as new, for at most 30 days; after that the marks of the device count again. The newest change wins. An older daemon ignores the member; the clients
+  still show the mark, because the hub keeps it.
 - `accountProfiles` (R-784): `true` in each answer that carries `accountSalt`, from a hub
   that takes more than one entry of one `source` in `agentUsage.accounts` (Section 4). A daemon keeps the
   last value with the salt; absent means false.
@@ -1664,6 +1687,52 @@ The body is `SignInCopy`:
 OD-THR146 is (A) (R-770): before step 1 of K10 Section 15.11 is built, both routes take the
 daemon token alone, on devices that the operator owns alone, as R-460 permits for the starts of threads; after it,
 both routes need the signature of Section 12, as `POST /daemon/v1/keys/fetch` does.
+
+## 15. Keep awake (R-939)
+
+A person sets on the page of a device when its computer stays awake. The daemon does it, so no desktop application must run
+and nobody starts a command by hand.
+
+A daemon that takes the setting sends its state in each batch, also before the hub told it a mode:
+
+```json
+{ "keepAwake": { "state": "held" } }
+```
+
+- `held`: the computer does not sleep when it is idle.
+- `held_idle`: Linux only. The system lets the daemon hold only the idle sleep of the system; a desktop session can
+  still make the computer sleep.
+- `off`: the mode is `never`, or the daemon does not know a mode yet.
+- `on_battery`: the mode is `on_mains` and the computer runs on its battery.
+- `power_unknown`: the mode is `on_mains` and the daemon cannot read where the power comes from. It does not hold.
+- `unavailable`: the system refused the hold, or its program is missing. The daemon tries again.
+- `unsupported`: the daemon cannot keep this kind of system awake (Windows, and the container of a hosted hub).
+
+A state that the hub does not know, or a member of a different shape, is read as absent; the rest of the batch counts.
+
+The hub answers each accepted batch that has the member with 200 and the mode in `Accepted`. A batch with no such member
+gets none, so an older daemon still gets 204:
+
+```json
+{ "keepAwake": "on_mains" }
+```
+
+- `never`: the daemon does not hold the computer awake.
+- `on_mains`: it holds while the computer has mains power. A computer with no battery always has mains power.
+- `always`: it holds also on the battery.
+
+The mode is the one that the person chose. With no choice it is `on_mains` for a device that hosts applications, and
+`never` for each other device. A device hosts applications when it asked for that work with its applications switch on
+(K10) in the last 2 minutes and the operator did not switch its work off in the hub.
+
+The daemon ignores a mode that it cannot read and keeps the rest of the answer. It keeps the last mode while the hub does
+not answer, until the daemon ends. It reads the power source again at least each 30 seconds, and starts the hold again when
+its program ended.
+
+The hold is one of the running system only: on macOS `caffeinate -i -w <process of the daemon>`; on Linux
+`systemd-inhibit` with `sleep:idle`, or with `idle` alone when the system refuses the first. It changes no sleep setting,
+needs no administrator, lets the display sleep, and ends with the daemon. It does not stop the sleep of a laptop whose lid
+closes.
 
 ### Optional device location (D18-ATLAS-REPORTS)
 

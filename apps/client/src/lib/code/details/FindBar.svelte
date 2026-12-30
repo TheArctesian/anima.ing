@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import IconButton from '../kit/IconButton.svelte';
   import './details.css';
 
@@ -44,7 +45,7 @@
 <!-- "Find in thread" (07 section 9): it takes the place of the details card while it is open. -->
 <div class="find" role="search" aria-label={words} aria-busy={find.kind === 'loading' || (find.kind === 'matches' && find.counting === true)}>
   <input type="search" aria-label={words} placeholder={words} maxlength="200" autocomplete="off" spellcheck="false" value={query} bind:this={input} oninput={(event) => onQuery(event.currentTarget.value)} {onkeydown} />
-  <span class="count" class:none aria-live="polite">{count}</span>
+  <span class="count" class:none aria-live="polite"><Odometer value={count} /></span>
   {#if find.kind === 'failed'}<button type="button" class="retry" onclick={onRetry}>Retry</button>{/if}
   <IconButton label="Previous match" icon="chevron-up" disabled={still} onclick={onPrevious} />
   <IconButton label="Next match" icon="chevron-down" disabled={still} onclick={onNext} />

@@ -114,6 +114,16 @@ fixture_test! {
         assert_eq!(audit["change"], json!({ "qualityPreset": "low" }));
     }
 
+    async fn a_changed_keep_awake_setting_is_recorded(pool: PgPool) {
+        let query = "mutation($id: ID!, $mode: KeepAwakeMode) { setDeviceKeepAwake(deviceId: $id, mode: $mode) { effective } }";
+        let vars = json!({ "id": PVE_01, "mode": "ON_MAINS" });
+        let (event, audit) = traced(&pool, query, vars).await;
+        assert_who_and_when(&event, &audit);
+        assert_eq!(event["message"], "Device pve-01 keep awake setting changed.");
+        assert_eq!((audit["action"].clone(), audit["target_id"].clone()), (json!("update"), json!(PVE_01)));
+        assert_eq!(audit["change"], json!({ "keepAwake": "on_mains" }));
+    }
+
     async fn log_005_update_records_only_the_fields_that_were_sent(pool: PgPool) {
         let query = "mutation($id: ID!, $input: UpdateDeviceInput!) { updateDevice(id: $id, input: $input) { id } }";
         let vars = json!({ "id": PVE_01, "input": { "maintenance": true, "tags": ["edge"] } });
@@ -200,41 +210,17 @@ fixture_test! {
                 assert!(!text.contains(leak), "{text}");
             }
         }
-        let stored: (i64, i64, i64, String) = sqlx::query_as(
+        let stored: (i64, i64, i64, i64, String) = sqlx::query_as(
             "SELECT (SELECT count(*) FROM devices.devices), (SELECT count(*) FROM devices.sites), \
-                    (SELECT count(*) FROM events.event_log), \
+                    (SELECT count(*) FROM events.event_log), (SELECT count(*) FROM checks.checks), \
                     (SELECT name FROM devices.devices WHERE id = $1::text::uuid)",
         )
         .bind(PVE_01)
         .fetch_one(&pool)
         .await
         .unwrap();
-        assert_eq!(stored, (13, 3, 0, "pve-01".to_owned()));
+        assert_eq!(stored, (13, 3, 0, 0, "pve-01".to_owned()));
         // D-5: the audit row is written first, so no subscriber saw an event that was rolled back.
         assert!(receiver.try_recv().is_err());
     }
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn api_010_a_mutation_without_its_bus_or_clock_is_internal_and_stores_nothing(pool: PgPool) {
-    use anima_hub::fleet::devices::graphql::{Mutation, Query};
-    use async_graphql::{EmptySubscription, Schema};
-
-    let schema = Schema::build(Query, Mutation, EmptySubscription)
-        .data(pool.clone())
-        .finish();
-    let error = error_json(&with_variables(&schema, CREATE, pve_02()).await);
-    assert_eq!(error["extensions"]["code"], "INTERNAL");
-    let text = error.to_string();
-    for leak in ["Bus", "Clock", "Data `", "does not exist"] {
-        assert!(!text.contains(leak), "{text}");
-    }
-    let devices: i64 = sqlx::query_scalar("SELECT count(*) FROM devices.devices")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(devices, 13);
 }

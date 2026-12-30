@@ -12,6 +12,7 @@ use crate::{MAX_OUTPUT, MAX_TEXT, held};
 
 mod receipt;
 mod side_chat;
+mod tool_output;
 
 use receipt::reply;
 
@@ -148,7 +149,7 @@ impl CodexDecoder {
                     || item["exitCode"].as_i64().is_some_and(|code| code != 0);
                 Some(DriveEvent::ToolOutput {
                     id,
-                    output: held(&text_of(&item["aggregatedOutput"]), MAX_OUTPUT),
+                    output: held(&tool_output::of(item), MAX_OUTPUT),
                     failed,
                     decided_by: (status == "declined").then(|| "user_reject".to_owned()),
                     changed_paths: changed_paths(item, failed),

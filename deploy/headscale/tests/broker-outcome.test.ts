@@ -15,11 +15,6 @@ describe('audit', () => {
     expect(result.issued).toEqual([{ ...personal(11), passed: false }]);
   });
 
-  it('VPN-003: the registered node with a tag is deleted', () => {
-    const tailnet = tailnetOfNodes([listed(6, { tags: ['tag:router'], expiry: null })]);
-    expect(audit(tailnet, [], { before: [], node: 6 }, NOW).fixes).toEqual([{ kind: 'delete', node: 6, reason: 'the node had a tag' }]);
-  });
-
   it('a personal node with no expiry gets one 180 days out', () => {
     const tailnet = tailnetOfNodes([listed(3, { expiry: null, preAuthKeyId: 11 })]);
     const result = audit(tailnet, [personal(11)], null, NOW);

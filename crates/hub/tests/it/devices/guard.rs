@@ -40,6 +40,12 @@ fn operations() -> Vec<(&'static str, String)> {
             ),
         ),
         (
+            "setDeviceKeepAwake",
+            format!(
+                r#"mutation {{ setDeviceKeepAwake(deviceId: "{PVE_01}", mode: ALWAYS) {{ effective }} }}"#
+            ),
+        ),
+        (
             "deleteDevice",
             format!(r#"mutation {{ deleteDevice(id: "{PVE_01}") }}"#),
         ),
@@ -70,7 +76,7 @@ async fn api_003_every_devices_operation_without_an_operator_is_unauthenticated_
     store_password(&pool, PVE_01, "a-stored-password").await;
     let before = snapshot(&pool).await;
     let operations = operations();
-    assert_eq!(operations.len(), 10);
+    assert_eq!(operations.len(), 11);
     for (name, query) in operations {
         let response = schema.execute(Request::new(query)).await;
         let error = error_json(&response);

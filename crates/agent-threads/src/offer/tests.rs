@@ -1,6 +1,6 @@
 use serde_json::{Value as Json, json};
 
-use super::{Answer, Request};
+use super::{Answer, Request, requests};
 use crate::drive::{
     Answer as ProgramAnswer, ProgramRequestId, Question, Request as ProgramRequest, RequestKind,
 };
@@ -189,5 +189,42 @@ fn k10_a_question_takes_one_fitting_selection_for_each_key() {
         ]),
         None,
         "a free text that no question offers"
+    );
+}
+
+/// A request whose form in an offer has a little more than `bytes` bytes.
+fn change_of(bytes: usize) -> ProgramRequest {
+    ProgramRequest {
+        kind: RequestKind::FileChange,
+        diff: Some("+".repeat(bytes)),
+        ..command()
+    }
+}
+
+fn ids_offered(open: &[ProgramRequest]) -> Vec<String> {
+    let open = open.iter().enumerate();
+    let offered = requests(open.map(|(at, request)| (at.to_string(), request)));
+    offered.iter().map(|one| one.id().to_owned()).collect()
+}
+
+#[test]
+fn k10_requests_over_the_room_of_an_offer_wait_for_an_earlier_one() {
+    let large = || change_of(15 * 1024);
+    let mut open = vec![large(), large(), large(), large(), command()];
+    assert_eq!(
+        ids_offered(&open),
+        ["0", "1", "2"],
+        "a small one does not pass the one that waits"
+    );
+    open.remove(0);
+    assert_eq!(ids_offered(&open), ["0", "1", "2", "3"]);
+}
+
+#[test]
+fn k10_a_request_that_no_offer_can_show_holds_up_no_other() {
+    assert_eq!(
+        ids_offered(&[change_of(16 * 1024), command()]),
+        ["1"],
+        "the first one is over the bound of one request"
     );
 }

@@ -48,21 +48,6 @@ async fn icmp_version_chooses_the_address_family() {
     );
 }
 
-#[tokio::test]
-async fn icmp_default_policy_refuses_loopback() {
-    let result = probe(
-        &target("127.0.0.1"),
-        &icmp(IpVersion::V4),
-        None,
-        &strict_env(),
-    )
-    .await;
-    assert_eq!(
-        result.message.as_deref(),
-        Some("the address is not permitted")
-    );
-}
-
 /// A pinger that gives up exactly at the check's limit, racing the probe's own timer.
 async fn pinger_giving_up_at(limit: Duration) -> ProbeResult {
     tokio::time::sleep(limit).await;

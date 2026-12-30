@@ -97,6 +97,7 @@ fn installer(folder: &Path, http: reqwest::Client) -> Installer {
         user: Identity(rustix::process::getuid().as_raw()),
         programs: folder.join("programs"),
         http,
+        one: tokio::sync::Mutex::default(),
         catalogue: &[],
         // An empty `/proc`: the install user is the user of the test, whose processes stay.
         proc: folder.join("proc"),

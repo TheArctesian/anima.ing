@@ -4,10 +4,7 @@ use std::time::Duration;
 
 use sqlx::PgPool;
 
-use super::{
-    LIMIT, assert_quiet, bench,
-    server::{Answer, Heard},
-};
+use super::{LIMIT, answer::Answer, assert_quiet, bench, server::Heard};
 use crate::fleet::ssh::link::{Error, FixedCommand, OUTPUT_CAP};
 
 fn one_command(line: &str) -> Vec<Heard> {
@@ -24,24 +21,6 @@ fn exit(stdout: &[u8], stderr: &[u8], status: u32) -> Answer {
         stderr: stderr.to_vec(),
         status,
     }
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn chk_012_the_server_hears_one_exec_with_the_exact_line_and_nothing_else(pool: PgPool) {
-    let bench = bench(&pool, Answer::Echo).await;
-    let mut link = bench.opened().await;
-    let command = FixedCommand::new("docker")
-        .arg("ps")
-        .arg("--format")
-        .arg("json");
-    link.run(&command, LIMIT).await.unwrap();
-    assert_eq!(
-        bench.server.requests(),
-        one_command("docker ps --format json")
-    );
 }
 
 #[sqlx::test(

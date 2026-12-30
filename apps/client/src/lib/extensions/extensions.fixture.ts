@@ -7,7 +7,7 @@ function entry(key: string, name: string, more: Partial<Extension> = {}): Extens
 }
 
 export const FIXTURE_EXTENSIONS: readonly Extension[] = [
-  entry('map', 'Map', { built: false }),
+  entry('map', 'Personal map', { built: false }),
   entry('projects', 'Projects'),
   entry('secrets', 'Secrets'),
   entry('integrations', 'Integrations', { fixed: true, on: true }),

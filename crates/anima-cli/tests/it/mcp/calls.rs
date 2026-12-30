@@ -101,7 +101,7 @@ async fn r_790_device_get_on_an_older_hub_gives_the_device_without_the_newer_mem
     hub.answer("DeviceGet", json!({ "data": null, "errors": [unknown] }))
         .answer("LegacyDeviceGet", {
             let mut older = detail(&devices[0]);
-            for member in ["osUpdate", "macAddressSource", "qualityPreset"] {
+            for member in ["osUpdate", "macAddressSource", "qualityPreset", "keepAwake"] {
                 older["data"]["device"]
                     .as_object_mut()
                     .expect("a device")

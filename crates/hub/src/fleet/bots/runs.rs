@@ -9,7 +9,8 @@
 //! text of its event read again and handed in the fence of THR-269 only while nobody edited it
 //! (TH198, finding 2). The reports of the run come back on the channel ([`follow`]). When the
 //! trigger was an issue or a pull request, the final message of the run is posted there once as
-//! its reply ([`reply`], THR-270, task TH192).
+//! its reply ([`reply`], THR-270, task TH192). The record of each run (`bots.runs`) says how it
+//! ended ([`ending`], THR-296, task TH234).
 //!
 //! The clock is a parameter of each round, and the random bytes are a parameter of the hub
 //! (CQ-021). No prompt, sign-in, token or text of GitHub reaches a log line, an audit entry or an
@@ -19,11 +20,13 @@ mod anywhere;
 mod by_hand;
 mod choice;
 mod compose;
+mod ending;
 mod follow;
 pub mod forge;
 mod given;
 mod hub;
 mod node;
+mod reconcile;
 mod reply;
 mod sessions;
 #[cfg(test)]
@@ -46,16 +49,16 @@ pub use self::compose::HUB_PROMPT_MOST;
 pub use self::forge::{Forge, Live, Posted, PushToken, Repository, Unreached, Wanted};
 use super::{
     Error,
-    model::{Bot, Place, Program, Reason, TriggerOutcome},
+    model::{Bot, Place, Program, Reason, RunReason, TriggerOutcome},
     runner::channel::Link,
     schedule::{Nodes, WAIT_MOST},
-    store::{self, runs as stored},
+    store::{self, active_run, runs as stored},
     trail::{self, HUB_CLIENT},
 };
 use crate::{
     clock::Clock,
     fleet::{
-        agent_threads::MutationPace,
+        agent_threads::{Arrivals, MutationPace},
         credentials::Vault,
         events::{Bus, Operator, Trail, TrailEntry},
     },
@@ -70,6 +73,8 @@ pub struct Running {
     pub pool: PgPool,
     pub bus: Bus,
     pub link: Link,
+    /// The hub's one `Arrivals`: the followers of the thread of a run hear of its entries on it.
+    pub arrivals: Arrivals,
     pub vault: Vault,
     pub forge: Arc<dyn Forge>,
     /// The facts of the nodes, which the wiring reads from their domains.
@@ -137,15 +142,16 @@ impl Starter {
     /// `Database`, `Unreadable` or `Audit`: the round stops, and the next round tries again.
     pub async fn round(&self, now: DateTime<Utc>) -> Result<Round, Error> {
         let pool = &self.running.pool;
+        reconcile::records(pool, now).await?;
         let mut round = Round::default();
         for bot in store::list(pool).await? {
             round.refused += self.refuse_waited(&bot, now).await?;
         }
-        for (id, run) in stored::active(pool).await? {
+        for (id, run) in active_run::active(pool).await? {
             let Some(bot) = store::get(&mut *pool.acquire().await?, id, false).await? else {
                 continue;
             };
-            round.ended += usize::from(self.settle(&bot, run).await?);
+            round.ended += usize::from(self.settle(&bot, run, now).await?);
         }
         for bot in store::list(pool).await? {
             round.started += usize::from(self.start(&bot, now).await?);
@@ -199,7 +205,8 @@ impl Starter {
     }
 
     /// Whether the account of `program` on `node` is Limited at `now`. The account is the one of
-    /// the node, or, on the hub (`None`), of the node that the copy of the hub came from. `None`
+    /// the node, or, on the hub (`None`), of the node that the copy of the hub came from; no node reports
+    /// the limits of a sign-in that the hub made itself, so it is never Limited here. `None`
     /// when the facts cannot be read: the trigger waits for the next round.
     async fn limited(
         &self,
@@ -213,7 +220,7 @@ impl Starter {
             let mut tx = self.running.pool.begin().await?;
             store::sign_ins::current(&mut tx, program)
                 .await?
-                .map(|(device, _)| device)
+                .and_then(|(device, _)| device)
         };
         let Some(device) = device else {
             return Ok(Some(false));
@@ -231,10 +238,13 @@ impl Starter {
     /// restarted; the runner stops it at its next `ready`, K12 Section 4.4), or a launch on a node
     /// whose receipt says that it ended. The machine is the one of the run, which for a bot on any
     /// device is the one that the hub picked. Returns whether the round released it.
-    async fn settle(&self, bot: &Bot, run: Uuid) -> Result<bool, Error> {
+    async fn settle(&self, bot: &Bot, run: Uuid, now: DateTime<Utc>) -> Result<bool, Error> {
         match bot.active_device {
-            Some(device) => node::settle(self, bot, run, device).await,
-            None if !self.follows(run) => stored::release(&self.running.pool, bot.id, run).await,
+            Some(device) => node::settle(self, bot, (run, device), now).await,
+            None if !self.follows(run) => {
+                let pool = &self.running.pool;
+                active_run::release(pool, (bot.id, run), RunReason::NotFollowed, now).await
+            }
             None => Ok(false),
         }
     }

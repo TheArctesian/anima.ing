@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+  import Versions from '$lib/updates/compatibility/Versions.svelte';
   import { resolve } from '$app/paths';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -14,6 +16,7 @@
   import type { CatalogueMachine, Fit } from './runs';
   import { TIER_LABELS, UNREVIEWED_NOTE, entryMark, signInLine, unreviewed } from './entry';
   import type { Installs } from './install/installs.svelte';
+  import OperationFacts from './install/OperationFacts.svelte';
   import ShownOnce from './install/ShownOnce.svelte';
 
   /**
@@ -65,6 +68,15 @@
         : 'The recipe allows an install request. The machine still needs to accept it.'),
   );
 
+  let status: HTMLParagraphElement;
+
+  async function hideValues(): Promise<void> {
+    const id = entry.id;
+    installs?.hide(id);
+    await tick();
+    if (entry.id === id && status?.isConnected) status.focus();
+  }
+
   function install(): void {
     if (!off && installTarget !== null) void installs?.start(entry, installTarget.id);
   }
@@ -99,23 +111,20 @@
         {/key}
       {/if}
       <div class="decision">
-        <p class="reason" id="install-reason" role="status"><Icon name="carbon:information" size="sm" />{line}</p>
+        <p class="reason" id="install-reason" role="status" tabindex="-1" bind:this={status}><Icon name="carbon:information" size="sm" />{line}</p>
+        {#if progress?.incompatible}<Versions />{/if}
         {#if progress?.apply !== undefined}
-          <dl class="facts" aria-label="Install operation">
-            <dt>Operation ID</dt><dd class="mono">{progress.apply.id}</dd>
-            <dt>{progress.canRetryRead ? 'Last observed apply state' : 'Apply state'}</dt><dd>{progress.apply.state}</dd>
-            <dt>{progress.canRetryRead ? 'Last observed health' : 'Observed health'}</dt><dd>{progress.apply.health?.replaceAll('_', ' ') ?? 'Unavailable'}</dd>
-          </dl>
+          <OperationFacts apply={progress.apply} lastObserved={progress.canRetryRead} />
           {#if progress.canRetryRead}
-            <div><FormButton size="sm" tone="secondary" onclick={() => void installs?.retryRead(entry.id)}>Retry status read</FormButton></div>
+            <div><FormButton reflow size="sm" tone="secondary" busy={progress.running} onclick={() => void installs?.retryRead(entry.id)}>Retry status read</FormButton></div>
           {/if}
         {/if}
-        {#if shown !== null}<ShownOnce {shown} onhide={() => installs?.hide(entry.id)} />{/if}
+        {#if shown !== null}<ShownOnce {shown} onhide={hideValues} />{/if}
         <div class="actions">
           {#if configurable}
             <a href={resolve(`/hosting/catalogue/settings/${encodeURIComponent(entry.id)}?machine=${encodeURIComponent(installTarget?.id ?? '')}`)}>Configure</a>
           {/if}
-          <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installTarget === null ? 'Install' : `Install on ${installTarget.name}`}</FormButton>
+          <FormButton reflow size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installTarget === null ? 'Install' : `Install on ${installTarget.name}`}</FormButton>
         </div>
       </div>
     </div>
@@ -197,6 +206,11 @@
     flex: 1 1 13rem;
   }
 
+  .decision .reason:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--space-1);
+  }
+
   .actions {
     min-inline-size: 0;
     margin-inline-start: auto;
@@ -260,6 +274,7 @@
     border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
+  .word.quiet,
   .why {
     color: var(--text-secondary);
   }
@@ -275,32 +290,6 @@
 
   .word.down {
     color: var(--status-down);
-  }
-
-  .word.quiet {
-    color: var(--text-secondary);
-  }
-
-  .facts {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--space-1) var(--space-4);
-    inline-size: 100%;
-    margin: 0;
-    font-size: var(--text-sm);
-  }
-
-  dt {
-    color: var(--text-secondary);
-  }
-
-  dd {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin: 0;
-    overflow-wrap: anywhere;
-    color: var(--text);
   }
 
   .mono {
@@ -328,9 +317,13 @@
       grid-column: 1 / -1;
       grid-row: 2;
     }
+  }
 
-    .facts {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  @container (width < 19rem) {
+    .identity > :global(:first-child) { display: none; }
+    .identity { flex-basis: 100%; gap: var(--space-1); }
+    .mark { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+    .fits li { grid-template-columns: minmax(0, 1fr); }
+    .review, .request, .fit { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
   }
 </style>

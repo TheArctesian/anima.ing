@@ -10,6 +10,8 @@
   interface Props {
     title: string;
     subtitle?: string;
+    /** For long identifiers, keep a short title fixed and the full name in the scrolling content. */
+    sheetTitle?: string;
     open: boolean;
     onclose: () => void;
     onfull?: () => void;
@@ -22,7 +24,7 @@
     identity?: string;
   }
 
-  const { title, subtitle, open, onclose, onfull, children, inspector, activity, logs,
+  const { title, subtitle, sheetTitle, open, onclose, onfull, children, inspector, activity, logs,
     previous, next, identity = title }: Props = $props();
   const key = 'anima.hosting.inspector.width';
   const min = 288;
@@ -48,6 +50,7 @@
   const width = $derived(Math.min(max, Math.max(min, preferred)));
   let full = $state(false);
   let tab = $state('Overview');
+  let drawerHeight = $state(0);
   let expanded = $state(false);
   const drawer = $derived(open && !!logs && (!full || tab !== 'Logs') && (!narrow || full));
   let region = $state<HTMLElement>();
@@ -94,6 +97,18 @@
     expanded = false;
     tab = 'Overview';
   });
+  function step(event: MouseEvent, move?: () => void): void {
+    const button = event.currentTarget;
+    move?.();
+    if (event.detail !== 0 || !(button instanceof HTMLButtonElement)) return;
+    // At either end the active arrow disappears. Keep keyboard navigation in the inspector.
+    const group = button.parentElement;
+    void tick().then(() => {
+      if (!button.isConnected && document.activeElement === document.body) {
+        (group?.querySelector('button') ?? detail)?.focus();
+      }
+    });
+  }
   function close(): void {
     onclose();
     void tick().then(() => opener?.focus());
@@ -101,7 +116,10 @@
   function show(): void {
     if (onfull) { onfull(); return; }
     full = true;
-    void tick().then(() => detail?.focus());
+    void tick().then(() => {
+      detail?.focus();
+      if (narrow) detail?.scrollIntoView({ block: 'nearest' });
+    });
   }
   function back(): void {
     full = false;
@@ -117,13 +135,14 @@
 {/snippet}
 
 {#snippet preview()}
-  <button class="full-link" type="button" bind:this={link} onclick={show}>
+  <!-- WebKit skips plain buttons in the inspector's Tab order without an explicit tab stop (NAV-005). -->
+  <button class="full-link" type="button" tabindex="0" bind:this={link} onclick={show}>
     Full details <Icon name="carbon:arrow-right" size="sm" />
   </button>
   {@render inspector(false, drawer && expanded)}
 {/snippet}
 
-<div class="workspace" class:withLogs={open && Boolean(logs)} {@attach measure}>
+<div class="workspace" class:withLogs={open && Boolean(logs)} style:--drawer-height={(drawer ? drawerHeight : 0) + 'px'} {@attach measure}>
   <div class="split" class:paired={open && !narrow && !full} style:--inspector-width={width + 'px'}>
     <div class="inventory" bind:this={region} {@attach remember} tabindex="-1" hidden={open && full}>
       {@render children()}
@@ -131,10 +150,14 @@
     {#if open && full}
       <div class="detail">
         <div class="bar">
-          <button class="back" bind:this={detail} type="button" onclick={back}><Icon name="carbon:chevron-left" />Back to list</button>
+          <button class="back" tabindex="0" aria-label="Back to list" bind:this={detail} type="button" onclick={back}><Icon name="carbon:chevron-left" /><span>Back <span class="destination">to list</span></span></button>
           {@render heading()}
-          {#if previous}<FormButton tone="ghost" size="sm" icon="carbon:chevron-left" label="Previous" onclick={previous} />{/if}
-          {#if next}<FormButton tone="ghost" size="sm" icon="carbon:chevron-right" label="Next" onclick={next} />{/if}
+          {#if previous || next}
+            <div class="steps">
+              {#if previous}<FormButton tone="ghost" size="sm" icon="carbon:chevron-left" label="Previous" onclick={(event) => step(event, previous)} />{/if}
+              {#if next}<FormButton tone="ghost" size="sm" icon="carbon:chevron-right" label="Next" onclick={(event) => step(event, next)} />{/if}
+            </div>
+          {/if}
         </div>
         {#if tabs.length > 1}
           <div class="tabs">
@@ -148,9 +171,9 @@
         {:else}{@render inspector(true, drawer && expanded)}{/if}
       </div>
     {:else if open && narrow}
-      <Modal open {title} onClose={close} returnTo={() => full ? detail : opener} width={7} solid dismissible>
-        <div data-hosting-sheet>
-          {#if subtitle}<p>{subtitle}</p>{/if}
+      <Modal open title={sheetTitle ?? title} onClose={close} returnTo={() => full ? detail : opener} width={7} solid dismissible>
+        <div data-hosting-sheet data-short-title={sheetTitle ? '' : undefined}>
+          {#if subtitle && !sheetTitle}<p>{subtitle}</p>{/if}
           {@render preview()}
         </div>
       </Modal>
@@ -168,21 +191,32 @@
     {/if}
   </div>
   {#if drawer && logs}
-    {#key identity}<LogDrawer {title} bind:expanded>{@render logs()}</LogDrawer>{/key}
+    {#key identity}<LogDrawer {title} bind:height={drawerHeight} bind:expanded>{@render logs()}</LogDrawer>{/key}
   {/if}
 </div>
 
 <style>
-  :global(.frame:has([data-hosting-sheet])) { justify-content: end; justify-items: end; padding: 0; }
+  :global(.frame:has([data-hosting-sheet])) {
+    justify-items: end;
+    padding-block: var(--safe-block-start) var(--safe-block-end);
+    padding-inline: var(--safe-inline-start) var(--safe-inline-end);
+  }
   :global(.surface[role="dialog"]:has([data-hosting-sheet])) {
-    block-size: 100dvh;
-    max-block-size: 100dvh;
-    max-inline-size: calc(100vw - var(--space-8));
+    block-size: 100%;
+    max-inline-size: calc(100% - var(--space-8));
     border-radius: 0;
+  }
+  :global(.surface:has([data-hosting-sheet]) > [data-dismiss]) {
+    border-radius: var(--radius-control);
+    min-inline-size: var(--target-min-touch);
+    min-block-size: var(--target-min-touch);
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-2);
   }
   [data-hosting-sheet] { container-type: inline-size; overflow-wrap: anywhere; }
   .workspace.withLogs { display: flex; flex-direction: column; min-block-size: calc(100dvh - var(--space-16) * 2); }
   .workspace, .inventory, .subject, .detail { min-inline-size: 0; }
+  .workspace { container: hosting-workspace / inline-size; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
   .paired { grid-template-columns: minmax(0, 1fr) var(--inspector-width); gap: var(--space-5); }
   .inventory { container-type: inline-size; }
@@ -199,6 +233,7 @@
     overflow-wrap: anywhere;
   }
   .bar { display: flex; align-items: start; gap: var(--space-2); margin-block-end: var(--space-4); }
+  .steps { display: flex; gap: var(--space-2); }
   .subject { flex: 1; overflow-wrap: anywhere; }
   h2 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-medium); }
   p { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
@@ -213,13 +248,33 @@
     align-items: center;
     gap: var(--space-2);
   }
-  button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+  button:focus-visible, .back:focus { outline: var(--border-focus) solid var(--focus-ring); }
+  @media (max-width: 390px) {
+    :global(.surface[role="dialog"]:has([data-hosting-sheet][data-short-title])) {
+      max-inline-size: 100%;
+    }
+    :global(.body:has(> [data-hosting-sheet][data-short-title])) {
+      padding-inline: var(--space-2);
+    }
+  }
   .full-link { margin-block-end: var(--space-2); }
+  [data-hosting-sheet] .full-link { min-block-size: var(--target-min-touch); max-inline-size: 100%; }
   .tabs { display: flex; gap: var(--space-5); border-block-end: var(--border-thin) solid var(--border-subtle); margin-block-end: var(--space-4); }
   .tabs button { color: var(--text-secondary); }
   .tabs button[aria-pressed='true'] { color: var(--accent); box-shadow: inset 0 calc(-1 * var(--border-focus)) var(--accent); }
-  @container (width < 36rem) {
+  @container hosting-workspace (width < 17rem) {
+    .bar, .back, .steps { gap: var(--space-1); }
+    .back .destination { display: none; }
+  }
+  @container hosting-workspace (width < 36rem) {
     .bar { flex-wrap: wrap; }
-    .back { flex-basis: 100%; }
+    .detail .subject { order: 1; flex-basis: 100%; }
+    .back { margin-inline-end: auto; overflow-wrap: anywhere; padding-block: 0; min-inline-size: var(--target-min-touch); min-block-size: max(var(--control-sm), var(--target-min-touch)); }
+    .detail .bar :global(button) { scroll-margin-block-start: var(--space-2); }
+    .detail .bar .steps :global(button), .tabs button {
+      min-inline-size: var(--target-min-touch);
+      min-block-size: var(--target-min-touch);
+    }
+    .tabs { flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
   }
 </style>

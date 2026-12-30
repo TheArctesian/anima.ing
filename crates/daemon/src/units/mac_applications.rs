@@ -6,18 +6,39 @@
 //! (`R-807`); the unit is a launch daemon (`R-806`). Fixed commands only: no argument comes from outside this program but the paths
 //! it found, the user id and the user name that the operating system gives.
 
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use super::{plan::BOOTSTRAP_RETRIES, step::Step};
+use super::{
+    plan::BOOTSTRAP_RETRIES,
+    staged::MAC,
+    step::{Question, Step},
+};
 
+pub mod docker;
+#[cfg(target_os = "macos")]
+mod facts;
 #[cfg(target_os = "macos")]
 pub mod offer;
+#[cfg(target_os = "macos")]
+mod prepare;
+#[cfg(target_os = "macos")]
+mod root;
 #[cfg(test)]
 mod tests;
+#[cfg(target_os = "macos")]
+mod words;
 
 pub const QUESTION_ON: &str = "Set Manage applications on with sudo? [y/N] ";
+/// Setup sets it on unless the person refuses: Enter is yes.
+pub const QUESTION_SETUP: Question<'static> = Question {
+    text: "Set this Mac up to host applications? [Y/n] ",
+    enter: true,
+};
+/// The question before newer programs replace the ones that run.
+pub const QUESTION_UPDATE: Question<'static> = Question {
+    text: "Update the hosting programs with sudo? [Y/n] ",
+    enter: true,
+};
 pub const QUESTION_OFF: &str = "Set Manage applications off with sudo? [y/N] ";
 
 /// The program file of the applications program beside the daemon program.
@@ -104,6 +125,22 @@ pub fn engine(
     })
 }
 
+/// What is there when the person uses Colima or `OrbStack`, also when it does not run, below the
+/// home folder.
+const OTHER_ENGINES: &[&str] = &[
+    ".colima/default/docker.sock",
+    ".colima/default/colima.yaml",
+    ".orbstack/run/docker.sock",
+];
+const ORBSTACK: &str = "/Applications/OrbStack.app";
+
+/// Whether an engine that is not Docker Desktop is installed for the user with the home folder
+/// `home`. When no engine runs, Anima cannot know which one the person uses.
+#[must_use]
+pub fn has_other_engine(home: &Path, exists: impl Fn(&Path) -> bool) -> bool {
+    OTHER_ENGINES.iter().any(|path| exists(&home.join(path))) || exists(Path::new(ORBSTACK))
+}
+
 /// The folders of the user that the applications program uses, below the home folder: they must
 /// be in a folder that Docker Desktop shares, and only the user can write them.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -182,70 +219,76 @@ fn escaped(text: &str) -> Option<String> {
     )
 }
 
-/// What `on` copies from: the programs beside the daemon program, and the private temporary file
-/// with the text of the launch daemon.
-pub struct Sources<'a> {
-    pub folder: &'a Path,
-    pub plist: &'a Path,
+/// The name of the copy of the text of the launch daemon in the folder of root.
+const STAGED_PLIST: &str = "applications.plist";
+
+/// The command that makes [`HELPERS`], where the folder of root for the copies is too.
+#[must_use]
+pub fn helpers_step() -> Step {
+    Step::new(
+        INSTALL,
+        &["-d", "-o", "root", "-g", "wheel", "-m", "1755", HELPERS],
+    )
 }
 
-/// The commands, as root, that set "Manage applications" on for the user `uid` with `engine`.
-/// `requirement` is the code requirement of the team of the daemon: each program is checked against
-/// it after root copied it and before root runs it.
+/// The commands that check the copies of the two programs against `requirement`, the code
+/// requirement of the team of the daemon, before root installs or runs them.
 #[must_use]
-pub fn on_steps(
-    sources: &Sources<'_>,
-    engine: &Engine,
-    uid: u32,
-    requirement: Option<&str>,
-) -> Vec<Step> {
-    let mut steps = program_steps(sources.folder, requirement);
+pub fn signature_steps(requirement: &str) -> [Step; 2] {
+    let test = format!("-R={requirement}");
+    [PROGRAM_NAME, SETTINGS_NAME]
+        .map(|name| Step::new(CODESIGN, &["--verify", "--strict", &test, &MAC.path(name)]))
+}
+
+fn copy(mode: &str, name: &str, target: &str) -> Step {
+    let source = MAC.path(name);
+    Step::new(
+        INSTALL,
+        &["-o", "root", "-g", "wheel", "-m", mode, &source, target],
+    )
+}
+
+/// The commands, as root, that set "Manage applications" on for the user `uid` with `engine`, from
+/// the copies of root ([`MAC`]).
+#[must_use]
+pub fn on_steps(engine: &Engine, uid: u32) -> Vec<Step> {
+    let mut steps = vec![
+        copy("0755", PROGRAM_NAME, PROGRAM),
+        copy("0755", SETTINGS_NAME, SETTINGS_PROGRAM),
+    ];
     steps.extend(settings_steps(engine, uid));
+    steps.extend([copy("0644", STAGED_PLIST, PLIST), stop_step()]);
+    // The file of the launch daemon says that it is on, so it goes when the start fails.
+    steps.push(Step {
+        undo: &[PLIST],
+        ..start_step()
+    });
+    steps
+}
+
+/// The commands, as root, that replace the programs and the launch daemon from the copies of root
+/// and start it again. The settings, the applications and the pair of the hub stay.
+#[must_use]
+pub fn update_steps() -> Vec<Step> {
+    vec![
+        stop_step(),
+        copy("0755", PROGRAM_NAME, PROGRAM),
+        copy("0755", SETTINGS_NAME, SETTINGS_PROGRAM),
+        copy("0644", STAGED_PLIST, PLIST),
+        start_step(),
+    ]
+}
+
+fn stop_step() -> Step {
     let mut stop = Step::new(LAUNCHCTL, &["bootout", &format!("system/{LABEL}")]);
     stop.may_fail = true;
-    let mut start = Step::new(LAUNCHCTL, &["bootstrap", "system", PLIST]);
-    start.retries = BOOTSTRAP_RETRIES;
-    let plist = sources.plist.to_string_lossy();
-    steps.extend([
-        Step::new(
-            INSTALL,
-            &["-o", "root", "-g", "wheel", "-m", "0644", &plist, PLIST],
-        ),
-        stop,
-        start,
-    ]);
-    steps
+    stop
 }
 
-/// The two programs from beside the daemon program into the folder of root, each checked against
-/// `requirement` before root runs it.
-fn program_steps(folder: &Path, requirement: Option<&str>) -> Vec<Step> {
-    let copy = |name: &str, target: &str| {
-        let source = folder.join(name);
-        let source = source.to_string_lossy();
-        Step::new(
-            INSTALL,
-            &["-o", "root", "-g", "wheel", "-m", "0755", &source, target],
-        )
-    };
-    let mut steps = vec![
-        Step::new(
-            INSTALL,
-            &["-d", "-o", "root", "-g", "wheel", "-m", "1755", HELPERS],
-        ),
-        copy(PROGRAM_NAME, PROGRAM),
-        copy(SETTINGS_NAME, SETTINGS_PROGRAM),
-    ];
-    if let Some(requirement) = requirement {
-        let test = format!("-R={requirement}");
-        for program in [PROGRAM, SETTINGS_PROGRAM] {
-            steps.push(Step::new(
-                CODESIGN,
-                &["--verify", "--strict", &test, program],
-            ));
-        }
-    }
-    steps
+fn start_step() -> Step {
+    let mut start = Step::new(LAUNCHCTL, &["bootstrap", "system", PLIST]);
+    start.retries = BOOTSTRAP_RETRIES;
+    start
 }
 
 /// The settings of root for `engine` and the user `uid`, written again from the start.
@@ -287,78 +330,18 @@ fn settings_steps(engine: &Engine, uid: u32) -> [Step; 3] {
 /// its files in the folder of the user (SF-030).
 #[must_use]
 pub fn off_steps() -> Vec<Step> {
-    let mut stop = Step::new(LAUNCHCTL, &["bootout", &format!("system/{LABEL}")]);
-    stop.may_fail = true;
     vec![
-        stop,
+        stop_step(),
         Step::new(REMOVE, &["-f", PLIST, PROGRAM, SETTINGS_PROGRAM, SETTINGS]),
     ]
 }
 
-/// `steps` through `sudo`, for the terminal.
-#[must_use]
-pub fn through_sudo(steps: Vec<Step>) -> Vec<Step> {
-    steps
-        .into_iter()
-        .map(|step| {
-            let mut words = vec![step.program.to_owned()];
-            words.extend(step.args);
-            Step {
-                program: SUDO,
-                args: words,
-                ..step
-            }
-        })
-        .collect()
-}
-
-/// The shell text of `steps` for one root shell: it stops at the first failure of a step that
-/// must not fail, and tries a step with retries again after each pause.
-#[must_use]
-pub fn script(steps: &[Step]) -> String {
-    let mut text = String::from("set -u\n");
-    for step in steps {
-        let line: Vec<String> = std::iter::once(step.program.to_owned())
-            .chain(step.args.iter().cloned())
-            .map(|word| quoted(&word))
-            .collect();
-        let line = line.join(" ");
-        let end = if step.may_fail { "true" } else { "exit 1" };
-        if step.retries.is_empty() {
-            let _ = writeln!(text, "{line} || {end}");
-            continue;
-        }
-        text.push_str("ok=0\n");
-        for pause in step.retries {
-            let pause = seconds(*pause);
-            let _ = writeln!(
-                text,
-                "[ \"$ok\" = 1 ] || {{ {line} && ok=1 || sleep {pause}; }}"
-            );
-        }
-        let _ = writeln!(text, "[ \"$ok\" = 1 ] || {line} || {end}");
-    }
-    text
-}
-
 /// The `AppleScript` that runs `script` as root after the password in the window of the system.
 #[must_use]
-pub fn apple_script(script: &str) -> String {
+pub fn apple_script(script: &str, prompt: &str) -> String {
     let literal = script
         .replace('\\', "\\\\")
         .replace('"', "\\\"")
         .replace('\n', "\\n");
-    format!(
-        "do shell script \"{literal}\" with prompt \"Anima needs the password of an administrator to set Manage applications.\" with administrator privileges"
-    )
-}
-
-/// Whole seconds, at least one.
-fn seconds(pause: Duration) -> u64 {
-    pause.as_secs().max(1)
-}
-
-/// One word for the shell, in single quotes.
-fn quoted(word: &str) -> String {
-    format!("'{}'", word.replace('\'', r"'\''"))
+    format!("do shell script \"{literal}\" with prompt \"{prompt}\" with administrator privileges")
 }

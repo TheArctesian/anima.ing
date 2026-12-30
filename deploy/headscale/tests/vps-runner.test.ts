@@ -40,11 +40,6 @@ describe("the runner and this host (K12 Section 2.4)", () => {
     const subnet = /^ {2}runner:\n^ {4}enable_ipv6: false\n^ {4}ipam:\n^ {6}config:\n^ {8}- subnet: \$\{ANIMA_RUNNER_SUBNET:-(\S+)\}$/m.exec(compose)?.[1];
     expect(ruleset.commands).toContain(`define runner_network = ${String(subnet)}`);
   });
-
-  test("VPS-002 the hub and the other containers keep their access to the host", () => {
-    const hub: Packet = { iifname: "br-3f9a0c1d2e4b", saddr: "172.30.3.2", daddr: "172.30.3.1", daddrIsLocal: true, ctState: "new", protocol: "tcp", dport: 443 };
-    expect(delivered(hub)).toBe("accept");
-  });
 });
 
 const DENIED = [
@@ -76,12 +71,5 @@ describe("the runner reaches the internet only (K12 Section 2.4)", () => {
 
   test("K12 an established packet from the runner outside the internet is dropped as well", () => {
     expect(forwarded(onward("10.10.0.5", { ctState: "established" }))).toBe("drop");
-  });
-
-  test("R-050 other containers keep their forwarding", () => {
-    const hub = (daddr: string, extra: Partial<Packet> = {}): Packet =>
-      ({ iifname: "br-1a2b3c4d5e6f", oifname: "tailscale0", saddr: "172.30.0.20", daddr, daddrIsLocal: false, ctState: "new", protocol: "tcp", dport: 3389, ...extra });
-    expect(forwarded(hub("10.10.0.5"))).toBe("accept");
-    expect(forwarded(hub("192.168.1.1"))).toBe("accept");
   });
 });

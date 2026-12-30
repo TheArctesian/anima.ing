@@ -33,6 +33,7 @@ remote-login = { path = "../../../crates/remote-login" }
 tauri = { version = "2", default-features = false, features = ["wry", "compression", "unstable", "tray-icon"] }
 # `generate_context!` parses the `plugins` config in tauri.conf.json with serde_json.
 serde_json.workspace = true
+tempfile.workspace = true
 
 # The phone keeps its web view above the on-screen keyboard (mobile plan M4-1).
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
@@ -128,6 +129,9 @@ nix = { version = "0.31", default-features = false, features = ["signal", "proce
 rustix = { version = "1.1", default-features = false, features = ["std", "process", "fs"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+# Voice control of this Mac: the program that can use the microphone, and the key that the person holds (VOC-001, VOC-041).
+anima-microphone = { path = "../../../crates/anima-microphone" }
+anima-hold-key = { path = "../../../crates/anima-hold-key" }
 # Descriptor-relative directory enumeration closes its descriptor on initialization failure.
 rustix = { version = "1.1", default-features = false, features = ["std", "fs"] }
 # Downcasts keyring's macOS PlatformFailure to tell a refused Keychain prompt from a failure;
@@ -151,7 +155,6 @@ tauri = { workspace = true, features = ["unstable", "tray-icon", "test"] }
 rcgen.workspace = true
 # The reference minisign implementation signs the feed the updater proof serves (tests/updater).
 minisign = "0.10"
-tempfile.workspace = true
 
 # R-069's proof that the macOS trust hook cancels a mismatched certificate, in a real
 # WKWebView. Not libtest: Tauri's event loop must own the main thread (tests/pinning/main.rs).

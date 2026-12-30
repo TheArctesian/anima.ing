@@ -162,10 +162,10 @@ async fn host_056_the_skip_tools_change_only_a_record_of_the_hub() {
 }
 
 #[tokio::test]
-async fn host_056_the_skip_change_tools_are_off_until_the_operator_allows_change_tools() {
+async fn host_056_the_skip_change_tools_are_off_for_a_read_only_agent() {
     let hub = hub().await;
     let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let (mut session, _) = desk.start(&hub, API_KEY, &["--read-only"]).await;
     let names = session.tool_names().await;
     assert!(
         names

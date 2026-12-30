@@ -229,6 +229,7 @@ fn present_authorization<'de, D: serde::Deserializer<'de>>(
     Uuid::deserialize(decoder).map(Some)
 }
 
+#[cfg(unix)]
 impl HubClient {
     pub(crate) async fn provider_profile(
         &self,

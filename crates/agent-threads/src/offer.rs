@@ -1,7 +1,7 @@
 //! A request of a program as a person away from the machine sees it, and that person's answer
 //! (K10 Section 6.5 D). The daemon and the runner of the hub both publish and apply them here.
 //!
-//! [`Request::of_program`] gives what may go in an offer; [`Answer::for_program`] is the one way
+//! [`requests`] gives what may go in an offer; [`Answer::for_program`] is the one way
 //! from an answer to the program, and it refuses an answer that the offer did not permit.
 //!
 //! The daemon keeps digests of the JSON of these types, so the order of their members is part of
@@ -14,6 +14,8 @@ mod tests;
 use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
+
+pub use program::requests;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]

@@ -20,7 +20,7 @@
 
 <section class="pane" aria-label="The models of the library">
   <div class="summary">
-    <span><b>{store.models.length}</b> models</span>
+    <span><b>{store.models.length}</b> {store.models.length === 1 ? 'model' : 'models'}</span>
     <span><b>{fitting}</b> with a fitting variant</span>
     <a href={resolve('/hosting/hugging-face')}>Hugging Face →</a>
   </div>

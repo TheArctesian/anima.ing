@@ -46,8 +46,10 @@ export function isOnThisComputer(address: Pick<HubAddress, 'origin'>): boolean {
 export function parseHubAddress(text: string): AddressResult {
   const trimmed = text.trim();
   const withScheme = trimmed.includes('://') ? trimmed : `https://${trimmed}`;
-  if (trimmed === '' || !URL.canParse(withScheme)) return refused('not-a-url');
+  if (trimmed === '' || /\s/.test(trimmed) || !URL.canParse(withScheme)) return refused('not-a-url');
   const url = new URL(withScheme);
+  // Chromium can accept a space in the host, including its encoded form.
+  if (/\s|%20/.test(url.hostname)) return refused('not-a-url');
   const plain = url.protocol === 'http:' && LOOPBACK_HOSTS.includes(url.hostname);
   if (url.protocol !== 'https:' && !plain) return refused('not-https');
   if (url.username !== '' || url.password !== '') return refused('has-credentials');

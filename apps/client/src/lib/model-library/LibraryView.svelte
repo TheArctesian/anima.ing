@@ -49,7 +49,7 @@
     <ModelList {store} {opened} onopen={(name) => void openModel(name)} />
     {#snippet inspector(full: boolean)}
       {#if store.model}
-        <div class="selected" class:full role="group" aria-label="{store.model.name} details" bind:this={detail}>
+        <div data-model-detail class="selected" class:full role="group" aria-label="{store.model.name} details" bind:this={detail}>
           {#if index < 0}<p role="status">This model is outside the current filters.</p>{/if}
           <ModelDetail {store} model={store.model} />
         </div>
@@ -73,4 +73,15 @@
 
   .selected { min-inline-size: 0; container-type: inline-size; }
   .selected:not(.full) :global(.pane) { padding-inline: 0; background: transparent; }
+
+  /* Keep the gutter on wider inspectors. The sheet already respects safe areas. */
+  @media (max-width: 390px) {
+    :global(.surface[role="dialog"]:has([data-hosting-sheet] > [data-model-detail])) {
+      max-inline-size: 100%;
+    }
+
+    :global(.body:has(> [data-hosting-sheet] > [data-model-detail])) {
+      padding-inline: min(var(--space-2), 3vw);
+    }
+  }
 </style>

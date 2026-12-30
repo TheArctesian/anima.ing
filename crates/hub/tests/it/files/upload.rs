@@ -120,18 +120,6 @@ async fn fil_003_a_jpeg_is_sent_without_gps_and_the_stored_piece_does_not_change
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn fil_003_a_file_that_is_not_a_jpeg_is_sent_as_it_is(pool: PgPool) {
-    let hub = FileHub::new(&pool).await;
-    let made = hub.upload(QUERY, b"%PDF-1.7 not a photo").await;
-
-    let (status, headers, sent) = hub.download(made["id"].as_str().unwrap()).await;
-
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(headers["anima-location-removed"], "false");
-    assert_eq!(sent, b"%PDF-1.7 not a photo");
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_003_keep_location_keeps_the_position_only_when_asked(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     let original = photo::photo();
@@ -220,13 +208,13 @@ async fn fil_001_a_bad_owner_name_or_key_is_refused_by_field(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn fil_003_a_jpeg_with_broken_segments_is_sent_as_it_is(pool: PgPool) {
+async fn fil_003_a_file_that_is_no_jpeg_or_a_broken_one_is_sent_as_it_is(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     // The start of a JPEG, then a segment whose length says 1: no walk of the segments.
     let broken = [0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x01, 0x47, 0x50, 0x53];
     let cut = &photo::photo()[..40];
 
-    for original in [broken.as_slice(), cut] {
+    for original in [b"%PDF-1.7 not a photo".as_slice(), &broken, cut] {
         let made = hub.upload(QUERY, original).await;
         let (status, headers, sent) = hub.download(made["id"].as_str().unwrap()).await;
 

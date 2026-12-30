@@ -69,8 +69,8 @@ pub(super) fn code(reply: &Value) -> &Value {
 }
 
 /// The operator's own login with the header that declares an AI agent (LOG-016).
-async fn as_agent(daemons: &Daemons, variables: Value) -> Value {
-    let body = json!({ "query": START, "variables": variables }).to_string();
+pub(super) async fn as_agent(daemons: &Daemons, query: &str, variables: Value) -> Value {
+    let body = json!({ "query": query, "variables": variables }).to_string();
     let request = Request::post("/graphql")
         .header(header::CONTENT_TYPE, "application/json")
         .header(
@@ -155,6 +155,7 @@ async fn th208_a_write_key_starts_a_new_session_and_cannot_continue_one(pool: Pg
     assert_eq!(code(&continued), "FORBIDDEN", "{continued}");
     let by_agent = as_agent(
         &daemons,
+        START,
         start(
             "00000000-0000-4000-8000-000000000a03",
             &json!({ "continues": "00000000-0000-4000-8000-0000000000ff" }),
@@ -192,6 +193,7 @@ async fn th208_a_start_with_no_person_present_needs_takes_work(pool: PgPool) {
     assert_eq!(code(&by_key), "target_unavailable", "{by_key}");
     let by_agent = as_agent(
         &daemons,
+        START,
         start("00000000-0000-4000-8000-000000000b02", &json!({})),
     )
     .await;

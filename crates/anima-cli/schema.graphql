@@ -28,6 +28,16 @@
 # CatalogueInstall.shownOnce, and the sentence of installCatalogueEntry about them.
 # R-918 (operator, 2026-12-20; item 5; CON-001; task H324) adds CatalogueSignIn, CatalogueSignInKind and
 # CatalogueEntry.signIn (HOST-072).
+# CVM-030 of docs/proposals/cloud-machines.md (operator, 2026-12-22; CON-001; task CVM-T1) adds the cloud accounts,
+# the cloud servers and KeyPermission.CLOUD_SERVERS.
+# R-939 (operator, 2026-12-24; CON-001) adds KeepAwakeMode, KeepAwakeState, DeviceKeepAwake, Device.keepAwake
+# and setDeviceKeepAwake.
+# R-976 (operator, 2026-12-27; CON-001; task IT-3) adds the subscription hubAgentSignIn, the mutation
+# replyHubAgentSignIn, HubAgentSignInStep and HubAgentSignInState, and makes HubAgentSignIn.deviceId nullable.
+# R-984 (operator, 2026-12-28; CON-001; task TH234) adds botRuns, BotRun, BotRunPage, BotRunResult and
+# BotRunReason (THR-296). There is no mutation.
+# R-981 (task WK3) adds the workstreams: the types of the section `workstreams`, 2 queries and 9 mutations.
+# stopWorkstream (WK9) and takeWorkstreamPieceBack (WK10) stay in contracts/proposed/workstreams-k1.graphql.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -120,6 +130,8 @@ enum KeyPermission {
   APPLICATION_CONFIGURATION
   "Read the thresholds of exactly one opted-in disposable device (H125)."
   DEVICE_THRESHOLD_REQUEST
+  """List, create and delete servers in the connected cloud accounts (CVM-030). It costs money."""
+  CLOUD_SERVERS
 }
 
 input ApplicationHistoryScopeInput {
@@ -1019,6 +1031,41 @@ type ScreenSharingSetup {
   message: String
 }
 
+enum KeepAwakeMode {
+  NEVER
+  "While the computer has mains power; a computer with no battery always has it."
+  ON_MAINS
+  ALWAYS
+}
+
+"What the daemon of a device does about the sleep of its computer, from its last batch (K8 Section 15)."
+enum KeepAwakeState {
+  "The computer does not sleep when it is idle."
+  HELD
+  "Linux: idle sleep of the system is held, but a desktop session can still make the computer sleep."
+  HELD_IDLE
+  "The mode is NEVER, or the daemon does not know the mode yet."
+  OFF
+  "The mode is ON_MAINS and the computer runs on its battery."
+  ON_BATTERY
+  "The mode is ON_MAINS and the daemon cannot read where the power comes from."
+  POWER_UNKNOWN
+  "The system refused the hold, or its program is missing."
+  UNAVAILABLE
+  "The daemon cannot keep this kind of system awake."
+  UNSUPPORTED
+}
+
+"The setting Keep awake of a device."
+type DeviceKeepAwake {
+  "Null: no person chose a mode, so the default applies."
+  chosen: KeepAwakeMode
+  "The mode that the hub tells the daemon. The default is ON_MAINS for a device that hosts applications, else NEVER."
+  effective: KeepAwakeMode!
+  "Null when the device has no daemon that takes the setting."
+  state: KeepAwakeState
+}
+
 "What may leave or enter the device in a session (RA-032, RA-033). All default true."
 type TransferPolicy {
   upload: Boolean!
@@ -1088,6 +1135,8 @@ type Device {
   daemonNeed: DaemonNeed
   "The update of the device's daemon (K8 Section 8.4); null unless the source is DAEMON (R-900)."
   update: DeviceUpdate
+  "When the device's daemon keeps the computer awake, and what it does now (R-939, K8 Section 15)."
+  keepAwake: DeviceKeepAwake!
   # fleet/os_updates (R-905; AOS-034, AOS-046)
   "The newest report of the device's Anima OS updater (K8 Section 4 osUpdate); null unless the source is DAEMON and the newest batch of its daemon had one."
   osUpdate: DeviceOsUpdate
@@ -3376,6 +3425,8 @@ enum ModelFormat {
   GGUF
   MLX
   SAFETENSORS
+  "The four files of a speech model of voice control (voice-models contract, Section 7)."
+  ONNX_TRANSDUCER
 }
 
 "Where a search of Hugging Face looks (LIBM-004, R-746)."
@@ -4765,6 +4816,8 @@ input StartSessionInput {
   display: DisplayInput!
   "Open an RDP or VNC session without control or data transfer."
   viewOnly: Boolean
+  "Run this one command and end, in place of a login shell; SSH only, at most 4096 bytes. The audit log keeps the text, with known secrets redacted (RA-091)."
+  command: String
 }
 
 # ---------------------------------------------------------------- builds (WP-36, R-107)
@@ -6440,12 +6493,35 @@ enum BotReason {
   EDITED
 }
 
-"The copy of the sign-in of one program on the hub (THR-264). It holds no value, no path and no account name (MCP-004)."
+"The sign-in of one program that the hub holds (THR-264). It holds no value, no path and no account name (MCP-004)."
 type HubAgentSignIn {
   program: AgentThreadLaunchProgram!
-  "The node from which the hub copied it."
-  deviceId: ID!
+  "The node from which the hub copied it. Null when the hub signed in itself (hubAgentSignIn, K12 Section 8.4)."
+  deviceId: ID
+  "When the hub copied it, or when the hub signed in itself."
   copiedAt: DateTime!
+}
+
+"One step of a sign-in of the hub (K12 Section 8.4)."
+type HubAgentSignInStep {
+  session: ID!
+  state: HubAgentSignInState!
+  "With CHALLENGE only: the page of the vendor."
+  url: String
+  "With CHALLENGE only, for a program that shows a code to enter there."
+  code: String
+  expiresAt: DateTime!
+}
+
+enum HubAgentSignInState {
+  STARTING
+  INSTALLING
+  CHALLENGE
+  CHECKING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+  CANCELLED
 }
 
 "What one node reports about one program (K8 Section 14.2, R-770). No account, address, path or token."
@@ -6533,6 +6609,89 @@ enum BotTriggerOutcome { STARTED WAITING SKIPPED REFUSED }
 type BotTriggerPage {
   nodes: [BotTrigger!]!
   pageInfo: PageInfo!
+}
+
+"One run of a bot (THR-296). It holds no text of a prompt, a reply, GitHub or an error."
+type BotRun {
+  id: ID!
+  bot: ID!
+  "What started it."
+  trigger: BotTrigger
+  "The thread of the run. Null while the node has not named it."
+  thread: ID
+  "Null: the hub."
+  deviceId: ID
+  startedAt: DateTime!
+  "Null while the run is active."
+  endedAt: DateTime
+  "Null while the run is active."
+  result: BotRunResult
+  "Null while the run is active."
+  reason: BotRunReason
+}
+
+enum BotRunResult {
+  SUCCEEDED
+  FAILED
+  "A stop command ended it, and the facts show it."
+  STOPPED
+  "The hub, its runner or the machine was gone before the end."
+  LOST
+  "The machine did not take the start. The trigger can wait and start a later run, which has its own record."
+  REFUSED
+  "It ended, and the hub cannot see how."
+  NOT_KNOWN
+}
+
+type BotRunPage {
+  nodes: [BotRun!]!
+  pageInfo: PageInfo!
+}
+
+"Why a run ended. Fixed words of the hub; never text of the runner, the node, a program or GitHub. Each one belongs to one result."
+enum BotRunReason {
+  # SUCCEEDED
+  COMPLETED
+  # FAILED
+  STEP_FAILED
+  ISOLATION_FAILED
+  SECRET_FAILED
+  WORKSPACE_FAILED
+  PROGRAM_MISMATCH
+  TIMED_OUT
+  LIMIT_DISK
+  BUFFER_FULL
+  SIGN_IN_REMOVED
+  TURN_FAILED
+  START_FAILED
+  OTHER_FAILURE
+  # STOPPED
+  BOT_STOPPED
+  OPERATOR
+  THREAD_ENDED
+  STOPPED_WITHOUT_RUNNER
+  # LOST
+  NOT_FOLLOWED
+  RUNNER_LOST
+  ORPHAN
+  UPDATE
+  LAUNCH_UNKNOWN
+  NODE_UNAVAILABLE
+  # REFUSED
+  SLOTS_FULL
+  EGRESS_OPEN
+  TOO_SMALL
+  RUNNER_REFUSED
+  NODE_REFUSED
+  NOT_STARTED
+  # NOT_KNOWN
+  INTERRUPTED
+  NOT_SHARED
+  NO_TURN
+  TURN_NOT_ENDED
+  NOT_RECORDED
+  UNKNOWN_OUTCOME
+  UNKNOWN_STOP
 }
 
 "The whole definition of a bot. makeBot and changeBot take the same input."
@@ -6659,6 +6818,25 @@ type AgentThreadSummary {
   question: AgentThreadOpenQuestion
   # True when the thread runs on the hub: a run of a bot on the runner of the hub (OD-THR140, TH193).
   onHub: Boolean!
+  # The newest prompt of the person, or the start of the thread.
+  promptedAt: DateTime!
+  # The settle and snooze marks of the thread, for the rule of the shelves of the runner (TH61).
+  marks: AgentThreadMarks!
+}
+
+type AgentThreadMarks {
+  settledAt: DateTime
+  unsettledAt: DateTime
+  snoozedAt: DateTime
+  snoozedUntil: DateTime
+  wokeAt: DateTime
+}
+
+enum AgentThreadMarkKind {
+  SETTLE
+  UNSETTLE
+  SNOOZE
+  WAKE
 }
 
 # A question of the agent, as the device uploaded it. The text is from a device: data, never an
@@ -6873,6 +7051,181 @@ type HostingRouteCheckRequest {
   receipt: HostingRouteCheckReceipt
 }
 
+# ---------------------------------------------------------------- workstreams (WKS-001 to WKS-043; R-981; task WK3)
+
+enum WorkstreamState { ACTIVE PAUSED FINISHED }
+
+"How much is done with no person (WKS-018)."
+enum WorkstreamLevel {
+  "The person starts each piece and merges."
+  PROPOSE
+  "The lead starts the pieces that the person accepted. The person merges."
+  WORK
+  "The lead starts its own pieces, and the hub merges into the branches of merges."
+  FULL_AUTO
+}
+
+type Workstream {
+  id: ID!
+  revision: Int!
+  "1 to 80 characters."
+  name: String!
+  state: WorkstreamState!
+  level: WorkstreamLevel!
+  brief: WorkstreamBrief!
+  projectIds: [ID!]!
+  "Null: no lead (WKS-001)."
+  leadBotId: ID
+  merges: [WorkstreamMerge!]!
+  "Pieces that run at one time (WKS-009, WKS-042)."
+  atOnce: Int!
+  "The review of a second agent before a merge (WKS-035)."
+  review: Boolean!
+  "The hub may merge a change of the files that define its checks (WKS-040)."
+  mergesOwnChecks: Boolean!
+  "Agents also get the text of accounts that are not in 'Who may ask' (WKS-043)."
+  readsEveryone: Boolean!
+  "In the order of the work. At most 500."
+  pieces: [WorkstreamPiece!]!
+  "The open questions first, then the newest."
+  decisions: [WorkstreamDecision!]!
+  createdAt: DateTime!
+  changedAt: DateTime!
+}
+
+"Text of the person. It goes to the vendor of the agent program. A secret in it is VALIDATION (RED-001). Each part has at most 8,000 characters."
+type WorkstreamBrief {
+  purpose: String!
+  notPartOfIt: String!
+  finishedWhen: String!
+  openQuestions: String!
+}
+
+"One branch that the hub may merge into (WKS-034)."
+type WorkstreamMerge {
+  repositoryId: ID!
+  branch: String!
+  method: MergeMethod!
+  "The project has a merge procedure of its own: the hub does not merge, and the piece is DONE when the branch has its commits (WKS-037)."
+  ownProcedure: Boolean!
+  "The checks of the branch failed after a merge of this workstream. Only a repair goes in (WKS-038)."
+  broken: Boolean!
+}
+
+enum WorkstreamPieceState { PROPOSED ACCEPTED WORKING IN_REVIEW WAITS_FOR_YOU DONE DROPPED }
+
+"Why a piece waits for the person. Fixed values, never the words of an agent."
+enum WorkstreamWait { QUESTION ACCESS DECISION OWN_CHECKS REVIEW_BLOCKS NO_RESULT MERGE NOTHING_CHECKED REPOSITORY_RULE }
+
+"What does not agree in a piece."
+enum WorkstreamNote {
+  "An agent says that it is done, and the pull request is not merged (WKS-007)."
+  SAYS_DONE_NOT_MERGED
+  "An agent says that it is done, and there is no result."
+  SAYS_DONE_NO_RESULT
+  "Its agent stopped with nothing to show (WKS-031)."
+  NOTHING_TO_SHOW
+  "The person changed a decision that it uses (WKS-024)."
+  DECISION_CHANGED
+  "The person changed the brief (WKS-032)."
+  BRIEF_CHANGED
+}
+
+type WorkstreamPiece {
+  id: ID!
+  "1 to 120 characters."
+  title: String!
+  "At most 8,000 characters."
+  description: String!
+  "How we know that it is finished. At most 2,000 characters."
+  finishLine: String!
+  "The hub sets it from facts, never from the words of an agent (WKS-006). A merge makes it DONE only when it went into a branch of merges, or into the default branch of a repository that has no entry there. A merge into a different branch finishes nothing."
+  state: WorkstreamPieceState!
+  "Not null when state is WAITS_FOR_YOU, and only then."
+  wait: WorkstreamWait
+  notes: [WorkstreamNote!]!
+  "The sentence of the lead that says which part of the brief it serves (WKS-033). Null for a piece of the person."
+  serves: String
+  waitsFor: [ID!]!
+  repositoryId: ID
+  "At most 100."
+  threadIds: [ID!]!
+  "A pull request belongs to at most one piece."
+  pullRequestNumber: Int
+  issueNumber: Int
+  "The merge commit on GitHub of the merge that finished the piece, by the hub or by a person. Null while no merge finished it, and when GitHub gave no commit."
+  mergedSha: String
+  createdByLead: Boolean!
+  changedAt: DateTime!
+}
+
+type WorkstreamDecision {
+  id: ID!
+  revision: Int!
+  question: String!
+  "2 to 4 answers."
+  options: [String!]!
+  recommendation: String
+  "Null while it is open."
+  answer: String
+  reason: String
+  "True: the lead decided it in FULL_AUTO (WKS-039)."
+  byLead: Boolean!
+  pieceIds: [ID!]!
+  askedAt: DateTime!
+  decidedAt: DateTime
+}
+
+input WorkstreamInput {
+  name: String!
+  level: WorkstreamLevel! = FULL_AUTO
+  brief: WorkstreamBriefInput!
+  "1 to 20 projects."
+  projectIds: [ID!]!
+  leadBotId: ID
+  "At most 50."
+  merges: [WorkstreamMergeInput!]! = []
+  "1 or more. Null: 4 in FULL_AUTO, else 2. No upper limit (R-766)."
+  atOnce: Int
+  review: Boolean! = true
+  mergesOwnChecks: Boolean! = false
+  readsEveryone: Boolean! = false
+  "The person saw the projects, the branches and what a merge starts there (WKS-020)."
+  confirmed: Boolean! = false
+}
+
+input WorkstreamBriefInput {
+  purpose: String!
+  notPartOfIt: String! = ""
+  finishedWhen: String! = ""
+  openQuestions: String! = ""
+}
+
+input WorkstreamMergeInput {
+  repositoryId: ID!
+  branch: String!
+  method: MergeMethod!
+  ownProcedure: Boolean! = false
+}
+
+input WorkstreamPieceInput {
+  title: String!
+  description: String! = ""
+  finishLine: String! = ""
+  repositoryId: ID
+  "At most 50 pieces of the same workstream."
+  waitsFor: [ID!]! = []
+}
+
+enum WorkstreamPieceDecision { ACCEPT DROP DONE }
+
+"Exactly one field, or VALIDATION. The pull request and the issue are of the repository of the piece."
+input WorkstreamLinkInput {
+  threadId: ID
+  pullRequestNumber: Int
+  issueNumber: Int
+}
+
 type Query {
   "List links from provider records to saved copies for one source account. Login or browser token only."
   libraryImportLinks(provider: String!, account: String!): [LibraryImportLink!]!
@@ -6909,6 +7262,8 @@ type Query {
   job(id: ID!): WorkJobDetail
   "List remote Code start targets. Requires a person login, never an API key."
   agentThreadStartTargets: [AgentThreadStartTarget!]!
+  "The vendor terms of each agent program that Code starts, and whether a person confirmed them on this device (BOT-038, THR-233). A null device is the hub itself."
+  agentTerms(device: ID): [AgentTerms!]!
   "Installed model IDs shared by this computer for a fresh Code offer. Use a signed-in operator token, never an API key."
   agentThreadLocalModels(device: ID!): [String!]!
   "Missing pinned packages advertised by the current personal runner. Login or browser token only."
@@ -6933,16 +7288,24 @@ type Query {
   osUpdateFleet: OsUpdateFleet!
   agentThreads(device: ID, program: String, project: String, state: String, first: Int! = 50, after: String): AgentThreadPage!
   agentThread(id: ID!): AgentThreadSnapshot
+  "Up to 64 entries of a thread just before one sequence, in ascending order. Empty at the start of the thread."
+  agentThreadHistory(id: ID!, beforeSequence: String!): [AgentThreadEntry!]!
   "Each bot of Code of the hub, by name (THR-261). Any token."
   bots: [Bot!]!
   "One bot of Code. Null when no bot has this ID. Any token."
   bot(id: ID!): Bot
   "What each trigger of one bot did, newest first (THR-277, THR-280). first is 1 to 100. NOT_FOUND for an unknown bot. Any token."
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
+  "How each run of one bot ended, newest first (THR-296). first is 1 to 100. NOT_FOUND for an unknown bot. Any token. Command: `anima code bot runs`. MCP: `anima_bot_runs`."
+  botRuns(bot: ID!, result: BotRunResult, first: Int! = 20, after: String): BotRunPage!
   "NEW (R-800). Reads the bot definitions of another app and gives drafts; it makes no bot and stores nothing (THR-292). Only an allowed field comes across; each other field is named in leftOut, never its value. Any token of read scope; with repositoryId or link, an API key reads only the folder or the fixed files of the source, else FORBIDDEN before anything is read (R-842). Command: `anima code bot import`. MCP: `anima_bot_import_preview`, only with repository or link, never with files (MCP-006)."
   botImportPreview(input: BotImportInput!): BotImportPreview!
   "NEW (R-800). One bot as an Anima bot file (format anima.bot/1, JSON): name, program, instructions, schedule and events. Never a sign-in, the askers, the place or the repository (THR-292). NOT_FOUND for an unknown bot. Any token. Command: `anima code bot export`."
   botExport(id: ID!): String!
+  "Each workstream, the ones that wait for the person first. Any token."
+  workstreams: [Workstream!]!
+  "Null when no workstream has this ID. Any token."
+  workstream(id: ID!): Workstream
   "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
   hubAgentSignIns: [HubAgentSignIn!]!
   "For each node, and each program that the node reports: its sign-in state and whether the hub can copy its sign-in (K8 Section 14.2, R-770). Person only: a login, browser or command-line token; never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281). Command: `anima code bot sign-in-sources`."
@@ -7246,6 +7609,18 @@ type Query {
   modelKey: ModelKey
   "Available models and aliases from validated copies on nodes that permit model work."
   modelAddressModels: [ModelAddressModel!]!
+  """The providers that an account can be connected at, with the form of each."""
+  cloudProviders: [CloudProvider!]!
+  """The connected accounts, by label."""
+  cloudAccounts: [CloudAccount!]!
+  """What the account can make now, as its provider says: types, places, images and prices."""
+  cloudAccountOptions(account: ID!): CloudAccountOptions!
+  """
+  The servers that Anima made or a person imported in the connected accounts, the newest first.
+  """
+  cloudServers: [CloudServer!]!
+  """The servers of the account at its provider that are not in Anima, by name."""
+  cloudFoundServers(account: ID!): [CloudFoundServer!]!
 }
 
 type Mutation {
@@ -7302,6 +7677,8 @@ type Mutation {
   setProjectWorkMachine(projectId: ID!, deviceId: ID): Boolean!
   "Exclude a device from work that names no device. Requires a person login, never an API key."
   setDeviceWorkExcluded(deviceId: ID!, excluded: Boolean!): Boolean!
+  "Confirm the terms of an agent program on a device, answer not now, or withdraw a confirmation (THR-233 to THR-235). Each answer writes one audit entry. revision must be the one the person read, or CONFLICT. Requires a person login, never an API key or a request that declares an AI agent. While there is no confirmation, a start is refused with the code TERMS_NOT_CONFIRMED and the members program and device (null for the hub)."
+  answerAgentTerms(input: AgentTermsInput!): AgentTerms!
   "Start a remote Code thread. Requires a person login, never an API key."
   startAgentThread(input: AgentThreadStartInput!): AgentThreadLaunchReceipt!
   "Stage one encrypted part for a native prompt. Login or browser token only."
@@ -7314,6 +7691,8 @@ type Mutation {
   answerAgentThreadRequest(input: AgentThreadAnswerInput!): AgentThreadCommandReceipt!
   "Stop a remote Code thread, also one that a person started. Write, as sendAgentThreadPrompt (OD-THR152 A). A caller with no control offer stops by kind (R-773). answerAgentThreadRequest stays Person only."
   stopAgentThread(input: AgentThreadStopInput!): AgentThreadCommandReceipt!
+  "Settle, un-settle, snooze or wake a Code thread. Requires a person login, never an API key or a request that declares an AI agent."
+  markAgentThread(thread: ID!, change: AgentThreadMarkInput!): AgentThreadSummary!
   "Put a session of a node into the inbox of Code (THR-286). The hub keeps the reference only, never content (THR-287, OD-THR148 A). Importing an imported session returns it unchanged. NOT_FOUND for an unknown reference. Write."
   importAgentSession(reference: ID!): AgentSessionReference!
   "Take a session out of the inbox of Code. The session on the node does not change. When the node no longer lists it, the hub removes the reference. False when it was not imported. Write."
@@ -7334,6 +7713,24 @@ type Mutation {
   stopBot(id: ID!): Bot!
   "Delete the record of a bot (THR-279). confirm must be the name of the bot, or VALIDATION (UI-033 tier name, MCP-007). CONFLICT while a run is active: stop it first. The threads of its runs stay. Returns the deleted ID. Write."
   deleteBot(id: ID!, confirm: String!): ID!
+  "Makes a workstream (WKS-001). FULL_AUTO needs merges with one or more entries and confirmed true, or VALIDATION (WKS-020, WKS-034). Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  makeWorkstream(input: WorkstreamInput!): Workstream!
+  "Replaces the name, the brief, the projects, the lead, the level, the merges and the limits (WKS-002, WKS-018). The same rules as makeWorkstream. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  changeWorkstream(id: ID!, revision: Int!, input: WorkstreamInput!): Workstream!
+  "PAUSED starts nothing new and merges nothing. Agents that work continue. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  setWorkstreamState(id: ID!, revision: Int!, state: WorkstreamState!): Workstream!
+  "Deletes the record. confirm is its name, or VALIDATION. CONFLICT while a thread of it works. Threads, branches and pull requests stay. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  deleteWorkstream(id: ID!, confirm: String!): ID!
+  "Adds a piece, which is accepted because the person wrote it (WKS-005). A repeat with the same request returns the same piece. VALIDATION for more than 500 pieces in the workstream. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  addWorkstreamPiece(workstream: ID!, request: ID!, input: WorkstreamPieceInput!): WorkstreamPiece!
+  "Accepts, drops or finishes a piece (WKS-006). DONE is the word of the person. ACCEPT also takes the notes DECISION_CHANGED and BRIEF_CHANGED away. DROP also drops a piece whose pull request a person merged. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  decideWorkstreamPiece(id: ID!, decision: WorkstreamPieceDecision!): WorkstreamPiece!
+  "Gives the pieces a new order: each piece of the workstream one time, or VALIDATION (WKS-008). Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  orderWorkstreamPieces(workstream: ID!, revision: Int!, pieces: [ID!]!): Workstream!
+  "Links a thread, an issue or a pull request that exists to a piece (WKS-004). A new issue or pull request replaces the one before, with its facts. CONFLICT when the pull request belongs to a different piece. VALIDATION for more than 100 threads. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  linkWorkstreamPiece(id: ID!, link: WorkstreamLinkInput!): WorkstreamPiece!
+  "Answers an open question, or changes a decision, also one of the lead (WKS-023, WKS-024, WKS-039). An answer is used one time. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  decideWorkstreamQuestion(id: ID!, revision: Int!, answer: String!, reason: String): WorkstreamDecision!
   "Replace the list 'Who may ask' of a bot (THR-268): at most 100 numeric GitHub account IDs, as digits (K7). revision must equal Bot.revision, or CONFLICT. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent (THR-262, R-767)."
   setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
   "The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-768)."
@@ -7342,6 +7739,8 @@ type Mutation {
   copyAgentSignInToHub(program: AgentThreadLaunchProgram!, device: ID!): HubAgentSignIn!
   "Delete the copy of the sign-in of a program on the hub. Each bot on the hub with that program becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). False when the hub held no copy."
   removeHubAgentSignIn(program: AgentThreadLaunchProgram!): Boolean!
+  "Give the code that the page of the vendor showed. Only the session that opened the sign-in. False when the sign-in ended. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771). No MCP tool (MCP-004)."
+  replyHubAgentSignIn(session: ID!, code: String!): Boolean!
   hostedCommandLineClaim(cloudKey: String!, computer: String!): HostedDeviceInvite!
   claimCommandLineToken(claim: String!): RemoteAuthPayload!
 
@@ -7405,6 +7804,8 @@ type Mutation {
   clearVncCredential(deviceId: ID!): VncSettings!
   "Asks the device's daemon to set up krfb with a new VNC password (LVS-001, LVS-006). Linux devices with an enrolled daemon only; else VALIDATION. Sets vnc.enabled, port 5900, username null."
   setUpScreenSharing(deviceId: ID!): ScreenSharingSetup!
+  "Sets when the device's daemon keeps the computer awake; a null mode is the default. The daemon follows it after its next batch (R-939)."
+  setDeviceKeepAwake(deviceId: ID!, mode: KeepAwakeMode): DeviceKeepAwake!
   "The fingerprint must equal the one the hub saw, or CONFLICT. Login or browser token only (D-23, R-100)."
   acceptServerCertificate(deviceId: ID!, fingerprintSha256: String!): ServerCertificate!
   "Accepts the fingerprint observed in the last VNC connection test. CONFLICT if it differs. Login or browser token only (D-23, R-100)."
@@ -7766,11 +8167,54 @@ type Mutation {
   setModelPublisherApproval(mode: ModelPublisherApproval!): ModelPublisherApproval!
   "Turns the community search of modelHubSearch on or off and returns the setting (R-746). FORBIDDEN for an agent. Login or browser token only (D-23)."
   setModelHubCommunitySearch(on: Boolean!): Boolean!
+  """
+  Checks the credentials at the provider and keeps them sealed in this hub. For a
+  signed-in person, never an API key (D-23).
+  """
+  connectCloudAccount(input: ConnectCloudAccountInput!): CloudAccount!
+  """
+  Forgets the account, its credentials and the list of its servers. The servers stay at the
+  provider and in Devices. For a signed-in person, never an API key (D-23).
+  """
+  disconnectCloudAccount(id: ID!): ID!
+  """
+  Replaces the limits that each new server of the account must keep. Servers that are there
+  stay. For a signed-in person, never an API key (D-23).
+  """
+  setCloudAccountLimits(id: ID!, input: CloudAccountLimitsInput!): CloudAccount!
+  """
+  Replaces when the hub deletes the server by itself. An agent chooses that only when it
+  makes the server. For a signed-in person, never an API key (D-23).
+  """
+  setCloudServerEnd(id: ID!, input: CloudServerEndInput!): CloudServer!
+  """
+  Adds a server that the account has already. Nothing at the provider changes. The hub can then
+  delete the server when a signed-in person asks. For a signed-in person, never an API key (D-23).
+  """
+  importCloudServer(input: ImportCloudServerInput!): CloudServerImport!
+  """
+  Takes an imported server out of the list. It stays at the provider and in Devices. For a
+  signed-in person, never an API key (D-23).
+  """
+  forgetCloudServer(id: ID!): ID!
+  """
+  Orders a server that installs Anima and joins this hub as a device. The provider bills it
+  to the account from now until it is deleted. Follow it in `cloudServers`.
+  """
+  createCloudServer(input: CreateCloudServerInput!): CloudServer!
+  """
+  Deletes a server with its disk at the provider, then takes it off the link and removes its
+  device. `confirm` is its exact name. It cannot be undone. When the provider refuses,
+  nothing is removed. Only a signed-in person deletes a server that was imported.
+  """
+  deleteCloudServer(id: ID!, confirm: String!): ID!
 }
 
 type Subscription {
   managedCodeProviderLogin(device: ID!, input: ManagedCodeProviderLoginInput!): JSON!
   agentThreadEntries(id: ID!, afterSequence: String!): AgentThreadEntry!
+  "Sign the hub in to a program. Ends the sign-in when the client ends the subscription. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771). CONFLICT while a different sign-in of that program is open. UNAVAILABLE when the hub has no runner that is ready. No MCP tool (MCP-004)."
+  hubAgentSignIn(program: AgentThreadLaunchProgram!): HubAgentSignInStep!
 
   deviceStatusChanged(deviceId: ID): DeviceStatusChange!
   heartbeatAdded(checkId: ID, deviceId: ID): HeartbeatAdded!
@@ -8072,6 +8516,34 @@ type RemoteAuthPayload {
   operator: Operator!
 }
 
+enum AgentTermsProgram { claude_code codex grok }
+
+enum AgentTermsVerdict { allowed restricted unclear }
+
+enum AgentTermsAnswer { confirm not_now withdraw }
+
+"The terms of one agent program, and their confirmation on one device or on the hub (BOT-038)."
+type AgentTerms {
+  program: AgentTermsProgram!
+  "Who receives the messages of the agent."
+  vendor: String!
+  verdict: AgentTermsVerdict!
+  "The day of the last check, YYYY-MM-DD."
+  checkedOn: String!
+  url: String!
+  "Names the terms row. A changed row asks again."
+  revision: String!
+  "Null while a person must confirm the row of now."
+  confirmedAt: DateTime
+}
+
+input AgentTermsInput {
+  device: ID
+  program: AgentTermsProgram!
+  revision: String!
+  answer: AgentTermsAnswer!
+}
+
 type AgentThreadTool {
   name: String!
   version: String!
@@ -8185,6 +8657,11 @@ type AgentThreadRequestOffer {
 }
 
 input AgentThreadPromptInput { files: ID, command: ID!, thread: ID!, prompt: String! }
+input AgentThreadMarkInput {
+  kind: AgentThreadMarkKind!
+  "Until when the thread sleeps. Only for SNOOZE, at most 30 days from now."
+  until: DateTime
+}
 input AgentThreadStopInput {
   command: ID!
   thread: ID!
@@ -8496,4 +8973,283 @@ type LibraryHit { copyId: String!, locator: String!, excerpt: String!, score: In
 type MacTestBuilders {
   enabled: Boolean!
   excluded: [ID!]!
+}
+
+# Servers in a person's own cloud accounts (CVM-030)
+
+type CloudProvider {
+  """What `connectCloudAccount` takes."""
+  key: String!
+  name: String!
+  fields: [CloudProviderField!]!
+  """Whether a new server gets cores, memory and disk by hand, and no type."""
+  sizedByHand: Boolean!
+}
+
+"""One value that a person types to connect an account."""
+type CloudProviderField {
+  key: String!
+  label: String!
+  """The hub never shows it again."""
+  secret: Boolean!
+  """Whether the value is the text of a whole file."""
+  file: Boolean!
+  required: Boolean!
+  """Where to get it."""
+  help: String!
+  """The page of the provider where it is made."""
+  link: String
+  """The only values, when there are some."""
+  choices: [CloudFieldChoice!]!
+}
+
+type CloudFieldChoice {
+  value: String!
+  label: String!
+}
+
+type CloudAccount {
+  id: ID!
+  provider: CloudProvider!
+  label: String!
+  state: CloudAccountState!
+  """Why the account is `FAILING`."""
+  fault: String
+  connectedAt: DateTime!
+  """The ISO code of the prices; empty until the hub read them, or when there are none."""
+  currency: String!
+  """The most that a month of all servers together may cost, before tax; null for no limit."""
+  monthlyLimit: Float
+  """The most servers at the same time; null for no limit."""
+  mostServers: Int
+  """
+  What a month of the servers that Anima made costs, before tax, at the prices of their
+  orders. A deleted server counts until the end of its started hour. Disks, addresses and
+  traffic that the provider bills apart are not in it.
+  """
+  monthlyCost: Float!
+  """The servers that Anima made whose price is not known. `monthlyCost` leaves them out."""
+  unpricedServers: Int!
+}
+
+"""K1 `CloudAccountState`."""
+enum CloudAccountState {
+  CONNECTED
+  """The provider refused the credentials the last time that the hub used them."""
+  FAILING
+}
+
+type CloudAccountOptions {
+  """The ISO code of the prices; empty when the provider has none."""
+  currency: String!
+  locations: [CloudChoice!]!
+  """Empty for a provider that is sized by hand."""
+  types: [CloudServerType!]!
+  images: [CloudImage!]!
+  sshKeys: [CloudChoice!]!
+}
+
+"""An ID that `createCloudServer` takes, and its name."""
+type CloudChoice {
+  id: String!
+  name: String!
+}
+
+type CloudServerType {
+  id: String!
+  name: String!
+  cores: Int!
+  memoryMb: Int!
+  """0 when the disk is not a part of the type."""
+  diskGb: Int!
+  """One entry for each location that can make the type now."""
+  prices: [CloudPrice!]!
+}
+
+"""Before tax. Null when the provider does not say the price."""
+type CloudPrice {
+  location: String!
+  hourly: Float
+  monthly: Float
+}
+
+type CloudImage {
+  id: String!
+  name: String!
+  """The one location that has it; null for each location."""
+  location: String
+}
+
+type CloudServer {
+  id: ID!
+  account: CloudAccount!
+  """The name on the link and of a new device; at the provider too when Anima made it."""
+  name: String!
+  """The name at the provider."""
+  providerName: String!
+  """The ID at the provider; null while the provider did not answer the order."""
+  providerId: String
+  """
+  Whether a person imported it. Only a signed-in person deletes such a server, and it does not
+  count against the limits of the account.
+  """
+  imported: Boolean!
+  location: String!
+  """The type, or the size for a provider that is sized by hand."""
+  type: String!
+  state: CloudServerState!
+  """Why it is `FAILED`."""
+  fault: String
+  """
+  Whether `importCloudServer` gives a new install code for it: it is not a device, and Anima does
+  not install it now.
+  """
+  takesInstall: Boolean!
+  """The device that it became."""
+  device: Device
+  createdAt: DateTime!
+  """The price of a month at the order, before tax; null when the provider did not say it."""
+  monthly: Float
+  """When the hub deletes it by itself; null for no time."""
+  deleteAt: DateTime
+  """The hub deletes it after this many idle minutes; null for never."""
+  idleMinutes: Int
+  """Why the hub could not delete it at its end. It tries again each 10 minutes."""
+  endFault: String
+}
+
+"""K1 `CloudFoundServer`: a server of an account that is not in Anima."""
+type CloudFoundServer {
+  """The ID at the provider, which `importCloudServer` takes."""
+  id: String!
+  """The name at the provider."""
+  name: String!
+  """A name that `importCloudServer` takes."""
+  suggestedName: String!
+  location: String!
+  type: String!
+  state: CloudFoundServerState!
+  """The public IPv4 address, when the provider says one."""
+  address: String
+  """The device that has this address already. The import then installs nothing."""
+  device: Device
+}
+
+"""How a server of an account is, as its provider says."""
+enum CloudFoundServerState {
+  """It is being made or started."""
+  STARTING
+  RUNNING
+  OFF
+  """It is being deleted, or the provider reports a fault."""
+  OTHER
+}
+
+input ImportCloudServerInput {
+  account: ID!
+  """
+  The `id` of a `CloudFoundServer`, or the `providerId` of a `CloudServer` with `takesInstall`,
+  which gets a new code.
+  """
+  server: String!
+  """
+  1 to 63 small letters, digits and hyphens; leave it out for the suggested name. The new device
+  gets this name. The name at the provider stays.
+  """
+  name: String
+}
+
+"""K1 `CloudServerImport`."""
+type CloudServerImport {
+  server: CloudServer!
+  """What installs Anima on the server; null for a server that is a device already."""
+  install: CloudServerInstall
+}
+
+"""
+K1 `CloudServerInstall`: a person runs `line` on the server, as root or as a user with `sudo`. It
+asks for `code`.
+"""
+type CloudServerInstall {
+  """Holds no secret."""
+  line: String!
+  """A secret that works once. The hub shows it only in this answer."""
+  code: String!
+  expiresAt: DateTime!
+}
+
+"""K1 `CloudServerState`."""
+enum CloudServerState {
+  """The provider makes and starts it."""
+  CREATING
+  """It installs Anima and joins this hub."""
+  JOINING
+  """It is a device of this hub."""
+  JOINED
+  """It did not become a device. It can still exist at the provider, which then bills it."""
+  FAILED
+}
+
+"""One value of the form of a provider."""
+input CloudCredentialInput {
+  """The `key` of a `CloudProviderField`."""
+  key: String!
+  value: String!
+}
+
+input ConnectCloudAccountInput {
+  """The `key` of a `CloudProvider`."""
+  provider: String!
+  """Empty for the name that the provider gives the account."""
+  label: String! = ""
+  credentials: [CloudCredentialInput!]!
+  """An account that gets these credentials in place of its own."""
+  replaces: ID
+}
+
+input CreateCloudServerInput {
+  account: ID!
+  """1 to 63 small letters, digits and hyphens. The device gets this name too."""
+  name: String!
+  location: String!
+  image: String!
+  """The ID of a type; leave it out for a provider that is sized by hand."""
+  type: String
+  """The size, only for a provider that is sized by hand."""
+  size: CloudServerSizeInput
+  """IDs of SSH keys of the account."""
+  sshKeys: [String!]! = []
+  """When the hub deletes the server by itself; leave it out to keep the server."""
+  end: CloudServerEndInput
+}
+
+"""
+When the hub deletes a server with its disk by itself, whichever comes first. With neither
+value the server stays until it is deleted.
+"""
+input CloudServerEndInput {
+  """1 to 8760 hours from now."""
+  deleteAfterHours: Int
+  """
+  30 to 4320 minutes in which each minute used less than 5 percent of the processor, with
+  no session, job or agent thread. A server that only waits for visitors is idle too.
+  """
+  idleMinutes: Int
+}
+
+"""Both limits of an account; one that is left out is no limit."""
+input CloudAccountLimitsInput {
+  """
+  The most that a month of all servers together may cost, before tax, in the currency of the
+  account.
+  """
+  monthly: Float
+  """The most servers at the same time, 1 to 1000."""
+  servers: Int
+}
+
+input CloudServerSizeInput {
+  cores: Int!
+  memoryMb: Int!
+  diskGb: Int!
 }

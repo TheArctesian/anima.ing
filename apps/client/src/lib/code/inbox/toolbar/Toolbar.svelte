@@ -9,6 +9,7 @@
     search: string;
     /** The search field, for the key "/" of the page. */
     field?: HTMLInputElement | undefined;
+    filter?: HTMLButtonElement | undefined;
     projects: readonly Project[];
     chosen: ReadonlySet<string | null>;
     onProjects: (next: ReadonlySet<string | null>) => void;
@@ -21,7 +22,7 @@
     activeId?: string | undefined;
   }
 
-  let { search = $bindable(''), field = $bindable(), projects, chosen, onProjects, newOff, onNew, onFieldKey, activeId }: Props = $props();
+  let { search = $bindable(''), field = $bindable(), filter = $bindable(), projects, chosen, onProjects, newOff, onNew, onFieldKey, activeId }: Props = $props();
 </script>
 
 <!-- The toolbar of the inbox (02 section 5.3): the search, then the project filter and New thread. It does not scroll. -->
@@ -58,7 +59,7 @@
   </label>
   <!-- T3: 4 px after the search field, no gap between the buttons (08 inbox 25). -->
   <span class="group">
-  {#if projects.length > 0}<ProjectFilter {projects} {chosen} onChoose={onProjects} />{/if}
+  {#if projects.length > 0}<ProjectFilter bind:trigger={filter} {projects} {chosen} onChoose={onProjects} />{/if}
   <Tooltip text={newOff === null ? 'New thread (⌘N)' : `New thread: ${newOff}`}>
     <button
       type="button"

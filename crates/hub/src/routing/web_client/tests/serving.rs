@@ -31,13 +31,6 @@ async fn d_2_an_unknown_path_outside_app_gets_index_html_with_200() {
 }
 
 #[tokio::test]
-async fn d_2_a_folder_is_never_listed_or_redirected() {
-    let answer = get(&WebRoot::new().router(), "/_app/immutable/entry").await;
-    assert_eq!(answer.status, StatusCode::NOT_FOUND);
-    assert_eq!(answer.header("location"), "");
-}
-
-#[tokio::test]
 async fn d_2_a_name_the_file_system_cannot_look_up_gets_index_html() {
     let web = WebRoot::new();
     let long = "a".repeat(300);

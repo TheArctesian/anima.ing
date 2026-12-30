@@ -72,6 +72,7 @@ async fn cmd_020_checks_are_created_paused_resumed_and_deleted_on_the_hub(pool: 
 
     let paused = anima.run(&words("check pause ssh-port --device web")).await;
     assert_eq!(paused.code, 0, "{paused:?}");
+    assert!(paused.stdout.contains("PAUSED"), "{paused:?}");
     let on_hub = checks_on(&hub, &reader, &device).await;
     assert!(on_hub.contains(&row("ssh-port", "TCP", true)), "{on_hub:?}");
     let resumed = anima

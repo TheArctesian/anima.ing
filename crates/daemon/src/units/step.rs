@@ -24,6 +24,8 @@ pub struct Step {
     pub env: Vec<(&'static str, String)>,
     /// `launchctl bootstrap` right after `bootout` answers EIO for some seconds, so it gets several tries.
     pub retries: &'static [Duration],
+    /// The files that a root shell removes when this step fails.
+    pub undo: &'static [&'static str],
 }
 
 impl Step {
@@ -35,6 +37,7 @@ impl Step {
             may_not_run: false,
             env: Vec::new(),
             retries: &[],
+            undo: &[],
         }
     }
 
@@ -43,6 +46,32 @@ impl Step {
     pub(super) fn with_args(mut self, args: Vec<String>) -> Self {
         self.args = args;
         self
+    }
+}
+
+/// A question of the terminal before commands run as root.
+#[derive(Clone, Copy, Debug)]
+pub struct Question<'a> {
+    pub text: &'a str,
+    /// Whether an empty line is yes.
+    pub enter: bool,
+}
+
+impl<'a> From<&'a str> for Question<'a> {
+    fn from(text: &'a str) -> Self {
+        Self { text, enter: false }
+    }
+}
+
+impl Question<'_> {
+    /// Whether `line` is yes. The end of the input, with no line, is no.
+    #[must_use]
+    pub fn accepts(&self, line: &str) -> bool {
+        match line.trim().to_ascii_lowercase().as_str() {
+            "y" | "yes" => true,
+            "" => self.enter && !line.is_empty(),
+            _ => false,
+        }
     }
 }
 

@@ -36,7 +36,7 @@
   {:else if manage.state === 'old-daemon'}
     <p class="hint">The daemon on this computer is older than the app. Restart the app to update it.</p>
   {:else}
-    <p class="hint">The hub can install and change applications on the system Docker engine of this computer. The system asks for your password. Off keeps the applications running.</p>
+    <p class="hint">The hub can install and change applications on this computer. Setup enables hosting by default and asks for your password to install missing software. On Bazzite, restart after Docker is staged. Turning hosting off keeps applications running.</p>
   {/if}
 {/snippet}
 {#snippet message()}<p role="alert">{manage.message}</p>{/snippet}

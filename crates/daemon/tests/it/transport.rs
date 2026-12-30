@@ -34,6 +34,8 @@ async fn met_020_a_redirect_is_a_failed_request_and_is_not_followed() {
     );
 }
 
+mod estimate;
+
 fn private_folder() -> tempfile::TempDir {
     let folder = tempfile::tempdir().expect("a folder");
     #[cfg(unix)]
@@ -55,6 +57,7 @@ async fn k8_1_a_push_reaches_the_hub_through_the_socket_of_the_link() {
         client.push(&token(), &batch()).await,
         Answer::Accepted(None)
     );
+    assert!(hub.seen("push")[0].estimate);
     assert_eq!(
         hub.seen("push")[0].bearer.as_deref(),
         Some(token().expose())

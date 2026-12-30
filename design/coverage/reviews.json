@@ -1,0 +1,375 @@
+[
+  {
+    "path": "apps/client/src/lib/nav/collapse/CollapseToggle.svelte",
+    "commit": "a89dec8117e7f5895827b54a48f009c668fec049",
+    "fingerprint": "f88e7d3790cfdb066022761624fe24bd19d3af3ad37d1dd9199b3da455d0a378.fe8f2dd83744b65d3305e97499f2caef923fd956811acad757ed46ce389a1ab4",
+    "trigger": "Open Settings at a collapsible width",
+    "platform": "Web and desktop",
+    "capability": "Signed in with the sidebar toggle available",
+    "owner": "DS-03",
+    "states": [
+      "expanded",
+      "collapsed",
+      "hover",
+      "pressed",
+      "keyboard focus",
+      "expand from rail",
+      "unavailable at compact widths"
+    ],
+    "configurations": [
+      "WebKit Graphite dark 1280 IBM Plex reduced motion",
+      "WebKit Graphite light 1280 IBM Plex reduced motion",
+      "WebKit Graphite dark 1280 OpenDyslexic reduced motion",
+      "WebKit Nord dark 1440 IBM Plex reduced motion",
+      "WebKit Nord light 1440 IBM Plex reduced motion",
+      "Chromium keyboard",
+      "Firefox keyboard",
+      "desktop native title bar",
+      "desktop overlay title bar",
+      "desktop normal motion"
+    ],
+    "bindings": [
+      {
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sidebar",
+        "blob": "f88e7d3790cfdb066022761624fe24bd19d3af3ad37d1dd9199b3da455d0a378.8b52eb388f37648b53aa45f8febf87db0d505df2b4664fcf46967ab33eaa9f01.d2fa1349b174041081e59474c399ffc2a5c4111de48f5a99d059295a264fb308",
+        "steps": "Open Appearance with Library and Projects enabled"
+      },
+      {
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-compact",
+        "blob": "f88e7d3790cfdb066022761624fe24bd19d3af3ad37d1dd9199b3da455d0a378.8b52eb388f37648b53aa45f8febf87db0d505df2b4664fcf46967ab33eaa9f01.d2fa1349b174041081e59474c399ffc2a5c4111de48f5a99d059295a264fb308",
+        "steps": "Activate Collapse sidebar"
+      }
+    ],
+    "cases": [
+      {
+        "state": "expanded",
+        "configuration": "WebKit Graphite dark 1280 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sidebar",
+        "expected": "Collapse sidebar has expanded state true"
+      },
+      {
+        "state": "expanded",
+        "configuration": "WebKit Graphite light 1280 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sidebar",
+        "expected": "Collapse sidebar has expanded state true"
+      },
+      {
+        "state": "expanded",
+        "configuration": "WebKit Graphite dark 1280 OpenDyslexic reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sidebar",
+        "expected": "Collapse sidebar has expanded state true"
+      },
+      {
+        "state": "expanded",
+        "configuration": "WebKit Nord dark 1440 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sidebar",
+        "expected": "Collapse sidebar has expanded state true"
+      },
+      {
+        "state": "expanded",
+        "configuration": "WebKit Nord light 1440 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sidebar",
+        "expected": "Collapse sidebar has expanded state true"
+      },
+      {
+        "state": "collapsed",
+        "configuration": "WebKit Graphite dark 1280 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-compact",
+        "expected": "Expand sidebar has expanded state false"
+      },
+      {
+        "state": "collapsed",
+        "configuration": "WebKit Graphite light 1280 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-compact",
+        "expected": "Expand sidebar has expanded state false"
+      },
+      {
+        "state": "collapsed",
+        "configuration": "WebKit Graphite dark 1280 OpenDyslexic reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-compact",
+        "expected": "Expand sidebar has expanded state false"
+      },
+      {
+        "state": "collapsed",
+        "configuration": "WebKit Nord dark 1440 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-compact",
+        "expected": "Expand sidebar has expanded state false"
+      },
+      {
+        "state": "collapsed",
+        "configuration": "WebKit Nord light 1440 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-compact",
+        "expected": "Expand sidebar has expanded state false"
+      }
+    ],
+    "exclusions": []
+  },
+  {
+    "path": "apps/client/src/lib/nav/status/HubStatus.svelte",
+    "commit": "a89dec8117e7f5895827b54a48f009c668fec049",
+    "fingerprint": "f88e7d3790cfdb066022761624fe24bd19d3af3ad37d1dd9199b3da455d0a378.eee7700d5995244c04adb42b0e052e36d542661b94624d7f163e6505e99956f9",
+    "trigger": "Inspect the status below Live sessions",
+    "platform": "Web and desktop",
+    "capability": "An active hub session or retained data during connection loss",
+    "owner": "DS-03",
+    "states": [
+      "connected",
+      "disconnected",
+      "hosted name",
+      "self-hosted name",
+      "long host",
+      "icon only",
+      "reconnection",
+      "hidden on phone"
+    ],
+    "configurations": [
+      "WebKit Graphite dark 1280 IBM Plex reduced motion",
+      "WebKit Graphite light 1280 IBM Plex reduced motion",
+      "WebKit Graphite dark 1280 OpenDyslexic reduced motion",
+      "WebKit Nord dark 1440 IBM Plex reduced motion",
+      "WebKit Nord light 1440 IBM Plex reduced motion",
+      "Chromium keyboard",
+      "Firefox keyboard",
+      "desktop native title bar",
+      "desktop overlay title bar",
+      "desktop normal motion"
+    ],
+    "bindings": [],
+    "cases": [],
+    "exclusions": []
+  },
+  {
+    "path": "apps/client/src/lib/sessions/live/LiveSessions.svelte",
+    "commit": "a89dec8117e7f5895827b54a48f009c668fec049",
+    "fingerprint": "f88e7d3790cfdb066022761624fe24bd19d3af3ad37d1dd9199b3da455d0a378.034efa006cb38eeb915aa50f23dc367cce964f670c698dbfed2a38eb11e77a8e",
+    "trigger": "Activate Live sessions above hub status",
+    "platform": "Web and desktop",
+    "capability": "Signed in, no real session termination",
+    "owner": "DS-03",
+    "states": [
+      "closed",
+      "open",
+      "empty",
+      "load failure",
+      "stop busy",
+      "stop failure",
+      "stale updates",
+      "focus after removal",
+      "keyboard cycle",
+      "escape",
+      "outside dismissal",
+      "count change",
+      "rail"
+    ],
+    "configurations": [
+      "WebKit Graphite dark 1280 IBM Plex reduced motion",
+      "WebKit Graphite light 1280 IBM Plex reduced motion",
+      "WebKit Graphite dark 1280 OpenDyslexic reduced motion",
+      "WebKit Nord dark 1440 IBM Plex reduced motion",
+      "WebKit Nord light 1440 IBM Plex reduced motion",
+      "Chromium keyboard",
+      "Firefox keyboard",
+      "desktop native title bar",
+      "desktop overlay title bar",
+      "desktop normal motion"
+    ],
+    "bindings": [
+      {
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sessions",
+        "blob": "f88e7d3790cfdb066022761624fe24bd19d3af3ad37d1dd9199b3da455d0a378.8b52eb388f37648b53aa45f8febf87db0d505df2b4664fcf46967ab33eaa9f01.d2fa1349b174041081e59474c399ffc2a5c4111de48f5a99d059295a264fb308",
+        "steps": "Open Live sessions, dismiss with Escape, then reopen"
+      }
+    ],
+    "cases": [
+      {
+        "state": "open",
+        "configuration": "WebKit Graphite dark 1280 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sessions",
+        "expected": "The named group is visible, hides on Escape and returns on activation"
+      },
+      {
+        "state": "open",
+        "configuration": "WebKit Graphite light 1280 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sessions",
+        "expected": "The named group is visible, hides on Escape and returns on activation"
+      },
+      {
+        "state": "open",
+        "configuration": "WebKit Graphite dark 1280 OpenDyslexic reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sessions",
+        "expected": "The named group is visible, hides on Escape and returns on activation"
+      },
+      {
+        "state": "open",
+        "configuration": "WebKit Nord dark 1440 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sessions",
+        "expected": "The named group is visible, hides on Escape and returns on activation"
+      },
+      {
+        "state": "open",
+        "configuration": "WebKit Nord light 1440 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-sessions",
+        "expected": "The named group is visible, hides on Escape and returns on activation"
+      }
+    ],
+    "exclusions": []
+  },
+  {
+    "path": "apps/client/src/lib/hosting/sections/HostingSections.svelte",
+    "commit": "a89dec8117e7f5895827b54a48f009c668fec049",
+    "fingerprint": "f88e7d3790cfdb066022761624fe24bd19d3af3ad37d1dd9199b3da455d0a378.40778430eb69bf39987f6e9ea5ec757e23abf757fa5aee070f401cd0523f5096",
+    "trigger": "Navigate to Hosting",
+    "platform": "Web, desktop and mobile",
+    "capability": "Hosting enabled",
+    "owner": "DS-03",
+    "states": [
+      "expanded",
+      "rail",
+      "models disclosure",
+      "nested selection",
+      "projects",
+      "online",
+      "offline",
+      "unknown availability",
+      "phone selector",
+      "keyboard focus"
+    ],
+    "configurations": [
+      "WebKit Graphite dark 1280 IBM Plex reduced motion",
+      "WebKit Graphite light 1280 IBM Plex reduced motion",
+      "WebKit Graphite dark 1280 OpenDyslexic reduced motion",
+      "WebKit Nord dark 1440 IBM Plex reduced motion",
+      "WebKit Nord light 1440 IBM Plex reduced motion",
+      "Chromium keyboard",
+      "Firefox keyboard",
+      "desktop native title bar",
+      "desktop overlay title bar",
+      "desktop normal motion",
+      "WebKit Graphite light 390 touch",
+      "WebKit Nord dark 390 touch",
+      "iOS native",
+      "Android native"
+    ],
+    "bindings": [
+      {
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-hosting",
+        "blob": "f88e7d3790cfdb066022761624fe24bd19d3af3ad37d1dd9199b3da455d0a378.8b52eb388f37648b53aa45f8febf87db0d505df2b4664fcf46967ab33eaa9f01.d2fa1349b174041081e59474c399ffc2a5c4111de48f5a99d059295a264fb308",
+        "steps": "Open Hosting"
+      },
+      {
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-rail",
+        "blob": "f88e7d3790cfdb066022761624fe24bd19d3af3ad37d1dd9199b3da455d0a378.8b52eb388f37648b53aa45f8febf87db0d505df2b4664fcf46967ab33eaa9f01.d2fa1349b174041081e59474c399ffc2a5c4111de48f5a99d059295a264fb308",
+        "steps": "Collapse Hosting sidebar"
+      }
+    ],
+    "cases": [
+      {
+        "state": "expanded",
+        "configuration": "WebKit Graphite dark 1280 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-hosting",
+        "expected": "Main sidebar collapses and Hosting sections stay expanded"
+      },
+      {
+        "state": "expanded",
+        "configuration": "WebKit Graphite light 1280 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-hosting",
+        "expected": "Main sidebar collapses and Hosting sections stay expanded"
+      },
+      {
+        "state": "expanded",
+        "configuration": "WebKit Graphite dark 1280 OpenDyslexic reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-hosting",
+        "expected": "Main sidebar collapses and Hosting sections stay expanded"
+      },
+      {
+        "state": "expanded",
+        "configuration": "WebKit Nord dark 1440 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-hosting",
+        "expected": "Main sidebar collapses and Hosting sections stay expanded"
+      },
+      {
+        "state": "expanded",
+        "configuration": "WebKit Nord light 1440 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-hosting",
+        "expected": "Main sidebar collapses and Hosting sections stay expanded"
+      },
+      {
+        "state": "rail",
+        "configuration": "WebKit Graphite dark 1280 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-rail",
+        "expected": "Expand Hosting sidebar reports collapsed state"
+      },
+      {
+        "state": "rail",
+        "configuration": "WebKit Graphite light 1280 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-rail",
+        "expected": "Expand Hosting sidebar reports collapsed state"
+      },
+      {
+        "state": "rail",
+        "configuration": "WebKit Graphite dark 1280 OpenDyslexic reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-rail",
+        "expected": "Expand Hosting sidebar reports collapsed state"
+      },
+      {
+        "state": "rail",
+        "configuration": "WebKit Nord dark 1440 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-rail",
+        "expected": "Expand Hosting sidebar reports collapsed state"
+      },
+      {
+        "state": "rail",
+        "configuration": "WebKit Nord light 1440 IBM Plex reduced motion",
+        "scenario": "screen:apps/client/browser/gallery/screens-navigation.ts:navigation-rail",
+        "expected": "Expand Hosting sidebar reports collapsed state"
+      }
+    ],
+    "exclusions": []
+  },
+  {
+    "path": "apps/client/src/lib/nav/Nav.svelte",
+    "commit": "a89dec8117e7f5895827b54a48f009c668fec049",
+    "fingerprint": "f88e7d3790cfdb066022761624fe24bd19d3af3ad37d1dd9199b3da455d0a378.a27a149dee8693c77414053d1febc55a1969adba5f720b44f03039f0b12d553d",
+    "trigger": "Sign in and open a destination",
+    "platform": "Web, desktop and mobile",
+    "capability": "Vary available extensions, runner capabilities and viewport",
+    "owner": "DS-03",
+    "states": [
+      "expanded",
+      "compact",
+      "phone tabs",
+      "keyboard open",
+      "selected link",
+      "Code badge",
+      "Library",
+      "Projects",
+      "Builds",
+      "VPN",
+      "running work",
+      "resize",
+      "focus",
+      "drag region",
+      "safe area",
+      "overflow"
+    ],
+    "configurations": [
+      "WebKit Graphite dark 1280 IBM Plex reduced motion",
+      "WebKit Graphite light 1280 IBM Plex reduced motion",
+      "WebKit Graphite dark 1280 OpenDyslexic reduced motion",
+      "WebKit Nord dark 1440 IBM Plex reduced motion",
+      "WebKit Nord light 1440 IBM Plex reduced motion",
+      "Chromium keyboard",
+      "Firefox keyboard",
+      "desktop native title bar",
+      "desktop overlay title bar",
+      "desktop normal motion",
+      "WebKit Graphite light 390 touch",
+      "WebKit Nord dark 390 touch",
+      "iOS native",
+      "Android native"
+    ],
+    "bindings": [],
+    "cases": [],
+    "exclusions": []
+  }
+]

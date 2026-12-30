@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { admit, attachmentOf, classify, fileIcon, foldedName, laidOut, LIMITS, pasteDecision, previewStep, readingWords, sentAsImage, sizeWords, type ClipboardFacts, type DraftFacts, type FileFacts } from './attach';
+import { admit, attachmentOf, classify, fileIcon, laidOut, LIMITS, pasteDecision, previewStep, readingWords, sentAsImage, sizeWords, type ClipboardFacts, type DraftFacts, type FileFacts } from './attach';
 import { ATTACHMENTS } from './fixture';
 
 const MB = 1024 * 1024;
@@ -120,6 +120,7 @@ describe('a paste', () => {
   it('folds a text of 32 KB, by characters or by bytes, into a file with a free name', () => {
     expect(pasteDecision({ ...clip, plainText: long.slice(1) }, draft)).toEqual({ act: 'editor' });
     expect(pasteDecision({ ...clip, plainText: long }, draft)).toEqual({ act: 'fold', name: 'pasted-text.txt', mime: 'text/plain;charset=utf-8' });
+    expect(pasteDecision({ ...clip, plainText: long }, { ...draft, names: ['pasted-text.txt'] })).toMatchObject({ act: 'fold', name: 'pasted-text-2.txt' });
     expect(pasteDecision({ ...clip, plainText: 'é'.repeat(16 * 1024) }, { ...draft, names: ['Pasted-Text.txt', 'pasted-text-2.txt'] })).toEqual({
       act: 'fold',
       name: 'pasted-text-3.txt',
@@ -148,11 +149,6 @@ describe('a paste', () => {
       title: 'Pasted text is too large to attach',
       description: 'Reduce the clipboard contents or save a smaller excerpt as a file.',
     });
-  });
-
-  it('names folded pastes in a row', () => {
-    expect(foldedName([])).toBe('pasted-text.txt');
-    expect(foldedName(['pasted-text.txt'])).toBe('pasted-text-2.txt');
   });
 });
 

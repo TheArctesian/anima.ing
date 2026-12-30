@@ -15,6 +15,7 @@ use crate::{
     failure::Failure,
     hub::{Hub, HubError, Origin, Token},
     invocation::Invocation,
+    output::{Phrase, Tone},
 };
 
 #[derive(GraphQLQuery)]
@@ -48,9 +49,14 @@ pub(crate) fn show_code(
     code: &str,
     uri: &str,
 ) -> Result<(), Failure> {
-    invocation.output.message(&format!(
-        "Your one-time code: {code}\nEnter it at {uri}. It expires in ten minutes."
-    ));
+    invocation.output.message(
+        Phrase::from("Your one-time code: ")
+            .with(code, Tone::Selected)
+            .plain("\nEnter it at ")
+            .with(uri, Tone::Link)
+            .plain(". It expires in ten minutes."),
+    );
+    invocation.output.gap();
     if invocation.prompter.interactive()
         && (web
             || invocation
@@ -63,6 +69,7 @@ pub(crate) fn show_code(
             .output
             .message("Open the address above in a browser on this or another computer.");
     }
+    invocation.output.waiting("Waiting for your approval.");
     Ok(())
 }
 

@@ -10,7 +10,7 @@ The hub groups its domains under parent nouns so `crates/hub/src/` stays within 
 
 | Group | Modules |
 | --- | --- |
-| `crates/hub/src/fleet/` | The device manager: `access`, `agent_threads` (TH21), `agent_usage` (R-135), `bots` (TH189, R-768), `builds`, `checks`, `credentials`, `devices`, `events`, `maintenance`, `metrics`, `notifications`, `retention`, `rollout` (U6-hub, R-900), `sessions`, `ssh`, `targets` (a leaf), `trust`, `vpn`, `web_interfaces`; `compute` (folder `compute/`, parts `library` and, task L1-5, `policy`; R-343) |
+| `crates/hub/src/fleet/` | The device manager: `access`, `agent_threads` (TH21), `agent_usage` (R-135), `bots` (TH189, R-768), `builds`, `checks`, `cloud_servers` (CVM-030), `credentials`, `devices`, `events`, `maintenance`, `metrics`, `notifications`, `retention`, `rollout` (U6-hub, R-900), `sessions`, `ssh`, `targets` (a leaf), `trust`, `vpn`, `web_interfaces`; `compute` (folder `compute/`, parts `library` and, task L1-5, `policy`; R-343) |
 
 The leaf modules other than `targets` and the wiring stay at `crates/hub/src/`. A domain path in Rust goes through its group: `crate::fleet::devices`, `anima_hub::fleet::checks`. `quality/hub-modules.json` lists the groups under `groups`; the REPO-004 check reads a module inside a group as a top-level module. Later groups (`engine/`, `vault/`, `life/`, `work/`, Section 6 of `docs/plans/extensions-plan.md`) are added by the task that adds their first code.
 
@@ -266,12 +266,14 @@ are private to `events`.
 | `agent_threads` (AnimaOS managed Code) | `access` for human identity and GraphQL guards, `events` for the authenticated actor, `devices` to resolve the enrolled node during live provider login |
 | `code_previews` (AnimaOS managed Code) | `access` for cookie and desktop origin rules, `agent_threads` for browser sessions and workspace-bound preview authorization, `devices` for the authorized node's address |
 | `bots` (TH189; K1 bots of Code, R-768) | `projects` (`project_exists`, `project_of_repository` only: a bot names a project and a repository of that project), `devices` (`get`, `Error` only: the node of the place), `agent_threads` (`remote::offered`, `remote::Pair`, `remote::Program` only: the folder must be one that the node offered for that program and project, THR-264), `events` (the trail types, `AuditAction`, `AuditTarget::Bot`), `work::projects` (`readable` and `Readable` only: the repository that the events of a bot come from, TH191), `engine::sources` (`Scheduling` and `Keep` only: the GitHub App read of the events, TH191), `credentials` (`Vault`, `Sealed`, `Secret` only: the sealed copy of a sign-in, TH204). No cycle: none of these imports `bots` |
+| `workstreams` (WK3; K1 workstreams, R-981) | `projects` (`project_exists`, `project_of_repository`, `linked_pull_request`, `Progress`, `issue_exists`, `MergeMethod` only), `bots` (`get`, `Error` only: the lead exists), `agent_threads` (`activity`, `Activity` only: what a linked thread does now, never its title or text), `events` (the trail types, `AuditAction`, `AuditTarget::Workstream`) |
 | `jobs` (AnimaOS Hosting) | `events` for work records, `devices` for the enrolled-device lock during admission, `credentials` for sealing and releasing the exact Compose inputs |
 | `artifacts` (AnimaOS source builds) | `jobs` for live attempt ownership and completed source-build lookup, `access` for operator authentication, `events` for artifact audits |
 | `metrics` (AnimaOS source builds, adds) | `artifacts` for the authenticated daemon upload and retention handoff |
 | `checkout` (AnimaOS private source builds) | `jobs` for the held attempt, pin and one-use release ledger, `projects` for the locked repository binding, `sources` for account standing, scoped issuance and revocation, `credentials` for sealing deferred revocations, `events` for the authenticated request address |
 | `metrics` (AnimaOS private source builds, adds) | `checkout` for single-use release through the authenticated work route |
 | `rollout` (R-900 item 3; task U6-hub; ROL-005 to ROL-052, K8 Section 8) | `builds` (`Version` only), `devices` (`get`, `hub_computers`, `Device`, `Error` only: the name of a machine in an event, and the hub's own computer that goes in the last step, R-908 item 2), `events` (`record`, `NewEvent`, `Bus`, the trail types), `checks` (`keep_update_check`, `report_update_check`, `OwnReport`, `Error` only: the update check of each machine whose daemon updates itself, R-908 item 1; it never imports the `store` of `checks`). It reads no table of `metrics`: the push transaction gives it the time and the `daemonVersion` of each batch. Its `graphql.rs` (and its folder) also imports `access` (`Authenticated`, `person_only` only: each mutation refuses an API key, OD-ROL-9, D-23) and `metrics` (`ended_daemon_tokens` only: the state "Enrol again", ROL-043), and `maintenance` (`Weekday` only: the K1 days of the window of ROL-048); that edge is a graphql edge, so no cycle |
+| `cloud_servers` (CVM-030 to CVM-033; tasks CVM-T1 to CVM-T3; K2 1200) | `credentials` (`Vault`, `Secret`, `store_source_secret`, `load_source_secret`, `clear_source_secret` only), `devices` (`at_host`, `at_addresses`, `host_in`, `Error` only; `Device`, `DevicesById` in `cloud_servers/graphql`), `events` (the trail types), `link` (`Desk`, `Admission`, `ComputerClaims`, `Record` only), `rollout` (`release::public_key` only); `access` only in `cloud_servers/graphql`; the leaf `targets`; the crate `cloud-servers`. `schema/cloud_server_removal.rs` joins the delete at the provider with the removal of the device, and `schema/cloud_server_ends.rs` does the same when the end of a server comes, with what `metrics`, `sessions`, `jobs` and `agent_threads` say about its work |
 | `metrics` (R-900 item 3, adds; task U6-hub) | `rollout`: the push transaction writes the `update` member and the build of each batch (`rollout::record_batch`) and the answer carries the `update` instruction (`rollout::instruct`); the routes `POST /daemon/v1/update/record` and `POST /daemon/v1/update/file` (K8 Section 8.3) take the daemon token in `metrics` and give the kept release of `rollout::release`. No cycle: `rollout` does not import `metrics` outside its graphql module |
 | `metrics` (R-905, adds; task OS5-A7) | `os_updates` (`record_report`, `forget_report`, `Error` only): the push transaction writes the `osUpdate` member of each batch (K8 Section 4), and a new or revoked daemon token clears the report. No cycle: `os_updates` imports `metrics` nowhere |
 
@@ -312,6 +314,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 | `routes` (R-302; task H21) | `access` | the `Authenticated` guard on `applicationRoutes`, `applicationRoute`, `addApplicationRoute`, `checkApplicationRoute`, `removeApplicationRoute`; `operator_only` and `operator_status` on the three mutations, which join `API_KEY_REFUSED_ROOTS` (making an application public is for a person with a second factor, SF-232) |
 | `routes` (adds; accepted by R-925 (H330 a)) | `access` | the `Authenticated` guard on `routeSessions`, `startRouteSignIn` and `endRouteSession`; `Identity::browser_session` on `startRouteSignIn` (FORBIDDEN when it is `None`); `person_only` on `routeSessions` and `endRouteSession`; both mutations join `API_KEY_REFUSED_ROOTS` |
 | `bots` (TH189; R-768) | `access`, `events`, `agent_threads` | the `Authenticated` guard on the 3 queries and 8 mutations of bots; `person_only` and the declared actor kind (`Operator`, `ActorKind::Agent`) on `setBotAskers`, which joins `API_KEY_REFUSED_ROOTS` (THR-268); the `Trail` of each mutation; `agent_threads::graphql::LaunchProgram` for `Bot.program` and `BotInput.program` |
+| `workstreams` (WK3; R-981) | `access`, `events` | the `Authenticated` guard on the 2 queries and 9 mutations; `person_only` and the declared actor kind (`Operator`, `ActorKind::Agent`) on each mutation, and each joins `API_KEY_REFUSED_ROOTS` (WKS-030); the `Trail` of each mutation |
 
 `sessions` already depends on `access`. GraphQL adapters use `access` for admission. `Operator` and `ClientAddr` belong to `events` (R-019).
 
@@ -647,7 +650,7 @@ The stream replays durable entries by sequence before waiting for newer ones.
 ## bots (TH189; K1 bots of Code approved by R-768; THR-261 to THR-285)
 
 Folder `crates/hub/src/fleet/bots/`. The domain owns the tables of K2 range 1100–1119. Its
-`graphql.rs` serves `bots`, `bot`, `botTriggers` and the mutations `makeBot`, `changeBot`,
+`graphql.rs` serves `bots`, `bot`, `botTriggers`, `botRuns` and the mutations `makeBot`, `changeBot`,
 `confirmBotTerms`, `pauseBot`, `resumeBot`, `stopBot`, `deleteBot` and `setBotAskers`. Each
 mutation writes its audit entry of Section 6.15.1 of agent-threads.md in its transaction. No entry,
 event, log line or error holds the instructions (THR-280). `runBot` is not served until the runner
@@ -657,6 +660,9 @@ seconds writes `bots.events` and the `triggers` of the events. The copies of the
 the hub keeps are `bots::sign_ins` (TH204, migration 1102); only `bots::runner` opens one.
 `hubAgentSignIns` and `removeHubAgentSignIn` are served to a person only and join
 `API_KEY_REFUSED_ROOTS` (D-23).
+The record of each run is `bots.runs` (TH234, migration 1110): `store::active_run` alone claims and
+releases a run, and a release needs the reason of the end, which `runs::ending` gives from the facts
+(THR-296). `botRuns` reads it.
 
 ```rust
 pub async fn list(db: &PgPool) -> Result<Vec<Bot>, Error>;
@@ -669,7 +675,7 @@ pub async fn make(conn: &mut PgConnection, definition: &Definition, now: DateTim
 pub async fn change(conn: &mut PgConnection, (id, revision): (BotId, i32), definition: &Definition, now: DateTime<Utc>) -> Result<(Bot, Bot), Error>;
 /// Returns the bot and the triggers skipped while it was paused.
 pub async fn set_paused(conn: &mut PgConnection, id: BotId, paused: bool, now: DateTime<Utc>) -> Result<(Bot, i32), Error>;
-pub async fn stop(conn: &mut PgConnection, id: BotId) -> Result<Bot, Error>;
+pub async fn stop(conn: &mut PgConnection, id: BotId, link: &runner::channel::Link, now: DateTime<Utc>) -> Result<(Bot, Option<Uuid>), Error>;
 /// `confirm` must be the exact name; refused while a run is active.
 pub async fn delete(conn: &mut PgConnection, id: BotId, confirm: &str) -> Result<Bot, Error>;
 /// Returns the bot, the added and the removed accounts.
@@ -918,6 +924,38 @@ pub async fn standing(conn: &mut PgConnection, accounts: &[SourceAccountId]) -> 
 ```
 
 Sub-folders of `projects/`, each with its face file: `forge/` (repository row to account and `RepositoryAccess`, `LiveFailure` and `Settled` to K7 codes and fixed words, cursors, the change entries of the audit), `pull_requests/`, `issues/`, `workflows/`, `history/` (commits, branches, releases, checks, commit status), `code/`. `projects/graphql.rs` merges the old and new roots and keeps the names `projects::graphql::Query` and `Mutation`, so `schema.rs` does not change. The fork rule reads the agent declaration from `events::Operator` (as `openGithubConnect` does). `fleet/events/model.rs` gains `AuditTarget::Repository` and `AuditAction::Merge`. The engine still imports no extension.
+
+## workstreams (work; WK3; K1 approved by R-981; WKS-001 to WKS-010, WKS-022 to WKS-024, WKS-030 to WKS-032)
+
+Folder `crates/hub/src/work/workstreams/`. The domain owns the tables of K2 range 1220–1239. It keeps
+the record of a workstream. Nothing acts on it yet: no lead runs, no thread starts and the hub merges
+nothing (WK4, WK5, WK10, WK11). `stopWorkstream` (WK9) and `takeWorkstreamPieceBack` (WK10) stay in
+`contracts/proposed/workstreams-k1.graphql`. Each mutation is of the person only, locks its workstream
+and writes one audit entry in its transaction: `workstream.make`, `workstream.change`,
+`workstream.state`, `workstream.delete`, `workstream.piece.add`, `workstream.piece.decide`,
+`workstream.piece.order`, `workstream.piece.link` and `workstream.question.decide`. No entry, event, log
+line or error holds a name, a title, a brief, a question, an answer or a reason (LOG-007).
+
+`pieces::state` and `pieces::note` give the state of a piece from facts at each read (WKS-006).
+`facts` reads them: the threads from `agent_threads`, the pull request through the port `facts::Forge`,
+which `main.rs` fills with `facts::Github` (`Dependencies.workstream_forge`). No transaction is open while
+GitHub is read. When GitHub cannot be read, the last stored fact counts. The oldest read goes first,
+and a dropped or finished piece and a finished workstream are not read. A merge that the hub saw is stored
+with its branch and its commit and is not read again. It finishes the piece only when it went into a branch of
+`merges`, or into the default branch of a repository that `merges` does not name. Each write of a read or a link
+locks the workstream and leaves out an answer that is older than the record. A mutation answers from the stored facts.
+
+```rust
+pub async fn list(db: &PgPool) -> Result<Vec<Workstream>, Error>;
+pub async fn get(db: &PgPool, id: WorkstreamId) -> Result<Option<Workstream>, Error>;
+/// The projects and the lead exist, and the repository of each merge is of one of the projects.
+pub async fn verify(db: &PgPool, definition: &Definition) -> Result<(), Error>;
+```
+
+For workstreams, `projects` adds `pub(crate) async fn linked_pull_request(ctx, RepositoryId, u64) -> Result<Option<Progress>>`
+and `pub(crate) async fn issue_exists(ctx, RepositoryId, u64) -> Result<bool>`, each one live read in the budget of
+the request (K-E1 Section 13.1), and `agent_threads` adds
+`pub(crate) async fn activity(db, threads: &[Uuid]) -> Result<HashMap<Uuid, Activity>, sqlx::Error>`.
 
 ## containers (work; R-149, operator, 2026-11-18; HOST-001, HOST-010)
 

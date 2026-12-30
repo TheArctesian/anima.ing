@@ -70,7 +70,38 @@ def prepare(output):
     return disk
 
 
-def graphical_install(machine, output, password):
+def rescan_and_cancel(machine, output):
+    from console_checks import wait_label
+    # The focus ring hides the right button from OCR. Anchor both controls to
+    # their row and check the effects of each click separately.
+    _, y, _, height = wait_label(output, 'Select the system drive')
+    row = y + height // 2
+    width = int(subprocess.check_output(
+        ['magick', 'identify', '-format', '%w', str(output / 'current.ppm')], text=True))
+    machine.command('stat -c %i /run/anima-installer-disks.json > /run/inventory-inode')
+    click(machine, width - 104, row)
+    machine.command("""timeout 55 sh -c 'while test "$(stat -c %i /run/anima-installer-disks.json)" = "$(cat /run/inventory-inode)"; do sleep 1; done'""", timeout=60)
+    wait_label(output, 'Choose an installation disk')
+    click(machine, width - 226, row)
+    dialog = 'DISPLAY=:0 XAUTHORITY=/home/anima/.Xauthority xdotool search --onlyvisible --name "Reset storage"'
+    machine.command(dialog)
+    screenshot(output, 'storage-reset')
+    qmp(output, 'send-key', {'keys': [{'type': 'qcode', 'data': 'esc'}]})
+    machine.command(f'sleep 1; if {dialog}; then exit 1; fi')
+    wait_label(output, 'Choose an installation disk')
+
+
+def storage_controls(machine, output, baseline_digest):
+    # H350. Only the verified 20261223015109 upgrade ISO has the earlier
+    # storage page. A fresh install must always exercise rescan and reset.
+    if baseline_digest == '2196aea1f173c9778c0b54241604eeefe61ef3bea3af0fb40af4b84f56573114':
+        from console_checks import wait_label
+        wait_label(output, 'Choose an installation disk')
+    else:
+        rescan_and_cancel(machine, output)
+
+
+def graphical_install(machine, output, password, *, baseline_digest=None):
     from gui_actions import locate, tap
     machine.expect(r'root@anima-live:[^\r\n]*#', timeout=240)
     machine.send('stty -echo')
@@ -99,6 +130,7 @@ def graphical_install(machine, output, password):
             qmp(output, 'send-key', {'keys': [{'type': 'qcode', 'data': character}], 'hold-time': 20})
             time.sleep(0.04)
     tap(machine, output, 'Continue')
+    storage_controls(machine, output, baseline_digest)
     tap(machine, output, 'Choose an installation disk')
     machine.command('DISPLAY=:0 XAUTHORITY=/home/anima/.Xauthority xdotool key --delay 150 Home Down Return')
     _, y, _, height = locate(output, '40 GiB')

@@ -82,7 +82,7 @@ impl FromIterator<(String, String)> for ArgValues {
 
 /// Everything the handshake sends after `select`.
 ///
-/// `display` and `timezone` come from the client; `name`, `audio` and `values` come from the hub.
+/// `display` and `timezone` come from the client; `name`, `audio`, `video` and `values` come from the hub.
 /// No `Debug`: `values` holds secrets.
 pub struct ConnectParams {
     pub display: Display,
@@ -91,5 +91,8 @@ pub struct ConnectParams {
     /// The audio mimetypes the client plays, sent as `audio`: hub constants,
     /// empty when the session has no sound.
     pub audio: &'static [&'static str],
+    /// The video mimetypes the client decodes, sent as `video`: hub constants, empty for pictures only.
+    /// Anima's gateway reads it; guacd does not.
+    pub video: &'static [&'static str],
     pub values: ArgValues,
 }

@@ -29,8 +29,7 @@ impl RemoteLink {
         }
         let program = std::env::current_exe()
             .ok()
-            .and_then(|path| path.parent().map(|parent| parent.join("anima-link")))
-            .filter(|path| path.is_file())
+            .and_then(|path| link_beside(&path))
             .ok_or_else(|| {
                 ended("Install Anima's CLI and private link together using the Anima installer.")
             })?;
@@ -200,3 +199,13 @@ impl RemoteLink {
         Ok(result.stdout)
     }
 }
+
+/// The `anima-link` in the folder of the real program. macOS gives the path of the symbolic link that
+/// started the program, and the app puts only that link on the `PATH`.
+fn link_beside(program: &Path) -> Option<PathBuf> {
+    let link = program.canonicalize().ok()?.with_file_name("anima-link");
+    link.is_file().then_some(link)
+}
+
+#[cfg(all(test, unix))]
+mod tests;

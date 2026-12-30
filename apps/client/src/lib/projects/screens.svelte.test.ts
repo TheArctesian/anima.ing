@@ -106,7 +106,7 @@ it('PRO-001: with no projects the empty state links to the Integrations section'
   store = new ProjectsStore(projectsApi(fakeHub([])));
   await openList();
   expect(text()).toContain('Connect GitHub.');
-  expect(document.querySelector('a')?.getAttribute('href')).toBe('/settings#settings-integrations');
+  expect(document.querySelector('a')?.getAttribute('href')).toBe('/settings?integration=source-github#settings-integrations');
   expect(document.querySelector('select')).toBeNull();
 });
 
@@ -116,7 +116,7 @@ it('PRO-001: for a hub reached on this computer the empty state names the key fi
   app = mount(ProjectsScreen, { target: document.body, props: { store, keyFileOnly: true } });
   flushSync();
   expect(text()).toContain('Connect GitHub with the key file of a GitHub App.');
-  expect(document.querySelector('a')?.getAttribute('href')).toBe('/settings#settings-integrations');
+  expect(document.querySelector('a')?.getAttribute('href')).toBe('/settings?integration=source-github#settings-integrations');
 });
 
 it('PRO-004: a proposal says Found in the repository with its sign until confirmed, then says Confirmed', async () => {
@@ -250,4 +250,20 @@ it('PRJ-012: the project controls use the hub order and send server filters', as
   expect(list).toHaveBeenCalledWith(false, null, { order: 'STARS', language: 'Rust', minSizeKib: null, maxSizeKib: 1023 });
   expect(text()).toContain('acme/notes');
   expect(text()).not.toContain('acme/acme-site');
+});
+
+it('PRO-001: edits in the detail update only the affected project in the retained desk', async () => {
+  const detail = new ProjectsStore(projectsApi(hub));
+  const closeList = store.connect(hub);
+  const closeDetail = detail.connect(hub);
+  await store.load();
+  await detail.open('acme-site');
+  const other = store.main.find((row) => row.id === 'p2');
+  await detail.leaveOut('r1');
+  expect(store.leftOut.some((row) => row.id === 'p1')).toBe(true);
+  expect(store.main.find((row) => row.id === 'p2')).toBe(other);
+  await store.restore('r1');
+  expect(detail.current?.repositories[0]?.leftOut).toBe(false);
+  closeList();
+  closeDetail();
 });

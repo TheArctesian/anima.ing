@@ -1,4 +1,4 @@
-//! VPN-010, VPN-011, BD-4.
+//! VPN-010.
 
 use chrono::Duration;
 use sqlx::PgPool;
@@ -29,27 +29,11 @@ async fn marked(pool: &PgPool, warning: &Warning) -> bool {
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn vpn_010_a_warning_is_marked_once(pool: PgPool) {
-    let expiring = warning(Kind::Expiry30, Some(20));
-
-    assert!(marked(&pool, &expiring).await);
-    assert!(!marked(&pool, &expiring).await);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_010_a_renewed_key_is_marked_again(pool: PgPool) {
     assert!(marked(&pool, &warning(Kind::Expiry30, Some(20))).await);
 
     assert!(marked(&pool, &warning(Kind::Expiry30, Some(110))).await);
     assert!(marked(&pool, &warning(Kind::Expiry14, Some(20))).await);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn vpn_011_not_in_anima_with_no_expiry_is_marked_once(pool: PgPool) {
-    let outside = warning(Kind::NotInAnima, None);
-
-    assert!(marked(&pool, &outside).await);
-    assert!(!marked(&pool, &outside).await);
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]

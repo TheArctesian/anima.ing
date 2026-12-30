@@ -19,7 +19,7 @@
 </script>
 
 <!-- A ghost icon button: no fill at rest, the hover fill on hover and while pressed. -->
-<button type="button" class={size} aria-label={label} aria-pressed={pressed} {disabled} {onclick} {@attach press()}>
+<button type="button" tabindex="0" class={size} aria-label={label} aria-pressed={pressed} {disabled} {onclick} {@attach press()}>
   <CodeIcon name={icon} />
 </button>
 

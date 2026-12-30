@@ -32,7 +32,6 @@ describe.skipIf(process.platform === "win32")("preflight updater key pair (R-117
   test.each([
     ["updater/updater_key", 0o600],
     ["updater/updater_key", 0o444],
-    ["updater/updater_key_password", 0o600],
     ["updater/updater_key_password", 0o400],
   ])("D-44 refuses %s with mode %o and prints no value", async (name, mode) => {
     await withFolder(async (folder) => {

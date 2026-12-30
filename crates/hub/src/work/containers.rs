@@ -71,6 +71,8 @@ pub enum Error {
     NoDocker,
     #[error("docker on the device did not succeed")]
     DockerFailed,
+    #[error("the Anima OS Docker socket is restricted for the SSH account")]
+    RestrictedSocket,
     #[error("the device has no container with this identifier")]
     NoContainer,
     /// The list is not what `docker ps` writes, or it passed the link's cap.
@@ -107,9 +109,18 @@ pub(in crate::work) async fn list_with_target(
         .await
         .map_err(Error::Link)?;
     let output = link
-        .run(&docker::list_command(), LIST_LIMIT)
+        .run(
+            &docker::list_command(docker::inventory(device, "containers")),
+            LIST_LIMIT,
+        )
         .await
         .map_err(Error::Link)?;
+    if docker::socket_restricted(&mut link, device, &output, LIST_LIMIT)
+        .await
+        .map_err(Error::Link)?
+    {
+        return Err(Error::RestrictedSocket);
+    }
     Ok((docker::containers(&output)?, link.target_ip()))
 }
 
@@ -125,7 +136,13 @@ pub async fn log(
     now: DateTime<Utc>,
 ) -> Result<ContainerLog, Error> {
     let device = known(reach.db, device).await?;
-    let output = run(reach, &device, &docker::log_command(tail), (LOG_LIMIT, now)).await?;
+    let output = run(
+        reach,
+        &device,
+        &docker::log_command(docker::cli(device.os), tail),
+        (LOG_LIMIT, now),
+    )
+    .await?;
     docker::log(&output)
 }
 
@@ -141,7 +158,7 @@ pub async fn detail(
     now: DateTime<Utc>,
 ) -> Result<ContainerDetail, Error> {
     let device = known(reach.db, device).await?;
-    let command = detail::command(container);
+    let command = detail::command(docker::cli(device.os), container);
     let output = run(reach, &device, &command, (DETAIL_LIMIT, now)).await?;
     detail::detail(&output)
 }
@@ -154,7 +171,7 @@ pub async fn storage(
     now: DateTime<Utc>,
 ) -> Result<Storage, Error> {
     let device = known(reach.db, device).await?;
-    let command = storage::storage_command();
+    let command = storage::storage_command(docker::inventory(&device, "storage"));
     let output = run(reach, &device, &command, (STORAGE_LIMIT, now)).await?;
     storage::storage(&output)
 }
@@ -167,7 +184,7 @@ pub async fn networks(
     now: DateTime<Utc>,
 ) -> Result<Vec<Network>, Error> {
     let device = known(reach.db, device).await?;
-    let command = storage::networks_command();
+    let command = storage::networks_command(docker::inventory(&device, "networks"));
     let output = run(reach, &device, &command, (LIST_LIMIT, now)).await?;
     storage::networks(&output)
 }
@@ -195,7 +212,7 @@ async fn image_updates_through(
     now: DateTime<Utc>,
 ) -> Result<Vec<ImageUpdate>, Error> {
     let device = known(reach.db, device).await?;
-    let command = updates::command();
+    let command = updates::command(docker::inventory(&device, "updates"));
     let output = run(reach, &device, &command, (LIST_LIMIT, now)).await?;
     let read = updates::compare(updates::found(&output)?, egress).await;
     skips::marked(reach.db, device.id, read).await

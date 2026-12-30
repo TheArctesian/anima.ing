@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { AgentAccount, DeviceSourceRow } from '../api';
   import type { Count } from '../query';
   import Icon from '$lib/icons/Icon.svelte';
@@ -64,7 +65,7 @@
                 <span class="quiet share-none">no use</span>
               {:else}
                 <span class="share" aria-hidden="true"><i style:inline-size="{device.percent}%"></i></span>
-                <span class="percent">{device.percent} %</span>
+                <span class="percent"><Odometer value={device.percent} /> %</span>
               {/if}
             </div>
           {/each}

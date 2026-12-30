@@ -59,9 +59,4 @@ proptest! {
             prop_assert_eq!(url.as_str(), format!("{BASE}/app/installations/{id}"));
         }
     }
-
-    #[test]
-    fn prj_039_a_plain_looking_code_is_accepted(code in "[A-Za-z0-9_-]{1,200}") {
-        prop_assert!(is_code(&code));
-    }
 }

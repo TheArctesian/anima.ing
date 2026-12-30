@@ -142,6 +142,7 @@ pub async fn serve<S: AsyncRead + AsyncWrite + Send + 'static>(
     drop(current);
     if ending != Ending::Replaced {
         link.record().lost();
+        link.logins().lost();
     }
     ending
 }
@@ -188,6 +189,14 @@ fn react(
             routed(link, feed, RunReport::CommandResult(result), now)
         }
         FromRunner::Refresh(refresh) => on_refresh(link, refresh, now),
+        FromRunner::LoginStep(step) => {
+            link.logins().step(step);
+            Vec::new()
+        }
+        FromRunner::LoginDone(done) => {
+            link.logins().done(done);
+            Vec::new()
+        }
         FromRunner::State(state) => {
             let feed = link.runs().feed(state.run, false);
             if feed.is_some() {

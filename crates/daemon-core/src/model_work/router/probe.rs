@@ -1,6 +1,8 @@
 //! The fixed request of `model_measure` and its answer check (K11 Sections 2 and 4, PULL-011). The hub sends no
 //! prompt: the probe is a word, and the request and the check are fixed here. Pure: the probe process does the I/O.
 
+pub mod speech;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -42,7 +44,7 @@ pub fn request(probe: Probe, copy: Uuid) -> Option<Value> {
             "chat_template_kwargs": { "enable_thinking": false },
         })),
         // TODO(L1-8 follow-up): the fixed image of `vision_short` (K11 Section 2).
-        Probe::VisionShort => None,
+        Probe::VisionShort | Probe::SpeechShort => None,
     }
 }
 

@@ -91,13 +91,22 @@ declare namespace Guacamole {
     onend: (() => void) | null;
   }
 
+  /** One surface of the display; layer 0 is the remote screen. */
+  class Layer {
+    /** The canvas that it draws on; it may be larger than the layer. Each drawing of the library sets its own mode. */
+    getCanvas(): HTMLCanvasElement;
+  }
+
   /** The remote display. Its element holds the layers; Anima never transforms or animates it (MAT-008). */
   class Display {
+    /** Layer 0. */
+    getDefaultLayer(): Layer;
     getElement(): HTMLDivElement;
     getWidth(): number;
     getHeight(): number;
     scale(scale: number): void;
     getScale(): number;
+    /** Calls `callback` once all that was asked of the display before is drawn; what is asked after it waits for it. */
     flush(callback: () => void): void;
     /** A new canvas with every layer of the display drawn into it, at the display's own size. */
     flatten(): HTMLCanvasElement;

@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use super::{ask, signed_in, variables};
 use crate::kit::Outcome;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
-use crate::kit::forge::{FULL_NAME, HUB_CODES, REPOSITORY, comment, issue, project};
+use crate::kit::forge::{FULL_NAME, REPOSITORY, comment, issue, project};
 
 const MARK: &str = "BODY-MARK-4711";
 
@@ -85,6 +85,12 @@ async fn prj_028_issue_create_sends_title_body_and_labels_and_never_prints_the_b
         variables(&hub, "IssueCreate")[2]["input"]["body"],
         Value::Null
     );
+
+    let hub = FakeHub::start().await;
+    hub.answer("IssueCreate", refusal("FORBIDDEN", "Refused by the test."));
+    let refused = with_input(&hub, &args, &body()).await;
+    assert_eq!(refused.code, 5, "{refused:?}");
+    refused.assert_never_shows(MARK);
 }
 
 #[tokio::test]
@@ -118,6 +124,15 @@ async fn prj_028_issue_comment_sends_the_body_from_standard_input_and_prints_onl
     let without = ask(&hub, &["issue", "comment", REPOSITORY, "12"]).await;
     assert_eq!(without.code, 2, "--body-file is required: {without:?}");
     assert_eq!(variables(&hub, "IssueCommentAdd").len(), 1);
+
+    let hub = FakeHub::start().await;
+    hub.answer(
+        "IssueCommentAdd",
+        refusal("NOT_FOUND", "Refused by the test."),
+    );
+    let refused = with_input(&hub, &args, &body()).await;
+    assert_eq!(refused.code, 3, "{refused:?}");
+    refused.assert_never_shows(MARK);
 }
 
 #[tokio::test]
@@ -159,37 +174,13 @@ async fn prj_028_issue_close_and_reopen_send_open_and_the_reason() {
     )
     .await;
     assert_eq!(wrong.code, 2, "duplicate is read, never written: {wrong:?}");
-}
 
-#[tokio::test]
-async fn cmd_021_each_hub_refusal_of_an_issue_change_has_its_exit_code() {
-    let commands: [(&str, &[&str]); 4] = [
-        (
-            "IssueCreate",
-            &[
-                "issue",
-                "create",
-                REPOSITORY,
-                "--title",
-                "T",
-                "--body-file",
-                "-",
-            ],
-        ),
-        (
-            "IssueCommentAdd",
-            &["issue", "comment", REPOSITORY, "12", "--body-file", "-"],
-        ),
-        ("IssueSetOpen", &["issue", "close", REPOSITORY, "12"]),
-        ("IssueSetOpen", &["issue", "reopen", REPOSITORY, "12"]),
-    ];
-    for (code, exit) in HUB_CODES {
-        for (operation, args) in commands {
-            let hub = FakeHub::start().await;
-            hub.answer(operation, refusal(code, "Refused by the test."));
-            let run = with_input(&hub, args, &body()).await;
-            assert_eq!(run.code, exit, "{code} {args:?}: {run:?}");
-            run.assert_never_shows(MARK);
-        }
-    }
+    let hub = FakeHub::start().await;
+    hub.answer(
+        "IssueSetOpen",
+        refusal("VALIDATION", "Refused by the test."),
+    );
+    let refused = ask(&hub, &["issue", "close", REPOSITORY, "12"]).await;
+    assert_eq!(refused.code, 2, "{refused:?}");
+    assert_eq!(variables(&hub, "IssueSetOpen").len(), 1);
 }

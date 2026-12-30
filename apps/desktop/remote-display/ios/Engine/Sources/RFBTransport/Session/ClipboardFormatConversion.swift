@@ -10,24 +10,29 @@ enum ClipboardHTMLFragment {
 
     static func wrap(_ html: Data) -> Data {
         let source = String(decoding: html, as: UTF8.self)
-        let document: String
+        let prefix, fragment, suffix: Substring
         if let bodyOpen = source.range(of: "<body", options: .caseInsensitive),
-           let bodyTagEnd = source[bodyOpen.upperBound...].firstIndex(of: ">"),
+           let contentStart = endOfTag(in: source, from: bodyOpen.lowerBound),
            let bodyClose = source.range(
                of: "</body", options: [.caseInsensitive, .backwards]),
-           bodyClose.lowerBound > bodyTagEnd {
-            let contentStart = source.index(after: bodyTagEnd)
-            document = String(source[..<contentStart]) + startMarker
-                + String(source[contentStart..<bodyClose.lowerBound]) + endMarker
-                + String(source[bodyClose.lowerBound...])
+           bodyClose.lowerBound >= contentStart {
+            prefix = source[..<contentStart]
+            fragment = source[contentStart..<bodyClose.lowerBound]
+            suffix = source[bodyClose.lowerBound...]
         } else {
-            document = "<html><body>\r\n" + startMarker + source + endMarker
-                + "\r\n</body>\r\n</html>"
+            prefix = "<html><body>\r\n"
+            fragment = source[...]
+            suffix = "\r\n</body>\r\n</html>"
         }
 
-        let body = Data(document.utf8)
-        let fragmentStart = body.range(of: Data(startMarker.utf8))!.upperBound
-        let fragmentEnd = body.range(of: Data(endMarker.utf8))!.lowerBound
+        // Measure the markers we insert. The source can contain marker comments of its own.
+        var body = Data(prefix.utf8)
+        body.append(contentsOf: startMarker.utf8)
+        let fragmentStart = body.count
+        body.append(contentsOf: fragment.utf8)
+        let fragmentEnd = body.count
+        body.append(contentsOf: endMarker.utf8)
+        body.append(contentsOf: suffix.utf8)
         func header(_ start: Int, _ end: Int, _ fragmentStart: Int, _ fragmentEnd: Int) -> String {
             func field(_ value: Int) -> String {
                 let digits = String(value)
@@ -58,14 +63,19 @@ enum ClipboardHTMLFragment {
 
         let headerEnd = data.firstIndex(of: UInt8(ascii: "<")) ?? data.endIndex
         let header = String(decoding: data[..<headerEnd], as: UTF8.self)
+        // Text can precede the first HTML tag. Reject ranges in the metadata itself.
+        let names = ["Version", "StartHTML", "EndHTML", "StartFragment", "EndFragment",
+                     "StartSelection", "EndSelection", "SourceURL"]
+        let fields = header.split(whereSeparator: \.isNewline).prefix { line in
+            names.contains { line.hasPrefix($0 + ":") }
+        }
+        let metadataEnd = fields.last.map { header[..<$0.endIndex].utf8.count } ?? 0
         func offset(_ name: String) -> Int? {
-            guard let line = header
-                .split(whereSeparator: { $0 == "\r" || $0 == "\n" })
-                .first(where: { $0.hasPrefix(name + ":") }) else { return nil }
+            guard let line = fields.first(where: { $0.hasPrefix(name + ":") }) else { return nil }
             return Int(line.dropFirst(name.count + 1).trimmingCharacters(in: .whitespaces))
         }
         func valid(_ start: Int?, _ end: Int?) -> Range<Int>? {
-            guard let start, let end, start >= 0, start < end, end <= data.count else {
+            guard let start, let end, start >= metadataEnd, start < end, end <= data.count else {
                 return nil
             }
             return start..<end

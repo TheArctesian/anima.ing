@@ -150,7 +150,7 @@ pub fn definition(tool: DeviceTool) -> Definition {
             Access::Login,
             Effect::Removes,
             "Deletes a device with its credentials, checks and history. It cannot be undone. \
-             Ask the operator first; confirm must be the device's exact name.",
+             `confirm` must be the device's exact name.",
         )
         .returns(&[("deleted", "string", "The deleted device's id.")]),
     }

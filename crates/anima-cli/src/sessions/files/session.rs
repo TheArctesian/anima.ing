@@ -13,7 +13,7 @@ use crate::sessions::start::{end, open_files, start_ssh};
 use crate::sessions::terminal::codec::CellSize;
 use crate::sessions::terminal::console::pixels;
 use crate::sessions::terminal::ending::verdict;
-use crate::sessions::terminal::link::{Streams, relay};
+use crate::sessions::terminal::link::{Screen, Streams, relay};
 
 /// Opening the files tunnel waits for the hub's own SSH connection.
 const FILES_OPENING: Duration = Duration::from_secs(30);
@@ -27,7 +27,7 @@ pub async fn with_files<T>(
 ) -> Result<T, Failure> {
     let hub = invocation.hub()?;
     let device_id = resolve(&hub, device).await?;
-    let started = start_ssh(&hub, device_id, pixels(CellSize::DEFAULT)).await?;
+    let started = start_ssh(&hub, device_id, pixels(CellSize::DEFAULT), None).await?;
     if let Some(note) = &started.wake_note {
         invocation.output.note(note);
     }
@@ -54,8 +54,10 @@ pub async fn with_files<T>(
     let (keys, sizes, mut sink) = quiet();
     let streams = Streams {
         keys,
-        sizes,
-        output: &mut sink,
+        screen: Screen::Terminal {
+            sizes,
+            output: &mut sink,
+        },
         stop: Box::pin(std::future::pending()),
     };
     let done = tokio::select! {

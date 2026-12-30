@@ -73,6 +73,7 @@ public final class RemoteCanvasView: UIView {
 
   private func applyHoles() {
     guard !holes.isEmpty else {
+      isAccessibilityElement = true
       layer.mask = nil
       return
     }
@@ -80,6 +81,8 @@ public final class RemoteCanvasView: UIView {
     // Two holes that overlap would fill each other again under the even-odd rule, so each cuts by itself.
     var shown = path.cgPath
     for hole in holes { shown = shown.subtracting(CGPath(rect: hole, transform: nil)) }
+    // A web dialog may cover every pixel, including through overlapping panels.
+    isAccessibilityElement = !shown.isEmpty
     let mask = CAShapeLayer()
     mask.path = shown
     layer.mask = mask
@@ -87,6 +90,24 @@ public final class RemoteCanvasView: UIView {
 
   public override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
     super.point(inside: point, with: event) && !holes.contains { $0.contains(point) }
+  }
+
+  // The direct-interaction highlight must leave the same openings as the picture.
+  // Convert on demand because the page can move without changing the local mask.
+  public override var accessibilityPath: UIBezierPath? {
+    get {
+      guard let window, let mask = (layer.mask as? CAShapeLayer)?.path else { return super.accessibilityPath }
+      let screen = window.screen.coordinateSpace
+      let origin = convert(CGPoint.zero, to: screen)
+      let x = convert(CGPoint(x: 1, y: 0), to: screen)
+      let y = convert(CGPoint(x: 0, y: 1), to: screen)
+      let path = UIBezierPath(cgPath: mask)
+      path.apply(CGAffineTransform(a: x.x - origin.x, b: x.y - origin.y,
+                                   c: y.x - origin.x, d: y.y - origin.y,
+                                   tx: origin.x, ty: origin.y))
+      return path
+    }
+    set { super.accessibilityPath = newValue }
   }
 
   // MARK: Life cycle
@@ -101,8 +122,6 @@ public final class RemoteCanvasView: UIView {
     } else {
       isTracking = false
       releaseAllInput()
-      stopMomentum()
-      stopEdgePan()
     }
   }
 

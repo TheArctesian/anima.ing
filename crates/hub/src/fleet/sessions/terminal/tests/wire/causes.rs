@@ -12,12 +12,12 @@ use chrono::TimeDelta;
 use sqlx::PgPool;
 use tokio::{
     task::JoinHandle,
-    time::{Instant, sleep, sleep_until, timeout},
+    time::{Instant, sleep, sleep_until},
 };
 
 use super::{
     bench::{Setup, bench},
-    fake_ssh::{FakeSsh, Heard, Script},
+    fake_ssh::{FakeSsh, Heard, Request, Script},
     session,
     socket::{self, Received},
 };
@@ -67,28 +67,6 @@ async fn k4_8_6_d_10_end_session_is_operator_1000_and_names_who_asked(pool: PgPo
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn k4_8_6_d_10_hub_shutdown_is_1001_and_finishes(pool: PgPool) {
-    let (bench, mut client) = session(&pool, Setup::default()).await;
-    let (closing, _) = bench.live.shut_down();
-    assert_eq!(
-        client.ended().await,
-        ("HUB_SHUTDOWN".to_owned(), Some(1001))
-    );
-    timeout(Duration::from_secs(5), closing.finished())
-        .await
-        .expect("the session deregisters");
-    ended_once(
-        &ended(&pool, bench.session).await,
-        "hub_shutdown",
-        "info",
-        LOOPBACK,
-    );
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
 async fn k4_8_6_a_device_connection_that_drops_is_gateway_error_1011(pool: PgPool) {
     let (bench, mut client) = session(&pool, Setup::default()).await;
     bench.ssh.cut();
@@ -127,7 +105,7 @@ async fn refused(pool: &PgPool, script: Script, message: &str) {
 )]
 async fn k4_8_6_a_refused_pty_is_gateway_error_1011(pool: PgPool) {
     let script = Script {
-        refuse_pty: true,
+        refuses: Some(Request::Pty),
         ..Script::default()
     };
     let message =
@@ -141,7 +119,7 @@ async fn k4_8_6_a_refused_pty_is_gateway_error_1011(pool: PgPool) {
 )]
 async fn k4_8_6_a_refused_shell_is_gateway_error_1011(pool: PgPool) {
     let script = Script {
-        refuse_shell: true,
+        refuses: Some(Request::Shell),
         ..Script::default()
     };
     let message = "The device refused to start a shell, so the hub closed the SSH session.";

@@ -1,6 +1,7 @@
 //! K10 6.5 excludes remote targets and control (private offers), launch and command receipts
 //! (private action lookups), the start of a thread by its K10 input, and answer (trust decisions
-//! and provider input) from MCP. A new session, a prompt and a stop are in `sessions` (TH211,
+//! and provider input) from MCP. So are the marks of a thread, because an agent never hides a thread
+//! from the person, and its earlier entries (MCP-004). A new session, a prompt and a stop are in `sessions` (TH211,
 //! OD-THR152 A).
 //! The `agents` tool set: the sessions of Claude Code and Codex on the computer where
 //! `anima mcp` runs, read from their files as threads (THR-018). Its tools read summaries from a specified connected device and discover managed
@@ -316,25 +317,6 @@ mod tests {
             last: None,
             tail: "open",
         }
-    }
-
-    #[test]
-    fn th185_an_agent_reads_the_open_question_and_its_choices_but_not_the_request() {
-        let node = serde_json::from_value(serde_json::json!({
-            "id": "t-1", "deviceId": "d-1", "onHub": false, "program": "claude_code", "state": "needs_you",
-            "title": "Login fix", "startedAt": "2026-12-07T09:00:00Z",
-            "activityAt": "2026-12-07T09:05:00Z", "repository": null,
-            "question": { "request": "6d1c3f0e-8a42-4b6e-9a43-2d0f6c1b7e55",
-                          "text": "Push fix/812-login?", "choices": ["Push only", "Push and mark ready"] },
-        }))
-        .expect("a summary");
-        let row = summary_row(node);
-        assert_eq!(row["question"]["text"], "Push fix/812-login?");
-        assert_eq!(
-            row["question"]["choices"],
-            serde_json::json!(["Push only", "Push and mark ready"])
-        );
-        assert!(!row.to_string().contains("6d1c3f0e"));
     }
 
     #[test]

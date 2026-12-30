@@ -77,8 +77,12 @@ class Machine:
             args.extend(['-cpu', 'max'])
         elif accelerator == 'kvm':
             args.extend(['-cpu', 'host'])
-        if (directory / 'data.raw').exists():
-            args.extend(['-drive', f'file={directory / "data.raw"},format=raw,if=virtio'])
+        for name in ('data.raw', 'extra.raw'):
+            data = directory / name
+            if data.exists():
+                if data.is_symlink() or not data.is_file():
+                    raise ValueError('Expected a regular disposable data image')
+                args.extend(['-drive', f'file={data},format=raw,if=virtio'])
         fixture = directory / 'update-origin.raw'
         self.fixture_disk = None
         if fixture.is_file():

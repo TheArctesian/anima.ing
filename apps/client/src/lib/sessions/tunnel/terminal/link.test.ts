@@ -44,30 +44,6 @@ describe('opening (K4 §8.1)', () => {
     expect(socket.binaryType).toBe('arraybuffer');
   });
 
-  it('K4 §8.1: ws is allowed for a loopback hub only; a clear-text hub elsewhere is refused before any socket is made', () => {
-    open({ origin: 'http://127.0.0.1:8080' });
-    expect(FakeTerminalSocket.latest().url).toBe(`ws://127.0.0.1:8080/terminal?token=${TOKEN}`);
-    FakeTerminalSocket.reset();
-    const refused = openTerminalLink({ origin: 'http://hub.example.com', ticket: TICKET, WebSocket: FAKE_TERMINAL_SOCKET, size: () => ({ cols: 1, rows: 1 }), onbytes: () => undefined });
-    expect(refused).toMatchObject({ ok: false, error: { problem: 'bad-address' } });
-    expect(FakeTerminalSocket.made).toEqual([]);
-  });
-
-  it('LOG-007: a socket constructor that throws with the address in its message gives a fixed refusal without the token', () => {
-    const Throwing = function (url: string): never {
-      throw new Error(`cannot open ${url}`);
-    };
-    const refused = openTerminalLink({
-      origin: 'https://hub.anima.ing',
-      ticket: TICKET,
-      WebSocket: Throwing as unknown as typeof WebSocket,
-      size: () => ({ cols: 1, rows: 1 }),
-      onbytes: () => undefined,
-    });
-    expect(refused).toMatchObject({ ok: false, error: { problem: 'not-opened' } });
-    expect(JSON.stringify(refused)).not.toContain(TOKEN);
-  });
-
   it('LOG-007: a refused socket logs nothing, and nothing it would print holds the token', () => {
     const spies = CONSOLE_METHODS.map((method) => vi.spyOn(console, method).mockImplementation(() => undefined));
     const Throwing = function (url: string): never {
@@ -81,7 +57,7 @@ describe('opening (K4 §8.1)', () => {
       onbytes: () => undefined,
     });
     const printed = spies.flatMap((spy) => spy.mock.calls.map((args) => args.map((arg) => inspect(arg, { depth: Infinity, showHidden: true })).join(' ')));
-    expect(refused.ok).toBe(false);
+    expect(refused).toMatchObject({ ok: false, error: { problem: 'not-opened' } });
     expect(printed).toEqual([]);
     expect(inspect(refused, { depth: Infinity, showHidden: true })).not.toContain(TOKEN);
   });

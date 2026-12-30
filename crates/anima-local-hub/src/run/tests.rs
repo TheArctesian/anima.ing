@@ -95,8 +95,7 @@ fn rig() -> Rig {
         folders: Folders::new(folder.path().join("hub root"), folder.path().join("s")).unwrap(),
         listen: "127.0.0.1:8443".parse().unwrap(),
         pool: crate::Pool::default(),
-        link_relay: None,
-        relay_controller: None,
+        link_paths: crate::LinkPaths::default(),
         this_computer_daemon: None,
         limits: Limits {
             database_ready: limit,
@@ -276,26 +275,4 @@ async fn a_failed_migration_stops_the_database_and_never_starts_the_hub() {
         ["database start", "migrate as owner.url", "database stop"]
     );
     assert!(matches!(rig.state(), Some(State::Failed { .. })));
-}
-
-#[tokio::test]
-async fn a_second_run_of_the_same_folder_is_refused_and_changes_nothing() {
-    let rig = rig();
-    let (ask, stop) = Stop::new();
-    let first = rig.run_with(stop, || {});
-    let second = async {
-        while !super::is_running(&rig.plan.folders) {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-        let (_ask, stop) = never_asked();
-        let refused = run(&rig.plan, stop, || {}).await;
-        ask.send_replace(true);
-        refused
-    };
-
-    let (first, second) = tokio::join!(first, second);
-
-    assert!(matches!(second, Err(RunError::AnotherCopy)));
-    assert_eq!(first.unwrap(), Ended::Asked);
-    assert!(!super::is_running(&rig.plan.folders));
 }

@@ -12,7 +12,7 @@ use agent_threads::drive::{
     Answer as ProgramAnswer, ClaudeInput, CodexInput, CodexTurn, DriveEvent, Prompt, Request,
     TurnSettings,
 };
-use agent_threads::offer::{Answer, Request as Offered};
+use agent_threads::offer::{self, Answer, Request as Offered};
 use anima_runner_channel::message::Program;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -169,17 +169,21 @@ impl Control {
             && (self.program == Program::ClaudeCode || self.thread.is_some())
     }
 
+    fn offered(&self) -> Vec<Offered> {
+        offer::requests(
+            self.open
+                .iter()
+                .filter(|open| !open.answering)
+                .map(|open| (open.id.clone(), &open.request)),
+        )
+    }
+
     fn body(&self) -> Value {
         let mut actions = vec!["stop"];
         if self.takes_prompt() {
             actions.push("prompt");
         }
-        let requests: Vec<Offered> = self
-            .open
-            .iter()
-            .filter(|open| !open.answering)
-            .filter_map(|open| Offered::of_program(open.id.clone(), &open.request))
-            .collect();
+        let requests = self.offered();
         if !requests.is_empty() {
             actions.push("answer");
         }
@@ -260,11 +264,16 @@ impl Control {
             return Applied::refused(Some("target_stale"));
         }
         let program = self.program;
+        let offered = self.offered().iter().any(|request| request.id() == id);
         let Some(open) = self.open.iter_mut().find(|open| open.id == id) else {
             return Applied::refused(Some("request_unknown"));
         };
         if open.answering {
             return Applied::refused(Some("request_resolved"));
+        }
+        // Nobody saw a request that waits for room in the offer.
+        if !offered {
+            return Applied::refused(Some("request_unknown"));
         }
         let Some(mapped) = answer.for_program(&open.request) else {
             return Applied::refused(Some("invalid_answer"));

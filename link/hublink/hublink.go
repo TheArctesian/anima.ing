@@ -44,6 +44,8 @@ type Config struct {
 	Devices *devices.Store
 	// Invites lets devices join with an invite (LNK-003). Nil means that no device can join.
 	Invites *invites.Store
+	// UDPPort is the UDP port of the direct paths (DRS-002). Zero means a random one.
+	UDPPort uint16
 	// Controller is where the keys go when the relay admits only known keys (HMD-094). Zero means no report.
 	Controller relaykeys.Controller
 	// Now is the clock. Nil means the system clock.
@@ -104,6 +106,7 @@ func Start(ctx context.Context, cfg Config) (*Link, error) {
 		PresharedKey: cfg.Identity.PresharedKey,
 		Relay:        cfg.Identity.Relay,
 		RelayMapURL:  cfg.RelayMapURL,
+		UDPPort:      cfg.UDPPort,
 		Admit:        link.admitted,
 		DebugLogf:    cfg.DebugLogf,
 	})
@@ -159,6 +162,9 @@ func (l *Link) Address() tunnel.Address { return l.hub.Address() }
 
 // Relay is the relay in use. The caller saves it with the identity (LNK-001).
 func (l *Link) Relay() tunnel.Relay { return l.hub.Relay() }
+
+// UDPPort is the UDP port of the direct paths now (DRS-002).
+func (l *Link) UDPPort() uint16 { return l.hub.UDPPort() }
 
 // Path reports how the traffic of one device reaches the hub now (LNK-006).
 func (l *Link) Path(device tunnel.DeviceKey) tunnel.Path {

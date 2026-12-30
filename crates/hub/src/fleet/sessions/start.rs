@@ -1,3 +1,4 @@
+mod command;
 mod limit;
 mod moved;
 mod waking;
@@ -16,7 +17,7 @@ use super::{
     live::Live,
     model::{EndReason, FieldError, Protocol, Session, SessionEnd},
     store::{self, NewSession},
-    tickets::{LIFETIME, PendingTicket, TOKEN_BYTES, Ticket, TicketToken},
+    tickets::{AskedPicture, LIFETIME, PendingTicket, TOKEN_BYTES, Ticket, TicketToken},
 };
 use crate::{
     clock::Clock,
@@ -29,6 +30,9 @@ use crate::{
     ids::{DeviceId, SessionId},
 };
 
+pub use command::Command;
+#[cfg(test)]
+pub(super) use command::MAX_COMMAND_BYTES;
 pub(super) use moved::refuse_moved;
 pub use waking::{Waking, Woken};
 
@@ -38,6 +42,8 @@ pub struct StartRequest {
     pub protocol: Protocol,
     pub display: DisplayRequest,
     pub view_only: bool,
+    /// The command to run in place of a shell, as the client sent it; SSH only (RA-091).
+    pub command: Option<String>,
     /// `None` never wakes the device, whatever its status.
     pub wake: Option<Waking>,
 }
@@ -68,7 +74,7 @@ const MAX_TIMEZONE_BYTES: usize = 64;
 
 /// Never a refusal: anything else is dropped so the tunnel uses UTC, and a ticket never holds
 /// arbitrary client text (K4 §3, R-032 E-6).
-pub(super) fn held_timezone(requested: Option<String>) -> Option<String> {
+fn held_timezone(requested: Option<String>) -> Option<String> {
     requested.filter(|zone| zone.len() <= MAX_TIMEZONE_BYTES && guac_protocol::is_zone_name(zone))
 }
 
@@ -201,6 +207,11 @@ pub async fn start(
 ) -> Result<Ticket, Error> {
     let device = find_device(db, req.device).await?;
     let display = admit(db, live, &device, &req).await?;
+    let command = req
+        .command
+        .map(|text| Command::checked(text, req.protocol))
+        .transpose()
+        .map_err(|problem| Error::Validation(vec![problem]))?;
     sweep(db, live, clock.now()).await?;
     // No packet for a start `issue` would refuse anyway.
     if live.is_full() {
@@ -229,7 +240,8 @@ pub async fn start(
         expires_at: now + LIFETIME,
         wake_sent: matches!(woken, Woken::Sent(_)),
         view_only: req.view_only,
-        pass_through: false,
+        command,
+        picture: AskedPicture::default(),
     };
     let mut tx = db.begin().await?;
     limit::check_locked(&mut tx, device.id).await?;
@@ -304,6 +316,10 @@ async fn write_start(
     });
     if pending.view_only {
         change["viewOnly"] = json!(true);
+    }
+    // `events::audit` redacts the text before it is stored (LOG-007).
+    if let Some(command) = &pending.command {
+        change["command"] = json!(command.text());
     }
     let audit = NewAudit {
         operator: pending.operator.clone(),

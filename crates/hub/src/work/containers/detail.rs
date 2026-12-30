@@ -36,9 +36,8 @@ const DETAIL_FORMAT: &str = concat!(
     r#"{{json (index (split $e "=") 0)}}{{end}}]}'"#,
 );
 
-pub(super) fn command(container: &ContainerId) -> FixedCommand {
-    FixedCommand::new("docker")
-        .arg("container")
+pub(super) fn command(cli: FixedCommand, container: &ContainerId) -> FixedCommand {
+    cli.arg("container")
         .arg("inspect")
         .arg("--format")
         .arg(DETAIL_FORMAT)

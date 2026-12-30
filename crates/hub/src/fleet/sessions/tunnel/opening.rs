@@ -28,7 +28,7 @@ use crate::{
         devices,
         devices::{Device, RdpSecurity},
         sessions::{
-            Desktop, PendingTicket,
+            AskedPicture, Desktop, PendingTicket,
             connection_test::{
                 ReadError, Reply, TLS_PROTOCOLS, read_server_certificate, read_vnc_certificate,
             },
@@ -39,6 +39,9 @@ use crate::{
         trust::{self, ServerCertificate},
     },
 };
+
+/// What a client that asks for video decodes (K4 Section 3).
+const VIDEO: [&str; 1] = ["video/h264"];
 
 pub(super) enum Opening {
     Gateway(Box<Opened>),
@@ -124,7 +127,7 @@ async fn through_gateway(
         .map_err(|_| NotOpened::Unreachable)?;
     let for_guacd = carried.as_ref().map_or(device_port, LinkPort::local);
     let mut policy = Policy::of(desktop, device, ticket.view_only);
-    if ticket.pass_through {
+    if ticket.picture == AskedPicture::DeviceStream {
         policy = policy.passing_through().ok_or(NotOpened::NotPassed)?;
     }
     let password = password(route, device, desktop).await?;
@@ -143,6 +146,11 @@ async fn through_gateway(
         timezone: time_zone(ticket.timezone.as_deref()),
         name: ticket.operator.name.clone(),
         audio: audio(desktop, device),
+        video: if ticket.picture == AskedPicture::Video {
+            &VIDEO
+        } else {
+            &[]
+        },
         values,
     };
     let connected = guacd::connect(&route.guacd, desktop.select(), params, route.timing).await?;

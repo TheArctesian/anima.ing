@@ -110,6 +110,13 @@ async fn serve(
 }
 
 pub async fn hub_over(pool: &PgPool, link: &FakeLink) -> (Hub, String) {
+    let secret = enrol(pool).await;
+    let parts = linked(pool, link, Arc::new(FixedClock(start())));
+    signed_in_hub(pool, parts, &secret).await
+}
+
+/// The parts of a hub in the link mode.
+pub fn linked(pool: &PgPool, link: &FakeLink, clock: Arc<dyn Clock>) -> Dependencies {
     let env = BTreeMap::from([
         (
             "ANIMA_LINK_SOCKET".to_owned(),
@@ -120,15 +127,16 @@ pub async fn hub_over(pool: &PgPool, link: &FakeLink) -> (Hub, String) {
             link.path.display().to_string(),
         ),
     ]);
-    // The link mode refuses a sign-in without TOTP (FRN-007).
-    let secret = enrol(pool).await;
-    let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
-    let parts = Dependencies {
+    Dependencies {
         config: Arc::new(config::from_env(&env).unwrap()),
         ..dependencies(pool, clock, Bus::new(16))
-    };
+    }
+}
+
+/// The link mode refuses a sign-in without TOTP (FRN-007), so `secret` is of `enrol`.
+pub async fn signed_in_hub(pool: &PgPool, parts: Dependencies, secret: &[u8]) -> (Hub, String) {
     let hub = Hub::serving(pool, parts);
-    let token = signed_in(&hub, &totp_code(&secret, start())).await;
+    let token = signed_in(&hub, &totp_code(secret, start())).await;
     (hub, token)
 }
 

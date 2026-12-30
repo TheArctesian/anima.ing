@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SourceCode from '$lib/code/syntax/SourceCode.svelte';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import Tooltip from '../kit/Tooltip.svelte';
   import CopyButton from './meta/CopyButton.svelte';
@@ -30,7 +31,7 @@
     </div>
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <pre class:wrap tabindex="0" role="group" aria-label="Code" data-own-keys><code>{text}</code></pre>
+  <pre class:wrap tabindex="0" role="group" aria-label="Code" data-own-keys><code><SourceCode {text} {language} {streaming} /></code></pre>
 </div>
 
 <style>
@@ -68,10 +69,10 @@
     margin-block: var(--code-timeline-block-gap);
     overflow: hidden;
     border: var(--border-thin) solid var(--code-line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-panel);
     background: var(--surface-sunken);
     direction: ltr;
-    line-height: 1.375;
+    line-height: 1.625;
   }
 
   .head {
@@ -79,13 +80,19 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    padding: 0.375rem 0.375rem 0 var(--space-3);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--code-timeline-code-pad-inline);
+    background: var(--surface-raised);
+    border-block-end: var(--border-thin) solid var(--code-line);
     color: var(--code-quiet-text);
     user-select: none;
   }
 
   .language {
-    font-family: var(--font-mono);
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--weight-medium);
     font-size: var(--code-text-meta);
   }
 
@@ -94,6 +101,8 @@
     gap: 2px;
     margin-inline-start: auto;
   }
+
+  code { font: inherit; }
 
   pre {
     margin: 0;

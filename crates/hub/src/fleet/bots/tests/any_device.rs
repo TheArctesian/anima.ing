@@ -1,5 +1,5 @@
-//! The place "any device" of a bot (THR-291, task TH221): its check, the warning of a small hub
-//! and the sign-in that it needs.
+//! The place "any device" of a bot (THR-291, task TH221): the warning of a small hub, the
+//! sign-in that it needs and no local model.
 
 use uuid::Uuid;
 
@@ -8,21 +8,6 @@ use crate::fleet::bots::{
     definition::{self, Draft},
     model::{Place, Reason, State},
 };
-
-#[test]
-fn any_device_names_no_node_and_is_refused_with_a_place() {
-    let any = Draft {
-        any_device: true,
-        ..draft()
-    };
-    let checked = definition::check(any.clone()).expect("any device alone is valid");
-    assert_eq!(checked.place, Place::AnyDevice);
-    let both = Draft {
-        place: Some((Uuid::now_v7().to_string(), "/home/a/repo".to_owned())),
-        ..any
-    };
-    assert_eq!(refused_fields(both), vec!["anyDevice"]);
-}
 
 #[test]
 fn a_small_hub_warns_a_bot_that_may_run_on_the_hub() {

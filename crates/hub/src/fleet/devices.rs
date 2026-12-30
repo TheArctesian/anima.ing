@@ -4,6 +4,7 @@
 pub(crate) mod folders;
 pub mod graphql;
 mod hub_device;
+pub(crate) mod keep_awake;
 mod loaders;
 mod mac;
 pub(crate) mod map;
@@ -212,6 +213,37 @@ pub async fn in_maintenance(db: &PgPool, id: DeviceId) -> Result<bool, Error> {
 /// `NotFound` when there is no such site.
 pub async fn wake_relay(db: &PgPool, site: SiteId) -> Result<Option<Device>, Error> {
     store::wake_relay(db, site).await
+}
+
+/// The device whose host is `host`, if there is one (CVM-030).
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn at_host(db: &PgPool, host: &str) -> Result<Option<DeviceId>, Error> {
+    let mut conn = db.acquire().await?;
+    let device = store::device_at_host(&mut conn, host).await?;
+    Ok(device.map(|device| device.id))
+}
+
+/// The device whose newest install claim is one of `claims`, each a SHA-256 (CVM-033). Of two, the
+/// one that was added last.
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn of_install_claims(db: &PgPool, claims: &[Vec<u8>]) -> Result<Option<DeviceId>, Error> {
+    store::device_of_claims(db, claims).await
+}
+
+/// The device at each of `addresses` that exactly one device has, as its host or on an interface
+/// that its daemon reported (CVM-033).
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn at_addresses(
+    db: &PgPool,
+    addresses: &[String],
+) -> Result<std::collections::HashMap<String, DeviceId>, Error> {
+    store::at_addresses(db, addresses).await
 }
 
 /// Locks the device row (`FOR UPDATE`) until the caller's transaction ends, so no other

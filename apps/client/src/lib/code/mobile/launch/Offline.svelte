@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CodeIcon from '../../icons/CodeIcon.svelte';
+  import '../disclosure/summary.css';
   import { onDestroy } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import { wakeApi } from '$lib/sessions/wake/api';
@@ -41,7 +43,7 @@
 </script>
 
 <details>
-  <summary>Offline computers ({computers.length})</summary>
+  <summary class="code-phone-disclosure"><span>Offline computers ({computers.length})</span><CodeIcon name="chevron-down" /></summary>
   {#each computers as computer (computer.id)}
     <div>
       <span>{computer.name} · Offline</span>
@@ -57,6 +59,6 @@
 <style>
   details { min-inline-size: 0; overflow-wrap: anywhere; }
   div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-  summary, button { cursor: pointer; min-block-size: var(--target-min-touch); align-content: center; }
+  button { cursor: pointer; min-block-size: var(--target-min-touch); align-content: center; }
   button { color: var(--text); background: var(--surface-raised); font: inherit; padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); max-inline-size: 100%; overflow-wrap: anywhere; }
 </style>

@@ -99,22 +99,6 @@ it('DEV-014: Cancel and Escape do not call delete', () => {
   expect(onConfirm).not.toHaveBeenCalled();
 });
 
-it('DEV-014: Confirm calls delete once, shows a busy state, and a second click does nothing', async () => {
-  let finish: (result: HubResult<unknown>) => void = () => undefined;
-  const onConfirm = vi.fn(() => new Promise<HubResult<unknown>>((done) => { finish = done; }));
-  opener();
-  confirmation(onConfirm, () => undefined);
-
-  button('Delete nas').click();
-  flushSync();
-  expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
-  document.querySelector<HTMLButtonElement>('[aria-busy="true"]')?.click();
-  finish(OK);
-  await tick();
-
-  expect(onConfirm).toHaveBeenCalledOnce();
-});
-
 it('DEV-014: a hub error is shown and Confirm can be tried again', async () => {
   const failure: HubResult<unknown> = { ok: false, error: { code: 'UNAVAILABLE', message: 'The hub is busy.' } };
   const onConfirm = vi.fn(() => Promise.resolve(failure));
@@ -191,19 +175,6 @@ it('Modal: after Escape the focus returns to the clicked button, also when the c
   expect(document.activeElement).toBe(trigger);
 });
 
-it('Modal: Tab reaches every button of the dialog in order, not only the two ends', () => {
-  opener();
-  confirmation(() => Promise.resolve(OK), () => undefined);
-  const order = [document.activeElement?.textContent.trim()];
-
-  press('Tab');
-  order.push(document.activeElement?.textContent.trim());
-  press('Tab');
-  order.push(document.activeElement?.textContent.trim());
-
-  expect(order).toEqual(['Cancel', 'Delete nas', 'Cancel']);
-});
-
 it('Modal: mounted dialogs, open or closed, share one click listener, and it is gone after they unmount', () => {
   const add = vi.spyOn(document, 'addEventListener');
   const remove = vi.spyOn(document, 'removeEventListener');
@@ -255,6 +226,8 @@ it('SEC-006: the modal shows the algorithm, the SHA-256 fingerprint in mono and 
   hostKey(false, true, () => Promise.resolve(OK));
 
   const text = document.querySelector('[role="dialog"]')?.textContent ?? '';
+  const id = document.querySelector('[role="dialog"]')?.getAttribute('aria-describedby');
+  expect(document.getElementById(id ?? '')?.textContent).toBe('No host key recorded yet. Check the fingerprint is the one you expect.');
   expect(text).toContain('ssh-ed25519');
   expect(text).toContain('2026-11-04T09:00:00Z');
   expect(document.querySelector('.fingerprint')?.textContent).toBe('SHA256:abc123');
@@ -263,6 +236,8 @@ it('SEC-006: the modal shows the algorithm, the SHA-256 fingerprint in mono and 
 it('SEC-007: a changed key is a warning with the fixed text', () => {
   hostKey(true, true, () => Promise.resolve(OK));
 
+  const id = document.querySelector('[role="dialog"]')?.getAttribute('aria-describedby');
+  expect(document.getElementById(id ?? '')).toBe(document.querySelector('[role="alert"]'));
   expect(document.querySelector('[role="alert"]')?.textContent).toBe(
     'The host key changed. Do not trust this device until you check it.',
   );

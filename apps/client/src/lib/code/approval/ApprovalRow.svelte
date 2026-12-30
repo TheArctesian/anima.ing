@@ -60,7 +60,7 @@
     {#if reason !== undefined}<span class="quiet">{visibleApprovalText(reason)}</span>{/if}
     {#if patch !== undefined}
       <span class="quiet">Patch</span>
-      <ApprovalText label="Patch" text={patch} />
+      <ApprovalText label="Patch" text={patch} patch />
     {/if}
     <div class="answers">
       <span class="waiting"><CodeIcon name="shield" />Waiting for approval</span>
@@ -142,5 +142,15 @@
     margin-inline-end: var(--space-2);
     color: var(--status-degraded-text);
     font-size: var(--code-text-meta);
+  }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .approval {
+      --control-sm: var(--target-min-touch);
+      --code-control-dense: var(--target-min-touch);
+      --code-menu-item: var(--target-min-touch);
+    }
+
+    .waiting { flex-basis: 100%; }
   }
 </style>

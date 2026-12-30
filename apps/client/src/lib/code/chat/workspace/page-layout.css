@@ -63,6 +63,10 @@
 /* Below 768 px the list is a sheet over the page, all but 12 px of its width, over a scrim (T3 Code's mobile sidebar). */
 [data-code-page].narrow,
 [data-code-page].narrow.folded {
+  /* At large text the desktop minimum can push the composer under phone navigation. */
+  min-block-size: 0;
+  max-block-size: calc(100dvh - var(--phone-bar-block-size, 0px));
+  overflow: clip;
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -82,6 +86,8 @@
 
 [data-code-page].sheet > .inbox {
   visibility: visible;
+  /* Search can take focus on the opening tick. Keep visibility animated only on exit. */
+  transition-property: transform;
   transform: none;
 }
 

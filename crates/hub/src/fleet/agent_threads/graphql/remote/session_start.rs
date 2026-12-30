@@ -22,7 +22,7 @@ use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
     fleet::{
         access::Authenticated,
-        agent_threads::{remote::hub::HubStart, sessions},
+        agent_threads::{remote::hub::HubStart, sessions, terms},
         devices,
     },
     ids::DeviceId,
@@ -52,6 +52,8 @@ impl SessionStartMutation {
         } else {
             input
         };
+        let start = (account, uuid(&input.launch)?);
+        let program = program_of(input.program).into();
         let unattended = caller == Caller::Unattended;
         if unattended && input.continues.is_some() {
             return Err(coded(
@@ -59,12 +61,14 @@ impl SessionStartMutation {
                 ErrorCode::Forbidden,
             ));
         }
-        let device = match &input.device {
-            Some(device) => uuid(device)?,
-            None => match on_hub::node_of_hub(ctx).await? {
-                Some(device) => device,
-                None => return start_on_hub(ctx, (actor, account, caller), input).await,
-            },
+        let device = if let Some(device) = &input.device {
+            uuid(device)?
+        } else {
+            let Some(device) = on_hub::node_of_hub(ctx).await? else {
+                terms::graphql::admit(ctx, start, (None, program)).await?;
+                return start_on_hub(ctx, (actor, account, caller), input).await;
+            };
+            device
         };
         if input.persist_workspace == Some(true) {
             return Err(field(
@@ -72,6 +76,7 @@ impl SessionStartMutation {
                 "This computer does not have a hosted runner.",
             ));
         }
+        terms::graphql::admit(ctx, start, (Some(device.into()), program)).await?;
         let db = pool(ctx)?;
         let start = node_start(db, (account, device), input, unattended).await?;
         let pace = schema_dependency::<remote::MutationPace>(ctx)?;

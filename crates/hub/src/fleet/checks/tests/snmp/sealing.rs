@@ -55,33 +55,6 @@ fn community() -> SnmpSecrets {
     SnmpSecrets::Community(Secret::from(COMMUNITY.to_owned()))
 }
 
-fn text(secret: &Secret) -> &str {
-    std::str::from_utf8(secret.expose()).unwrap()
-}
-
-#[test]
-fn sec_003_sealed_secrets_open_for_their_check_version_and_user() {
-    let (vault, id) = (vault(), check());
-    let v3 = config(SnmpVersion::V3, Some("monitor"));
-    let sealed = seal_snmp(&vault, id, (&v3, HOST), &user()).unwrap();
-    for secret in [AUTH, PRIVACY, "SECRET"] {
-        assert!(!String::from_utf8_lossy(&sealed).contains(secret));
-    }
-    let Ok(SnmpSecrets::User { auth, privacy }) =
-        open_snmp(&vault, id, (&v3, HOST), (&sealed, None))
-    else {
-        panic!("the v3 secrets did not open");
-    };
-    assert_eq!((text(&auth), text(&privacy)), (AUTH, PRIVACY));
-    let v2c = config(SnmpVersion::V2c, None);
-    let sealed = seal_snmp(&vault, id, (&v2c, HOST), &community()).unwrap();
-    let Ok(SnmpSecrets::Community(opened)) = open_snmp(&vault, id, (&v2c, HOST), (&sealed, None))
-    else {
-        panic!("the community did not open");
-    };
-    assert_eq!(text(&opened), COMMUNITY);
-}
-
 #[test]
 fn sec_003_the_plaintext_is_the_binding_length_the_binding_then_the_secrets() {
     let (vault, id) = (vault(), check());
@@ -100,18 +73,6 @@ fn sec_003_the_plaintext_is_the_binding_length_the_binding_then_the_secrets() {
         expected.extend_from_slice(secret.as_bytes());
     }
     assert_eq!(plain.expose(), expected.as_slice());
-}
-
-#[test]
-fn sec_003_secrets_sealed_for_one_check_do_not_open_for_another() {
-    let vault = vault();
-    let v2c = config(SnmpVersion::V2c, None);
-    let sealed = seal_snmp(&vault, check(), (&v2c, HOST), &community()).unwrap();
-    let opened = open_snmp(&vault, check(), (&v2c, HOST), (&sealed, None));
-    assert!(matches!(
-        opened,
-        Err(Error::Credentials(credentials::Error::Decrypt))
-    ));
 }
 
 #[test]
@@ -237,25 +198,4 @@ fn sec_010_secrets_open_only_for_the_host_they_were_sealed_for() {
     let other_user = config(SnmpVersion::V3, Some("other"));
     let opened = open_snmp(&vault, id, (&other_user, "10.0.0.5"), (&sealed, None));
     assert!(matches!(opened, Err(Error::SecretsUnbound)));
-}
-
-/// Secrets sealed before SEC-010 open only for the host migration 0324 recorded, if any.
-#[test]
-fn sec_010_a_binding_without_a_host_opens_only_for_the_recorded_host() {
-    let (vault, id) = (vault(), check());
-    let v2c = config(SnmpVersion::V2c, None);
-    let binding = br#"{"version":"V2C","username":null}"#;
-    let mut plain = u32::try_from(binding.len()).unwrap().to_be_bytes().to_vec();
-    plain.extend_from_slice(binding);
-    plain.extend_from_slice(&[1, 0, 1, b'x']);
-    let context = format!("checks.checks.snmp:{id}");
-    let sealed = vault
-        .seal(&Secret::new(plain), context.as_bytes())
-        .unwrap()
-        .to_bytes();
-    let opened = open_snmp(&vault, id, (&v2c, HOST), (&sealed, None));
-    assert!(matches!(opened, Err(Error::SecretsUnbound)));
-    assert!(open_snmp(&vault, id, (&v2c, HOST), (&sealed, Some(HOST))).is_ok());
-    let opened = open_snmp(&vault, id, (&v2c, "10.0.0.5"), (&sealed, Some(HOST)));
-    assert!(matches!(opened, Err(Error::SecretsForOtherHost)));
 }

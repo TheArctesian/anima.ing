@@ -15,6 +15,7 @@ use sqlx::PgPool;
 use crate::hub::{Hub, set_operator, start};
 
 const HOME_SITE: &str = "0190a000-0000-7000-8001-000000000001";
+const PVE_01: &str = "0190a000-0000-7000-8002-000000000001";
 const ED25519: &str = "AAAAC3NzaC1lZDI1NTE5AAAAIPTJnBUBJyxtaF5R3VPI+WZbUsZP0DeocOVAgFsBtx/m";
 const ED25519_FINGERPRINT: &str = "SHA256:4eECQSeWmB0ww/ND7ZkydOxBUAgciI4AwfhKt8R8Nbk";
 
@@ -144,9 +145,19 @@ async fn dev_015_deleting_a_device_removes_its_whole_chain_and_keeps_its_history
     let device = id_of(&created, "createDevice");
     let secret = json!({ "id": device, "c": { "password": "a long ssh password" } });
     hub.post(token, SET_CREDENTIAL, secret).await;
-    let web = json!({ "deviceId": device, "name": "Web", "config": { "tcp": { "port": 22 } } });
+    let all =
+        json!({ "deviceId": device, "name": "All", "config": { "group": { "childIds": [] } } });
+    let made = hub.post(token, CREATE_CHECK, json!({ "input": all })).await;
+    let group = id_of(&made, "createCheck");
+    let web = json!({ "deviceId": device, "name": "Web", "parentId": group,
+        "config": { "tcp": { "port": 22 } } });
     let made = hub.post(token, CREATE_CHECK, json!({ "input": web })).await;
     let check_id = id_of(&made, "createCheck");
+    let other = json!({ "deviceId": PVE_01, "name": "Web", "config": { "tcp": { "port": 22 } } });
+    let made = hub
+        .post(token, CREATE_CHECK, json!({ "input": other }))
+        .await;
+    let other_check = id_of(&made, "createCheck");
     let check: CheckId = check_id.parse().unwrap();
 
     let db_now: DateTime<Utc> = sqlx::query_scalar("select now()")
@@ -202,6 +213,12 @@ async fn dev_015_deleting_a_device_removes_its_whole_chain_and_keeps_its_history
             "after the delete: {what}"
         );
     }
+    let kept = "select count(*) from checks.checks where id = $1::text::uuid";
+    assert_eq!(
+        count(&pool, kept, &other_check).await,
+        1,
+        "the check of another device stays"
+    );
     let history = "select count(*) from sessions.sessions where device_id = $1::text::uuid";
     assert_eq!(
         count(&pool, history, &device).await,

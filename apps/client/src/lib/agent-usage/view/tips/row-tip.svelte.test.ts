@@ -45,3 +45,35 @@ it('AU-14: a tap pins the tip, a second tap closes it, and a dismissed tip stays
   tip.hovered(at('d'));
   expect(tip.shown?.key).toBe('d');
 });
+
+it('AU-14: scrolling a different row under a stationary pointer keeps the keyboard row visible', () => {
+  const tip = new RowTip();
+  tip.hovered(at('mouse'));
+  tip.focused(at('keyboard'));
+  expect(tip.shown?.key).toBe('keyboard');
+  tip.hovered(at('scrolled'));
+  expect(tip.shown?.key).toBe('keyboard');
+  tip.unfocused('keyboard');
+  expect(tip.shown?.key).toBe('scrolled');
+});
+
+it('AIS-027: Escape keeps a tip closed across stationary re-entry until a real mouse movement', () => {
+  const tip = new RowTip();
+  const first = at('first');
+  const table = document.createElement('table');
+  const stop = tip.listen(table);
+  const pointer = { type: 'pointerenter', pointerType: 'mouse', clientX: 18, clientY: 200 };
+  tip.point(first, pointer);
+  expect(tip.shown).toBe(first);
+  const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+  table.dispatchEvent(escape);
+  expect(escape.defaultPrevented).toBe(true);
+  tip.unhovered(first.key);
+  tip.point(at('second'), pointer);
+  tip.point(first, { ...pointer, type: 'pointermove' });
+  tip.point(first, { ...pointer, pointerType: 'touch', clientX: 33 });
+  expect(tip.shown).toBeNull();
+  tip.point(first, { ...pointer, type: 'pointermove', clientX: 23 });
+  expect(tip.shown).toBe(first);
+  stop();
+});

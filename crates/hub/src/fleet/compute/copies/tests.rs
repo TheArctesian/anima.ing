@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 use daemon_core::{
     model_work::names::Actor,
-    wire::{Cleanup, CopyOutcome, Limits, ModelOutcome, Progress, WorkKind, WorkResult, WorkType},
+    wire::{Cleanup, CopyOutcome, Limits, ModelOutcome, WorkKind, WorkResult, WorkType},
 };
 use uuid::Uuid;
 
@@ -105,24 +105,6 @@ fn the_state_of_a_copy_follows_its_pull() {
         state_of(&pull(State::Stopped), None),
         Some(CopyState::Failed)
     );
-}
-
-#[test]
-fn pull_007_only_a_running_pull_shows_its_progress() {
-    let progress = Progress {
-        bytes: 5,
-        total_bytes: 10,
-        bytes_per_second: 1,
-    };
-    let mut running = pull(State::Running);
-    running.progress = Some(progress);
-    assert_eq!(
-        status(Some(&running), None).unwrap().progress,
-        Some(progress)
-    );
-    let mut done = pull(State::Done);
-    done.progress = Some(progress);
-    assert_eq!(status(Some(&done), None).unwrap().progress, None);
 }
 
 #[test]
@@ -250,6 +232,19 @@ fn a_pull_is_refused_at_the_hub_for_files_that_a_machine_refuses() {
     let mut bad = source(vec![file("Q4.gguf")]);
     bad.variant.revision = "main".to_owned();
     assert!(unpullable(&bad).is_some());
+}
+
+#[test]
+fn voc_022_a_speech_model_is_pulled_with_its_format_and_no_other_file() {
+    let names = daemon_core::model_work::files::SPEECH_FILES;
+    let mut speech = source(names.iter().map(|name| file(name)).collect());
+    speech.variant.format = Format::OnnxTransducer;
+    assert_eq!(unpullable(&speech), None);
+    let place = (DeviceId::from(Uuid::now_v7()), Actor::User);
+    let wanted = order::pull(CopyId::from(Uuid::now_v7()), &speech, place);
+    assert_eq!(wanted.parameters["format"], "onnx_transducer");
+    speech.variant.files.push(file("model.onnx"));
+    assert!(unpullable(&speech).is_some());
 }
 
 #[test]

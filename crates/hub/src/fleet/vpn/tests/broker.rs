@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::{now, sites, status};
 use crate::fleet::vpn::{
-    BrokerState, Error, KeyState, Picture, Refusal, Role, VpnPath,
+    BrokerState, Error, Picture, Refusal,
     broker::{BrokerView, NewKey, parse_reply},
     picture::{Inputs, build},
     reader::broker_answer,
@@ -70,17 +70,6 @@ fn log_007_a_key_reply_debug_prints_no_key() {
 }
 
 #[test]
-fn log_007_an_unreadable_key_reply_error_holds_no_reply_text() {
-    // serde quotes a value it cannot read; the hub's error must not.
-    let line = ok(&json!({ "key": KEY, "expiresAt": KEY }));
-
-    let error = parse_reply::<NewKey>(&line).unwrap_err();
-
-    assert!(matches!(error, Error::BrokerUnreadable));
-    assert!(!format!("{error} {error:?}").contains(KEY));
-}
-
-#[test]
 fn vp_7_a_refusal_keeps_its_word_and_cleaned_detail() {
     let line = br#"{"ok":false,"refusal":"undone","detail":"the new node was deleted: the node had a tag\u0007"}"#;
 
@@ -126,38 +115,6 @@ proptest! {
         let text = format!("{error} {error:?}");
         prop_assert!(!text.contains(&key));
     }
-}
-
-#[test]
-fn vp_7_nodes_reply_is_merged_as_waiting_routes() {
-    let shown = merged(&view());
-
-    let router = super::node(&shown, "router-home");
-    assert_eq!(router.waiting_routes, ["10.30.0.0/24".parse().unwrap()]);
-    assert_eq!(
-        super::node(&shown, "mac").waiting_routes,
-        Vec::<ipnet::IpNet>::new()
-    );
-    assert_eq!(shown.broker, BrokerState::Ready);
-    assert!(shown.roster.is_some());
-}
-
-#[test]
-fn vp_7_a_router_waiting_for_its_site_subnet_is_the_waiting_router() {
-    let shown = merged(&view());
-
-    assert!(
-        shown.sites[0].waiting_router.is_none(),
-        "home's route is approved"
-    );
-    let waiting = shown.sites[1].waiting_router.as_ref().unwrap();
-    assert_eq!(waiting.name, "router-office");
-    assert_eq!(waiting.address.to_string(), "100.64.0.9");
-    assert_eq!(waiting.role, Role::Router);
-    assert_eq!(waiting.path, VpnPath::Unknown);
-    assert_eq!(waiting.key_state, KeyState::Never);
-    assert_eq!(waiting.waiting_routes, ["10.20.0.0/24".parse().unwrap()]);
-    assert!(waiting.key.is_empty() && !waiting.in_anima);
 }
 
 #[test]

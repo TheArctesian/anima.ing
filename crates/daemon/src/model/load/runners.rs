@@ -80,6 +80,7 @@ impl Loads {
         if ask.keep.is_some()
             || ask.reserve_bytes.is_some()
             || !self.can_sample()
+            || self.is_voice(ask.copy)
             || self.kept.contains_key(&ask.copy)
             || !self.cuda.contains_key(&ask.server)
         {

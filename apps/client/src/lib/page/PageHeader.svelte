@@ -3,6 +3,7 @@
   import type { IconName } from '$lib/icons/icons';
   import SectionLabel from './SectionLabel.svelte';
   import { pageTitle } from './title';
+  import { usePage } from './workspace/context';
 
   interface Props {
     /** The page's name: the visible `h1`, and the window title "<title> – Anima.ing" (NAV-010). */
@@ -14,9 +15,11 @@
   }
 
   const { title, detail, eyebrow, actions }: Props = $props();
+  const page = usePage();
 </script>
 
-<svelte:head><title>{pageTitle(title)}</title></svelte:head>
+<!-- A retained page that is hidden leaves the window title to the page in view, and sets it again when it returns. -->
+<svelte:head>{#if page.active}<title>{pageTitle(title)}</title>{/if}</svelte:head>
 
 <header>
   <div class="heading">

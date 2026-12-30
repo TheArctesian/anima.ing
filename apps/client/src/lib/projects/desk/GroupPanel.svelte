@@ -65,7 +65,7 @@
         maxlength="60"
         {@attach selectAll}
         onkeydown={(event) => {
-          if (event.key !== 'Escape') return;
+          if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229) return;
           // Escape keeps the name and leaves the field; the folder stays open.
           event.stopPropagation();
           onNamed();

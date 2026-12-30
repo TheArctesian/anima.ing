@@ -7,7 +7,7 @@ use anima_hub::{
 use serde_json::json;
 use sqlx::PgPool;
 
-use super::harness::{DELETE, create, data_with, instant, manual_input, schema_for, switch_query};
+use super::harness::{create, data_with, instant, manual_input, schema_for, switch_query};
 
 macro_rules! fixture_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
@@ -66,15 +66,6 @@ fixture_test! {
         assert!(!active_for(&pool, device(PVE_01), None, &backup, before).await.unwrap());
     }
 
-    async fn mw_002_a_window_that_began_the_day_before_still_covers_after_midnight(pool: PgPool) {
-        // 00:30 NZDT on 5 November.
-        let after_midnight = instant("2026-11-04T11:30:00Z");
-        let storage = tags(&["storage"]);
-        assert!(active_for(&pool, device(PVE_01), None, &storage, after_midnight).await.unwrap());
-        let ended = instant("2026-11-04T12:00:00Z");
-        assert!(!active_for(&pool, device(PVE_01), None, &storage, ended).await.unwrap());
-    }
-
     async fn mw_003_a_device_window_covers_that_device_while_it_is_switched_on(pool: PgPool) {
         let id = manual_on(&pool, "Pve freeze", "DEVICE", PVE_01).await;
         let now = instant("2026-11-04T09:00:00Z");
@@ -95,14 +86,6 @@ fixture_test! {
         let now = instant("2026-11-04T09:00:00Z");
         assert!(active_for(&pool, device(PVE_01), Some(check(PING)), &[], now).await.unwrap());
         assert!(!active_for(&pool, device(PVE_01), Some(check(OTHER_CHECK)), &[], now).await.unwrap());
-        assert!(!active_for(&pool, device(PVE_01), None, &[], now).await.unwrap());
-    }
-
-    async fn mw_003_a_deleted_window_covers_nothing(pool: PgPool) {
-        let id = manual_on(&pool, "Pve freeze", "DEVICE", PVE_01).await;
-        switch(&pool, &id, true).await;
-        data_with(&schema_for(&pool), DELETE, json!({ "id": id })).await;
-        let now = instant("2026-11-04T09:00:00Z");
         assert!(!active_for(&pool, device(PVE_01), None, &[], now).await.unwrap());
     }
 

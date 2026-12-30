@@ -30,6 +30,8 @@ pub struct Definition {
     pub name: &'static str,
     pub access: Access,
     pub effect: Effect,
+    /// The call stops a running thing or loses data, whatever its effect (UI-033, MCP-025).
+    destroys: bool,
     /// For an agent that has never seen Anima.ing: what it returns, when to use it, what next.
     pub description: &'static str,
     pub input: Arc<JsonObject>,
@@ -52,10 +54,25 @@ impl Definition {
             name,
             access,
             effect,
+            destroys: false,
             description,
             input,
             output: Arc::new(JsonObject::new()),
         }
+    }
+
+    /// The same definition for a tool that stops a running thing or can lose data without being
+    /// a removal, such as a restart or a merge.
+    #[must_use]
+    pub const fn destroys(mut self) -> Self {
+        self.destroys = true;
+        self
+    }
+
+    /// `destructiveHint` (MCP-009): the tiers `confirm` and `name` of UI-033.
+    #[must_use]
+    pub fn destructive(&self) -> bool {
+        self.destroys || self.effect == Effect::Removes
     }
 
     /// The same definition with an output schema of these top-level fields (name, JSON type,
@@ -95,7 +112,7 @@ impl Definition {
         let reads = self.effect == Effect::Reads;
         let annotations = ToolAnnotations::new()
             .read_only(reads)
-            .destructive(self.effect == Effect::Removes)
+            .destructive(self.destructive())
             .idempotent(matches!(
                 self.effect,
                 Effect::Reads | Effect::Sets | Effect::Removes

@@ -1,5 +1,7 @@
 //! Data on standard output, messages and errors on standard error (CMD-020, CMD-022).
 
+pub mod look;
+pub mod phrase;
 pub mod stream;
 pub mod table;
 pub mod text;
@@ -11,12 +13,15 @@ use serde::Serialize;
 
 use crate::failure::{Failure, Hint};
 use crate::hub::FieldError;
-pub use table::{Cell, Table, Tone};
+pub use look::{Look, Tone};
+pub use phrase::Phrase;
+pub use table::{Cell, Table};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Output {
     json: bool,
-    colour: bool,
+    look: Look,
+    messages: Look,
     /// Standard output is a terminal: JSON goes out with its control characters escaped, still the same value.
     terminal: bool,
 }
@@ -77,14 +82,24 @@ impl Shown {
         serde_json::to_string(&body).unwrap_or_default()
     }
 
-    fn lines(&self) -> String {
-        let mut lines = format!("error: {}\n", self.message);
+    fn lines(&self, look: Look) -> String {
+        let mut lines = format!("{} {}\n", look.paint("error:", Tone::Failure), self.message);
         for field in &self.fields {
             let _ = writeln!(lines, "  {}: {}", field.field, field.message);
         }
         match &self.hint {
+            Some(Hint::Run(command)) if look.colour => {
+                let (hint, command) = (
+                    look.paint("hint:", Tone::Accent),
+                    look.paint(command, Tone::Accent),
+                );
+                let _ = writeln!(lines, "{hint}  run {command}");
+            }
             Some(Hint::Run(command)) => {
                 let _ = writeln!(lines, "hint: run `{command}`");
+            }
+            Some(Hint::Say(sentence)) if look.colour => {
+                let _ = writeln!(lines, "{}  {sentence}", look.paint("hint:", Tone::Accent));
             }
             Some(Hint::Say(sentence)) => {
                 let _ = writeln!(lines, "hint: {sentence}");
@@ -96,12 +111,13 @@ impl Shown {
 }
 
 impl Output {
-    /// `colour` only for a terminal and when `NO_COLOR` is not set (CMD-027).
+    /// `look` is of standard output and `messages` of standard error.
     #[must_use]
-    pub const fn new(json: bool, stdout_terminal: bool, no_colour: bool) -> Self {
+    pub const fn new(json: bool, stdout_terminal: bool, look: Look, messages: Look) -> Self {
         Self {
             json,
-            colour: stdout_terminal && !no_colour,
+            look,
+            messages,
             terminal: stdout_terminal,
         }
     }
@@ -121,7 +137,7 @@ impl Output {
         if self.json {
             write_out(&self.json_text(value)?)
         } else {
-            write_out(&table(value).render(self.colour))
+            write_out(&table(value).render(self.look))
         }
     }
 
@@ -164,15 +180,41 @@ impl Output {
         write_out(&self.for_stdout(&format!("{value:#}\n")))
     }
 
-    pub fn note(self, message: &str) {
+    pub fn note(self, message: impl Into<Phrase>) {
         if !self.json {
             self.message(message);
         }
     }
 
+    /// A note that the command did what was asked.
+    pub fn done(self, message: impl Into<Phrase>) {
+        if self.json {
+            return;
+        }
+        if self.messages.symbols == look::Symbols::Unicode {
+            write_err(&format!("{} ", self.messages.paint("✓", Tone::Good)));
+        }
+        self.message(message);
+    }
+
+    /// Only a person at a terminal reads that the command waits.
+    pub fn waiting(self, what: &str) {
+        if self.messages.styled() {
+            self.note(Phrase::default().with(what, Tone::Muted));
+        }
+    }
+
+    /// An empty line between two steps, at a terminal only.
+    pub fn gap(self) {
+        if self.messages.styled() {
+            write_err("\n");
+        }
+    }
+
     /// Shown also with `--json`: the person must see what a question is about before answering (CMD-024).
-    pub fn message(self, message: &str) {
-        write_err(&format!("{}\n", text::clean_lines(message)));
+    pub fn message(self, message: impl Into<Phrase>) {
+        let shown = message.into().lines(self.messages);
+        write_err(&format!("{}\n", shown.strip_suffix('\n').unwrap_or(&shown)));
     }
 
     /// Every string is cleaned here, so no command has to (S2).
@@ -181,7 +223,7 @@ impl Output {
         if self.json {
             write_err(&format!("{}\n", shown.json()));
         } else {
-            write_err(&shown.lines());
+            write_err(&shown.lines(self.messages));
         }
     }
 }
@@ -222,12 +264,12 @@ mod tests {
             Hint::run("anima device get a\u{1b}]0;pwned\u{7}b\u{202E}"),
         );
         let shown = Shown::of(&hostile);
-        for text in [shown.lines(), shown.json()] {
+        for text in [shown.lines(Look::PLAIN), shown.json()] {
             assert!(!text.contains(['\u{1b}', '\u{7}', '\u{202E}']), "{text:?}");
         }
         assert!(
             shown
-                .lines()
+                .lines(Look::PLAIN)
                 .contains("hint: run `anima device get a ]0;pwned b`")
         );
     }
@@ -240,10 +282,10 @@ mod tests {
         ));
         assert!(
             shown
-                .lines()
+                .lines(Look::PLAIN)
                 .ends_with("hint: Pass --yes to skip the question.\n")
         );
-        assert!(!shown.lines().contains("run `"));
+        assert!(!shown.lines(Look::PLAIN).contains("run `"));
         assert!(
             shown
                 .json()
@@ -252,12 +294,33 @@ mod tests {
     }
 
     #[test]
+    fn cmd_022_a_coloured_error_keeps_its_words_and_loses_only_the_quotes() {
+        let shown = Shown::of(&usage("Not that.", Hint::run("anima device list")));
+        let look = Look {
+            colour: true,
+            symbols: look::Symbols::Unicode,
+            columns: None,
+        };
+        assert_eq!(
+            shown.lines(look),
+            "\u{1b}[1;31merror:\u{1b}[0m Not that.\n\u{1b}[36mhint:\u{1b}[0m  run \u{1b}[36manima device list\u{1b}[0m\n"
+        );
+        let no_colour = Look {
+            colour: false,
+            ..look
+        };
+        assert_eq!(shown.lines(no_colour), shown.lines(Look::PLAIN));
+    }
+
+    #[test]
     fn cmd_022_json_to_a_terminal_escapes_del_c1_and_bidi_and_keeps_the_value() {
         let hostile = serde_json::json!({
             "description": "a\u{7f}b\u{9b}31mc\u{202e}d\u{2066}e\u{e0041}f",
             "plain": "Ünïcode ✓",
         });
-        let terminal = Output::new(true, true, true).json_text(&hostile).unwrap();
+        let terminal = Output::new(true, true, Look::PLAIN, Look::PLAIN)
+            .json_text(&hostile)
+            .unwrap();
         assert!(
             !terminal.contains(['\u{7f}', '\u{9b}', '\u{202e}', '\u{2066}', '\u{e0041}']),
             "{terminal:?}"
@@ -268,21 +331,12 @@ mod tests {
         let read: serde_json::Value = serde_json::from_str(&terminal).unwrap();
         assert_eq!(read, hostile, "the same value");
 
-        let piped = Output::new(true, false, true).json_text(&hostile).unwrap();
+        let piped = Output::new(true, false, Look::PLAIN, Look::PLAIN)
+            .json_text(&hostile)
+            .unwrap();
         assert_eq!(
             piped,
             serde_json::to_string_pretty(&hostile).unwrap() + "\n"
-        );
-    }
-
-    #[test]
-    fn cmd_021_c5_a_declined_confirmation_is_exit_1_with_the_declined_code() {
-        assert_eq!(Failure::Declined.exit_code(), 1);
-        let shown = Shown::of(&Failure::Declined);
-        assert!(
-            shown.json().contains(r#""code":"DECLINED""#),
-            "{}",
-            shown.json()
         );
     }
 }

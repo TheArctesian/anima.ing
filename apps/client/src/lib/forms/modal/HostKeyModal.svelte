@@ -15,6 +15,7 @@
   }
 
   const { open, hostKey, changed, saved, onAccept, onClose }: Props = $props();
+  const descriptionId = $props.id();
   let busy = $state(false);
   let failure = $state<HubError | null>(null);
 
@@ -29,11 +30,11 @@
   }
 </script>
 
-<Modal {open} title={changed ? 'Host key changed' : 'New host key'} {onClose}>
+<Modal {open} describedBy={descriptionId} title={changed ? 'Host key changed' : 'New host key'} {onClose}>
   {#if changed}
-    <p class="warning" role="alert">The host key changed. Do not trust this device until you check it.</p>
+    <p id={descriptionId} class="warning" role="alert">The host key changed. Do not trust this device until you check it.</p>
   {:else}
-    <p>No host key recorded yet. Check the fingerprint is the one you expect.</p>
+    <p id={descriptionId}>No host key recorded yet. Check the fingerprint is the one you expect.</p>
   {/if}
   <dl>
     <dt>Algorithm</dt>

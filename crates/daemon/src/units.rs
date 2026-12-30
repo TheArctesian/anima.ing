@@ -17,8 +17,12 @@ pub mod ready;
 pub mod refresh;
 pub mod removal;
 pub mod render;
+#[path = "units/step/root_shell.rs"]
+pub mod root_shell;
 mod sandbox;
 pub mod session;
+#[path = "units/step/staged.rs"]
+pub mod staged;
 pub mod step;
 pub mod token_file;
 pub(crate) mod trust;
@@ -41,6 +45,8 @@ pub fn turn_applications(ask: crate::cli::Applications) -> std::process::ExitCod
         use applications::offer;
         match ask {
             Applications::Turn { on, dialog: false } => offer::turn_and_say(on),
+            Applications::SetUp => offer::set_up_and_say(),
+            Applications::SetUpFor(uid) => offer::set_up_for_and_say(uid),
             Applications::Turn { on, dialog: true } => {
                 println!("{}", offer::turn_and_answer(on));
                 Ok(())
@@ -57,6 +63,8 @@ pub fn turn_applications(ask: crate::cli::Applications) -> std::process::ExitCod
         use mac_applications::offer;
         match ask {
             Applications::Turn { on, dialog: false } => offer::turn_and_say(on),
+            Applications::SetUp => offer::set_up_and_say(),
+            Applications::SetUpFor(_) => Err(offer::Error::ServerOnly),
             Applications::Turn { on, dialog: true } => {
                 println!("{}", offer::turn_and_answer(on));
                 Ok(())
@@ -108,6 +116,15 @@ pub type LauncherError = launcher::offer::OfferError;
 /// Why the admin step of the model launcher did not complete; it cannot fail off Linux.
 #[cfg(not(target_os = "linux"))]
 pub type LauncherError = std::convert::Infallible;
+
+/// The setup of hosting after `install`, when it is asked for in a terminal. Its result is on
+/// standard error.
+pub fn hosting_after_install(asked: bool) {
+    if asked && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+        // The daemon runs already: a computer that cannot host is still a device.
+        let _ = turn_applications(crate::cli::Applications::SetUp);
+    }
+}
 
 /// The admin step of the model launcher after `install` (L1-6c): Linux only, where `AppArmor`
 /// restricts user namespaces and the launcher beside the program of `host` is not installed.

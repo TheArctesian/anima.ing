@@ -1,3 +1,4 @@
+import { expectPhoneFrame, IPHONE } from './phone-frame';
 import { hubScreens } from './hub-screens';
 import { reconnect, savedProject, largeProject, managedProject, customLocation } from './project-layout';
 import { mkdirSync } from 'node:fs';
@@ -12,6 +13,7 @@ import { installCodeAnswers, THREAD } from './answers';
 
 // The Code screens of TH223 and TH225 at the width of a phone and of a narrow window (TH226). Runs with `GALLERY_CODE_PHONE=1`.
 
+const DESKTOP = fileURLToPath(new URL('../../../gallery-shots/code-narrow-desktop/', import.meta.url));
 const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-phone/', import.meta.url));
 const SIZES = [{ width: 390, height: 844 }, { width: 720, height: 900 }] as const;
 const THEMES: readonly ThemeName[] = ['dark', 'light'];
@@ -102,11 +104,11 @@ const SCREENS: readonly { readonly name: string; readonly open: (page: Page) => 
 
 for (const theme of THEMES) {
   for (const size of SIZES) {
-    const folder = `${theme}-${String(size.width)}`;
-    test.describe(`code-phone-${folder}`, () => {
-      test.skip(process.env['GALLERY_CODE_PHONE'] !== '1', 'The phone pictures of the Code page are made only when asked.');
+    const folder = `${theme}-narrow-desktop-${String(size.width)}`;
+    test.describe(`code-${folder}`, () => {
+      test.skip(process.env['GALLERY_CODE_PHONE'] !== '1', 'The narrow desktop pictures of Code are made only when asked.');
       test.use({ viewport: size, colorScheme: theme, hasTouch: true });
-      test.beforeAll(() => mkdirSync(`${FOLDER}${folder}`, { recursive: true }));
+      test.beforeAll(() => mkdirSync(`${DESKTOP}${folder}`, { recursive: true }));
       SCREENS.forEach((screen, index) => {
         const file = `${String(index + 1).padStart(2, '0')}-${screen.name}.png`;
         test(file, async ({ page }) => {
@@ -114,14 +116,13 @@ for (const theme of THEMES) {
           await screen.open(page);
           await page.evaluate(() => document.fonts.ready);
           await page.waitForTimeout(400);
-          await page.screenshot({ path: `${FOLDER}${folder}/${file}` });
+          await page.screenshot({ path: `${DESKTOP}${folder}/${file}` });
         });
       });
     });
   }
 }
 
-const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Page) => Promise<void> }[] = [
   { name: 'phone-managed', open: managedProject },
   {
@@ -161,7 +162,7 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       await page.getByRole('button', { name: 'New thread' }).click();
       await page.getByRole('button', { name: 'Choose project' }).click();
       await page.getByRole('button', { name: /Anima-Workspaces/ }).click();
-      await page.getByText('Set up a project with the agent').click();
+      await page.getByText('Import from GitHub', { exact: true }).click();
       await page.getByPlaceholder('owner/repository').fill('acme/anima');
       const review = page.getByRole('button', { name: 'Review supervised prompt' });
       await review.scrollIntoViewIfNeeded();
@@ -240,12 +241,18 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       });
       await page.goto(`${HUB_ORIGIN}/code?thread=attention`);
       const list = page.getByRole('list', { name: 'Recent messages' });
-      await list.getByRole('listitem').first().scrollIntoViewIfNeeded();
+      await expect(list.getByRole('listitem')).toHaveCount(entries.length);
       const jump = page.getByRole('button', { name: /Jump to latest message/ });
+      // The mobile shell can remount the transcript when the layout settles.
+      const scrollBack = async () => {
+        await list.getByRole('listitem').first().scrollIntoViewIfNeeded();
+        expect(await jump.isVisible()).toBe(true);
+      };
+      await expect(scrollBack).toPass({ timeout: 15_000 });
       await jump.click();
       await expect(list.getByRole('listitem').last()).toBeInViewport();
       await expect(jump).toBeHidden();
-      await list.getByRole('listitem').first().scrollIntoViewIfNeeded();
+      await expect(scrollBack).toPass({ timeout: 15_000 });
       await expect(jump).toBeVisible();
       const bottom = await jump.evaluate((node) => node.getBoundingClientRect().bottom);
       expect(bottom).toBeLessThanOrEqual(await list.evaluate((node) => node.getBoundingClientRect().top));
@@ -268,12 +275,16 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
   },
 ];
 
-// The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.
-for (const viewport of [...SIZES, { width: 320, height: 568 }]) for (const theme of THEMES) {
-  const folder = `${theme}-phone-${String(viewport.width)}`;
+// The shell reads the device from the user agent. A narrow desktop also fits these viewports.
+const phones = [
+  ...[...SIZES, { width: 320, height: 568 }].map(viewport => ({ viewport, userAgent: IPHONE, label: 'phone' })),
+  { viewport: { width: 360, height: 800 }, userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Mobile Safari/537.36', label: 'android' },
+];
+for (const { viewport, userAgent, label } of phones) for (const theme of THEMES) {
+  const folder = `${theme}-${label}-${String(viewport.width)}`;
   test.describe(`code-phone-${folder}`, () => {
     test.skip(process.env['GALLERY_CODE_PHONE'] !== '1', 'The phone pictures of the Code page are made only when asked.');
-    test.use({ viewport, colorScheme: theme, hasTouch: true, isMobile: false, userAgent: IPHONE });
+    test.use({ viewport, colorScheme: theme, hasTouch: true, isMobile: false, userAgent });
     test.beforeAll(() => mkdirSync(`${FOLDER}${folder}`, { recursive: true }));
     PHONE_SCREENS.forEach((screen, index) => {
       const file = `${String(index + 1).padStart(2, '0')}-${screen.name}.png`;
@@ -286,7 +297,9 @@ for (const viewport of [...SIZES, { width: 320, height: 568 }]) for (const theme
         await installCodeAnswers(page.context(), screen.name === 'phone-large');
         await hub.signIn();
         await page.goto(`${HUB_ORIGIN}/code`);
+        await expect(page.getByRole('group', { name: 'Code workspace', exact: true })).toBeVisible();
         await screen.open(page);
+        await expectPhoneFrame(page);
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(400);
         await page.screenshot({ path: `${FOLDER}${folder}/${file}` });

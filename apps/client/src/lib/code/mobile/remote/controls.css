@@ -81,7 +81,8 @@
   overflow-wrap: anywhere;
 }
 
-.conversation-history { flex: 1; min-block-size: var(--space-16); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+/* Keep absolutely positioned message headings inside the scrolling transcript. */
+.conversation-history { position: relative; flex: 1; min-block-size: var(--space-16); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; scroll-padding-block-end: var(--space-1); }
 
 .frame:has(.code-project) { align-items: end; }
 .surface:has(.code-project), .surface:has(.code-history) { box-sizing: border-box; min-inline-size: 0; border-radius: var(--space-6); }
@@ -112,6 +113,89 @@
   .welcome { display: grid; place-items: center; flex: 1; min-block-size: calc(var(--space-16) * 4); text-align: center; }
 
   .welcome h2 { margin: 0; font-size: var(--text-2xl); font-weight: var(--weight-medium); }
+  .composer:has(.agent-chip) {
+    container: launch-composer / inline-size;
+    padding: min(var(--space-3), 4vw);
+    border-radius: min(var(--space-8), 10vw);
+  }
+
+  @container launch-composer (inline-size < 14rem) {
+    .composer textarea { padding-inline: var(--space-1); }
+    .composer .composer-footer {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-1);
+    }
+    .composer-footer .context { display: contents; }
+    .composer-footer .agent-chip {
+      grid-column: 2 / -1;
+      justify-content: center;
+      gap: var(--space-1);
+      padding-inline: var(--space-1);
+      font-size: var(--text-sm);
+      overflow-wrap: anywhere;
+    }
+    .composer-footer .access-label { grid-column: 1 / -2; padding: 0; }
+    .composer-footer button[type='submit'] { grid-column: -2; }
+  }
+
   .agent-chip { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--target-min-touch); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--surface-base); color: var(--text); font: inherit; }
   .access-label { overflow-wrap: anywhere; display: inline-block; padding-inline-start: var(--space-2); font-size: var(--text-sm); }
+}
+
+.new-conversation:has(> .chat-header > .computer) { container: phone-launch / inline-size; }
+
+/* Leave the heading room to wrap by word when the saved project picker is present. */
+@container phone-launch (inline-size < 18rem) {
+  .new-conversation .chat-header:has(> .computer) {
+    flex-wrap: wrap;
+    gap: min(var(--space-3), 4vw);
+    > .icon-button { padding: 0; }
+    h1 { flex: 1; min-inline-size: 0; font-size: var(--text-lg); }
+    > .computer {
+      flex-basis: 100%;
+      justify-content: space-between;
+      padding-inline: var(--space-2);
+      background: var(--surface-raised);
+      border-radius: var(--radius-md);
+    }
+  }
+}
+
+/* On a short phone at enlarged type, scroll a long draft before Send reaches the bottom bar. */
+@media (height <= 44rem) {
+  @container phone-thread (inline-size < 14rem) {
+    .conversation-history:has(+ .conversation-actions .composer) { min-block-size: var(--target-min-touch); }
+    .conversation-actions .composer textarea { max-block-size: 18dvh; }
+  }
+}
+
+/* The recovery message shares the thread's height with the scrollable transcript. */
+.mobile-code > .conversation:not(.embedded):has(.recovery):has(.conversation-actions .composer) {
+  container-type: size;
+  overflow-y: auto;
+}
+
+/* In WKWebView the keyboard pan is already in the visual viewport offset. */
+:root[data-keyboard] .mobile-code > .conversation:not(.embedded):has(.conversation-actions .composer) {
+  container-type: size;
+  overflow-y: auto;
+  margin-block-start: calc(var(--visual-block-start, 0px) - var(--phone-page-top, var(--space-8)));
+  block-size: calc(var(--visual-block-size, 100dvh) - var(--safe-block-start, 0px) - max(var(--space-2), var(--safe-block-end, 0px)));
+}
+
+@container phone-thread (block-size < 21rem) {
+  .conversation-history:has(+ .conversation-actions .composer) { min-block-size: var(--target-min-touch); }
+  .conversation-actions .composer textarea { max-block-size: 18dvh; }
+  /* On keyboard close both notices remain. Keep Send below the scrollable draft. */
+  .recovery ~ .reconnect ~ .conversation-actions .composer.stacked textarea {
+    max-block-size: calc(1lh + var(--space-1));
+    padding-block: calc(var(--space-1) / 2);
+  }
+}
+
+@container phone-thread (block-size < 14rem) {
+  /* The draft warning already provides the space before a connection error. */
+  .conversation > .recovery ~ .reconnect { padding-block: 0 var(--space-1); row-gap: var(--space-1); }
+  .conversation-actions .composer.stacked textarea { max-block-size: calc(1lh + var(--space-1)); padding-block: calc(var(--space-1) / 2); }
 }

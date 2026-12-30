@@ -16,6 +16,8 @@ pub(crate) struct HubSide<S> {
     stream: S,
     decoder: Decoder,
     waiting: std::collections::VecDeque<Instruction>,
+    /// The mimetypes of `video` in the handshake.
+    pub(crate) video: &'static [&'static str],
 }
 
 impl<S: AsyncRead + AsyncWrite + Unpin> HubSide<S> {
@@ -24,6 +26,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> HubSide<S> {
             stream,
             decoder: Decoder::new(),
             waiting: std::collections::VecDeque::new(),
+            video: &[],
         }
     }
 
@@ -105,6 +108,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> HubSide<S> {
             timezone: "UTC".to_owned(),
             name: "operator".to_owned(),
             audio: &[],
+            video: self.video,
             values,
         };
         let (mut handshake, select) = Handshake::new(protocol, params);

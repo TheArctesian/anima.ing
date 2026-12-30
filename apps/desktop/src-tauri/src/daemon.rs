@@ -19,7 +19,7 @@ pub(crate) mod manage_applications;
 pub(crate) mod placement;
 mod removal;
 mod request;
-mod run;
+pub(crate) mod run;
 #[cfg(unix)]
 mod signature;
 #[cfg(target_os = "macos")]

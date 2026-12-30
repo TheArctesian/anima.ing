@@ -3,7 +3,6 @@
   import Menu from '../kit/Menu.svelte';
   import type { MenuEntry } from '../kit/menu';
   import { botsState } from './context';
-  import BotForm from './form/BotForm.svelte';
   import ImportSheet from './import/ImportSheet.svelte';
   import { botOrder, botRow } from './row';
 
@@ -32,8 +31,7 @@
   <li class="heading">
     <span>Bots</span>
     <span class="add"><Menu label="New bot" face={{ icon: 'plus' }} entries={MAKE} onChoose={make} side={{ side: 'below', align: 'end' }} /></span>
-    <!-- The form and the import show over the page (they move to the body), so they open from here on each size. -->
-    <BotForm {bots} />
+    <!-- The import shows over the page (it moves to the body), so it opens from here on each size; the form of a bot is the route's. -->
     <ImportSheet {bots} />
   </li>
   {#each rows as row (row.id)}

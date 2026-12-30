@@ -354,7 +354,7 @@ deployment: it has no profile (OD-THR159 B), and `docker compose up -d` starts i
   volume `runner_data` when a run needs it (BOT-031). `sh bin/runner-image-check` lists the files of
   the built image and fails when one of those programs is in it. The image builds the binary
   `anima-runner` of the crate `crates/anima-runner` (task TH216).
-- **Users.** Supervisor 10003, install user 10004, run users 10100 to 10163. The container starts as
+- **Users.** Supervisor 10003, install user 10004, login user 10005, run users 10100 to 10163. The container starts as
   root with `cap_drop: [ALL]` and `SETUID`, `SETGID`, `KILL`; `anima-runner` changes to 10003 at once.
 - **Secret.** One token, made by `bin/make-secrets`: 32 bytes from the random source of the system, in
   base64, in two files with one value, `secrets/runner_token_hub` (`root:10001 0440`) and

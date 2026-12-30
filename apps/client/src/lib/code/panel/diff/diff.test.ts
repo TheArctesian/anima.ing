@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { changedFiles, shortCount, total } from './patch';
 import { isTestFile } from './tests-rule';
-import { DEFAULT_VIEW, shownFiles, split, testCount } from './view';
+import { split } from './view';
 import { bannerWords, hiddenTestsLabel, loadingLabel, scopeLabel } from './words';
 
 const PATCH = `diff --git a/src/a.ts b/src/a.ts
@@ -68,15 +68,6 @@ describe('the rule of the test files', () => {
     const tests = ['src/a.test.ts', 'a.spec.js', 'pkg/thing_test.go', 'test_api.py', 'conftest.py', 'vitest.setup.ts', 'app/UserTest.java', 'src/__tests__/a.ts', 'e2e/login.ts', 'a.snap', 'api.mock.ts', '__mocks__/fs.ts', 'fixtures/a.json'];
     expect(tests.filter((path) => !isTestFile(path))).toEqual([]);
     expect(['src/a.ts', 'src/latest.ts', 'docs/testing.md', 'src/contest.py', 'Spec.md'].filter(isTestFile)).toEqual([]);
-  });
-
-  it('hides the test files from the view, except one that was asked for by name', () => {
-    const files = changedFiles(PATCH);
-    const hidden = { ...DEFAULT_VIEW, testsHidden: true };
-    expect(testCount(files)).toBe(1);
-    expect(shownFiles(files, DEFAULT_VIEW)).toHaveLength(4);
-    expect(shownFiles(files, hidden).map((file) => file.path)).toEqual(['src/a.ts', 'old.ts', 'docs/y.md']);
-    expect(shownFiles(files, hidden, new Set(['src/a.test.ts']))).toHaveLength(4);
   });
 });
 

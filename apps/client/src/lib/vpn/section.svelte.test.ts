@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { endTransitionsAtOnce } from '$lib/devices/transitions.fixture';
 import type { HubError } from '$lib/hub/hub';
-import { fakeHub, node, NOW, picture, ROUTER, settled, STRANGER } from './vpn.fixture';
+import { fakeHub, node, NOW, picture, ROUTER, settled } from './vpn.fixture';
 import VpnSection from './VpnSection.svelte';
 
 const mocks = vi.hoisted(() => ({ hub: undefined as unknown }));
@@ -104,13 +104,6 @@ it('VPN-010: keys are listed with their expiry text', async () => {
   }
 });
 
-it('VPN-011: a node not in Anima.ing is marked and listed before the Anima.ing nodes', async () => {
-  const target = await open({ Vpn: { vpn: picture({ nodes: [node(), STRANGER] }) } });
-  const rows = [...target.querySelectorAll('ul[aria-label="VPN nodes"] > li')];
-  expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual(['hub', 'stranger', 'mac']);
-  expect(text(rows[1])).toContain('Not in Anima.ing');
-});
-
 it('SET-003: a new picture from vpnChanged replaces the shown one, and the hub is asked for one subscription', async () => {
   const target = await open({ Vpn: { vpn: picture() } });
   expect(hub.subscriptions.map((each) => each.operation)).toEqual(['VpnChanged']);
@@ -133,7 +126,7 @@ it('SET-003: a failed load shows a fixed message, not the hub text, and Retry lo
   expect(target.textContent).not.toContain('secret hub text');
   expect(hub.subscriptions).toHaveLength(0);
   answers.Vpn = { vpn: picture() };
-  [...target.querySelectorAll('button')].find((each) => text(each) === 'Retry')?.click();
+  [...target.querySelectorAll('button')].find((each) => text(each) === 'Try again')?.click();
   await settled();
   expect(hub.requests.filter((each) => each.operation === 'Vpn')).toHaveLength(2);
   expect(site(target, 'Home')).not.toBeNull();

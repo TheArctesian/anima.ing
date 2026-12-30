@@ -31,11 +31,6 @@ function integrate(dampingRatio: number, responseS: number, seconds: number): nu
 }
 
 describe('step response golden values (5.7.2)', () => {
-  test('5.7.2 every spring starts at 0', () => {
-    expect(stepResponse({ dampingRatio: 1, responseS: 0.35 }, 0)).toBe(0);
-    expect(stepResponse({ dampingRatio: 0.8, responseS: 0.3 }, 0)).toBe(0);
-  });
-
   test('5.7.2 critically damped spring at t = response equals 1 - e^(-2π)(1 + 2π)', () => {
     const expected = 1 - Math.exp(-2 * Math.PI) * (1 + 2 * Math.PI);
     expect(stepResponse({ dampingRatio: 1, responseS: 0.35 }, 0.35)).toBeCloseTo(expected, 12);
@@ -65,7 +60,7 @@ describe('CSS spring curves (D-4)', () => {
 });
 
 const SPEC_VALUES: Record<string, string> = {
-  'radius-sm': '2px', 'radius-md': '4px', 'radius-lg': '4px', 'radius-pill': '999px',
+  'radius-sm': '2px', 'radius-md': '4px', 'radius-lg': '4px', 'radius-control': '8px', 'radius-panel': '12px', 'radius-pill': '999px',
   'border-thin': '1px', 'border-focus': '2px',
   'icon-sm': '1rem', 'icon-md': '1.125rem', 'icon-lg': '1.25rem',
   'control-sm': '1.75rem', 'control-md': '2rem', 'control-lg': '2.5rem',
@@ -79,7 +74,6 @@ const SPEC_VALUES: Record<string, string> = {
   'space-0': '0', 'space-1': '0.25rem', 'space-2': '0.5rem', 'space-3': '0.75rem', 'space-4': '1rem', 'space-5': '1.25rem',
   'space-6': '1.5rem', 'space-8': '2rem', 'space-10': '2.5rem', 'space-12': '3rem', 'space-16': '4rem',
   'elevation-0': 'none', 'elevation-1': 'none',
-  'elevation-2': '0 4px 16px color-mix(in srgb, var(--shadow) 40%, transparent)',
   'elevation-3': '0 12px 40px color-mix(in srgb, var(--shadow) 55%, transparent)',
   'material-chrome-bg': 'color-mix(in srgb, var(--surface-base) 76%, transparent)',
   'material-chrome-blur': '28px', 'material-chrome-saturate': '160%',

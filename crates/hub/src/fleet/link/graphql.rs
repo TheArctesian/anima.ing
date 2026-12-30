@@ -5,11 +5,14 @@
 mod android;
 mod change;
 mod computer;
+mod desk;
 mod hosted;
 mod relay;
 
 use change::Change;
+pub(crate) use change::Record;
 pub use computer::{ComputerInstall, ComputerMutation};
+pub(crate) use desk::{Admission, Desk};
 pub use hosted::{HostedDeviceInvite, HostedMutation};
 pub use relay::RelayQuery;
 

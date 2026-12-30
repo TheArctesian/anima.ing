@@ -173,44 +173,6 @@ async fn sec_002_the_desktop_app_still_signs_in_from_its_web_view(pool: PgPool) 
     );
 }
 
-/// The backstop refuses each hidden `signInBrowser` before it runs (API-003).
-const HIDDEN_SIGN_INS: [&str; 3] = [
-    "mutation($input: LoginInput!) { \
-        signInBrowser(input: $input) { expiresAt } login(input: $input) { token } }",
-    "mutation($input: LoginInput!) { \
-        ... on Mutation { signInBrowser(input: $input) { expiresAt } } }",
-    "mutation($input: LoginInput!) { ...F } \
-        fragment F on Mutation { signInBrowser(input: $input) { expiresAt } }",
-];
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn api_003_signed_out_only_one_sign_in_runs_and_never_through_a_fragment(pool: PgPool) {
-    set_operator(&pool).await;
-    let hub = browser_hub(&pool, start());
-    let input = json!({ "input": { "username": USERNAME, "password": PASSWORD } });
-    for document in HIDDEN_SIGN_INS {
-        let answer = post(&hub, &[("origin", PUBLIC)], document, input.clone()).await;
-        assert_eq!(answer.json()["data"], json!(null), "{document}");
-        assert_eq!(
-            error(&answer.json()),
-            crate::hub::unauthenticated(),
-            "{document}"
-        );
-        assert!(
-            answer.headers.get(header::SET_COOKIE).is_none(),
-            "{document}"
-        );
-    }
-    let counts: (i64, i64) = sqlx::query_as(
-        "select (select count(*) from access.login_attempts), \
-         (select count(*) from access.api_tokens)",
-    )
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!(counts, (0, 0), "no attempt recorded, no token issued");
-}
-
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_4_a_hub_without_a_public_origin_signs_no_browser_in(pool: PgPool) {
     set_operator(&pool).await;

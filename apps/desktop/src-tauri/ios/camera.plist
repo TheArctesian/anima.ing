@@ -7,6 +7,10 @@
   <key>NSLocationWhenInUseUsageDescription</key>
   <string>Share this enrolled device’s location with your hub while sharing is on, including in the background.</string>
   <key>NSCameraUsageDescription</key>
-  <string>Scan a QR code to connect Anima to your hub.</string>
+  <string>Scan a QR code to connect Anima to your hub, or take a photo or video to attach to a chat or an item.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Record sound when you take a video to attach to a chat.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Connect to your hub and your own devices when they are on the same network as this device.</string>
 </dict>
 </plist>

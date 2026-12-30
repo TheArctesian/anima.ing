@@ -4,18 +4,22 @@
 //! the place of a sign-in (THR-264, MCP-004): the hub refuses those roots to a declared agent
 //! as well. `run` waits for the hub (TH193). `import_preview` reads a repository or a link of
 //! GitHub, never a local file or file text (MCP-006, TH222); `botExport` has no tool, as
-//! `anima_bot_get` already returns the same definition.
+//! `anima_bot_get` already returns the same definition. `draft` makes nothing and calls no root:
+//! the card of the thread opens the form New bot with it (THR-295, TH233).
 
 mod definition;
 mod descriptions;
+mod draft;
+mod workstreams;
 
 use rmcp::model::JsonObject;
 use serde_json::{Value, json};
 
 use self::definition::{ChangeInput, MakeInput, change_input, make_variables};
 use self::descriptions::{
-    BotInput, ConfirmInput, DeleteInput, ImportPreviewInput, OutcomeInput, TriggersInput,
+    BotInput, ConfirmInput, DeleteInput, ImportPreviewInput, OutcomeInput, RunsInput, TriggersInput,
 };
+use self::workstreams::WorkstreamTool;
 use crate::bots::definition::base;
 use crate::bots::documents::{
     BotChange, BotConfirm, BotDelete, BotMake, BotPause, BotResume, BotStop, BotTriggers,
@@ -23,6 +27,7 @@ use crate::bots::documents::{
 };
 use crate::bots::import::{Origin, preview};
 use crate::bots::read::{find, full};
+use crate::bots::runs;
 use crate::failure::Failure;
 use crate::hub::Hub;
 use crate::mcp::arguments::{confirmed, json, object, parse, short};
@@ -33,7 +38,9 @@ pub enum BotTool {
     List,
     Get,
     Triggers,
+    Runs,
     ImportPreview,
+    Draft,
     Make,
     Change,
     Confirm,
@@ -41,6 +48,7 @@ pub enum BotTool {
     Resume,
     Stop,
     Delete,
+    Workstream(WorkstreamTool),
 }
 
 /// The fields of a bot that a list or an answer to a change shows.
@@ -57,11 +65,13 @@ const SUMMARY: [&str; 9] = [
 ];
 
 impl BotTool {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 15] = [
         Self::List,
         Self::Get,
         Self::Triggers,
+        Self::Runs,
         Self::ImportPreview,
+        Self::Draft,
         Self::Make,
         Self::Change,
         Self::Confirm,
@@ -69,6 +79,8 @@ impl BotTool {
         Self::Resume,
         Self::Stop,
         Self::Delete,
+        Self::Workstream(WorkstreamTool::List),
+        Self::Workstream(WorkstreamTool::Get),
     ];
 
     /// Runs the tool.
@@ -80,7 +92,9 @@ impl BotTool {
             Self::List => list(hub).await,
             Self::Get => get(hub, arguments).await,
             Self::Triggers => triggers(hub, arguments).await,
+            Self::Runs => bot_runs(hub, arguments).await,
             Self::ImportPreview => import_preview(hub, arguments).await,
+            Self::Draft => draft::draft(&parse(arguments)?),
             Self::Make => make(hub, arguments).await,
             Self::Change => change(hub, arguments).await,
             Self::Confirm => confirm(hub, arguments).await,
@@ -88,6 +102,7 @@ impl BotTool {
             Self::Resume => resume(hub, arguments).await,
             Self::Stop => stop(hub, arguments).await,
             Self::Delete => delete(hub, arguments).await,
+            Self::Workstream(tool) => tool.call(hub, arguments).await,
         }
     }
 }
@@ -148,14 +163,26 @@ async fn triggers(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, Too
         after: input.page.after,
     };
     let page = hub.run::<BotTriggers>(variables).await?.bot_triggers;
-    let next = if page.page_info.has_next_page {
-        json(&page.page_info.end_cursor)
-    } else {
-        Value::Null
-    };
+    let next = (page.page_info.end_cursor).filter(|_| page.page_info.has_next_page);
     Ok(Value::Object(object([
         ("triggers", json(&page.nodes)),
-        ("nextCursor", next),
+        ("nextCursor", json(&next)),
+    ])))
+}
+
+async fn bot_runs(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+    let input: RunsInput = parse(arguments)?;
+    let query = runs::Query {
+        bot: find(hub, &input.bot).await.map_err(lookup)?.id,
+        result: input.result,
+        first: input.page.size(),
+        after: input.page.after,
+    };
+    let page = runs::page(hub, query).await?;
+    let next = (page.page_info.end_cursor).filter(|_| page.page_info.has_next_page);
+    Ok(Value::Object(object([
+        ("runs", json(&page.nodes)),
+        ("nextCursor", json(&next)),
     ])))
 }
 

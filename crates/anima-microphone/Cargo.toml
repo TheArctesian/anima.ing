@@ -1,0 +1,33 @@
+[package]
+name = "anima-microphone"
+description = "The one program of Anima that can use the microphone of a Mac, and its messages (VOC-041)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The microphone, its permission and the code signature of the caller have C interfaces, so `native.rs` holds the unsafe calls.
+[lints.rust]
+warnings = "deny"
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+mod_module_files = "deny"
+too_many_lines = "deny"
+too_many_arguments = "deny"
+cognitive_complexity = "deny"
+excessive_nesting = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+[[bin]]
+name = "anima-microphone"
+path = "src/main.rs"
+
+[dependencies]
+thiserror.workspace = true
+zeroize.workspace = true
+
+[build-dependencies]
+cc = "1"

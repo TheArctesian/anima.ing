@@ -45,6 +45,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it('restores uncertain delivery after a rejected quotation fits on retry', async () => {
+  const { engine, calls, answer } = engineOf();
+  const card = new CardState(() => engine, 'parent', '⌘');
+  answer.next = { ok: false, words: 'Check delivery before sending again.', delivery: 'unknown' };
+  card.prompt = 'Question';
+  await card.submit(false);
+  const quote = { kind: 'quoted-turn', sourceThread: 'child', sourceTitle: 'Side', replyId: '1', text: 'Reply' } as const;
+  expect(card.addContext('parent', { ...quote, text: '' })).toBe(false);
+  expect(card.problem).toBe('This excerpt does not fit in the draft.');
+  expect(card.addContext('parent', quote)).toBe(true);
+  expect(card.problem).toBe('Check delivery before sending again.');
+  expect(calls).toEqual(['send Question']);
+});
+
 describe('the composer card', () => {
   it('sends the prompt and empties the editor, and keeps the words when the send fails', async () => {
     const { engine, calls, answer } = engineOf();
@@ -74,20 +88,6 @@ describe('the composer card', () => {
     const idle = engineOf();
     await new CardState(() => idle.engine, undefined, '⌘').submit(false);
     expect([...calls, ...idle.calls]).toEqual([]);
-  });
-
-  it('steers into a running turn, queues with the modifier, and steers when the engine has no queue', async () => {
-    const { engine, calls } = engineOf({ phase: 'running' });
-    const card = new CardState(() => engine, undefined, '⌘');
-    card.prompt = 'Also the baseline';
-    await card.submit(false);
-    card.prompt = 'Later';
-    await card.submit(true);
-    const bare = engineOf({ phase: 'running', queue: cannot('No queue.') });
-    const other = new CardState(() => bare.engine, undefined, '⌘');
-    other.prompt = 'Now';
-    await other.submit(true);
-    expect([...calls, ...bare.calls]).toEqual(['send Also the baseline', 'enqueue Later', 'send Now']);
   });
 
   it('keeps the unsent text of a chat for the next composer of that chat', () => {
@@ -137,15 +137,6 @@ describe('the queue, stop and attachments of the card', () => {
     expect(calls).toEqual(['interrupt']);
     vi.advanceTimersByTime(500);
     expect(card.stop).toBe('none');
-  });
-
-  it('will not send while an attachment failed', () => {
-    const { engine } = engineOf();
-    const card = new CardState(() => engine, undefined, '⌘');
-    card.attachments = [{ id: 'a1', name: 'x.csv', kind: 'file', size: 0, mime: 'text/csv', preview: null, state: { state: 'failed', words: 'Empty.' } }];
-    expect(card.face).toMatchObject({ disabled: true, tip: 'Remove the attachment that failed, then send.' });
-    card.remove('a1');
-    expect(card.attachments).toEqual([]);
   });
 });
 

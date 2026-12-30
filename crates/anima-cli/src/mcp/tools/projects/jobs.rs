@@ -161,6 +161,7 @@ impl JobTool {
                 Effect::Acts,
                 "Stops queued work or asks its current holder to stop.",
             )
+            .destroys()
             .returns(&[("stopJob", "boolean", "Whether the stop request was accepted.")]),
             Self::DeviceWork => Definition::new::<DeviceWork>(
                 "anima_job_device_work",

@@ -1,3 +1,4 @@
+import { pairedDevices } from './pairing';
 import { runningApps, canStart } from './running';
 import { comparable } from '$lib/hosted/this-computer';
 import type { Machine } from '../api';
@@ -119,11 +120,15 @@ export class AndroidInventory {
     this.reading = hosts.length > 0;
     if (!this.reading) return;
     try {
-      const links = await this.api.devices();
-      if (!links.ok || this.hosts !== hosts) return;
+      const links = await pairedDevices(this.api.devices);
+      if (this.hosts !== hosts) return;
+      if (links.message) {
+        for (const host of hosts) host.message = links.message;
+        return;
+      }
       await Promise.all(hosts.map(async (host) => {
         const address = host.machine.linkAddress;
-        const matches = links.value.filter((link) => address && comparable(link.address) === comparable(address));
+        const matches = links.devices.filter((link) => address && comparable(link.address) === comparable(address));
         const owners = hosts.filter((other) => address && comparable(other.machine.linkAddress ?? '') === comparable(address));
         if (owners.length === 1 && matches.length === 1 && matches[0]) await host.connect(matches[0].key, matches[0].fingerprint);
       }));

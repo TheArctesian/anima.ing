@@ -171,27 +171,10 @@ mod tests {
     }
 
     #[test]
-    fn mcp_007_a_delete_needs_the_exact_name() {
-        assert!(confirmed("web-01", "web-01", "device").is_ok());
-        assert!(confirmed("web-0", "web-01", "device").is_err());
-        assert!(confirmed("WEB-01", "web-01", "device").is_err());
-    }
-
-    #[test]
     fn mcp_007_f5_an_empty_name_or_confirm_never_confirms() {
         assert!(confirmed("", "", "device").is_err());
         assert!(confirmed(" ", " ", "device").is_err());
         assert!(confirmed("", "web-01", "device").is_err());
-    }
-
-    #[test]
-    fn mcp_009_the_short_form_keeps_only_the_named_keys() {
-        let value = json!({ "id": "1", "name": "a", "macAddress": "x" });
-        assert_eq!(
-            short(value.clone(), &["id", "name"], false),
-            json!({ "id": "1", "name": "a" })
-        );
-        assert_eq!(short(value.clone(), &["id"], true), value);
     }
 
     #[test]

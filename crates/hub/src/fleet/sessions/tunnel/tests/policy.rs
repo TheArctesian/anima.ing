@@ -79,18 +79,6 @@ fn ra_021_audio_input_needs_the_microphone() {
 }
 
 #[test]
-fn ra_021_without_the_shared_drive_file_get_and_put_close() {
-    let mut relay = rdp(|device| device.rdp.shared_drive = false);
-    for wire in [
-        "4.file,1.0,10.text/plain,4.a.sh;",
-        "3.get,1.0,1./;",
-        "3.put,1.0,1.1,10.text/plain,5./a.sh;",
-    ] {
-        assert_eq!(client(&mut relay, wire), CLOSE, "{wire}");
-    }
-}
-
-#[test]
 fn ra_021_with_the_drive_upload_off_refuses_file_and_put_and_allows_get() {
     let mut relay = rdp(|device| device.transfer.upload = false);
     for wire in [

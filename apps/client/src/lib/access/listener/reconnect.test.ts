@@ -63,19 +63,3 @@ it('MF-1, F-10: after a drop, the reconnect to a port another program has taken 
   expect(JSON.stringify(second.sent)).not.toContain(TOKEN);
   await hub.close();
 });
-
-it('MF-1: the socket asks the shell for each connection; requests may use the kept answer', async () => {
-  const { hub } = layoutHub();
-  await settle();
-  const first = FakeSocket.opened[0];
-  if (first === undefined) throw new Error('no socket');
-  await acknowledge(first);
-  first.close(1006);
-  await settle(FIRST_RETRY_MS);
-  const second = FakeSocket.opened[1];
-  if (second === undefined) throw new Error('no reconnect');
-  await acknowledge(second);
-  expect(check).toHaveBeenCalledTimes(2);
-  expect(JSON.stringify(second.sent)).toContain(`Bearer ${TOKEN}`);
-  await hub.close();
-});

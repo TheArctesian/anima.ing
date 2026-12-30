@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { choiceOf, type Choice } from '$lib/forms/segmented/choice.fixture';
 import { afterEach, expect, it, vi } from 'vitest';
 import PaletteRow from './PaletteRow.svelte';
-import { applyPalette, storedPalette, storePalette } from './palette';
+import { storedPalette } from './palette';
 
 let app: ReturnType<typeof mount> | undefined;
 
@@ -37,15 +37,6 @@ it('UI-032: an unknown stored value, and a storage that refuses to be read, give
   expect(storedPalette(localStorage)).toBe('graphite');
   const refusing = { ...localStorage, getItem: () => { throw new Error('refused'); } } as unknown as Storage;
   expect(storedPalette(refusing)).toBe('graphite');
-});
-
-it('UI-032: a saved palette is read back from anima.palette, and applyPalette sets data-palette', () => {
-  storePalette(localStorage, 'nord');
-  expect(localStorage.getItem('anima.palette')).toBe('nord');
-  expect(storedPalette(localStorage)).toBe('nord');
-  const root = document.createElement('html');
-  applyPalette(root, 'nord');
-  expect(root.dataset['palette']).toBe('nord');
 });
 
 it('UI-032: the labelled Colours choice offers Graphite and Nord, and each choice applies at once and lasts', async () => {

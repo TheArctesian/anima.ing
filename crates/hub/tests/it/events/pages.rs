@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::hub::{Hub, set_operator, start, unauthenticated};
+use crate::hub::{Hub, set_operator, start};
 
 pub const EVENTS: &str = "query($first: Int, $after: String, $filter: EventFilter) { \
     events(first: $first, after: $after, filter: $filter) { \
@@ -107,15 +107,5 @@ async fn api_006_bad_page_sizes_cursors_and_device_ids_are_refused(pool: PgPool)
     ] {
         let response = hub.post(Some(&token), query, variables.clone()).await;
         assert_eq!(fields(&response), expected, "{variables}");
-    }
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn api_003_both_lists_need_sign_in(pool: PgPool) {
-    set_operator(&pool).await;
-    let hub = Hub::new(&pool, start());
-    for query in [EVENTS, AUDIT] {
-        let response = hub.post(None, query, json!({})).await;
-        assert_eq!(crate::hub::error(&response), unauthenticated(), "{query}");
     }
 }

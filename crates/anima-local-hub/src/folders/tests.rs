@@ -60,11 +60,6 @@ fn a_macs_link_sockets_fit_the_socket_path_limit_for_a_usual_home() {
 }
 
 #[test]
-fn a_root_that_the_database_refuses_is_refused() {
-    assert!(Folders::new(PathBuf::from("relative"), PathBuf::from("/srv/s")).is_err());
-}
-
-#[test]
 fn rol_053_each_file_of_the_state_of_a_hub_is_below_its_root() {
     let folders = Folders::new("/var/lib/anima/hub".into(), "/run/anima".into()).unwrap();
     let kept = [

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -68,6 +69,17 @@ func TestCrash(t *testing.T) {
 	}
 }
 
+func TestRevisionIsAnsweredWhileHeld(t *testing.T) {
+	s := router{open: fake}
+	ask := request{Action: "revision"}
+	want := strings.TrimSpace(revision)
+	send(t, &s, ask, want).Close()
+	held := send(t, &s, request{Action: "attach", Port: 53001}, "ready")
+	defer held.Close()
+	send(t, &s, ask, want).Close()
+	send(t, &s, request{Action: "status"}, "busy").Close()
+}
+
 func TestProfile(t *testing.T) {
 	for _, p := range []policy{{DNS: "localhost"}, {DNS: "127.0.0.1"}, {Bypass: []string{"::/0"}}, {Apps: []string{"bad\nname"}}, {Bypass: []string{"a\nPROFILE"}}} {
 		if _, err := p.profile(13003); err == nil {
@@ -85,10 +97,16 @@ func TestProfile(t *testing.T) {
 		}
 	}
 	var config struct {
-		Route struct{ Rules []struct{ Action string } }
+		Inbounds []struct{ Stack string }
+		Route    struct{ Rules []struct{ Action string } }
 	}
 	if json.Unmarshal(data, &config) != nil || len(config.Route.Rules) != 4 || config.Route.Rules[1].Action != "hijack-dns" {
 		t.Fatal("wrong priority")
+	}
+	// The system and mixed stacks return each TCP connection to the host as a new incoming
+	// connection, which a firewall that refuses incoming traffic drops.
+	if len(config.Inbounds) != 1 || config.Inbounds[0].Stack != "gvisor" {
+		t.Fatal("TCP depends on the host firewall")
 	}
 }
 

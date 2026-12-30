@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANSWER, sums } from '../agent-usage.fixture';
-import { countOf, dayLines, lastUseWords, repositoryLines, share, sharedHost, shortDay, tokenParts, totalTokens } from './shape';
+import { countOf, dayLines, lastUseWords, programTotals, repositoryLines, share, sharedHost, shortDay, tokenParts, totalTokens } from './shape';
 
 describe('what Agent usage draws from the sums of the hub (AIS-020)', () => {
   it('each UTC day of the view has a value, a day with no use included, with the part of each program', () => {
@@ -36,14 +36,6 @@ describe('what Agent usage draws from the sums of the hub (AIS-020)', () => {
     expect(dayLines({ ...ANSWER, days: [] }, 'cost', null).series).toEqual([]);
     expect(dayLines({ firstDay: 'x', lastDay: 'y', days: [] }, 'cost', null).days).toEqual([]);
     expect(dayLines({ firstDay: '2026-11-17', lastDay: '2026-11-11', days: [] }, 'cost', null).days).toEqual([]);
-  });
-
-  it('the repositories stand newest use first, and the use with no repository is last', () => {
-    expect(repositoryLines(ANSWER).map((line) => [line.repository, line.lastDay])).toEqual([
-      ['github.com/acme/anima', '2026-11-17'],
-      ['github.com/acme/blog', '2026-11-14'],
-      [null, '2026-11-17'],
-    ]);
   });
 
   it('with the same newest day, or none known, the larger estimate is first', () => {
@@ -88,5 +80,33 @@ describe('the words and the shares of Agent usage', () => {
   it('a day at an end of the chart is short', () => {
     expect(shortDay('2026-11-01')).toBe('1 Nov');
     expect(shortDay('not a day')).toBe('not a day');
+  });
+});
+
+describe('AIS-021: program estimates', () => {
+  const local = { ...sums({ estimatedCostUsd: null, sessions: 2 }), source: 'CODEX' } as const;
+  const priced = { ...local, estimatedCostUsd: 4 };
+  it('leaves a gap on an unpriced day, retaining real zeroes on inactive days', () => {
+    const day = { ...local, model: 'local', day: ANSWER.lastDay };
+    const lines = dayLines({ ...ANSWER, days: [day] }, 'cost', null);
+    expect(lines.days.at(-2)?.value).toBe(0);
+    expect(lines.days.at(-1)?.value).toBeNull();
+    expect(lines.series[0]?.points.at(-1)?.value).toBeNull();
+    const mixed = dayLines({ ...ANSWER, days: [day, ...ANSWER.days] }, 'cost', null);
+    expect(mixed.days.at(-1)?.value).toBe(5);
+  });
+  it('keeps an unknown price distinct from a known zero and still counts sessions', () => {
+    expect(programTotals([local], 'cost')).toEqual([{ source: 'CODEX', value: null, share: null }]);
+    expect(programTotals([{ ...local, estimatedCostUsd: 0 }], 'cost')[0]?.value).toBe(0);
+    expect(programTotals([local], 'sessions')).toEqual([{ source: 'CODEX', value: 2, share: 1 }]);
+  });
+  it('adds priced models in either order without assigning an unpriced program a share', () => {
+    const other = { ...local, source: 'GROK' } as const;
+    for (const rows of [[other, local, priced], [priced, local, other]]) {
+      expect(programTotals(rows, 'cost')).toEqual([
+        { source: 'CODEX', value: 4, share: 1 },
+        { source: 'GROK', value: null, share: null },
+      ]);
+    }
   });
 });

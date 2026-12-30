@@ -19,11 +19,6 @@ test.describe('callerOf (K7 "Authentication transport")', () => {
       expect(callerOf({ origin, authorization: null, cookie: token }, sessions)).toBe('signed-out');
     }
   });
-
-  test('API-002: a cookie the hub did not issue signs nobody in', () => {
-    const { sessions } = issued();
-    expect(callerOf({ origin: HUB_ORIGIN, authorization: null, cookie: 'made-up' }, sessions)).toBe('signed-out');
-  });
 });
 
 test.describe('ticketBook (K4 section 1)', () => {

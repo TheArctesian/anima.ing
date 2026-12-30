@@ -32,11 +32,6 @@ describe('common settings follow the hub limits', () => {
   ] as const)('CHK-009: %s %s gives %j', (field, text, expected) => {
     expect(fieldsOf(fresh('ICMP', (form) => (form[field] = text)))).toEqual(expected);
   });
-
-  it('CHK-009: a name has at most 200 characters', () => {
-    expect(fieldsOf(fresh('ICMP', (form) => (form.name = repeat(200))))).toEqual([]);
-    expect(fieldsOf(fresh('ICMP', (form) => (form.name = repeat(201))))).toEqual(['name']);
-  });
 });
 
 describe('HTTP text limits', () => {

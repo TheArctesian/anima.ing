@@ -1,0 +1,181 @@
+[
+  {
+    "id": "DS-00",
+    "title": "Programme and inventory",
+    "dependsOn": [],
+    "status": "in_progress",
+    "acceptance": "Reproduce the inventory, task dependencies, dashboard, evidence index and next checkpoint for a pinned tree. Detect an added screen."
+  },
+  {
+    "id": "DS-01",
+    "title": "Foundations and guidance",
+    "dependsOn": [
+      "DS-00"
+    ],
+    "status": "in_progress",
+    "acceptance": "Extend semantic tokens and the existing generators. Check contrast and token parity. Exercise the reusable Anima design skill and agent instructions on a sample change."
+  },
+  {
+    "id": "DS-02",
+    "title": "Feedback and states",
+    "dependsOn": [
+      "DS-01"
+    ],
+    "status": "in_progress",
+    "acceptance": "Exercise loading, empty, stale, offline, partial, denied, failed, recovery and success states. Check live announcements, stacking, dismissal and retry."
+  },
+  {
+    "id": "DS-03",
+    "title": "Settings and navigation",
+    "dependsOn": [
+      "DS-02"
+    ],
+    "status": "in_progress",
+    "acceptance": "Check section search, active states, collapsed rails, session controls, hub status, deep links, keyboard routing and phone tabs."
+  },
+  {
+    "id": "DS-04",
+    "title": "Forms and controls",
+    "dependsOn": [
+      "DS-01"
+    ],
+    "status": "in_progress",
+    "acceptance": "Check labels, descriptions, validation, save and rollback, disabled and busy actions, focus, mixed selections and long values."
+  },
+  {
+    "id": "DS-05",
+    "title": "Dialogs and menus",
+    "dependsOn": [
+      "DS-02",
+      "DS-04"
+    ],
+    "status": "pending",
+    "acceptance": "Check placement, scrolling, nested menus, focus trapping and return, cancellation and safe confirmation under constrained space."
+  },
+  {
+    "id": "DS-06",
+    "title": "Lists, tables and filters",
+    "dependsOn": [
+      "DS-02",
+      "DS-04",
+      "DS-05"
+    ],
+    "status": "pending",
+    "acceptance": "Check selection, sorting, filters, empty matches, pagination, overflow, row identity and virtual scrolling with dense data."
+  },
+  {
+    "id": "DS-07",
+    "title": "Devices",
+    "dependsOn": [
+      "DS-03",
+      "DS-06"
+    ],
+    "status": "pending",
+    "acceptance": "Check inventory, maps, grouping, detail tabs, device actions and settings across device capabilities and connection states."
+  },
+  {
+    "id": "DS-08",
+    "title": "Hosting",
+    "dependsOn": [
+      "DS-03",
+      "DS-06"
+    ],
+    "status": "pending",
+    "acceptance": "Check machine, application, container, catalogue, model, route and storage flows, including inactive features and partial inventory."
+  },
+  {
+    "id": "DS-09",
+    "title": "Charts and logs",
+    "dependsOn": [
+      "DS-02",
+      "DS-06"
+    ],
+    "status": "pending",
+    "acceptance": "Check ranges, axes, tooltips, live updates, severity, filtering, export, gaps and non-colour alternatives."
+  },
+  {
+    "id": "DS-10",
+    "title": "Code and Chat",
+    "dependsOn": [
+      "DS-03",
+      "DS-05",
+      "DS-06"
+    ],
+    "status": "pending",
+    "acceptance": "Check command palette, composer, conversations, tools, approvals, diffs and streaming, including unavailable providers and interrupted tasks."
+  },
+  {
+    "id": "DS-11",
+    "title": "Projects, Library and extensions",
+    "dependsOn": [
+      "DS-03",
+      "DS-06"
+    ],
+    "status": "pending",
+    "acceptance": "Check enabled, disabled and unavailable extensions, nested resources, navigation and empty, read-only and editable projects."
+  },
+  {
+    "id": "DS-12",
+    "title": "VPN, terminals and remote access",
+    "dependsOn": [
+      "DS-03",
+      "DS-05",
+      "DS-06"
+    ],
+    "status": "pending",
+    "acceptance": "Check enrolment, connection, disconnect, failure and reconnect. Verify terminal and remote input, focus and protected actions."
+  },
+  {
+    "id": "DS-13",
+    "title": "Authentication and onboarding",
+    "dependsOn": [
+      "DS-02",
+      "DS-04",
+      "DS-05"
+    ],
+    "status": "pending",
+    "acceptance": "Check first run, join, sign-in methods, code entry, rejection, recovery and sign-out with synthetic identities."
+  },
+  {
+    "id": "DS-14",
+    "title": "Native and mobile",
+    "dependsOn": [
+      "DS-03",
+      "DS-04",
+      "DS-05"
+    ],
+    "status": "pending",
+    "acceptance": "Check platform-only surfaces, OS integration, safe areas, touch targets, virtual keyboard and title bars on each applicable platform."
+  },
+  {
+    "id": "DS-15",
+    "title": "Independent audit",
+    "dependsOn": [
+      "DS-01",
+      "DS-02",
+      "DS-03",
+      "DS-04",
+      "DS-05",
+      "DS-06",
+      "DS-07",
+      "DS-08",
+      "DS-09",
+      "DS-10",
+      "DS-11",
+      "DS-12",
+      "DS-13",
+      "DS-14"
+    ],
+    "status": "pending",
+    "acceptance": "Reconcile the entire inventory and dependency graph. Resolve every applicable scenario, exclusion and finding against current evidence."
+  },
+  {
+    "id": "DS-16",
+    "title": "Permanent enforcement",
+    "dependsOn": [
+      "DS-15"
+    ],
+    "status": "pending",
+    "acceptance": "Demonstrate detection of new and changed consumers, rejected missing evidence and a clean integrated run. Keep drift checks active."
+  }
+]

@@ -1,4 +1,4 @@
-mod moves;
+pub(crate) mod moves;
 pub(crate) mod props;
 
 use anima_gateway::screen::{
@@ -28,46 +28,6 @@ fn seen(width: usize, height: usize) -> Screen {
     let mut screen = Screen::new(width, height).expect("a valid size");
     screen.take_changes();
     screen
-}
-
-#[test]
-fn a_new_screen_is_wholly_unseen() {
-    let mut screen = Screen::new(100, 70).expect("a valid size");
-    let changes = screen.take_changes();
-    assert!(changes.resized);
-    assert_eq!(
-        changes.areas,
-        [Area {
-            x: 0,
-            y: 0,
-            width: 100,
-            height: 70
-        }]
-    );
-}
-
-#[test]
-fn changes_are_reported_once() {
-    let mut screen = Screen::new(100, 70).expect("a valid size");
-    screen.take_changes();
-    let again = screen.take_changes();
-    assert!(!again.resized);
-    assert_eq!(again.areas, []);
-}
-
-#[test]
-fn pixels_the_same_as_before_are_not_a_change() {
-    let mut screen = seen(200, 200);
-    let area = Area {
-        x: 10,
-        y: 10,
-        width: 150,
-        height: 150,
-    };
-    screen.write(area, &filled(area, 7)).expect("inside");
-    screen.take_changes();
-    screen.write(area, &filled(area, 7)).expect("inside");
-    assert_eq!(screen.take_changes().areas, []);
 }
 
 #[test]

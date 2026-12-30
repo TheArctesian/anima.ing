@@ -9,7 +9,7 @@ import { settings } from './settings';
 
 const messages = { connect: 'Connected', lost: 'Connection lost', blocked: 'Traffic blocked', stop: 'Disconnected' };
 
-type Mode = 'quick' | 'backup' | 'resume' | 'rental';
+type Mode = 'tray' | 'quick' | 'backup' | 'resume' | 'rental';
 
 function selectNode(origin: string, nodes: LinkDevice[], status: ExitStatus, mode: Mode) {
   const p = preferences(origin);
@@ -18,6 +18,10 @@ function selectNode(origin: string, nodes: LinkDevice[], status: ExitStatus, mod
     : mode === 'resume' ? nodes.find((n) => n.key === read(origin, '.resume'))
     : mode === 'rental' ? nodes.find((n) => n.name === pending)
     : p.quick === 'fastest' ? fastest(origin, nodes) : preferred(nodes, p.quick || read(origin, ''));
+}
+
+function starter(mode: Mode): { startedBy?: 'operator' } {
+  return mode === 'tray' ? { startedBy: 'operator' } : {};
 }
 
 export async function start(hub: Hub, status: ExitStatus, cancelled: () => boolean, mode: Mode): Promise<boolean> {
@@ -37,7 +41,7 @@ export async function start(hub: Hub, status: ExitStatus, cancelled: () => boole
   const secret = await requestExit(hub, node.key, caller);
   if (cancelled() || (mode === 'rental' && (!background(origin) || pending !== read(origin, '.pending')))) return false;
   const current = await changeExit('connect', secret, {
-    session: '', ...(opts ?? settings(p)), hub: origin, caller, node: node.name, target: node.key,
+    session: '', ...(opts ?? settings(p)), hub: origin, caller, node: node.name, target: node.key, ...starter(mode),
   });
   remember(origin, current);
   write(origin, '', node.fingerprint);
@@ -50,7 +54,7 @@ export function controls(hub: Hub) {
   let epoch = 0;
   let connecting = false;
 
-  async function connect(status: ExitStatus, mode: 'quick' | 'resume' | 'rental'): Promise<void> {
+  async function connect(status: ExitStatus, mode: 'tray' | 'quick' | 'resume' | 'rental'): Promise<void> {
     if (connecting || closed) return;
     const ticket = epoch;
     connecting = true;
@@ -58,7 +62,7 @@ export function controls(hub: Hub) {
       if (await start(hub, status, () => closed || epoch !== ticket, mode)) {
         write(origin, '.pause', '');
         write(origin, '.pending', '');
-      } else if (mode === 'quick') notify('No online exit available. Open System VPN to select a node.');
+      } else if (mode === 'quick' || mode === 'tray') notify('No online exit available. Open System VPN to select a node.');
     } finally { connecting = false; }
   }
 
@@ -74,7 +78,7 @@ export function controls(hub: Hub) {
     if (closed || (status.options && status.options.hub !== origin)) return;
     epoch++;
     if (value === 'connect') {
-      await connect(status, 'quick');
+      await connect(status, 'tray');
       return;
     }
     if (!['5', '15', '60'].includes(value) || !status.options) return;

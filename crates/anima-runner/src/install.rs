@@ -102,6 +102,8 @@ pub struct Installer {
     /// The client of [`client`].
     pub http: reqwest::Client,
     pub catalogue: &'static [Recipe],
+    /// One install at a time: the end of each ends each process of the install user.
+    pub one: tokio::sync::Mutex<()>,
     /// `/proc`, where the end of an install finds each process of the install user.
     pub proc: PathBuf,
 }
@@ -210,7 +212,7 @@ pub async fn install(
 
 /// The program of `plan` has the SHA-256 of its recipe (TH193). The read runs off the runtime: a
 /// program can be hundreds of MiB.
-async fn checked(plan: &Plan) -> Result<(), Cause> {
+pub(crate) async fn checked(plan: &Plan) -> Result<(), Cause> {
     let (binary, sha256) = (plan.binary.clone(), plan.recipe.binary_sha256);
     let pinned = tokio::task::spawn_blocking(move || pinned(&binary, &sha256))
         .await
@@ -218,8 +220,10 @@ async fn checked(plan: &Plan) -> Result<(), Cause> {
     if pinned { Ok(()) } else { Err(Cause::Checksum) }
 }
 
-/// The install of `program`, as the frame `installed`.
-async fn installed(installer: &Installer, request: Install) -> Option<FromRunner> {
+/// The install of `program`, as the content of the frame `installed`. It waits for the install
+/// before it: a sign-in of the hub (K12 Section 8.4) installs outside the queue of [`serve`].
+pub(crate) async fn installed(installer: &Installer, request: Install) -> Option<Installed> {
+    let _one = installer.one.lock().await;
     let Install { request, program } = request;
     let recipe = recipe(installer.catalogue, program);
     let plan = recipe.and_then(|recipe| self::plan(recipe, &installer.programs));
@@ -235,7 +239,7 @@ async fn installed(installer: &Installer, request: Install) -> Option<FromRunner
         Err(cause) => (InstallOutcome::Failed, Code::new(&cause.to_string())),
     };
     tracing::info!(program = program.as_str(), outcome = ?outcome, cause = cause.as_ref().map(Code::as_str), "runner.install");
-    Some(FromRunner::Installed(Installed {
+    Some(Installed {
         request,
         program,
         version,
@@ -243,7 +247,7 @@ async fn installed(installer: &Installer, request: Install) -> Option<FromRunner
         cause,
         source: recipe.map(|recipe| recipe.source.to_owned()),
         sha256: recipe.map(|recipe| crate::place::hex(&recipe.sha256)),
-    }))
+    })
 }
 
 /// Runs the installs of `requests` one at a time and reports each as `installed`, until the
@@ -256,7 +260,7 @@ pub async fn serve(
 ) {
     while let Some(request) = requests.recv().await {
         if let Some(frame) = installed(&installer, request).await
-            && outbound.send(frame).await.is_err()
+            && outbound.send(FromRunner::Installed(frame)).await.is_err()
         {
             return;
         }

@@ -1,6 +1,7 @@
 <script lang="ts">
   import ErrorState from '$lib/states/ErrorState.svelte';
   import LoadingState from '$lib/states/LoadingState.svelte';
+  import type { HardwareProfile } from './api';
   import { listed, type HardwareProfileStore } from './store.svelte';
 
   /**
@@ -8,6 +9,17 @@
    * of os/profiles/; nothing here enables a profile on a device, which is a change of the system on that computer (AOS-010).
    */
   const { store }: { store: HardwareProfileStore } = $props();
+
+  const labels = ['PCI vendor', 'Firmware', 'Graphics packages', 'Review'];
+
+  function facts(profile: HardwareProfile) {
+    return [
+      { value: profile.pciVendor, mono: true },
+      { value: listed(profile.firmware), mono: true },
+      { value: listed(profile.graphicsPackages), mono: true, quiet: profile.graphicsPackages.length === 0 },
+      { value: profile.reviewed ? 'Reviewed by Anima' : 'Not reviewed', quiet: !profile.reviewed },
+    ];
+  }
 </script>
 
 <section class="profiles" aria-labelledby="hardware-profiles">
@@ -22,27 +34,39 @@
       <caption>The GPU hardware profiles of Anima OS</caption>
       <thead>
         <tr>
-          <th scope="col">Profile</th><th scope="col">PCI vendor</th><th scope="col">Firmware</th>
-          <th scope="col">Graphics packages</th><th scope="col">Review</th>
+          <th scope="col">Profile</th>
+          {#each labels as label (label)}<th scope="col">{label}</th>{/each}
         </tr>
       </thead>
       <tbody>
         {#each store.profiles as profile (profile.name)}
           <tr>
             <th scope="row"><b>{profile.vendor}</b> <span class="quiet mono">{profile.name}</span></th>
-            <td class="mono">{profile.pciVendor}</td>
-            <td class="mono">{listed(profile.firmware)}</td>
-            <td class="mono" class:quiet={profile.graphicsPackages.length === 0}>{listed(profile.graphicsPackages)}</td>
-            <td class:quiet={!profile.reviewed}>{profile.reviewed ? 'Reviewed by Anima' : 'Not reviewed'}</td>
+            {#each facts(profile) as fact, i (labels[i])}
+              <td class:mono={fact.mono} class:quiet={fact.quiet}>{fact.value}</td>
+            {/each}
           </tr>
         {/each}
       </tbody>
     </table>
+    {#each store.profiles as profile (profile.name)}
+      <article aria-labelledby={'gpu-' + profile.name}>
+        <h3 id={'gpu-' + profile.name}>{profile.vendor} <span class="quiet mono">{profile.name}</span></h3>
+        <dl>
+          {#each facts(profile) as fact, i (labels[i])}
+            <dt>{labels[i]}</dt>
+            <dd class:mono={fact.mono} class:quiet={fact.quiet}>{fact.value}</dd>
+          {/each}
+        </dl>
+      </article>
+    {/each}
   {/if}
 </section>
 
 <style>
   .profiles {
+    container: hardware-profiles / inline-size;
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -71,9 +95,35 @@
     font-size: var(--text-sm);
   }
 
-  @container (max-width: 40rem) {
-    table { table-layout: fixed; overflow-wrap: anywhere; }
-    table :is(th, td) { padding-inline: var(--space-1); }
+  article { display: none; }
+
+  @container hardware-profiles (max-width: 46rem) {
+    table { display: none; }
+    article {
+      display: block;
+      border-block-start: var(--border-thin) solid var(--border-subtle);
+      padding-block: var(--space-3);
+      color: var(--text);
+      font-size: var(--text-sm);
+    }
+    h3 {
+      margin: 0 0 var(--space-3);
+      font-size: var(--text-md);
+      font-weight: var(--weight-medium);
+    }
+    dl {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: var(--space-2);
+      margin: 0;
+    }
+    dt { color: var(--text-secondary); }
+    dd { margin: 0; }
+  }
+
+  @container hardware-profiles (max-width: 20rem) {
+    dl { grid-template-columns: 1fr; gap: var(--space-1); }
+    dd + dt { margin-block-start: var(--space-2); }
   }
 
   caption {

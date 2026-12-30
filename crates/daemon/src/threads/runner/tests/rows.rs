@@ -26,6 +26,8 @@ pub(super) fn row(program: Program) -> ThreadRow {
         session: None,
         title: String::new(),
         started: chrono::DateTime::UNIX_EPOCH,
+        prompted: None,
+        turn_ended: None,
         ended: None,
         open: Vec::new(),
         queued: Vec::new(),

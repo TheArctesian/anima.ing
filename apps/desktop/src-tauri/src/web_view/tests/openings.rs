@@ -2,7 +2,9 @@
 
 use serde_json::{Value, json};
 
-use crate::web_view::{WebViewError, address::may_navigate, caller, opening::Opening};
+use crate::web_view::{
+    PinnedOrigin, WebViewError, address::may_navigate, caller, opening::Opening,
+};
 
 const DEVICE: &str = "0192f3a4-5b6c-7d8e-9fa0-b1c2d3e4f5a6";
 
@@ -22,27 +24,38 @@ fn checked(body: &Value, pinning: bool) -> Result<(), WebViewError> {
 
 #[test]
 fn web_004_an_http_opening_is_checked_into_a_new_tab() {
-    let new = Opening::read(&arguments("http://192.0.2.7/", None))
-        .unwrap()
-        .check(false)
-        .unwrap();
-    assert_eq!(new.id.view_label(), "web-tab-1");
-    assert_eq!(new.device.folder_name(), DEVICE);
-    assert_eq!(new.tab.url.as_str(), "http://192.0.2.7/");
-    assert_eq!((new.tab.origin, new.tab.pin), (None, None));
-    assert!(!new.tab.popped_out);
+    for pinning in [false, true] {
+        let new = Opening::read(&arguments("http://192.0.2.7/", None))
+            .unwrap()
+            .check(pinning)
+            .unwrap();
+        assert_eq!(new.id.view_label(), "web-tab-1");
+        assert_eq!(new.device.folder_name(), DEVICE);
+        assert_eq!(new.tab.url.as_str(), "http://192.0.2.7/");
+        assert_eq!((new.tab.origin, new.tab.pin), (None, None));
+        assert!(!new.tab.popped_out);
+    }
 }
 
 #[test]
 fn d_6_an_https_opening_is_refused_while_no_platform_pins() {
-    let body = arguments("https://192.0.2.7/", Some(&"ab".repeat(32)));
-    assert_eq!(checked(&body, false), Err(WebViewError::PinningUnavailable));
-    let new = Opening::read(&body).unwrap().check(true).unwrap();
-    assert_eq!(
-        new.tab.pin.unwrap().fingerprint.to_string(),
-        "ab".repeat(32)
-    );
-    assert!(new.tab.origin.is_some());
+    let fingerprint = "ab".repeat(32);
+    let url = "https://router.lan:8443/admin";
+    let pinned = arguments(url, Some(&fingerprint));
+    let unpinned = arguments(url, None);
+    for body in [&pinned, &unpinned] {
+        assert_eq!(checked(body, false), Err(WebViewError::PinningUnavailable));
+    }
+
+    let origin = PinnedOrigin::parse("https://router.lan:8443/").unwrap();
+    let tab = Opening::read(&pinned).unwrap().check(true).unwrap().tab;
+    let pin = tab.pin.unwrap();
+    assert_eq!(pin.fingerprint.to_string(), fingerprint);
+    assert_eq!(pin.origin, origin);
+    assert_eq!(tab.origin.as_ref(), Some(&origin));
+
+    let tab = Opening::read(&unpinned).unwrap().check(true).unwrap().tab;
+    assert_eq!((tab.origin, tab.pin), (Some(origin), None));
 }
 
 #[test]

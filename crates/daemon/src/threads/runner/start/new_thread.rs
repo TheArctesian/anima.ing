@@ -260,16 +260,16 @@ impl Runner {
             program: new.program,
             folder: folder.clone(),
             mode: new.mode,
-            model: match &new.provider_address {
-                Some(agent_threads::control::ProviderAddress::Local { model, .. }) => {
-                    Some(model.clone())
-                }
-                _ => model.as_ref().map(|model| model.as_str().to_owned()),
-            },
+            model: shown_model(
+                new.provider_address.as_ref(),
+                model.as_ref().map(agent_threads::drive::Model::as_str),
+            ),
             state: RunState::Starting,
             session: None,
             title: String::new(),
             started: chrono::Utc::now(),
+            prompted: None,
+            turn_ended: None,
             ended: None,
             open: Vec::new(),
             queued: Vec::new(),
@@ -320,3 +320,14 @@ impl Runner {
 
 #[cfg(test)]
 mod tests;
+
+/// The model that the row names: that of the local route, else the one that the person chose.
+fn shown_model(
+    route: Option<&agent_threads::control::ProviderAddress>,
+    chosen: Option<&str>,
+) -> Option<String> {
+    match route {
+        Some(agent_threads::control::ProviderAddress::Local { model, .. }) => Some(model.clone()),
+        _ => chosen.map(str::to_owned),
+    }
+}

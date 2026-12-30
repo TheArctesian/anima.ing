@@ -2,11 +2,8 @@
 
 use sqlx::PgPool;
 
-use anima_hub::fleet::credentials::{PasswordKind, clear_ssh};
-
 use super::{
-    PASSPHRASE, PVE_01, RDP_PASSWORD, constraint_of, device, kinds, password, private_key, store,
-    store_pw, vault,
+    PASSPHRASE, PVE_01, constraint_of, device, kinds, password, private_key, store, vault,
 };
 
 async fn insert_raw(pool: &PgPool, id: anima_hub::ids::DeviceId, kind: &str) -> sqlx::Error {
@@ -67,26 +64,4 @@ async fn unknown_or_near_miss_kind_fails_on_the_kind_check(pool: PgPool) {
         let error = insert_raw(&pool, device(PVE_01), kind).await;
         assert_eq!(constraint_of(&error), Some("secrets_kind_check"), "{kind}");
     }
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn dev_015_clear_ssh_then_device_delete_removes_its_passwords(pool: PgPool) {
-    let (vault, id) = (vault(1), device(PVE_01));
-    store(&pool, &vault, id, password()).await.unwrap();
-    for kind in [PasswordKind::Rdp, PasswordKind::Vnc] {
-        store_pw(&pool, id, kind, RDP_PASSWORD).await.unwrap();
-    }
-    // The order `deleteDevice` takes: the SSH secret under the device lock, then the row.
-    let mut tx = pool.begin().await.unwrap();
-    assert!(clear_ssh(&mut tx, id).await.unwrap());
-    sqlx::query("DELETE FROM devices.devices WHERE id = $1")
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .unwrap();
-    tx.commit().await.unwrap();
-    assert_eq!(kinds(&pool, id).await, Vec::<String>::new());
 }

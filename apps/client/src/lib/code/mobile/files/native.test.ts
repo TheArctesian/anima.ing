@@ -39,3 +39,54 @@ it('TH232 never submits text alone on interrupted, oversized or signed-out uploa
   await withNativeFiles(upload, undefined, submit);
   expect(submit).toHaveBeenCalledWith({});
 });
+
+it('TH232 retries a lost response with the same staged batch only for that command', async () => {
+  const draft = transfer([make(3)]);
+  const parts: AgentThreadPartInput[] = [];
+  const upload = async (input: AgentThreadPartInput) => { parts.push(input); return accepted; };
+  const submit = vi.fn().mockResolvedValueOnce({ ok: false, error: { code: 'INTERNAL', message: 'Missing receipt' } })
+    .mockResolvedValue(accepted);
+  expect((await withNativeFiles(upload, draft, submit)).ok).toBe(false);
+  expect(await withNativeFiles(upload, draft, submit)).toEqual(accepted);
+  expect(parts).toHaveLength(1);
+  expect(submit).toHaveBeenNthCalledWith(1, { files: parts[0]?.batch });
+  expect(submit).toHaveBeenNthCalledWith(2, { files: parts[0]?.batch });
+
+  // A new Send can use the very same File handles but needs its own batch.
+  await withNativeFiles(upload, transfer(draft.files), submit);
+  expect(parts).toHaveLength(2);
+  expect(parts[1]?.batch).not.toBe(parts[0]?.batch);
+  expect(submit).toHaveBeenNthCalledWith(3, { files: parts[1]?.batch });
+});
+
+it('TH232 restages from the first part after an interrupted upload', async () => {
+  const draft = transfer([make(2), make(3)]);
+  const parts: AgentThreadPartInput[] = [];
+  const submit = vi.fn().mockResolvedValue(accepted);
+  const upload = async (input: AgentThreadPartInput) => {
+    parts.push(input);
+    return { ok: true as const, value: parts.length !== 2 };
+  };
+  expect((await withNativeFiles(upload, draft, submit)).ok).toBe(false);
+  expect(submit).not.toHaveBeenCalled();
+  await withNativeFiles(upload, draft, submit);
+  expect(parts.map(part => part.part)).toEqual([0, 1, 0, 1]);
+  expect(parts[2]?.batch).not.toBe(parts[0]?.batch);
+  expect(submit).toHaveBeenCalledExactlyOnceWith({ files: parts[2]?.batch });
+});
+
+it('TH232 refuses a staged retry after sign-out, replacement or removal of attachments', async () => {
+  const draft = transfer([make(3)]);
+  const upload = vi.fn().mockResolvedValue(accepted);
+  const submit = vi.fn().mockResolvedValue({ ok: false, error: { code: 'INTERNAL', message: 'Missing receipt' } });
+  await withNativeFiles(upload, draft, submit);
+  draft.active = () => false;
+  expect((await withNativeFiles(upload, draft, submit)).ok).toBe(false);
+  draft.active = () => true;
+  draft.files[0] = make(3);
+  expect((await withNativeFiles(upload, draft, submit)).ok).toBe(false);
+  draft.files.length = 0;
+  expect((await withNativeFiles(upload, draft, submit)).ok).toBe(false);
+  expect(upload).toHaveBeenCalledTimes(1);
+  expect(submit).toHaveBeenCalledTimes(1);
+});

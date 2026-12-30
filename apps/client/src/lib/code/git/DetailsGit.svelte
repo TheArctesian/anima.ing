@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import './git.css';
   import Counts from './Counts.svelte';
   import GitIcon, { type GitIconName } from './GitIcon.svelte';
@@ -78,7 +79,7 @@
       <!-- The mark does not turn: no endless motion (R-352); the status says the step in words. -->
       <GitIcon name="loader-circle" />
       <span class="grow">{running.label}</span>
-      <span class="time">{elapsed(running.seconds)}</span>
+      <span class="time"><Odometer value={elapsed(running.seconds)} /></span>
       {#if running.line !== undefined}<span class="line">{running.line}</span>{/if}
     </div>
   {:else if done !== undefined}

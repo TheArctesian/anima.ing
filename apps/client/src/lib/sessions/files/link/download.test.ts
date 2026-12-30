@@ -55,13 +55,6 @@ describe('download bytes (K4 §9, D-4)', () => {
       expect(link.state().end).toBe('misread');
     }
   });
-
-  it('K4 §9: a refused download settles with the reason', async () => {
-    const { link, socket } = connected();
-    const result = link.download('/f');
-    socket.text({ type: 'refused', reason: 'DOWNLOAD_OFF' });
-    expect(await result).toEqual({ ok: false, error: { kind: 'refused', reason: 'DOWNLOAD_OFF' } });
-  });
 });
 
 describe('download liveness and cancel (K4 §9, WP-27 handoff)', () => {

@@ -117,10 +117,15 @@ fn home() -> Result<PathBuf, CommandLineError> {
         .ok_or(CommandLineError::NoHome)
 }
 
+/// The folders on the `PATH` of a terminal of the person.
+pub(crate) async fn path_folders() -> Vec<PathBuf> {
+    login_path::folders(login_shell().as_deref(), std::env::var_os("PATH")).await
+}
+
 async fn here() -> Result<Here, CommandLineError> {
     let carrier = carrier()?;
     let home = home()?;
-    let path = login_path::folders(login_shell().as_deref(), std::env::var_os("PATH")).await;
+    let path = path_folders().await;
     Ok(Here {
         carrier,
         home,

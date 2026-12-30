@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installBlankCanvas } from '../fake/canvas.fixture';
-import { FAKE_TUNNEL_SOCKET, FakeTunnelSocket } from '../fake/socket.fixture';
-import { openTunnel, type SessionTunnel } from '../guacamole/tunnel';
+import { closeOpenedTunnels, openedTunnel } from '../fake/open.fixture';
+import { FakeTunnelSocket } from '../fake/socket.fixture';
 import Guacamole from '../vendor/guacamole.js';
 import { DRAIN_CHECK_MS } from './moves';
 
 let restoreCanvas: () => void = () => undefined;
-const tunnels: SessionTunnel[] = [];
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -16,26 +15,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  for (const tunnel of tunnels.splice(0)) tunnel.close();
+  closeOpenedTunnels();
   restoreCanvas();
   vi.useRealTimers();
 });
 
 function opened() {
-  const opening = openTunnel({
-    waking: false,
-    origin: 'https://hub.anima.ing',
-    ticket: { tunnelPath: '/tunnel', token: 'TOKEN' },
-    onchange: () => undefined,
-    onend: () => undefined,
-    WebSocket: FAKE_TUNNEL_SOCKET,
-  });
-  if (!opening.ok) throw new Error(opening.error.message);
-  tunnels.push(opening.value);
-  const socket = FakeTunnelSocket.latest();
-  socket.open();
+  const { tunnel, socket } = openedTunnel();
   socket.sync();
-  return { client: opening.value.client, socket };
+  return { client: tunnel.client, socket };
 }
 
 const mouseState = (x: number, y: number, left: boolean) => new Guacamole.Mouse.State({ x, y, left });

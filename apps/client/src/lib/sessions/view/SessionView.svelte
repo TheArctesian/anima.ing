@@ -131,16 +131,18 @@
     screen?.focus();
   }
 
-  function pasteFromClipboard() {
-    navigator.clipboard.readText().then(
-      (text) => {
-        screen?.paste(text);
-        screen?.focus();
-      },
-      () => {
-        notice = PASTE_FAILED;
-      },
-    );
+  async function pasteFromClipboard() {
+    const tunnel = connection.tunnel;
+    const terminal = screen;
+    if (!wanted || !tunnel || !terminal || !rules.paste) return;
+    const text = await navigator.clipboard?.readText().catch(() => undefined);
+    // The permission prompt can outlive the shell that requested the paste.
+    if (!wanted || connection.tunnel !== tunnel || screen !== terminal || !rules.paste) return;
+    if (text === undefined) notice = PASTE_FAILED;
+    else {
+      terminal.paste(text);
+      terminal.focus();
+    }
   }
 
   function closeFind() {
@@ -188,21 +190,26 @@
 
   // The terminal owns its keyboard (a hidden text field); it holds the focus only while the pane is shown, the app
   // has the focus and the socket is open (D-8).
-  // The file panel belongs to one session: when the view is not ready its toggle is cleared too (C-3).
+  // File access and latched modifiers belong to one shell. Reconnect starts a new one (C-3, RA-050).
   $effect(() => {
-    if (!ready) filing = false;
+    if (!ready) {
+      filing = false;
+      latch = NO_LATCH;
+    }
     if (wanted) screen?.focus();
     else screen?.blur();
   });
 
-  $effect(() => () => {
-    connection.close();
-  });
+  $effect(() => () => connection.close());
 </script>
 
 <section class="session" class:phone-session={phone} hidden={!visible} aria-label="SSH session on {device.name}">
   <div class="toolbar">
-    {#if phone}
+    {#if finding && ready}
+      <div class="cover search-cover">
+        <FindBar onclear={() => screen?.clearFind()} onfind={(text, backwards, incremental) => screen?.find(text, backwards, incremental) ?? false} onclose={closeFind} />
+      </div>
+    {:else if phone}
       <PhoneSessionBar name={device.name} {ready} onback={() => onback?.()} onhidekeyboard={() => screen?.blur()}>
         {#snippet menu()}
           <KeysMenu phone disabled={!ready} entries={KEY_SEQUENCES} onkeys={sendKeys} onpaste={pasteFromClipboard} pasteOff={rules.pasteOff} />
@@ -212,22 +219,17 @@
       <SessionTools
         name={device.name}
         {ready}
-        {finding}
         {filing}
         policy={rules.notice}
         onkeys={sendKeys}
         onpaste={pasteFromClipboard}
         pasteOff={rules.pasteOff}
-        onfind={() => (finding ? closeFind() : (finding = true))}
+        onfind={() => (finding = true)}
         onfiles={() => (filing = !filing)}
       />
     {/if}
     <!-- Find and notices lie over the toolbar row, which has a fixed height, so the terminal never moves or resizes for them (MOT-007, UI-009). -->
-    {#if finding && ready}
-      <div class="cover">
-        <FindBar onfind={(text, backwards, incremental) => screen?.find(text, backwards, incremental) ?? false} onclose={closeFind} />
-      </div>
-    {:else if notice !== undefined}
+    {#if !(finding && ready) && notice !== undefined}
       <div class="cover">
         <Notice text={notice} ondismiss={() => (notice = undefined)} />
       </div>
@@ -237,7 +239,7 @@
     <!-- Before the pane in the DOM so Tab reaches it (the terminal keeps Tab); `order` keeps it on the right. -->
     {#if filing && stage.kind === 'open' && ready}<FilesPanel sessionId={stage.sessionId} />{/if}
     <!-- The terminal draws here; its own hidden text field takes the keyboard (D-8). -->
-    <div class="pane" role="group" aria-label="Terminal of {device.name}" {@attach attachPane}></div>
+    <div class="pane" inert={!ready} role="group" aria-label="Terminal of {device.name}" {@attach attachPane}></div>
     {#if !ready}
       <ConnectionPanel progress={progressOf(stage)} deviceName={device.name} note={triesNote(tries.current)}>
         {#snippet end(underSteps)}
@@ -273,6 +275,7 @@
 
 <style>
   .session {
+    container: ssh-session / inline-size;
     display: flex;
     font-family: var(--font-ui);
     flex-direction: column;
@@ -316,6 +319,18 @@
     min-inline-size: 0;
     padding: var(--space-2) var(--space-3);
     background: var(--surface-raised);
+  }
+
+  .toolbar .search-cover {
+    padding: 0 var(--space-1);
+  }
+
+  /* Reserve both rows before opening Find so the terminal keeps its dimensions. */
+  @container ssh-session (max-width: 17rem) {
+    .session:not(.phone-session) .toolbar {
+      block-size: max(var(--space-12), calc(2 * var(--target-min-touch) + var(--space-1) + var(--border-thin)));
+      padding: var(--border-thin) var(--space-1);
+    }
   }
 
   .stage {

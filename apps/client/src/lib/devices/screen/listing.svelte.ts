@@ -1,3 +1,4 @@
+import { reconcile } from './reconcile';
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { addBeat, beatOf, latestBeats, type Beat } from '$lib/checks/heartbeats';
@@ -30,7 +31,7 @@ export class Listing {
   readonly #devices;
   readonly #gate: SkeletonGate;
   readonly #refresh = coalesced(
-    () => this.#refreshOnce(),
+    () => this.#loadFirst(true, true),
     () => this.#stopped,
   );
   #stopLive: (() => void) | undefined;
@@ -48,16 +49,17 @@ export class Listing {
   }
 
   /** The same hub variables do not load again, so a view change is free. */
-  load(next: ListQuery): Promise<void> {
-    const key = JSON.stringify(listVariables(next));
+  load(next: ListQuery, version = 0): Promise<void> {
+    const key = JSON.stringify([version, listVariables(next)]);
+    const sameQuery = JSON.stringify(listVariables(this.#query)) === JSON.stringify(listVariables(next));
     this.#query = next;
     if (key === this.#loadedKey) return Promise.resolve();
     this.#loadedKey = key;
-    return this.#loadFirst();
+    return this.#loadFirst(sameQuery);
   }
 
   retry(): Promise<void> {
-    return this.#loadFirst();
+    return this.#loadFirst(true);
   }
 
   async loadMore(): Promise<void> {
@@ -133,37 +135,33 @@ export class Listing {
     if (hubDevice !== undefined && !this.#stopped) this.memory.watch(this.#hub, hubDevice.id);
   }
 
-  async #loadFirst(): Promise<void> {
-    this.#generation += 1;
-    const mine = this.#generation;
+  async #loadFirst(preservePages: boolean, silent = false): Promise<void> {
+    const mine = ++this.#generation;
+    const before = this.list;
+    const query = this.#query;
     this.loadingMore = false;
-    // The skeleton stands in for a list that is not there; a list on screen stays while the next one loads.
-    if (this.list === null) this.#gate.begin();
-    const result = await this.#devices.list(listVariables(this.#query));
-    if (mine !== this.#generation) return;
-    this.#gate.end();
-    if (result.ok) {
-      this.error = null;
-      this.moreError = null;
-      this.beats.clear();
-      this.#show(fromPage(result.value));
-    } else {
-      this.error = result.error;
-    }
-  }
+    if (before === null) this.#gate.begin();
 
-  /** No skeleton: a device entered the filter (DEV-003). */
-  async #refreshOnce(): Promise<void> {
-    this.#generation += 1;
-    const mine = this.#generation;
-    this.loadingMore = false;
-    const result = await this.#devices.list(listVariables(this.#query));
-    if (mine !== this.#generation) return;
+    // A configuration change should not collapse a list expanded with Load more.
+    const target = preservePages && before ? before.devices.length : 0;
+    let next: DeviceList | null = null;
+    do {
+      const after: string | null = next?.endCursor ?? null;
+      const result = await this.#devices.list(listVariables(query, after));
+      if (mine !== this.#generation) return;
+      if (!result.ok) {
+        this.#gate.end();
+        if (!silent) this.error = result.error;
+        return;
+      }
+      next = next === null ? fromPage(result.value) : appendPage(next, result.value);
+      if (!next.hasNextPage || !next.endCursor || next.endCursor === after) break;
+    } while (next.devices.length < target);
+
     this.#gate.end();
-    if (result.ok) {
-      this.beats.clear();
-      this.#show(fromPage(result.value));
-    }
+    this.error = null;
+    this.moreError = null;
+    this.#show(reconcile(next, this.list, before, this.beats));
   }
 
   /** A listed device with no metrics source has gained one: the first page loads again (MET-007). */

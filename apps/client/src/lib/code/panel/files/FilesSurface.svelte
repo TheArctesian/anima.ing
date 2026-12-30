@@ -233,4 +233,11 @@
     color: var(--code-quiet-text);
     font-size: var(--code-text-body);
   }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .header {
+      --code-control-dense: var(--target-min-touch);
+      min-block-size: var(--target-min-touch);
+    }
+  }
 </style>

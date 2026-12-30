@@ -126,7 +126,7 @@ impl GroupTool {
             Self::Delete => Definition::new::<DeleteInput>(
                 "anima_project_group_delete",
                 Access::Write,
-                Effect::Sets,
+                Effect::Removes,
                 "Deletes a group of projects. Its projects stay, with no group, and none is \
                  left out. Returns the id.",
             )

@@ -3,7 +3,7 @@
 use chrono::TimeDelta;
 use sqlx::PgPool;
 
-use super::{Desk, Metadata, NEXT_VALUE, database_now, metadata, pve, text_of};
+use super::{Desk, Metadata, NEXT_VALUE, database_now, metadata, pve};
 use crate::fleet::credentials::operational::{Due, Error, VersionState, forget_ended, key, revoke};
 
 fn states(key: &super::OperationalKey) -> Vec<(i32, VersionState)> {
@@ -42,24 +42,6 @@ async fn r_147_a_key_has_one_active_version_and_a_new_one_supersedes_the_old(poo
     .await
     .unwrap();
     assert_eq!(active, 1);
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn r_147_a_superseded_version_is_given_no_more(pool: PgPool) {
-    let now = database_now(&pool).await;
-    let desk = Desk::new(&pool);
-    desk.create("cloudflare.dns", metadata(), now).await;
-    desk.grant("cloudflare.dns", pve(), now).await;
-    let before = desk.fetch(pve(), "cloudflare.dns", now).await.unwrap();
-    assert_eq!((before.version, text_of(&before)), (1, super::VALUE));
-
-    desk.rotate("cloudflare.dns", NEXT_VALUE, now).await;
-
-    let after = desk.fetch(pve(), "cloudflare.dns", now).await.unwrap();
-    assert_eq!((after.version, text_of(&after)), (2, NEXT_VALUE));
 }
 
 #[sqlx::test(

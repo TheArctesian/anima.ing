@@ -5,6 +5,7 @@
   import { tick } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import Icon from '$lib/icons/Icon.svelte';
+  import { capabilities } from '$lib/platform/platform';
   import { press } from '$lib/motion/roles/press';
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import { accessApi } from './api';
@@ -16,6 +17,8 @@
   const api = accessApi(hub);
   // A hosted hub has no password that a person knows: the way in is the Anima.ing account (HMD-038, HMD-061).
   const hosted = hubIsHosted(hub.address.origin);
+  // The page for the iPhone and iPad app has no card and no plan: the App Store sells it there (mobile plan M5-10).
+  const accountPage = capabilities().storePurchases ? `${ACCOUNT_PAGE}?from=app` : ACCOUNT_PAGE;
   let username = $state<string | null>(null);
   let problem = $state<string | null>(null);
   let busy = $state(false);
@@ -62,7 +65,7 @@
         {#if hosted}
           <!-- The hub knows no email of the account (the gateway's ticket names none, HMD-061): the account page has it. -->
           <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the page of the account on cloud.anima.ing, not a route of this app -->
-          <a class="account" href={ACCOUNT_PAGE} target="_blank" rel="noopener noreferrer">Manage account and sign-in methods</a>
+          <a class="account" href={accountPage} target="_blank" rel="noopener noreferrer">Manage account and sign-in methods</a>
         {:else}
           Signing out ends this hub's session on this computer.
         {/if}

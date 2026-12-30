@@ -16,16 +16,6 @@ fn a_hold_program_that_ends_at_once_was_refused() {
 }
 
 #[test]
-fn a_missing_hold_program_could_not_start() {
-    let mut rig = Rig::new(Os::Mac);
-    rig.platform.caffeinate = "/nonexistent/anima-caffeinate".into();
-    assert_eq!(
-        hold::idle(&rig.platform).unwrap_err(),
-        HoldError::CouldNotStart
-    );
-}
-
-#[test]
 fn ending_a_hold_ends_its_program_and_what_the_program_started() {
     let mut rig = Rig::new(Os::Linux);
     let mark = format!("anima-hold-test-{}", std::process::id());

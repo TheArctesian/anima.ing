@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
-import { mount, unmount } from 'svelte';
+import { mount, tick, unmount } from 'svelte';
 import { expect, it } from 'vitest';
 import { collect, inbox, type Attention } from './attention';
+import { endTransitionsAtOnce } from '../transitions.fixture';
+import JobHistory from './jobs/JobHistory.svelte';
 import NeedsYou from './NeedsYou.svelte';
+
+endTransitionsAtOnce();
 
 const now = Date.parse('2026-12-21T12:00:00Z');
 const activityAt = '2026-12-21T11:58:00Z';
@@ -25,14 +29,41 @@ it('M2-18: joins by ID, clears answered requests and excludes expected restarts'
   expect(inbox({ fleet: [], threads: null, devices: [restart] }, names, now + 61_000).total).toBe(1);
 });
 
+it('M2-18: a failed source cannot confirm an empty inbox', () => {
+  const empty = { threads: [], devices: [], fleet: [] };
+  expect(inbox(empty, names, now)).toMatchObject({ total: 0, incomplete: false });
+  for (const source of ['threads', 'devices', 'fleet']) {
+    expect(inbox({ ...empty, [source]: null }, names, now)).toMatchObject({ total: 0, incomplete: true });
+  }
+});
+
 it('M2-18: keeps the whole fleet in the inbox when the device list is filtered', async () => {
   const target = document.createElement('div');
   const app = mount(NeedsYou, { target, props: { items: inbox(data, new Map(), now), now } });
-  expect(target.querySelector('summary')?.textContent).toContain('Needs you · 3');
-  expect([...target.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+  const trigger = target.querySelector<HTMLButtonElement>('[aria-label="3 pending requests"]');
+  expect(trigger?.textContent?.trim()).toBe('3');
+  trigger?.click();
+  await tick();
+  const dialog = document.querySelector('[role="dialog"]');
+  if (!dialog) throw new Error('Missing requests dialog');
+  expect([...dialog.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
     '/code?thread=a%2Fb', '/code?thread=second', '/devices/two',
   ]);
-  expect(target.textContent).toContain('2 min');
+  expect(dialog.textContent).toContain('2 min');
+  await unmount(app);
+});
+
+it('R-096: keeps active requests available while the device filters load', async () => {
+  const target = document.createElement('div');
+  const items = inbox(data, new Map(), now);
+  const history = mount(JobHistory, { target, props: { names: items.fleetNames, historyReady: false } });
+  const app = mount(NeedsYou, { target, props: { items, now } });
+  expect(target.querySelector('details.history')?.hasAttribute('hidden')).toBe(true);
+  const requests = target.querySelector<HTMLButtonElement>('[aria-label="3 pending requests"]');
+  requests?.click();
+  await tick();
+  expect(document.querySelectorAll('[role="dialog"] a')).toHaveLength(3);
+  await unmount(history);
   await unmount(app);
 });
 

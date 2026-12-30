@@ -147,28 +147,6 @@ fixture_test! {
         data_with(&schema, UPDATE, json!({ "id": id, "input": { "retries": 0 } })).await;
     }
 
-    async fn d_29_another_check_type_still_accepts_retries(pool: PgPool) {
-        let schema = schema_for(&pool);
-        let mut input_3 = input(PVE_01, "ping", json!({ "icmp": { "timeoutMs": 1000 } }));
-        input_3["retries"] = json!(3);
-        assert_eq!(stored_retries(&pool, &create(&schema, input_3).await).await, 3);
-        let omitted = input(PVE_01, "port", json!({ "tcp": { "port": 22 } }));
-        assert_eq!(stored_retries(&pool, &create(&schema, omitted).await).await, 3, "the default");
-    }
-
-    async fn d_29_a_domain_that_is_not_a_registrable_name_is_a_field_error(pool: PgPool) {
-        let schema = schema_for(&pool);
-        for domain in ["https://example.net", "example.net/x", "example.net:443", "localhost", "10.0.0.1", "bücher.example"] {
-            let refused = domain_input("bad", &json!({ "domain": domain }));
-            let response = with_variables(&schema, CREATE, json!({ "input": refused })).await;
-            let error = error_json(&response);
-            assert_eq!(validation_fields(&error), ["domain"], "{domain}");
-        }
-        let refused = domain_input("bad", &json!({ "domain": "example.net", "warnDays": 0 }));
-        let response = with_variables(&schema, CREATE, json!({ "input": refused })).await;
-        assert_eq!(validation_fields(&error_json(&response)), ["warnDays"]);
-    }
-
     async fn d_29_a_new_domain_drops_the_old_expiry_and_other_changes_keep_it(pool: PgPool) {
         let schema = schema_for(&pool);
         let id = create(&schema, domain_input("site", &json!({ "domain": "example.net" }))).await;

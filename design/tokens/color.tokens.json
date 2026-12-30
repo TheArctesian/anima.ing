@@ -477,6 +477,76 @@
             }
           }
         },
+        "phone-bar": {
+          "$type": "color",
+          "$value": "{color.nord.0}",
+          "$description": "The bar at the bottom of a phone, dark in both appearances (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.nord.0}"
+            }
+          }
+        },
+        "phone-bar-text": {
+          "$type": "color",
+          "$value": "{color.nord.4}",
+          "$description": "An item of the phone bar (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.nord.4}"
+            }
+          }
+        },
+        "phone-bar-current": {
+          "$type": "color",
+          "$value": "{color.nord.6}",
+          "$description": "The current item of the phone bar (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.nord.white}"
+            }
+          }
+        },
+        "phone-bar-selected": {
+          "$type": "color",
+          "$value": "{color.nord.1}",
+          "$description": "Background of the selected icon on the dark phone bar (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.nord.1}"
+            }
+          }
+        },
+        "phone-bar-mark": {
+          "$type": "color",
+          "$value": "{color.nord.8}",
+          "$description": "The mark over the current item of the phone bar, and its focus ring (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.nord.8}"
+            }
+          }
+        },
+        "phone-bar-count": {
+          "$type": "color",
+          "$value": "{color.nord.13}",
+          "$description": "The count on an item of the phone bar: how many threads need you (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.nord.13}"
+            }
+          }
+        },
+        "on-phone-bar-count": {
+          "$type": "color",
+          "$value": "{color.nord.0}",
+          "$description": "The number in the count of the phone bar (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.nord.0}"
+            }
+          }
+        },
         "mark-tile-light": {
           "$type": "color",
           "$value": "{color.nord.6}",
@@ -1126,6 +1196,76 @@
           "$extensions": {
             "anima": {
               "light": "{color.graphite.white}"
+            }
+          }
+        },
+        "phone-bar": {
+          "$type": "color",
+          "$value": "{color.graphite.dark-base}",
+          "$description": "The bar at the bottom of a phone, dark in both appearances (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.graphite.polar-0}"
+            }
+          }
+        },
+        "phone-bar-text": {
+          "$type": "color",
+          "$value": "{color.graphite.dark-text-secondary}",
+          "$description": "An item of the phone bar (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.graphite.snow-4}"
+            }
+          }
+        },
+        "phone-bar-current": {
+          "$type": "color",
+          "$value": "{color.graphite.dark-text}",
+          "$description": "The current item of the phone bar (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.graphite.white}"
+            }
+          }
+        },
+        "phone-bar-selected": {
+          "$type": "color",
+          "$value": "{color.graphite.dark-border-subtle}",
+          "$description": "Background of the selected icon on the dark phone bar (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.graphite.dark-border-subtle}"
+            }
+          }
+        },
+        "phone-bar-mark": {
+          "$type": "color",
+          "$value": "{color.graphite.frost-8}",
+          "$description": "The mark over the current item of the phone bar, and its focus ring (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.graphite.frost-8}"
+            }
+          }
+        },
+        "phone-bar-count": {
+          "$type": "color",
+          "$value": "{color.graphite.aurora-13}",
+          "$description": "The count on an item of the phone bar: how many threads need you (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.graphite.aurora-13}"
+            }
+          }
+        },
+        "on-phone-bar-count": {
+          "$type": "color",
+          "$value": "{color.graphite.dark-sunken}",
+          "$description": "The number in the count of the phone bar (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.graphite.dark-sunken}"
             }
           }
         },

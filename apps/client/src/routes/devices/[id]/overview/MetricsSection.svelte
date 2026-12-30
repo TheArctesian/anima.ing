@@ -3,6 +3,7 @@
   import type { MetricsSource } from '$lib/hub/generated/graphql';
   import Icon from '$lib/icons/Icon.svelte';
   import { hasMetrics } from '$lib/metrics/source/has-metrics';
+  import type { BarReadings } from '$lib/metrics/bars/bars';
   import { chartsOf } from '$lib/metrics/overview-charts';
   import type { MetricRange } from '$lib/metrics/api';
   import { skeletonDelay } from '$lib/motion/loading/delay.svelte';
@@ -35,9 +36,13 @@
     /** The reason line of a daemon that waits for the person, in place of the wait; `null` for none (R-322). */
     needLine?: string | null;
     storageReading?: { path: string; percent: number } | null;
+    /** Called with true once the first load has an answer and its skeleton has left, so the section has its height. */
+    onSettled?: (settled: boolean) => void;
   }
 
-  const { deviceId, appCpu = false, source, metrics, range, now, clock, onRange, onRetry, onSettings, container = false, needLine = null, storageReading = null }: Props = $props();
+  const NO_READINGS: BarReadings = { cpuPercent: null, memoryPercent: null, diskPercent: null, diskMount: null, otherDrives: 0, vramPercent: null, vramGpu: null };
+
+  const { deviceId, appCpu = false, source, metrics, range, now, clock, onRange, onRetry, onSettings, container = false, needLine = null, storageReading = null, onSettled = () => undefined }: Props = $props();
   // A hosted hub reads no metrics over SSH (HMD-049 is not built), so its sentence names the daemon only (R-222).
   const hosted = contextHubIsHosted();
   let selected = $state<string>();
@@ -61,6 +66,13 @@
   // The clock is fixed for the life of the section.
   // svelte-ignore state_referenced_locally
   const skeleton = skeletonDelay(() => waiting, clock);
+  /** True until the skeleton has faded out: until then it shares the cell with the charts and can be the taller one. */
+  let skeletonDrawn = $state(false);
+  function trackSkeleton(): () => void {
+    skeletonDrawn = true;
+    return () => { skeletonDrawn = false; };
+  }
+  $effect(() => { onSettled(!hasMetrics(source) || (!waiting && !skeleton.visible && !skeletonDrawn)); });
 </script>
 
 <section class="overview-card metrics" aria-labelledby="overview-metrics">
@@ -84,7 +96,14 @@
       <button tabindex="0" type="button" class="settings" onclick={onSettings} {@attach press()}><Icon name="carbon:settings-adjust" size="sm" />Open Settings</button>
     </div>
   {:else}
-    <ResourceReadings {appCpu} {readings} {source} battery={metrics.battery} {container} memoryBytes={metrics.memoryBytes ?? null} {charts} active={primary?.key} onSelect={(key) => { selected = key; }} />
+    {#if waiting && readings === null}
+      <!-- The same tiles with no values, unseen: the readings arrive above the skeleton and do not push it (MOT-007). -->
+      <div class="unread" aria-hidden="true" inert>
+        <ResourceReadings {appCpu} readings={NO_READINGS} {source} battery={null} {container} memoryBytes={null} charts={[]} active={undefined} onSelect={() => undefined} />
+      </div>
+    {:else}
+      <ResourceReadings {appCpu} {readings} {source} battery={metrics.battery} {container} memoryBytes={metrics.memoryBytes ?? null} {charts} active={primary?.key} onSelect={(key) => { selected = key; }} />
+    {/if}
     {#if metrics.liveError !== null}
       <p class="live" role="status">{metrics.liveError.message}</p>
     {/if}
@@ -96,7 +115,7 @@
           <button tabindex="0" type="button" onclick={onRetry} {@attach press()}>Retry</button>
         </div>
       {:else if skeleton.visible}
-        <div class="layer" transition:crossFade><MetricsSkeleton {range} {now} cells={metrics.chartShape} /></div>
+        <div class="layer" transition:crossFade {@attach trackSkeleton}><MetricsSkeleton {range} {now} cells={metrics.chartShape} /></div>
       {:else if !waiting}
         <div class="layer" transition:crossFade>
           {#if primary === undefined || metrics.span === null}
@@ -143,6 +162,11 @@
   @media (max-width: 600px) {
     .metrics { gap: var(--space-1); padding: var(--space-2); }
     .trend { padding-block-start: var(--space-1); }
+  }
+
+  .unread {
+    display: contents;
+    visibility: hidden;
   }
 
   .head {

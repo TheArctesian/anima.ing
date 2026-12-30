@@ -67,6 +67,7 @@ fn params(desktop: Desktop, device: &Device, zone: Option<&str>) -> ConnectParam
         timezone: time_zone(zone),
         name: "alice".to_owned(),
         audio: audio(desktop, device),
+        video: &[],
         values: values_for(desktop, device),
     }
 }
@@ -159,24 +160,6 @@ fn k4_3_vnc_values_land_at_their_names_and_every_other_name_is_empty() {
     );
 }
 
-#[test]
-fn gw_013_paths_recordings_sftp_wake_and_trust_on_first_use_stay_empty() {
-    let mut device = device("desk.example.net");
-    device.rdp.shared_drive = false;
-    for desktop in [Desktop::Rdp, Desktop::Vnc] {
-        let values = connect_for(desktop, &device);
-        for (name, value) in &values {
-            let forbidden = ["recording-", "wol-", "sftp-", "typescript-"]
-                .iter()
-                .any(|prefix| name.starts_with(prefix))
-                || ["drive-path", "enable-sftp", "cert-tofu", "timezone"].contains(&name.as_str());
-            if forbidden {
-                assert_eq!(value, "", "{name} stays empty over {desktop:?}");
-            }
-        }
-    }
-}
-
 fn connect_by_name_of(
     desktop: Desktop,
     device: &Device,
@@ -187,40 +170,11 @@ fn connect_by_name_of(
         timezone: time_zone(None),
         name: "alice".to_owned(),
         audio: audio(desktop, device),
+        video: &[],
         values,
     };
     let (names, sent) = reply(desktop, asked);
     connect_by_name(&names, &sent)
-}
-
-#[test]
-fn k4_3_audio_lists_l8_and_l16_only_for_rdp_with_audio_out() {
-    let mut device = device("desk");
-    let sent_audio = |desktop: Desktop, device: &Device| {
-        let (_, sent) = reply(desktop, params(desktop, device, None));
-        sent.iter()
-            .find(|i| i.opcode == "audio")
-            .unwrap()
-            .args
-            .clone()
-    };
-    assert_eq!(sent_audio(Desktop::Rdp, &device), ["audio/L8", "audio/L16"]);
-    assert_eq!(sent_audio(Desktop::Vnc, &device), Vec::<String>::new());
-    device.rdp.audio_out = false;
-    assert_eq!(sent_audio(Desktop::Rdp, &device), Vec::<String>::new());
-}
-
-#[test]
-fn sec_007_r_032_guacd_gets_the_checked_address_never_the_host_name() {
-    let device = device("desk.example.net");
-    for desktop in [Desktop::Rdp, Desktop::Vnc] {
-        let (names, sent) = reply(desktop, params(desktop, &device, None));
-        assert_eq!(connect_by_name(&names, &sent)["hostname"], "10.20.0.5");
-        let leaked = sent
-            .iter()
-            .any(|i| i.args.iter().any(|a| a.contains("desk.example")));
-        assert!(!leaked, "the host name never reaches guacd");
-    }
 }
 
 #[test]

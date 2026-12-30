@@ -141,9 +141,15 @@ fn advance(state: State, instruction: Instruction) -> Result<(State, Step), Refu
             let formats = Formats { jpeg, ..formats };
             Ok((collecting(size, formats), Step::Read))
         }
-        "audio" | "video" | "timezone" | "name" | "nop" => {
+        "video" => {
+            let video = instruction
+                .args
+                .iter()
+                .any(|mimetype| mimetype == crate::frames::VIDEO);
+            let formats = Formats { video, ..formats };
             Ok((collecting(size, formats), Step::Read))
         }
+        "audio" | "timezone" | "name" | "nop" => Ok((collecting(size, formats), Step::Read)),
         "connect" => {
             let size = size.ok_or(Refused::NoSize)?;
             let opening = Opening::from_connect(instruction.args, rdp, size, formats)?;

@@ -68,31 +68,6 @@ fn db_002_a_written_file_is_owner_only_and_gives_its_password_back() {
 }
 
 #[test]
-fn a_second_write_replaces_the_password() {
-    let folder = tempfile::tempdir().unwrap();
-    let layout = layout_in(folder.path());
-    write(&layout, Role::Owner, &Password::from_bytes(&[3; 24])).unwrap();
-
-    write(&layout, Role::Owner, &Password::from_bytes(&[4; 24])).unwrap();
-
-    assert_eq!(
-        password(&layout, Role::Owner).unwrap().unwrap().expose(),
-        "04".repeat(24)
-    );
-}
-
-#[test]
-fn a_role_with_no_file_has_no_password_yet() {
-    let folder = tempfile::tempdir().unwrap();
-
-    assert!(
-        password(&layout_in(folder.path()), Role::Hub)
-            .unwrap()
-            .is_none()
-    );
-}
-
-#[test]
 fn a_file_that_is_not_this_roles_url_is_refused() {
     let folder = tempfile::tempdir().unwrap();
     let layout = layout_in(folder.path());

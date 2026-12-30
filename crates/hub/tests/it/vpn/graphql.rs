@@ -76,7 +76,7 @@ async fn vpn_008_no_log_line_holds_status_text(pool: PgPool) {
     first.abort();
     second.abort();
 
-    let asked = proxy.seen();
+    let asked = proxy.seen.lock().unwrap().clone();
     assert!(
         asked
             .iter()

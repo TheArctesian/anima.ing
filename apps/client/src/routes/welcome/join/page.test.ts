@@ -69,7 +69,7 @@ const buttons = (target: HTMLElement) => [...target.querySelectorAll('button')].
 it('FRN-005, S3, MOB-033: Join clears the old token, saves the link address, shows the key, waits for the hub, then offers sign-in', async () => {
   mocks.join.mockResolvedValue({ ok: true, value: { fingerprint: 'ab12-cd34', port: 41_000 } });
   const target = open();
-  await paste(target, INVITE);
+  await paste(target, `  ${INVITE}\n`);
   await settle();
   expect(mocks.join).toHaveBeenCalledWith(INVITE);
   expect(mocks.clear.mock.calls[0]?.[0]).toMatchObject({ origin: 'http://127.0.0.1:41000' });
@@ -82,7 +82,7 @@ it('FRN-005, S3, MOB-033: Join clears the old token, saves the link address, sho
   expect(mocks.loadClientAt).toHaveBeenCalledWith('/sign-in');
   expect(pendingEnrolment(sessionStorage, 'http://127.0.0.1:41000')).toBe('nodekey:tablet');
   expect(pendingEnrolment(sessionStorage, 'http://127.0.0.1:41001')).toBeUndefined();
-  expect(Object.values(sessionStorage)).not.toContain(INVITE);
+  expect(Object.values(sessionStorage).join('\n')).not.toContain(INVITE);
 });
 
 it('LNK-003, LOG-007: a used invite says why, saves nothing and never shows or logs the invite', async () => {
@@ -119,4 +119,20 @@ it('FRN-005, S3: joined but the old token stays: the step fails, Retry finishes 
   expect(mocks.join).toHaveBeenCalledOnce();
   expect(localStorage.getItem('anima.hubAddress')).toBe('http://127.0.0.1:41000');
   expect(buttons(target)).toEqual(['Sign in']);
+});
+
+it('FRN-005: the invite and scan controls wait for a pending join before accepting corrections', async () => {
+  const refusal = Promise.withResolvers<{ ok: false; problem: 'busy'; message: string }>();
+  mocks.join.mockReturnValueOnce(refusal.promise);
+  const target = open();
+  await paste(target, INVITE);
+  const field = target.querySelector('textarea');
+  expect(field?.parentElement?.inert).toBe(true);
+  expect(target.querySelector<HTMLElement>('.scan')?.inert).toBe(true);
+  refusal.resolve({ ok: false, problem: 'busy', message: 'Wait for the other change.' });
+  await settle();
+  expect(field?.parentElement?.inert).toBe(false);
+  expect(target.querySelector<HTMLElement>('.scan')?.inert).toBe(false);
+  expect(field?.value).toBe(INVITE);
+  expect(document.activeElement).toBe(field);
 });

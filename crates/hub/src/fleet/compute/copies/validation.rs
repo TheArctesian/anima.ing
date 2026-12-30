@@ -10,6 +10,7 @@ use daemon_core::model_work::names::{Probe, Word};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
+use super::super::library::Format;
 use super::loads::{Load, LoadState};
 use super::model::{RuntimeRelease, Status, Validation};
 use super::{Copy, CopyState, Error, Listed, actor_of, order, rules, runtimes, store};
@@ -129,7 +130,7 @@ pub async fn combinations(db: &PgPool) -> Result<Vec<Combination>, Error> {
 /// each machine. The job writes its own audit entry.
 ///
 /// # Errors
-/// `NotFound` for no such copy; `NotValidatable` for a copy that is not `downloaded` or `validated`; `NotLoaded`
+/// `NotFound` for no such copy; `ChecksItself` for a speech model; `NotValidatable` for a copy that is not `downloaded` or `validated`; `NotLoaded`
 /// for a copy that no server of its machine holds ready; `Jobs` or `Database` when the job cannot be written.
 pub async fn validate<S: std::hash::BuildHasher>(
     conn: &mut PgConnection,
@@ -138,6 +139,9 @@ pub async fn validate<S: std::hash::BuildHasher>(
     now: DateTime<Utc>,
 ) -> Result<(Copy, JobId), Error> {
     let copy = store::locked(conn, id).await?.ok_or(Error::NotFound)?;
+    if copy.format == Format::OnnxTransducer {
+        return Err(Error::ChecksItself);
+    }
     let listed = super::listed(conn, copy.clone())
         .await?
         .ok_or(Error::NotFound)?;

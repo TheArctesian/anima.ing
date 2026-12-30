@@ -75,6 +75,15 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
     or `HUB`. An API key made for `AGENT` is `AGENT` with or without it. `anima mcp` sends it on every request.
   - CORS (`CLIENT_ORIGINS`) does not allow the header: the clients have no use for it.
 
+(R-120, MCP-026) **Tool call**: the header `Anima-Tool-Call` on `POST /graphql`.
+  - `anima mcp` sends it with each request of a destructive tool that runs without a question. The value is
+    base64url with no padding of the JSON `{ "tool", "client", "arguments" }`: the name of the tool, the name that the
+    MCP client gave, and one text `path: value` for each argument, cleaned and cut as in MCP-013.
+  - When the request is `AGENT`, the hub puts it in `AuditEntry.change` as `mcpCall`, after the redaction of LOG-007, in
+    each entry that the request writes. It is a claim of the client and grants nothing.
+  - The hub ignores a repeated header, one over 8 KiB, one that it cannot read, and one of a request that is not
+    `AGENT`; it never answers with an error for one. It keeps at most 41 arguments of 400 characters each.
+
 (Phase 3) **HTTP surface.** Every route sits behind the NET-002 layer and is logged by its template only.
 
   | Route | Authentication | Owner |

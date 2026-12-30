@@ -270,7 +270,7 @@ Integration branch: `phase-1`. Merge to `main` only after operator checkpoint 4.
 - **CR-26 (orchestrator, 2026-11-12; WP-36 T6; K7; R-117, D-34, D-44).** K7 gains `ANIMA_UPDATER_KEY_FILE` (default `/run/secrets/updater/updater_key`) and `ANIMA_UPDATER_KEY_PASSWORD_FILE` (default `/run/secrets/updater/updater_key_password`), and the `ANIMA_UPDATER_PUBLIC_KEY` row now says the hub signs with the private key of `ANIMA_UPDATER_KEY_FILE`, which must be this key's. The password file is empty when the key was made with no password (`tauri signer generate` still seals that key, with the empty password). The hub keeps running with publishing off, with a fixed reason, when the key or password file is missing or unreadable, when the key does not open with the password (a wrong password, or an empty one for a key made with a password), or when the key does not match the public key. Neither the key nor the password ever reaches a log, an error text or GraphQL (LOG-007): the log and the job's failure reason name only the check that failed. Compose mounts the pair as a read-only folder, not as two compose secrets, because compose does not create a container whose secret file is absent (D-44).
 - **CR-25 (orchestrator, 2026-11-11; WP-48 T7, T8; K4).** A recorded session whose recording cannot start is refused, not run unrecorded (D-14). K4 §8.6 gains a row and §11 a sentence: "A recorded session whose recording cannot start ends GATEWAY_ERROR (close 1011) with a fixed sentence before the shell or display starts; no unrecorded bytes reach the client (D-14, CR-25)." Whichever of T7 or T8 lands first adds the text in its Handoff commit, with its code; the other cites CR-25.
 - **R-119 (operator, 2026-11-16; replaces R-007).** GitHub issues are not a store. The planning documents in this repository are the one source of truth ("We want one source of truth"). Each issue that existed on 2026-11-16 (#1, #2, #4 to #32, #34 to #61) was copied into the repository: issue #1 is [deferred.md](deferred.md), and each other issue is one document in [work-items/](work-items/README.md), whose index gives the old number of each item. Deferred work now goes to `docs/deferred.md` in the commit that defers it, not to issue #1. A new work item, defect or decision is a document (PLN-012 in [work-plan.md](work-plan.md)). Where a ruling, a package log or a report names an issue number, read the document that the index gives for that number. The issue labels `priority: foundation`, `priority: later` and `blocked: device-manager` are no longer in use; Section 4 of the work plan holds the order. The number R-122 is not used here: a branch that is not merged (`claude/watchdog-autoupdate-proposals`) has it.
-- **R-120 (operator, 2026-11-16: "have destructive be gated by an are you sure that can be ignored in the MCP settings, off by default (essentially fully auto by default)"; MCP-002, MCP-014, MCP-024 to MCP-026; CMD-024).** The MCP server is fully automatic by default. With nothing saved, every read tool and every change tool is `allow`, so an agent can change and delete without a question. The switch "Ask before destructive actions" is off for a new user; when it is on, each tool with `destructiveHint` is `ask`. Every destructive call that runs without a question is written to the audit log with the tool, its cleaned arguments and the MCP client name. The command line keeps CMD-024: it asks "are you sure" unless the person passes `--yes`. MCP-004 to MCP-008 do not change. The plan is [cli-mcp-plan.md](plans/cli-mcp-plan.md), Section 7. The code still starts with every change tool `off`; the change is ruled and not built. Other proposals that cite it: [shell-prompt.md](proposals/shell-prompt.md), [machine-profiles.md](proposals/machine-profiles.md), [cve-watch-and-network-awareness.md](proposals/cve-watch-and-network-awareness.md).
+- **R-120 (operator, 2026-11-16: "have destructive be gated by an are you sure that can be ignored in the MCP settings, off by default (essentially fully auto by default)"; MCP-002, MCP-014, MCP-024 to MCP-026; CMD-024).** The MCP server is fully automatic by default. With nothing saved, every read tool and every change tool is `allow`, so an agent can change and delete without a question. The switch "Ask before destructive actions" is off for a new user; when it is on, each tool with `destructiveHint` is `ask`. Every destructive call that runs without a question is written to the audit log with the tool, its cleaned arguments and the MCP client name. The command line keeps CMD-024: it asks "are you sure" unless the person passes `--yes`. MCP-004 to MCP-008 do not change. The plan is [cli-mcp-plan.md](plans/cli-mcp-plan.md), Section 7. The change is built (tasks T11 to T13). Other proposals that cite it: [shell-prompt.md](proposals/shell-prompt.md), [machine-profiles.md](proposals/machine-profiles.md), [cve-watch-and-network-awareness.md](proposals/cve-watch-and-network-awareness.md).
 - **R-121 (operator, 2026-11-16; VUL-006, VUL-021 to VUL-028; answers "Put Arch and Fedora in the first version" and "Add SSH scanning as an option", after "having Arch, Fedora, and Debian would pretty much cover the entire Linux user base").** The CVE watch of [cve-watch-and-network-awareness.md](proposals/cve-watch-and-network-awareness.md) has four rulings. (1) The hub refreshes the feeds and matches once a day (VUL-006). (2) Arch Linux and Fedora are in the first version: the hub reads the Arch Security Tracker and the Bodhi security updates, because OSV does not cover them (VUL-021 to VUL-024). (3) macOS and Homebrew stay "Not covered" in the first version (VUL-020). (4) A device without an agent can be scanned over SSH as an option; the agent is the default (VUL-025 to VUL-028). The credential of the SSH scan (open decision 9) and the other open decisions of that proposal are not ruled.
 - **R-122 (operator, 2026-11-16; it had the number R-118 on its branch, which a different ruling already had: "Yes, start U1", the answer to "Start U1 here, with your ruling that the agent contract gains an optional version member?").** K8 Section 4 gains an optional `agentVersion` member of the push `Batch`: the version of the `anima-agent` that sent it. An older agent sends none, and an older hub ignores it (K8 Section 1, "Unknown members are ignored"), so the change needs no `/agent/v2/`. The hub keeps the last version that each device reported and gives it through the API, the `anima` command, the MCP server and the Device page (CMD-030). This is task U1 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) (ROL-051). The rest of that proposal, MET-002 and R-115 are not changed by this ruling.
 - **R-123 (operator, 2026-11-17; PLN-007, PLN-018 to PLN-023).** The planning rules of 2026-11-17 are approved. The operator's words: a mockup must "keep in sync" with the application; an idea is "in the code repo but each new idea should be a new folder. That is deleted when it no longer is an idea"; an approved proposal must "move to docs/"; "lets do all five in that order" for the header that holds the state, the archive, the folder for each stage, the one log of decisions and the one owner of an identifier; a session claims its task with "a light commit to the docs on main when it starts the work"; and "Yeah fix all of these" for the findings of the review of 2026-11-17, which gave the release record, the states of PLN-007 and the operator queue (PLN-023).
@@ -9428,6 +9428,17 @@ the device policy and the qualification criteria of Section 12.6 of the
 model files. Preserve explicit choices and active requests. This does not
 authorize replacement weights, deployment or a release.
 
+## R-935 — A bot form card from the chat (TH233)
+
+On 2026-12-16, first-hand in a Code session, the operator found that an agent that was asked
+to make a bot wrote its questions as a numbered list in prose. Three choices were put in chat:
+A, a card that opens the form New bot with the draft in it; B, an MCP form request of the bot
+tool; C, the question cards of the agent program. The operator said: "Use the bot form card".
+This approves THR-295 and task TH233 of [agent-threads.md](proposals/agent-threads.md)
+(Sections 4.25 and 6.17). The MCP tool `anima_bot_draft` reads only and makes nothing. Only
+the person makes the bot, from the form; its terms wait for confirmation as before (THR-273).
+No K1 change, no hub root and no command: a terminal has no form to open, and
+`anima code bot make` stays the way to make a bot there (CMD-030).
 ## R-893 — Finish workspace reports (WS-04, WS-06, WS-07, WS-09)
 
 On 2026-12-16 the operator directed completion of the outstanding list.
@@ -10184,6 +10195,51 @@ This approves [the shared contract](../contracts/mobile-push.md) under CON-001 f
 R-524, R-525 and R-527 continue to apply. Live providers and infrastructure stay off.
 This decision does not authorize a deployment, new privileges or a merge of the application branch.
 
+## R-928 — Servers in the person's own cloud accounts: the hub keeps the credentials, six providers, agents too
+
+Operator, 2026-12-22, in chat: "I want to finish off the bring your own server thing look at their implementation for
+inspiration or to directly copy it". "Their" is ServerOS Panel, whose version 2026.12.21 added cloud servers in connected accounts.
+The session built the route of R-614 first (Hetzner only, `hcloud` on the person's computer, no key kept, no agent) and
+named these limits. The operator then wrote: "serveros has it right for all decisions credentials should be stored in
+hub, match all their providers and agents can create and delete servers".
+
+- This approves CVM-030 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T1 for the build (PLN-007).
+- It replaces the limits of R-614 for a machine of the person's own account: the hub keeps the credentials sealed, the
+  providers are Hetzner Cloud, DigitalOcean, Vultr, Amazon Web Services, OVHcloud and Proxmox VE, and an agent with the
+  permission `CLOUD_SERVERS` can make and delete servers. For such a machine it amends THR-078, THR-079
+  and THR-081: Anima sets no limit on the number, the hub does not ask the person at each request, and nothing removes a
+  machine by itself. ETH-007 (the hub only reads) does not apply to these accounts.
+- R-910 does not change. It says who supplies Anima.ing. Here the person brings their own account at Amazon Web Services,
+  and Anima.ing buys nothing from it. The session gave this reading to the operator and asked. The operator answered on
+  2026-12-23: "yes all providers should be covered for those who brind their own cloud not for us tho".
+- R-115 continues to apply: ServerOS gives ideas and facts, and no code is copied from it (AGPL-3.0).
+- The K1 members, the permission and the K2 range 1200 to 1219 come in under this ruling (CON-001, CON-004).
+
+## R-930 — A person can import the servers that their cloud account has already
+
+Operator, 2026-12-23, in chat. The list of what to add to CVM-030 had as its second entry: connect an account, see what is
+there already, and add Anima to the servers that you choose. The operator said: "build the import of existing servers next".
+
+- This approves CVM-033 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T3 (PLN-007).
+- It widens R-928: Anima can also hold, and at the request of a person delete, a server that it did not make.
+- The session chose the details: an agent reads the list but does not import, delete or forget an imported server; a
+  person runs the install line on the server; and an imported server does not count against the limits of the
+  account. The operator can change each one.
+- The K1 members and migration 1202 come in under this ruling (CON-001, CON-004).
+
+## R-929 — An own cloud account has limits, and the hub can delete its servers by itself
+
+Operator, 2026-12-23, in chat. The session compared other applications that make servers at more than one cloud and gave a list of what to add
+to CVM-030. The first entry was a spending limit for each account, a most number of servers, and a delete after a time or
+when idle, with the prices of Amazon Web Services. It asked: "Should I add the spending limit and delete date to the plan and build
+them next?" The operator answered: "Build them".
+
+- This approves CVM-031 and CVM-032 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T2 (PLN-007).
+- It changes two sentences of R-928. Anima now sets a limit on the number of servers (10 for a new account), and the
+  hub removes a server by itself when a person or an agent chose that for the server.
+- The session chose the details: the limits also apply to a person, only a person changes a limit or a later end, a
+  deleted server counts until the end of its hour, and the rule for idle. The operator can change each one.
+- The K1 members and migration 1201 come in under this ruling (CON-001, CON-004).
 ## R-927 — The iPhone app may use the protocol of Apple's Screen Sharing
 
 Operator, 2026-12-22, first-hand in the session that compared Anima with
@@ -10195,3 +10251,645 @@ RA-083 stays as R-662 decided. The code comes from OpenScreens `v1.6.5` (MIT).
 On the same day, he was asked OD-M42 of the [mobile plan](plans/mobile-plan.md): does he approve the message format of
 the passed picture? His answer: "yes to both", for the format and for the push of the work. This approves "The passed
 picture of a Mac" of Section 4 of [the tunnel contract](../contracts/tunnel.md) (K4) under CON-001.
+## R-934 — Chat may also use the person's own ChatGPT sign-in, through Codex
+
+Operator, 2026-12-23, first-hand in the session that built R-932: "add my ChatGPT sign-in through Codex too". This is the
+new decision that R-932 asks for. Points 1 to 3 of R-932 hold for ChatGPT also, with the provider OpenAI (CH26).
+
+The first reason of R-932 is answered. With Codex 0.177.1, a list of models without tools, each optional feature off and
+each MCP server off, the request of each offered model held no tool (measured with a stand-in for the provider). Two
+limits stay:
+
+- Codex does not list its tools at the start, as Claude Code does. Chat stops an answer when Codex takes a step that is
+  no text, asks for an approval or starts an MCP server. After an update of Codex the measurement must be made again.
+- Codex adds the AGENTS.md of its own folder to each conversation. No setting was found that stops it. The notice says so.
+
+The second reason stays open: the pages of OpenAI that the session of R-932 read do not say whether a different
+application may run Codex on the plan of a person.
+
+## R-932 — Chat may use the person's own Claude sign-in on their computer
+
+Operator, 2026-12-23, first-hand in the session that redrew the Chat screen. They asked "can other models also come in,
+like using my accounts?". The session gave two ways: A, the sign-ins that Claude Code and Codex already have on the
+computer; B, provider keys on the hub through the model gateway (CH14). It said that A needs a decision, because CHAT-039
+allowed cloud models only from the gateway. Their answer: "Use my sign-ins".
+
+It decides:
+
+1. CHAT-039 has a second source of cloud models: a sign-in of the person on the computer that runs the desktop
+   application. The label, the notice before the first message and local as the default stay as CHAT-039 says.
+2. The desktop runs the unchanged program of the provider. It never reads, copies or sends the sign-in, and the
+   messages go from the computer to the provider, not through the hub.
+3. The program answers with no tool. When it starts with one, or without the sign-in of the person, Chat stops it.
+
+The gateway stays as planned (B, CH14). The session built Claude only (CH25). It left Codex out for two reasons that it
+found on the same day: Codex 0.177.1 offered tools with each optional feature off, and the pages of OpenAI that it read
+do not say that a different application may run Codex on the plan of a person. Codex needs a new decision.
+
+## R-931 — A thread of Code is the same on each device
+
+Operator, 2026-12-23, first-hand in the session that found why the threads of Grok on a different computer do not
+show. He asked that a session of Code on another machine shows on this computer and on the phone ("so I can edit it
+on the go"), that the settled threads agree on each device and can be settled on the phone, and that the earlier turns
+load with the scroll ("it should be just scrolling") and not with a button.
+
+- The threads of Grok sync as those of Claude Code and Codex do. This changes only K8 Section 4.1; the hub still
+  starts no thread of Grok.
+- A settle or a snooze made on any client holds on each of them. The device of the thread keeps it.
+- The members of K1, K2 (migration 1093) and K8 for this were chosen in that session to do what he asked. He did
+  not see their form; they wait for his confirmation at the merge (CON-001).
+
+## R-933 — A settled thread that asks comes back to Needs you
+
+Operator, 2026-12-23, first-hand in the session that built R-931. The operator was asked: should a settled thread come back to
+"Needs you" on the desktop and the phone when its agent asks for approval? The answer: "yes".
+
+- A request (an approval or a question) that is newer than the settle takes the thread off the shelf Settled while the
+  request waits. This is the rule that a snooze already has. The desktop then also shows its notice.
+- The session chose the details: a request from before the settle does not bring the thread back, because the person
+  saw it. After the answer the thread is on the shelf Settled again, until the next request or a prompt of the person.
+
+## R-954 — Voice control gets a row of its own in tier 3
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC1,
+PLN-003). The operator was asked where voice control of a Mac goes in the work plan: (A) a new row in tier 3, (B) the
+deferred ideas, or (C) a new row in tier 1. The answer: "New row in tier 3".
+
+- Row 4.27 of [priorities.md](plan/priorities.md) is that row, in the category Use.
+- This decides the row only. It approves no requirement of VOC-001 to VOC-024 and names no task.
+
+## R-947 — The first version of voice control includes a phone, other Macs and Linux machines
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC2).
+The operator was asked which Macs the first version controls: (A) only the Mac that hears the person, recommended, or
+(B) the other Macs of the person too, from the start, with changes of the hub, a security review, new tests and a later
+release. The answer: "Other Macs too".
+
+The operator then added in the same session: "Yeah other macs and linux machines too", with the example of a person who
+speaks on a phone and presses a button on a laptop.
+
+- The first version controls the Macs and the Linux machines of the person.
+- The person can speak on a Mac or on a phone. The phone itself is not controlled.
+- This approves no requirement, no change of a contract and no task. How a request gets to another machine is OD-VOC6.
+
+## R-945 — A voice request goes directly between the devices
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC6).
+The operator was asked how a request gets from the speaking device to another machine: (A) through the hub and signed by
+the speaking device, recommended, (B) through the hub, which the machine trusts, or (C) directly between the two devices.
+The answer: "I think C, or whatever the fastarst route, we don't need it to be centralised".
+
+- A request goes directly between the two devices. The hub does not carry it and is not needed for it.
+- The session read "the fastest route" as: a relay carries the encrypted request only when no direct path exists.
+- This approves no requirement, no contract and no task.
+
+## R-948 — One helper program of the Mac application can use the microphone
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC3).
+The operator was asked whether the Mac application can have the microphone permission, when no program of it has an
+entitlement now: (A) yes, for one small helper only, recommended, or (B) no, and the person speaks only on a phone. The
+answer: "Allow one helper".
+
+- One helper program can have the entitlement `com.apple.security.device.audio-input`, and no other entitlement.
+- Each other program keeps the rule of no entitlement, except the one of MRDP-008 (R-596). The release check enforces both.
+- This changes no release check now. The task that builds the helper changes it (VC4, not approved).
+
+## R-950 — The models of voice control run on the devices of the person
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC4).
+The operator was asked where the two models run: (A) on the devices, inside Anima, recommended, or (B) through the model
+service of the compute plan. The answer: "A".
+
+- The speech model runs on the device that hears the person. The model that decides runs on the machine that acts.
+- The model service of the compute plan does not change (CMP-007).
+- This approves no requirement and no task.
+- Changed on the same day by R-956: on a computer, the models run through the model service.
+
+## R-953 — The first release of voice control can be unreliable
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The operator
+was asked to approve the requirements, with a release bar of 90% correct and no wrong action. The answer: "I think it can
+still be flaky but still release it".
+
+- Missed requests, and wrong actions that do no harm, do not stop a release. The release notes give their counts.
+- The session read "flaky" as reliability, not as safety. Thus a failure of a safety rule still stops a release (VOC-024).
+- The session added the label "Experimental" (VOC-043).
+- The answer did not say if the requirements are approved or if a task can start. OD-VOC5 stays open.
+
+## R-941 — The requirements of voice control are approved, and its two tests start
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md)
+(OD-VOC5). The operator was asked to approve the requirements with the lower release bar of R-953, so that
+the two tests can start. The answer: "yes".
+
+- VOC-001 to VOC-043 are approved. The document moves from the proposals to the plans (PLN-018).
+- Two tasks can start: VC1 (the models without Python) and the test of VC8 (Linux).
+- The build of the function, the contract between devices (VC6) and each release wait for a ruling.
+
+## R-946 — No fixed limits on what a voice request can do
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md), about the
+rules that stopped a release after R-953: "we should not be artificially limiting it, those blocks are
+stupid the model itself restrict it".
+
+- The fixed question before a risky action, the rule against password fields, the rule against switches of the system
+  settings, and the limit of three actions are removed. The model can pick "ask the person first" (VOC-011, VOC-016 to
+  VOC-018).
+- The session kept the pairing of devices (VOC-026). It is not a limit on the model: the model does not see which device
+  sent a request.
+- Not proved: that the model asks or stops by itself. Task VC1 measures it.
+
+## R-943 — No minimum probability for a choice of the model
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The
+question gave two options: (A) remove the rule that Anima does nothing below 60%, or (B) keep it. The answer: "A".
+
+- VOC-008 changes. Anima takes the item with the highest probability, which can be "none of these" or the question.
+- The operator saw the measurements first: 14 of 19 Linux phrases without the rule, and 10 of 20 with it. Without it, the
+  model also did "Empty the trash" and "Restart the computer" with no question, in a test where nothing was clicked.
+
+## R-956 — The models of voice control run through the model service of Anima
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The
+operator said about the models: "we running those models through anima we should be". The session showed three gaps and
+asked to change the plan, so that both models run through Anima on a computer, with only the speech of the phone in the
+application. The answer: "Change the plan".
+
+- This changes R-950 (OD-VOC4). Speech still runs on the device that hears, and the choice on the machine that acts.
+- The three gaps become requirements and task VC9: a way to the local model without the hub (VOC-044), voice on battery as an
+  exception to CAP-011 (VOC-045), and speech on a Mac (CMP-007).
+- The session changed VOC-041 to match: the microphone helper gives the audio to the speech model on the same Mac. It also
+  wrote that a voice request is not in the record of use of the hub, because VOC-034 keeps that list on the target machine.
+- The build and its contracts wait for a ruling.
+
+## R-944 — The contract of the models of voice control can be written
+
+Operator, 2026-12-25, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The
+session asked whether to write the interface for the three changes to the model service (task VC9), for the operator to
+approve before any code. The answer: "Write the interface".
+
+- This permits the text [voice-models.md](../contracts/compute/voice-models.md) (CON-001). It does not accept it, and it permits no build.
+- The acceptance is OD-VOC7. A separate security reviewer reads the text first (AGT-004).
+
+## R-952 — A microphone beside the connections of a device and in its screen sessions
+
+Operator, 2026-12-25, relayed: a side conversation that was split from the session of
+[voice-control-plan.md](plans/voice-control-plan.md) sent these words, and the operator asked it to ("Send them"). It is not
+first-hand in the session that records it. About the place: "I was thinking it could be another way of connecting like VNC
+or SSH or RDP where it's just a mic", and "I think have a mic button in the VNC and RDP sessions would be good as well".
+Asked whether the first version confirms with a snapshot, or with text and "Show screen": "Text and Show screen".
+
+- This adds VOC-046 to VOC-048. VOC-012, VOC-021 and VOC-030 do not change: voice control takes and sends no picture.
+- The details that the side conversation proposed are not decided. They are OD-VOC8. No build is permitted by this ruling.
+
+## R-951 — The contract of the models of voice control is accepted, and VC9 starts
+
+Operator, 2026-12-25, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC7).
+Asked to approve [voice-models.md](../contracts/compute/voice-models.md) with its two exceptions, so that the session can
+build it, the operator answered: "Approve and build".
+
+- The contract is accepted at version 0.2 (CON-001). Its changes to K1, K11 and the model address contract are permitted.
+- A voice model also ignores "not while the operator is active" (CAP-012) and the automatic hold of the hub for one hour (VOC-045).
+- VC9 starts, although VC1 has no measurement in the signed application yet. The first part is the way without the hub and the battery.
+
+## R-942 — The microphone is a button of its own beside SSH
+
+Operator, 2026-12-25, relayed: a side conversation about the interface of [voice-control-plan.md](plans/voice-control-plan.md) sent
+these words, and the operator asked it to ("Send them"). It is not first-hand in the session that records it. Asked "own button beside
+SSH, or inside the menu with RDP and VNC?", the operator answered: "Own button beside SSH".
+
+- This makes VOC-046 more exact. It decides nothing else of OD-VOC8, and it does not accept the mockup of that conversation.
+- No build is permitted by this ruling. VC4 waits for its mockup in `docs/mockup/` (PLN-019).
+
+## R-949 — The mockup of voice control is approved
+
+Operator, 2026-12-25, in the side conversation about the interface of [voice-control-plan.md](plans/voice-control-plan.md). The session
+that records it read the words there. Asked "Are you happy with the mockup as a whole, so I can tell the original session it's
+approved?", the operator answered: "Approve the mockup".
+
+- This decides OD-VOC8 as [the mockup](mockup/voice-control/index.html) draws it: the button, the panel, the session button, the text result with
+  "Show screen", the phone, and the setup in three steps.
+- The form of the pairing code is only an example. The contract of the pairing sets its strength.
+- What the mockup does not draw is not approved. Its record in `docs/mockup/records/` has the list.
+- This approves a design. It names no task, so VC4 does not start (PLN-007).
+
+## R-955 — The other screens of voice control are approved, with four choices
+
+Operator, 2026-12-25, in the same side conversation as R-949. The session that records it read the words there. Asked
+"Do you approve the new screens and these four choices, so I can tell the original session?", the operator answered: "Approve them".
+
+- [The mockup](mockup/voice-control/index.html) now also draws, and this approves: the RDP session, the indicator of the key, light mode, the
+  Accessibility step on a Mac, the notice with Stop, the list of requests, the path (direct, relayed or no answer), and the
+  setup for the Mac where the person sits.
+- The key is Option + Space at first, and the person can change it (VOC-002). The operator knew that it can be in conflict with other applications.
+- On the Mac where the person sits, the microphone button names the key to hold and has no button to talk (VOC-046).
+- A request with the key acts on that Mac, unless the request names a different machine (VOC-029).
+- The notice on the controlled machine stays for 5 seconds after a request (VOC-032).
+- This approves a design. It names no task, so VC4 does not start (PLN-007).
+
+## R-968 — The build of the voice control screens starts
+
+Operator, 2026-12-25, first-hand in the session that records it. Asked "Should I start building the voice control screens?", the
+operator answered: "yes, build the voice control screens".
+
+- This names the task VC4 of [voice-control-plan.md](plans/voice-control-plan.md), so it can start (PLN-007).
+- It starts no other task. The screens that need the actions (VC2, VC3) or a paired device (VC6, VC7) wait for those tasks.
+
+## R-957 — The source of the speech model is approved
+
+Operator, 2026-12-25, first-hand in the session that records it. Asked "Do you approve Hugging Face as the source for that speech model, and
+may I download it to this Mac to measure it?", with the repository and its size in the same message, the operator answered: "yes".
+
+- The source is the repository `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` of Hugging Face (LIBM-003, VC9).
+- This approves one repository. It does not put its organisation in the trusted list.
+
+## R-969 — The browser tests of the client in WebKit are a gate
+
+Operator, 2026-12-24, first-hand in the session that repaired these tests. The operator was asked: should the WebKit browser
+tests become a GitHub gate? The answer: "Add the gate". The reason given with the question: 25 of these tests failed on
+`dev` with no notice, and some of them showed faults of the application, such as a map that covered the tabs of the
+open sessions.
+
+- The gate `browsers` runs `test:browsers` in WebKit on the production build. The job `browsers` of the workflow
+  `gates` runs it, and `passed` needs it.
+- The session chose the details: a branch runs it only when the client or its browser tests read a changed path. A train
+  and a full qualification always run it. Chromium and Firefox stay out of the gate.
+## R-940 — Unencrypted VNC is not a device warning (RA-020)
+
+Operator, 2026-12-24, first-hand in the session that built the change: VNC that is not encrypted "is not really a
+warning. That's a settings configuration and it's already clear in the settings that VNC is not encrypted. It should
+not appear as a warning, especially now with the map", because "things that are actually warnings will get missed".
+
+- The Warning badge, the device lists, the device header and the map do not count VNC without TLS. The other warnings
+  of RA-020 stay.
+- The VNC settings and the VNC row of the device still say "not encrypted". The hub still gives `UNENCRYPTED_VNC` in
+  `accessWarnings`, so K1 does not change.
+- This changes RA-020 and the badge of RA-083 (R-662).
+
+## R-937 — A new node hosts by default, and its setup installs Docker
+
+Operator, 2026-12-24, first-hand in the session that built the change, after he set up a Mac mini: "Every node that is
+added on should automatically be a hosting node. It should automatically be able to be used by every machine. These are
+things that people have to turn off, not turn on." About Docker, which he had to install by hand: "I would like that to
+be automatically installed if it's not already there when installing the app or when setting up a node."
+
+- The setup of a node turns "Manage applications" on: the first enrolment of a computer by the desktop application,
+  `anima-daemon install` and `anima daemon install` in a terminal, and the install script. `--no-hosting` leaves it off.
+  "Off after the install" of R-210 point (1), R-228 and HOST-027 no longer holds, and the last sentence of R-876 is
+  replaced.
+- The rest of HOST-027 stands: the hub cannot set the switch. The person who sets the node up gives the administrator
+  password at the machine, and without it the daemon works and the node does not host. Nothing asks a second time, so
+  a person who turned the switch off keeps it off.
+- A server that joins by its own line or at its first boot hosts too. There the person already gave root to the line, or
+  made the server through the hub, so root sets the switch on with no question (`applications setup --user`). It runs
+  copies of the programs that it checked by their SHA-256, never a file that the user `anima` can write.
+- When Docker is missing, the same step installs it: Docker Desktop on a Mac, from Docker, only with the signature of
+  Docker; the packages of the system on Ubuntu, Debian 13 and Fedora; the packages of Docker, from its
+  repository, on Debian 12, whose own Compose is too old. A different system gets a message and no install.
+- The daemon of a Mac and of an ordinary Linux computer takes the container work of the hub (task H62), so that the node is
+  used by the hub and not only prepared for it.
+- The session chose the details. On a Mac the terminal and the password window say that Anima accepts the Docker
+  Subscription Service Agreement for the person; the terminal also says that a large company must pay for Docker Desktop. Docker Desktop that Anima installed opens at each
+  sign-in. A Docker that was there before is not changed.
+- The administrator gives the password one time, and all commands run in one root shell. The first command copies the
+  files of Anima to a folder of root and checks them by the SHA-256 of before the question. Later commands use only
+  these copies.
+- When a newer release puts different hosting programs beside the daemon, `applications on` and `applications setup`
+  replace the programs of root and start them again. The settings stay.
+- A setup that fails in the desktop application shows a notice with the reason and a button, also after a restart. Only a
+  closed password window shows nothing.
+- When Colima or OrbStack is on the Mac and no engine runs, Anima starts none and asks the person to start theirs. A Mac
+  with no user at its screen gets a message before the download, because Docker Desktop starts only there.
+- The removal by the install script asks to turn hosting off first. When nobody gives the password, it prints the commands.
+
+## R-938 — The hosting programs have a signed release record of their own
+
+Decided in the session that built R-937, 2026-12-24, to do what the operator asked there. He did not see its
+form; it waits for his confirmation at the merge.
+
+- `anima-applications` and `anima-hosting-settings` of a release are in `<target>/<version>/hosting/`, with a signed
+  release record of their own. The record of the daemon does not name them, because a daemon or a hub of an earlier
+  release refuses a record with a program that it does not know, and would then stop its updates.
+- The one-line install checks each program by its SHA-256 and puts both beside `anima-daemon`. A release with no
+  `hosting/` folder installs without them.
+
+## R-939 — A computer stays awake by its device setting
+
+Operator, 2026-12-24, first-hand in the session that built the change: "for that device, looking at the settings for the
+device, there was no way to keep that on all the time. I had to do that with caffeine instead." Each device has the
+setting "Keep awake" on its Settings page, in the section Power.
+
+- The values are "Never", "On mains power" and "Always". While nobody chose a value, it is "On mains power" for a
+  computer that hosts applications and "Never" for each other computer.
+- The daemon holds the computer awake, so no desktop application is necessary. It stops idle sleep only, needs no
+  administrator and changes no sleep setting. The hold ends with the daemon. The display can sleep, and a closed lid
+  still makes a laptop sleep.
+- The hub sends the mode only to a daemon that reports its state (K8 Section 15). K1 gets `Device.keepAwake` and
+  `setDeviceKeepAwake`.
+- The session chose the details. AWK-009 to AWK-013 (awake while agents work) stay a separate hold and are not built.
+## R-936 — Agents may run commands on the machines of the operator
+
+Operator, 2026-12-24, first-hand in the session that records it. They wrote about the limits on agents: "this is stupid
+what are the restrictions were placing here on agents we are definitely doing too much". The session listed the limits and
+proposed four changes: (1) the change tools of MCP on by default, as R-120 says; (2) agents are told that they may use
+`anima ssh` on the operator's own machines without asking; (3) `anima ssh DEVICE -- COMMAND` for one command; (4) one rule
+in place of the 15 open questions of routed-command-lines.md: on the operator's own hub and machines, agents can run
+commands, and each one is logged. It named the main risk: a misled agent could then damage any of the machines, not only
+the one it runs on. It asked if it should build the four on a branch, with a ruling that replaces the questions. The answer:
+"done that build the rest" ("done that" is the command that turned the change tools on at that Mac).
+
+It decides:
+
+1. **One rule.** An agent that has the login token of the operator (the sign-in of the command line) may run commands on
+   the devices of that hub, with no question. Each command is in the audit log with its text, after known secrets are
+   redacted, at most 4 KiB (R-440).
+2. This rule closes the open decisions OD-RCL1, OD-RCL2 and OD-RCL4 to OD-RCL16, and
+   [routed-command-lines.md](proposals/routed-command-lines.md) is withdrawn. For a command that `anima ssh` runs, the
+   condition of R-258 (no merge before the operator decided the findings of the review) no longer holds.
+3. LOG-007 gets the written exception of OD-ROU10, for the command text only. The input, the output and the exit status
+   of a command are not kept (RA-008).
+4. K1 gets `StartSessionInput.command` and K4 gets Section 8.8 (CON-001).
+5. MCP-024 is built. A saved choice stays as it is.
+
+It does not change these: an API key starts no session (INT-003); no MCP tool takes a command line (MCP-006); no agent
+accepts a host key or reads a secret (MCP-004, MCP-005); the automatic choice of a machine still waits for RT7 (ROU-014).
+The session chose the details, for example the limit of 4 KiB as a refusal and not as a cut, so that the log never holds
+only a part of a command.
+
+## R-966 — A problem is a trigger of a bot of Code
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB1 of
+[problem-agents-plan.md](plans/problem-agents-plan.md): is a problem that starts an agent a new trigger of the bots that exist
+(A, the recommendation), or a separate "problem agent" (B)? The answer: "Yes, a bot trigger".
+
+It decides the direction of OD-PRB1 only. The runs, the limits and the confirmation of the terms of the bots apply. It approves
+no requirement, names no task and changes no contract (PLN-007, CON-001). OD-PRB2 to OD-PRB6 stay open.
+
+## R-964 — The hub picks the best machine for a run that a problem starts
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB2 of
+[problem-agents-plan.md](plans/problem-agents-plan.md): does the run work on the hub, with no way into a device (A, the recommendation), or
+on a machine that they select, with their login (B)? The answer: "I think whatever has the most resources to run on or whatever is the
+best for the situation".
+
+It decides the place: the hub picks the machine, by its free resources and by the situation. The session reads it as the choice "any device"
+of THR-291 with the placement of ROU-002, and wrote PRB-031 to PRB-034 as a proposal of the details.
+
+It does not decide what the run can reach on that machine. The answer does not speak of it, and ROU-003 says that routing never widens
+access. OD-PRB7 asks this. It approves no requirement and names no task (PLN-007).
+
+## R-961 — A run that a problem starts has the login of the operator
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB7 of
+[problem-agents-plan.md](plans/problem-agents-plan.md): on a machine that is not the hub, does the run stay in a locked container (A, the
+recommendation), or does it have their login (B)? The question named the risk of B: a misleading log line could make the agent damage a
+machine while they sleep. The answer: "Use my login".
+
+It decides B, against the recommendation. It agrees with R-936. It does not change K12: a run on the hub holds no login. It does not
+decide if the agent may repair with no approval; that is OD-PRB3, which stays open. It names no task (PLN-007).
+
+## R-958 — The machine must fit the work: its system, its tools and its GPU
+
+Operator, 2026-12-25, first-hand in the same message, about the choice of the machine (R-964): "point for before and operating
+system/tools (if you are building a IOS app then apple or an android app then whichever one already has a simulator on it or if you
+are doing GPU intesive then whichever has biggest GPU etc)".
+
+It decides the direction: the system and the tools decide first, Android work goes to a machine that has the emulator already, and GPU work
+goes to the largest GPU. The session reads it as a rule for all routed work and not only for problems, and wrote ROU-017 of
+[jobs.md](proposals/jobs.md) with the details as a proposal. It names no task (PLN-007).
+
+## R-960 — An agent that a problem starts repairs with no approval, with three protections
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB3 of
+[problem-agents-plan.md](plans/problem-agents-plan.md) with three choices: ask first; repair only the safe things of a list (the recommendation); or
+repair anything and tell the operator afterwards. The answer: "fix anything i think, but portections like before these ones", with three:
+"a warning before you turn the bot on", "a Stop button on the notification", and "\"Do not touch\" blocks these agents from running
+any command on that device". They added: "I like the princible now as agents are smart enough".
+
+It decides, against the recommendation: the agent repairs with no approval, also when a repair cannot be undone. The three protections are
+a condition of it, so no repair can ship before them (PRB-035 to PRB-037). It is for the runs that a problem starts. It changes no
+other approval of Code (THR-031) and no confirmation of the client (UI-033). The session wrote the details as a proposal. It names no task (PLN-007).
+
+## R-959 — An option to ask first for risky changes
+
+Operator, 2026-12-25, first-hand in the session that records it, about the warning of R-960: "for this you should also have the
+option to ask first for risky operations".
+
+It adds one option to the warning that a person sees before they turn on a bot with the trigger Problem. R-960 stays the default: with the
+option off, the agent repairs anything. The session chose "off by default" and the meaning of "risky" (PRB-038 and PRB-039 of
+[problem-agents-plan.md](plans/problem-agents-plan.md)) as a proposal. It names no task (PLN-007).
+
+## R-963 — A problem agent starts at once and tells at once, at each hour
+
+Operator, 2026-12-25, first-hand in the same message. They were asked OD-PRB5 of [problem-agents-plan.md](plans/problem-agents-plan.md): repair at night
+and tell in the morning (the recommendation), repair and tell at once, or wait until the morning. The answer: "No queit hours just fix it and
+tell you".
+
+It decides, against the recommendation: the run and its messages do not wait for quiet hours. It is for the runs that a problem starts, and changes
+no other notification. It names no task (PLN-007).
+
+## R-967 — The hub waits 3 minutes before a problem starts an agent
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB6 of [problem-agents-plan.md](plans/problem-agents-plan.md): start at once,
+after 3 minutes (the recommendation) or after 10 minutes. The answer: "Wait 3 minutes".
+
+The notification of the problem does not wait (PRB-008). It names no task (PLN-007).
+
+## R-962 — A problem agent on the hub can read the last lines of a service log
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB4 of [problem-agents-plan.md](plans/problem-agents-plan.md) for a run on the
+hub, which has no login: can it get the last 200 lines of one service log, after redaction, with a switch for each device (the recommendation)? The
+question named the cost: private text that the redaction does not know goes to the vendor of the agent. The answer: "Yes, allow logs".
+
+With this, each open decision of the proposal is made. The requirements are not approved yet, and no task is named (PLN-007).
+
+## R-965 — "Problems that start an agent" is approved as a plan
+
+Operator, 2026-12-25, first-hand in the session that records it. After each of its seven decisions was made, they were asked: "Do you approve the
+'Problems that start an agent' proposal as a plan, and should I push the branch?" The question said that the approval also covers the details that the
+session filled in, for example 10 runs in a day and one more try after a repair that failed. The answer: "Approve and push".
+
+It approves PRB-001 to PRB-040 and the tasks PB0 to PB8 of [problem-agents-plan.md](plans/problem-agents-plan.md). No repair ships before
+the protections (PRB-035 to PRB-039) and a security read. It does not approve: a text of a contract (CON-001), the text that MCP-046 needs, ROU-017 of
+[jobs.md](proposals/jobs.md), a read of the old problems on the hub of the operator (PB0), or the nine other proposals of that day.
+
+## R-970 — Private reports of a vulnerability on GitHub are on
+
+Operator, 2026-12-26 (UTC), first-hand in the session that records it. They were asked OD-TRL4 of
+[connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md): turn on the private vulnerability reporting of GitHub for
+`TheArctesian/anima.ing`, so that the link in `SECURITY.md` (TRL-042) works. The answer: "Yes".
+
+The session turned it on and read it back: GitHub answers `{"enabled":true}`. It names no task (PLN-007).
+## R-971 — Microsoft Azure and Google Cloud for the person's own cloud accounts
+
+Operator, 2026-12-26, in chat, after the session listed the six providers of CVM-030: "I want support for azure and google cloud".
+
+- It adds Microsoft Azure and Google Cloud to the providers of CVM-030 of [cloud-machines.md](proposals/cloud-machines.md) and names task
+  CVM-T5 for the build (PLN-007). It widens R-928. It does not change R-910: Anima.ing itself still rents nothing from them.
+- The session chose the details: one account is one region, only Ubuntu, a resource group for each server at Azure, SSH closed at
+  Azure when the person selects no key, and no service account on a server at Google Cloud. The operator can change each one.
+- The K1 member `CloudProviderField.file` comes in under this ruling (CON-001, CON-004): the key of Google Cloud is a whole file.
+
+## R-972 — Direct sessions: a fixed port, video, and node to node as the default
+
+Operator, 2026-12-26, first-hand in the session that records it. Their remote display sessions had a round trip of 400 to 1,000 ms, on a shared
+relay. The session wrote [direct-sessions-plan.md](plans/direct-sessions-plan.md) as a proposal, and asked: "Want me to build the fixed-port change for the
+Anima hub, including that small Tailcat patch?" The answer: "yes and changing it to video instead of photo the response can by lossy, connecting node to
+node should be the default rather than node to hub to node node being any device on the network".
+
+- It approves the proposal as a plan, with DRS-001 to DRS-012 and the tasks DRS-T1 to DRS-T7 (PLN-007). DRS-008 is stronger than the text that was proposed:
+  the direct path is the default, and the hub is the way back.
+- OD-DRS1 is A: Anima carries a patch of Tailcat for the UDP port, until Tailcat has the setting. This is an exception to "no fork" of R-585 and R-629, for the
+  port only. LNK-027 and LNK-029 still wait for upstream. The link still has no port mapper (D-11).
+- The picture may be lossy (DRS-004, DRS-005). Text becomes sharp when the picture stops changing (DRS-006).
+- It does not approve the port on the pool host (DRS-T3): that change of a server gets its own yes (VPS-005). It does not approve the text of a contract
+  (CON-001), or the filing of an issue at Tailcat, which is public.
+- The session chose, under R-919: the encoder is in `anima-gateway` (OD-DRS2); the shown device enforces the rules of the session after a security review
+  (OD-DRS3); terminal sessions follow the same rule after the remote display (DRS-012).
+
+## R-977 — One Integrations page for each account that the hub uses
+
+Operator, 2026-12-26, in chat: "we need a unified panel for all of these integrations go in, so beyond just the CC and codecs, you also need for the bring your
+own cloud, so for all the clouds that we support, and then for future integrations as well as the GitHub page, all of these come in together or should be
+displayed as one integrations page." The session made a clickable sketch and asked on 2026-12-27: "Is this the right layout to build?" The answer: "Yes, build
+the integrations page".
+
+- It approves the layout of [integrations/index.html](mockup/integrations/index.html) and changes Section 4.5 of
+  [extensions-plan.md](plans/extensions-plan.md): ITG-001 groups the rows by the kind of service, and the tabs Sources and Outputs go. It names tasks IT-1 and IT-2
+  (PLN-007).
+- The accounts of clouds move out of the dialog of Devices, and the copies of agent sign-ins out of the page of a bot. Both link to the page.
+- It does not approve a sign-in of the hub itself for a coding agent (IT-3): that needs a contract text with its own yes (CON-001).
+## R-973 — The text of the tunnel contract for video
+
+2026-12-26. The operator asked for video in place of pictures (R-972: "changing it to video instead of photo the response can by
+lossy"). The session wrote the text of the contract, and used the working rule of R-919, item 3, for it: the session chooses the small details of a
+contract, records them and lists them in its report. R-919 says this for a different plan. The operator has not read this text, and can refuse each part of it.
+
+- [The tunnel contract](../contracts/tunnel.md) (K4, CON-001) gets the pair `video=h264` in Section 2, the type `video/h264` in the handshake of Section 3, and the part
+  "The picture as video" in Section 4: `video` and `areas` from the gateway, and `video` with `off` from the client.
+- Nothing changes for a client, a hub or a gateway that does not know the pair. Each gets the pictures of before.
+- The session chose the codec: H.264 with OpenH264, built from its source (OD-DRS5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md)). The licence of the
+  patents is open (OD-DRS6).
+
+## R-978 — The rest of the accounts comes into Integrations
+
+Operator, 2026-12-27, in chat. The session listed what the Integrations page does not have: a sign-in of the hub itself for Claude Code and Codex, the reading
+accounts of Library, the key of the VPN exits, and the notification services, with the advice to keep the last ones in Notifications and link to them. The answer:
+"Well let's add all this in".
+
+- It approves ITG-014 to ITG-016 and the tasks IT-4 to IT-6 of [extensions-plan.md](plans/extensions-plan.md) (PLN-007).
+- The session chose, under R-919: the key of the VPN exits stays in the keychain of the computer. One entry can save it in both places. The hub gives no credential back.
+- For the sign-in of the hub (IT-3), it asks for the draft of the contract text. It does not approve that text (CON-001).
+
+## R-976 — The hub signs in to Claude Code and Codex itself
+
+Operator, 2026-12-27, in chat. The question was: "Do you approve the hub sign-in contract text, including the exception that lets Anima make a vendor login
+on the hub, so I can build the "Sign in" button?" The answer: "yes".
+
+- It approves the draft of the contract (K1, K2 and K12) as written (CON-001). The text is now in Section 8.4 of [hub-runner.md](../contracts/hub-runner.md),
+  in [schema.graphql](../contracts/schema.graphql) and in [database.md](../contracts/database.md), and the draft file is deleted.
+- It adds an exception to BOT-020 of [bots.md](proposals/bots.md): one login of one person, made on the hub, for the bots and sessions of that person.
+- It approves the build of IT-3 of [extensions-plan.md](plans/extensions-plan.md) (PLN-007).
+## R-974 — The iPhone and iPad application sells Solo through Apple
+
+Operator, 2026-12-27, first-hand in the chat of the session of the App Store release. The question: how the iPhone application
+treats the paid Solo plan, because Settings links to the page of the account that sells it (Guidelines 3.1.1 and 3.1.3 of the
+App Store review). The options: A (recommended by the session), no link and no text about payment in the iPhone and iPad
+application; B, keep the links and release in the United States only at first; C, sell Solo as a purchase of Apple in the
+application. The operator wrote: "C"
+
+It decides: a person can buy Solo in the iPhone and iPad application with a subscription of Apple. The sale on the account
+site stays, and a hub on Solo is the same hub whichever way it was paid for.
+
+It does not decide: the price in the App Store, the sale of extra use or of a different plan through Apple, or the change of
+a server or a production deploy. Each of these gets its own yes. The price is not written in this repository (R-434).
+
+## R-975 — A person confirms the terms of an agent once on each device before its first thread
+
+Operator, 2026-12-27, first-hand in the chat of the session of the App Store release. The question: how the application asks
+for permission before personal data goes to an AI of a different company (Guideline 5.1.2(i) of the App Store review). The options:
+A (recommended by the session), a sheet of the iPhone and iPad application only; B, build the full confirmation of R-737 on every
+device, with audit entries, which is more work and a later release; C, submit without it. The operator wrote: "B"
+
+It decides: THR-233 to THR-235 and BOT-038 for the agents that Code starts, and it names the tasks TH157 and TH163 of
+[agent-threads.md](proposals/agent-threads.md) Section 4.19. The hub, the desktop client, the phone client and the command
+line use the same confirmation, with the text of Section 4.19.5.
+
+The session chose, and lists in its report: the one line that names the company that receives the messages; that a write by an
+API key or an AI agent waits for the confirmation of a person; that a run of a bot keeps its own confirmation (THR-273); that a
+person can withdraw a confirmation.
+
+It does not decide: the tooltips of Section 4.19 (THR-225 to THR-232, THR-236 and THR-237), or BOT-024 beyond the confirmation.
+## R-979 — Claude Code and Codex on Anima OS change only with the OS
+
+Operator, 2026-12-28, first-hand in the chat of the session of OS3-R29. The question: how updates of Claude Code and Codex reach
+Anima OS. The options: tested versions between the OS releases, with a signed list and a way back (recommended by the session);
+or only with the OS. The operator wrote: "think only with os"
+
+It decides: the managed workspace of Anima OS carries the versions of the reviewed list
+(`crates/daemon-core/src/agents/packages/native.json`), and an OS update is the only way to change them. There is no separate
+update path for the agent programs, and the updater of Claude Code stays off in the workspace.
+
+It does not decide: how agents update on personal computers.
+
+## R-980 — A workstream has Full auto: the lead starts its own work, and the work is merged
+
+Operator, 2026-12-28, in chat, after a walk through the open decisions of [workstreams.md](proposals/workstreams.md). The session had
+recommended no merge by a workstream (OD-WKS1) and no start of work that the operator did not accept (OD-WKS3). The operator wrote that
+the answers are too restrictive, that a workstream "should be able to merge", that the lead agent should be able to start a branch, and
+asked for "more full auto mode".
+
+It decides: OD-WKS1 is C and OD-WKS3 is C. A workstream has a level Full auto. In it the lead makes and starts its own pieces and branches,
+and the work is merged with no person. The operator selects the level.
+
+The session selected the form, and the operator can change it: the hub merges from facts and no agent, API key or MCP tool gets the right to
+merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto stops (WKS-040).
+
+It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
+unattended work stays (THR-285).
+
+## R-984 — The record of how each run of a bot ended is approved
+
+Operator, 2026-12-28, in chat: "yes, approve both and build the command and agent tool". The question named the read `botRuns` of K1 and the
+table `bots.runs` of K2, and that any token with the read scope can use the read. The operator had asked on the same day for the next step of Full auto of workstreams, and task WK4
+of that plan needs TH234.
+
+It decides: task TH234 can be built for THR-296 (PLN-007). Under CON-001 it adds `botRuns`, `BotRun`, `BotRunPage`, `BotRunResult` and
+`BotRunReason` to K1 and `bots.runs` to K2 (migration 1110). `anima code bot runs` shows the results, and the MCP read tool is `anima_bot_runs`.
+
+It does not decide: the other requirements of Sections 4.26 to 4.30 of [agent-threads.md](proposals/agent-threads.md), the tool of THR-303,
+or the open decisions OD-THR163 to OD-THR167.
+
+## R-982 — The build of Full auto starts with no trial
+
+Operator, 2026-12-28, in chat: "skip the workstreams trial and start building full auto".
+
+It decides: OD-WKS6 is B, so WK0 is not done. The tasks of the way to Full auto in [workstreams.md](proposals/workstreams.md) can be built:
+WK2, WK3, WK4, WK5, WK9, WK10 and WK11, with the requirements that they name, and the tasks of other plans that they need.
+
+It does not decide: the text of a contract (CON-001), the result of a security read (THR-285), or a release.
+
+## R-981 — The K1 contract of workstreams is approved
+
+Operator, 2026-12-28, in chat: "yes, approve the API and build the database and commands". The question named the draft
+[contracts/proposed/workstreams-k1.graphql](../contracts/proposed/workstreams-k1.graphql) and these points of it: Full auto is the default of a new
+workstream, with one confirmation of the projects and the branches; only a person makes, changes, stops or deletes a workstream, and an API
+key and an MCP tool only read; the tools of a lead are not in this contract; the name is Workstream.
+
+It decides: the draft is approved under CON-001. OD-WKS2 is A. WK3 moves the definitions into `contracts/schema.graphql` with the hub, and adds the
+tables to K2 and the domain to K3. `stopWorkstream` moves with WK9 and `takeWorkstreamPieceBack` with WK10.
+
+It does not decide: OD-WKS4, OD-WKS5, a change of K8 or K10, or the result of a security read (THR-285).
+
+## R-983 — The command-line token can select Full auto
+
+Operator, 2026-12-28, in chat: "keep full auto". It is the answer to the question if Full auto, and the changes of its merge and review
+settings, must be limited to the app or a browser.
+
+It decides: there is no such limit. The approved K1 text (R-981) stays. A login, browser or command-line token can select Full auto and
+change its settings. WKS-020 and WKS-034 now agree with K1.
+
+The risk that the operator accepts: an agent on a computer of the operator that uses the saved command-line token, and does not declare
+itself, can select Full auto. The hub cannot see the difference. The audit entry of the change records it.
+
+It does not change: an API key and a declared agent are refused, and R-771 stays for the bots of Code.

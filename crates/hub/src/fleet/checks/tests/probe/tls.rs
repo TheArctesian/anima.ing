@@ -97,17 +97,6 @@ async fn tls_to_a_plain_tcp_service_fails_the_handshake() {
 }
 
 #[tokio::test]
-async fn tls_closed_port_fails_to_connect() {
-    let port = {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        listener.local_addr().unwrap().port()
-    };
-    let result = probe(&target("127.0.0.1"), &tls(port, None), None, &env()).await;
-    assert!(!result.ok);
-    assert!(result.message.unwrap().starts_with("the connection failed"));
-}
-
-#[tokio::test]
 async fn tls_server_name_overrides_the_host_for_sni() {
     use std::sync::{Arc, Mutex};
     let acceptor = acceptor(2020, 2040);

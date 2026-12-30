@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import Tabs from '$lib/tabs/Tabs.svelte';
   import { tabIds } from '$lib/tabs/tabs';
@@ -93,6 +93,20 @@
   );
   const sessionsFor = (kind: Facet) => (key: string) => sessionsOf(kind, key, view?.sessions ?? []);
 
+  let pointer: { x: number; y: number } | undefined;
+  let shares = $state<ReturnType<typeof ShareTable>>();
+
+  async function selectFacet(next: string): Promise<void> {
+    facet = next as Facet;
+    await tick();
+    // A tab can sit at the very bottom of the dialog. Reveal the new result without
+    // moving focus, then keep the selected tab reachable even on short screens.
+    const ids = tabIds(id, facet);
+    if (shares) shares.revealFirst(pointer);
+    else document.getElementById(ids.panel)?.scrollIntoView?.({ block: 'nearest' });
+    document.getElementById(ids.tab)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+
   function pickRepository(key: string | null): void {
     onQueryChange({ ...query, repository: key === null || key === ALL_REPOSITORIES ? null : key });
   }
@@ -140,13 +154,14 @@
                 <UsageFilters {query} devices={view.everyDevice} onChange={onQueryChange} />
               {/snippet}
             </TotalsCard>
-            <div class="split">
-              <Tabs items={tabs} selected={facet} label="Split the use" idPrefix={id} onSelect={(next) => { facet = next as Facet; }} />
+            <div class="split" role="group" aria-label="Usage breakdown" onpointermove={(event) => { pointer = { x: event.clientX, y: event.clientY }; }}>
+              <Tabs items={tabs} selected={facet} label="Split the use" idPrefix={id} onSelect={(next) => { void selectFacet(next); }} />
               <div role="tabpanel" id={tabIds(id, facet).panel} aria-labelledby={tabIds(id, facet).tab}>
                 {#if facet === 'model' && view.total.sessions === 0}
                   <EmptyState title="No use in these days" line="Change the days or the filters." />
                 {:else if facet === 'model'}
                   <ShareTable
+                    bind:this={shares}
                     label="By model"
                     note="select a row to see only its days above"
                     head="Model"
@@ -161,6 +176,7 @@
                   />
                 {:else if facet === 'device'}
                   <ShareTable
+                    bind:this={shares}
                     label="By device"
                     note="only devices whose daemon reports; select a row to see only its use; counts only, no text of a session leaves a device"
                     head="Device"
@@ -175,6 +191,7 @@
                   />
                 {:else}
                   <ShareTable
+                    bind:this={shares}
                     label="By repository"
                     note={`newest use first; select a row to limit the page to its repository${view.repositoriesLeftOut > 0 ? `; ${leftOutLine(view.repositoriesLeftOut)}` : ''}`}
                     head="Repository"

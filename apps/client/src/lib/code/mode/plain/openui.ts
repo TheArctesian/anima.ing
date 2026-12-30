@@ -1,3 +1,4 @@
+import '$lib/platform/no-eval';
 import { createStreamingParser } from '@openuidev/lang-core';
 
 export const FORMAT = [

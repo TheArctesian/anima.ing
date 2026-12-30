@@ -89,8 +89,8 @@ it.each(['existing', 'approval', 'cancelled', 'changed'])('checks provider befor
 });
 
 it.each([
-  ['node-a', 'codex'], ['node-b', 'codex'],
-  ['node-a', 'claude_code'], ['node-b', 'claude_code'],
+  ['node-b', 'codex'],
+  ['node-b', 'claude_code'],
 ] as const)('starts on %s with the selected shared %s sign-in', async (name, program) => {
   const device = crypto.randomUUID();
   const { mock, offers } = fixture(true, device);
@@ -107,16 +107,14 @@ it.each([
     device, workspace, provider: (program === 'codex' ? 'codex' : 'claude') + '-direct:' + source,
   });
   expect(mock.requests.some((item) => item.operation === 'CodeNodeSubmit')).toBe(false);
-  if (name === 'node-b') {
-    mock.push('CodeNodeProviderLogin', { managedCodeProviderLogin: { state: 'failed' } });
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Retry shared sign-in'));
-    const retry = Array.from(document.querySelectorAll('button')).find((button) => button.textContent === 'Retry shared sign-in');
-    expect(retry).toBeDefined();
-    retry?.click();
-    await vi.waitFor(() => expect(mock.listeners('CodeNodeProviderLogin')).toBe(1));
-    expect(mock.subscriptions[1]?.variables).toEqual(mock.subscriptions[0]?.variables);
-    expect(mock.requests.some((item) => item.operation === 'CodeNodeSubmit')).toBe(false);
-  }
+  mock.push('CodeNodeProviderLogin', { managedCodeProviderLogin: { state: 'failed' } });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Retry shared sign-in'));
+  const retry = Array.from(document.querySelectorAll('button')).find((button) => button.textContent === 'Retry shared sign-in');
+  expect(retry).toBeDefined();
+  retry?.click();
+  await vi.waitFor(() => expect(mock.listeners('CodeNodeProviderLogin')).toBe(1));
+  expect(mock.subscriptions[1]?.variables).toEqual(mock.subscriptions[0]?.variables);
+  expect(mock.requests.some((item) => item.operation === 'CodeNodeSubmit')).toBe(false);
   Object.assign(offers[0] ?? {}, { sharing: { [program]: {
     source, available: true, expiresAt: new Date(Date.now() + 3600000).toISOString(),
   } } });

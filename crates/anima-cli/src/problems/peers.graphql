@@ -1,0 +1,26 @@
+# Each device with the state of its checks, and the device that each check depends on.
+query BriefPeers($first: Int, $after: String) {
+  devices(first: $first, after: $after) {
+    edges {
+      node {
+        id
+        name
+        status
+        checks {
+          name
+          status
+          paused
+          parent {
+            device {
+              id
+            }
+          }
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

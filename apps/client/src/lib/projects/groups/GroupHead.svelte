@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Icon from '$lib/icons/Icon.svelte';
@@ -28,7 +29,7 @@
   <h2>
     <button type="button" class="toggle" aria-expanded={open} aria-controls={controls} onclick={onToggle}>
       <span class="chevron" class:open><Icon name="carbon:chevron-right" size="sm" /></span>{section.title}<span class="count"
-        >{section.projects.length}</span
+        ><Odometer value={section.projects.length} /></span
       >
     </button>
   </h2>

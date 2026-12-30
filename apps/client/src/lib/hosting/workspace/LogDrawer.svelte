@@ -2,9 +2,20 @@
   import type { Snippet } from 'svelte';
   import Icon from '$lib/icons/Icon.svelte';
 
-  let { title, children, expanded = $bindable(false) }: { title: string; children: Snippet; expanded?: boolean } = $props();
+  let { title, children, height = $bindable(0), expanded = $bindable(false) }: { title: string; children: Snippet; height?: number; expanded?: boolean } = $props();
   const id = $props.id();
   let handle = $state<HTMLButtonElement>();
+  function measure(element: HTMLElement) {
+    const update = () => { height = element.offsetHeight; };
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }
   function escape(event: KeyboardEvent): void {
     if (expanded && event.key === 'Escape' && !event.defaultPrevented) {
       event.preventDefault();
@@ -15,7 +26,7 @@
 </script>
 
 <svelte:window onkeydown={escape} />
-<div class="drawer">
+<div class="drawer" {@attach measure}>
   <button type="button" aria-controls={id} aria-expanded={expanded} bind:this={handle}
     onclick={() => { expanded = !expanded; }}>
     <Icon name={expanded ? 'carbon:chevron-down' : 'carbon:chevron-right'} size="sm" />

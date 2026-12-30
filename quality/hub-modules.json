@@ -124,6 +124,13 @@
       "events",
       "access"
     ],
+    "workstreams": [
+      "access",
+      "agent_threads",
+      "bots",
+      "events",
+      "projects"
+    ],
     "projects": [
       "sources",
       "extensions",
@@ -141,6 +148,13 @@
       "events"
     ],
     "link": [],
+    "cloud_servers": [
+      "credentials",
+      "devices",
+      "events",
+      "link",
+      "rollout"
+    ],
     "agent_threads": [
       "access",
       "devices",
@@ -375,6 +389,9 @@
       "access",
       "maintenance",
       "metrics"
+    ],
+    "cloud_servers": [
+      "access"
     ]
   }
 }

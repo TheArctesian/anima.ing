@@ -1,7 +1,8 @@
 // A synthetic hub for deploy/acceptance/probe.ts (criteria 4, 12, 13): it answers as the real hub does, and each fault makes one answer wrong.
 import { createHash } from "node:crypto";
 import type { Server } from "bun";
-import { CLIENT_ORIGINS, FOREIGN_ORIGIN, PERMISSION_GATED_ROOTS, READ_ONLY_MESSAGE, REFUSED_ROOTS } from "../acceptance/refusals.ts";
+import { CLIENT_ORIGINS, FOREIGN_ORIGIN, READ_ONLY_MESSAGE } from "../acceptance/refusals.ts";
+import { PERMISSION_GATED_ROOTS, REFUSED_ROOTS } from "../acceptance/refused-roots.ts";
 
 export type Fault =
   | "health-not-ok"
@@ -88,7 +89,7 @@ const json = (value: unknown) => Response.json(value);
 const refusal = (code: string, message = "Refused.") => json({ data: null, errors: [{ message, extensions: { code } }] });
 
 function keyAnswer(query: string, faults: ReadonlySet<Fault>): Response {
-  const [, operation, root] = /^(query|mutation|) ?\{ (\w+)/.exec(query) ?? [];
+  const [, operation, root] = /^(query|mutation|subscription|) ?\{ (\w+)/.exec(query) ?? [];
   if (root === "me") {
     return json({ data: { me: { __typename: "Operator" } } });
   }

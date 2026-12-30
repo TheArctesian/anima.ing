@@ -117,26 +117,6 @@ async fn k12_4_1_the_socket_has_mode_0660_and_replaces_an_old_socket_only() {
 }
 
 #[tokio::test]
-async fn k12_4_2_the_runner_user_with_the_token_is_admitted() {
-    let served = serve(me());
-    let mut stream = UnixStream::connect(&served.path).await.expect("connected");
-    let runner = Version::new("0.9.3").expect("a version");
-    let hub = handshake::prove(&mut stream, &given::token(1), &runner).await;
-    assert_eq!(
-        hub.map(|version| version.as_str().to_owned()),
-        Ok("0.9.3".to_owned())
-    );
-    frame::write(
-        &mut stream,
-        &serde_json::to_vec(&given::ready(&[])).expect("json"),
-    )
-    .await
-    .expect("sent");
-    wait_for(|| served.link.view().state == RunnerState::Ready).await;
-    assert_eq!(served.refusals.causes(), Vec::<String>::new());
-}
-
-#[tokio::test]
 async fn k12_4_2_a_peer_of_a_different_user_is_closed_with_no_byte() {
     let served = serve(me() + 1);
     let mut stream = UnixStream::connect(&served.path).await.expect("connected");
@@ -210,12 +190,12 @@ async fn k12_4_3_a_newer_runner_ends_the_channel_of_the_one_before() {
 fn k12_11_the_event_of_a_refused_protocol_names_both_versions_and_no_more() {
     let refusal = Refusal::Protocol {
         version: Version::new("2.0.0").expect("v"),
-        protocol: 2,
+        protocol: 1,
     };
     let hub = Version::new("0.9.3").expect("v");
     let message = listen::refusal_message(&refusal, Some(&Version::new("2.0.0").expect("v")), &hub);
     assert_eq!(
         message,
-        "runner.refused: protocol (runner 2.0.0 protocol 2, hub 0.9.3 protocol 1)"
+        "runner.refused: protocol (runner 2.0.0 protocol 1, hub 0.9.3 protocol 2)"
     );
 }

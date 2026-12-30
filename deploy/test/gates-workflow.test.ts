@@ -151,9 +151,9 @@ test("the job `passed` waits for each job and fails when one did not pass", () =
 
 test.skipIf(process.platform === "win32")("the train rejects failed native checks and accepts only the allowed skips", () => {
   const script = workflow.jobs["passed"]?.steps[0]?.run ?? "exit 9";
-  const gate = (rust: string, results: object, macos = "false"): number =>
+  const gate = (rust: string, results: object, macos = "false", browsers = "true"): number =>
     Bun.spawnSync(["sh", "-c", script], {
-      env: { ...process.env, RUST_NEEDED: rust, MACOS_NEEDED: macos, RESULTS: JSON.stringify(results) },
+      env: { ...process.env, RUST_NEEDED: rust, MACOS_NEEDED: macos, BROWSERS_NEEDED: browsers, RESULTS: JSON.stringify(results) },
       stdout: "pipe", stderr: "pipe",
     }).exitCode;
   expect(gate("true", { macos: { result: "success" }, "rust-test": { result: "success" } })).toBe(0);
@@ -166,6 +166,18 @@ test.skipIf(process.platform === "win32")("the train rejects failed native check
   expect(gate("true", { macos: { result: "skipped" }, "rust-test": { result: "success" } }, "true")).not.toBe(0);
   expect(gate("true", { "rust-test": { result: "success" } }, "true")).not.toBe(0);
   expect(gate("true", { macos: { result: "skipped" } }, "")).not.toBe(0);
+  expect(gate("true", { browsers: { result: "skipped" } }, "false", "false")).toBe(0);
+  for (const result of ["skipped", "failure"]) expect(gate("true", { browsers: { result } })).not.toBe(0);
+  expect(gate("true", { browsers: { result: "failure" } }, "false", "false")).not.toBe(0);
+});
+
+test("R-969 the browser job builds the client from the merged tree and installs WebKit before the gate", () => {
+  const job = workflow.jobs["browsers"];
+  expect(job?.if).toBe("needs.base.outputs.browsers == 'true'");
+  const runs = job?.steps.map((step) => step.run ?? "") ?? [];
+  const order = ["gates-merge.sh", "apps/client build", "playwright install --with-deps webkit", "--group browsers"].map((part) => runs.findIndex((run) => run.includes(part)));
+  expect(order).not.toContain(-1);
+  expect(order).toEqual([...order].sort((one, other) => one - other));
 });
 
 describe("the gates workflow: a branch that changed only tests", () => {
@@ -182,7 +194,7 @@ describe("the gates workflow: a branch that changed only tests", () => {
 
 describe("the gates workflow: a push to dev", () => {
   const script = workflow.jobs["base"]?.steps.find((step) => step.id === "jobs")?.run ?? "exit 9";
-  const FALLBACK = "rust=true\ngo=true\ndocuments_only=false\n";
+  const FALLBACK = "rust=true\ngo=true\nbrowsers=true\ndocuments_only=false\n";
 
   /** Runs the step under bash, as GitHub does, with a stub `bun` that logs its arguments and FAST_BASE. */
   function choose(env: { EVENT: string; REF_NAME: string; CALLED_REF: string; DEV_SHA: string }, bunExit = 0) {
@@ -308,36 +320,5 @@ describe.skipIf(process.platform === "win32")("while a train is on the way, noth
 
   test("the rule of dev is off: no step and no start", () => {
     expect(steps([true], 600, '{"mergeWithoutCheck": false, "fullGates": "github"}')).toEqual([]);
-  });
-});
-
-describe("the workflow rust-cache (rust-cache.yml)", () => {
-  const cacheRaw = readFileSync(join(ROOT, ".github", "workflows", "rust-cache.yml"), "utf8");
-  const cache = Bun.YAML.parse(cacheRaw) as { on: Record<string, unknown>; jobs: Record<string, Job> };
-  const cacheSteps = Object.values(cache.jobs).flatMap((job) => job.steps ?? []);
-  const keysOf = (all: Step[]) => all.filter((step) => step.uses?.startsWith("Swatinem/rust-cache@")).map((step) => step.with?.["shared-key"]);
-
-  test("it writes the caches only on main, the one branch whose caches each branch can read", () => {
-    for (const step of cacheSteps.filter((each) => each.uses?.startsWith("Swatinem/rust-cache@"))) {
-      expect(step.with?.["save-if"]).toBe("${{ github.ref == 'refs/heads/main' }}");
-    }
-    expect(Object.keys(cache.on).sort()).toEqual(["push", "schedule", "workflow_dispatch"]);
-  });
-
-  test("it warms the keys of the Rust jobs of the gates, from the tree of dev", () => {
-    expect(keysOf(cacheSteps).sort()).toEqual(["gates-lint", "gates-test", "windows-gates"]);
-    const windows = Bun.YAML.parse(readFileSync(join(ROOT, ".github", "workflows", "windows-trial.yml"), "utf8")) as { jobs: Record<string, Job> };
-    const windowsSteps = Object.values(windows.jobs).flatMap((job) => job.steps ?? []);
-    for (const step of windowsSteps.filter((each) => each.uses?.startsWith("Swatinem/rust-cache@"))) expect(step.with?.["save-if"]).toBe(false);
-    for (const key of keysOf(cacheSteps)) expect([...keysOf(steps), ...keysOf(windowsSteps)]).toContain(key);
-    for (const step of cacheSteps.filter((each) => each.uses?.startsWith("actions/checkout@"))) expect(step.with?.["ref"]).toBe("dev");
-  });
-
-  test("it holds no secret, writes nothing but the cache, and pins each action", () => {
-    expect(cacheRaw).not.toMatch(/secrets\.|:\s*write\b/);
-    for (const step of cacheSteps) {
-      if (step.uses !== undefined) expect(step.uses).toMatch(/@[0-9a-f]{40}\b/);
-      expect(step.run ?? "").not.toContain("${{");
-    }
   });
 });

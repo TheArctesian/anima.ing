@@ -96,3 +96,17 @@ class ResultTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class UpgradeStorageTests(unittest.TestCase):
+    def test_only_the_verified_older_installer_uses_the_original_storage_screen(self):
+        import gui_test
+        machine, output = object(), object()
+        digest = '2196aea1f173c9778c0b54241604eeefe61ef3bea3af0fb40af4b84f56573114'
+        with patch('gui_test.rescan_and_cancel') as rescan, patch('console_checks.wait_label') as label:
+            gui_test.storage_controls(machine, output, digest)
+            label.assert_called_once_with(output, 'Choose an installation disk')
+            rescan.assert_not_called()
+            for other in (None, '0' * 64):
+                gui_test.storage_controls(machine, output, other)
+            self.assertEqual(rescan.call_count, 2)

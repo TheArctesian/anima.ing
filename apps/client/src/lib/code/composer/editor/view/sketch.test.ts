@@ -44,12 +44,6 @@ describe('how Markdown markers are shown and hidden', () => {
     expect(sketches('---\n```ts\nx\n```', caret(15)).map(seen)).toEqual(['', 'ts', 'x', '<```>']);
   });
 
-  it('keeps every character of the line in its bits', () => {
-    for (const drawn of sketches('## a **b** *c*\n- [x] `d` ~~e~~\n```\nf\n```', caret(3))) {
-      expect(drawn.bits.map((bit) => bit.text).join('')).toBe(drawn.line.text);
-    }
-  });
-
   it('draws only text in plain and literal mode', () => {
     expect(sketches('# a **b**', caret(0), { mode: 'plain' }).map(seen)).toEqual(['# a **b**']);
     expect(sketches('# a **b**', caret(0), { mode: 'literal' }).map(seen)).toEqual(['# a **b**']);

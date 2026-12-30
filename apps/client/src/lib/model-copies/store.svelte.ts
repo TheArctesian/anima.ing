@@ -1,3 +1,4 @@
+import { reconcileRows } from '$lib/page/workspace/rows';
 import { SvelteMap } from 'svelte/reactivity';
 import type { HubResult } from '$lib/hub/hub';
 import type { CopyCalls, FoundModel, KeepJob, ModelCopy, PullChoices, RuntimeCombination, ValidationReceipt } from './api';
@@ -80,12 +81,12 @@ export class CopiesStore {
       this.status = 'failed';
       return;
     }
-    this.copies = result.value;
+    this.copies = reconcileRows(this.copies, result.value, (row) => row.id);
     this.#finishRemovals(result.value);
     for (const [id, request] of this.keepRequests) {
       if (!result.value.some((copy) => copy.id === id && copy.place.id === request.deviceId)) this.keepRequests.delete(id);
     }
-    this.found = found.value;
+    this.found = reconcileRows(this.found, found.value, (row) => row.found);
     this.problem = '';
     this.status = 'ready';
     this.readAt = Date.now();

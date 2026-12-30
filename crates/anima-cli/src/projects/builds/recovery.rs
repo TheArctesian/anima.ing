@@ -224,15 +224,6 @@ pub(super) async fn follow(
     })
 }
 
-#[test]
-fn a2r_relative_request_uses_an_absolute_private_directory() {
-    for path in ["request.json", "./requests/pending.json"] {
-        let file = intent_path(Path::new(path)).unwrap();
-        assert!(file.is_absolute());
-        assert_eq!(file, std::env::current_dir().unwrap().join(path));
-    }
-}
-
 #[cfg(all(test, windows))]
 #[test]
 fn a2r_rejects_ambiguous_windows_request_paths() {

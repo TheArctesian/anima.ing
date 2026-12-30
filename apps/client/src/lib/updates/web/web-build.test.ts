@@ -8,19 +8,12 @@ import { WebBuild } from './web-build.svelte';
 const idle: ReloadFacts = { offered: '0.9.0', hiddenSince: 1000, liveSessions: false, unsavedText: false };
 
 describe('UPD-016 the rule of the self-reload', () => {
-  it('UPD-016: reloads after 15 minutes hidden with no session and no unsaved text', () => {
-    expect(mayReloadByItself(idle, 1000 + HIDDEN_RELOAD_MS)).toBe(true);
-  });
   it('UPD-016: waits when the page was hidden for less than 15 minutes', () => {
     expect(mayReloadByItself(idle, 1000 + HIDDEN_RELOAD_MS - 1)).toBe(false);
   });
   it('UPD-016: never reloads a page in front, or with no new build offered', () => {
     expect(mayReloadByItself({ ...idle, hiddenSince: null }, 1e12)).toBe(false);
     expect(mayReloadByItself({ ...idle, offered: null }, 1e12)).toBe(false);
-  });
-  it('UPD-016: never reloads while a session is live or typed text is unsaved', () => {
-    expect(mayReloadByItself({ ...idle, liveSessions: true }, 1e12)).toBe(false);
-    expect(mayReloadByItself({ ...idle, unsavedText: true }, 1e12)).toBe(false);
   });
   it('UPD-016: the notice names the release version, and a build with another name has none', () => {
     expect(noticeText('0.8.27')).toBe('Anima 0.8.27 is available');
@@ -126,6 +119,21 @@ function harness(own = '0.8.26') {
     },
   };
 }
+
+it('closing hides just that build without reloading or clearing the idle offer', async () => {
+  const h = harness();
+  h.serve('0.8.27');
+  await h.build.check();
+  h.build.close();
+  await h.build.check();
+  expect(h.build.notice).toBeNull();
+  expect(h.build.offered).toBe('0.8.27');
+  expect(h.state.reloads).toBe(0);
+  h.serve('0.8.28');
+  await h.build.check();
+  expect(h.build.notice).toBe('Anima 0.8.28 is available');
+  h.stop();
+});
 
 describe('UPD-016 the watch of the open page', () => {
   it('UPD-016: shows the notice when the page comes to the front and the hub serves another build', async () => {

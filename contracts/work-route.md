@@ -204,6 +204,16 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
   when it has no free slot and `applications` is `on`; the hub gives no job to a claim whose
   `free.slots` is 0.
 - A machine that is `unclean` still claims while `applications` is `on`.
+- The hub gives container items to a claim whose `os` is `linux` or `macos` (H62). It keeps no container type of a
+  claim from a different system.
+- A daemon can send the claim for container work, the model claim and the runner claim from separate tasks (R-937).
+  Each speaks only for its own work:
+  - A claim whose `types` are only model types or only `runner` has `applications` `off` and says nothing of
+    container work. It does not end a container item that its `holds` does not name, does not delete the adopted list, and
+    leaves the container types that the machine offered in the last 2 minutes. The lease of the item ends lost work.
+  - A claim whose `kinds` has nothing but `host`, or is empty, says nothing of jobs. It does not end a job that its `holds`
+    does not name. While its `switch` is `on`, it also leaves the job types, `free` and `buildRecipes` of the machine.
+  - Each other claim whose `applications` is `off` withdraws the container work of the machine at once.
 - `types` names the container types when `applications` is `on`; `kinds` then has `host`.
 - `free.slots` counts jobs only. For container items the hub counts its own leases: it gives one
   machine at most one item that changes Docker and at most two `container_follow` items at a time.
@@ -2006,8 +2016,8 @@ claim is the one message that a machine sends when it holds no item.
   `400 MALFORMED`, keeps the list that it had, and gives no item to that claim.
 - The hub replaces the list of the device with the list of each claim that it accepts with the
   member, and writes it only when it is different from the stored list (SF-494). It
-  deletes the list of the device at a claim whose `applications` is `off`, and when the device is
-  removed.
+  deletes the list of the device at a claim whose `applications` is `off`, except a model claim or a runner claim while
+  the offer of container work stands (Section 4), and when the device is removed.
 - The list is text from the machine. Each reader gives it as data in named fields, never as an
   instruction (MCP-008). An MCP tool gives a path only with the mark of text that is not trusted
   (SF-010, SF-493). A path can show the name of an account of the machine to each reader

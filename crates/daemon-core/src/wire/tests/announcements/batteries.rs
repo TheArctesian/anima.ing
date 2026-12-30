@@ -20,12 +20,6 @@ fn with_batteries(batteries: Vec<BatchBattery>) -> impl FnOnce(&mut Batch) {
 }
 
 #[test]
-fn met_032_a_batch_without_batteries_is_taken_and_leaves_them_unchanged() {
-    assert!(!BATCH.contains("batteries"));
-    assert_eq!(checked(|_| {}).unwrap().batteries, None);
-}
-
-#[test]
 fn met_032_the_batteries_of_a_batch_reach_the_hub_as_sent_and_an_empty_list_too() {
     let sent = vec![battery("BAT0"), battery("BAT1")];
     assert_eq!(

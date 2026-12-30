@@ -1,14 +1,32 @@
 //! The device's screen, or a smaller picture of it when it does not fit the client's view. Pure.
 //! Shrinking before encoding saves link bytes and work; only the changed parts are made again.
 
-use crate::screen::{Area, BYTES_PER_PIXEL, Changes, MAX_SIDE, Screen};
+mod beside;
+
+use beside::Beside;
+
+use crate::screen::{Area, BYTES_PER_PIXEL, Changes, MAX_SIDE, Moved, Screen};
+
+/// What a client may show of pixels that moved, in a smaller picture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Moves {
+    /// Only the right pixels.
+    Exact,
+    /// For a moment also pixels that are less than one pixel beside their place, as a client of video does.
+    Near,
+}
 
 pub struct View {
     client: (usize, usize),
     region: Option<Area>,
     source: Area,
     /// The smaller picture; `None` while the device's screen fits the client's view.
-    shown: Option<Screen>,
+    shown: Option<Smaller>,
+}
+
+struct Smaller {
+    screen: Screen,
+    beside: Beside,
 }
 
 const fn scaled(a: usize, b: usize, c: usize) -> usize {
@@ -66,7 +84,7 @@ impl View {
         self.shown
             .as_ref()
             .map_or((device.width(), device.height()), |shown| {
-                (shown.width(), shown.height())
+                (shown.screen.width(), shown.screen.height())
             })
     }
 
@@ -94,29 +112,45 @@ impl View {
 
     #[must_use]
     pub fn has_changes(&self, device: &Screen) -> bool {
-        device.has_changes() || self.shown.as_ref().is_some_and(Screen::has_changes)
+        device.has_changes()
+            || self
+                .shown
+                .as_ref()
+                .is_some_and(|shown| shown.screen.has_changes())
     }
 
     /// The screen to draw from with its changes: the device's own, or the smaller picture.
-    pub fn take_changes<'a>(&'a mut self, device: &'a mut Screen) -> (&'a Screen, Changes) {
+    pub fn take_changes<'a>(
+        &'a mut self,
+        device: &'a mut Screen,
+        moves: Moves,
+    ) -> (&'a Screen, Changes) {
         let changes = device.take_changes();
         if changes.resized {
             self.start_again(device);
         }
-        let Some(shown) = &mut self.shown else {
+        let Some(Smaller {
+            screen: shown,
+            beside,
+        }) = &mut self.shown
+        else {
             return (device, changes);
         };
+        let mut near = Vec::new();
         if !changes.resized {
-            let moved = changes.moved.iter().map(|moved| Area {
-                x: moved.x,
-                y: moved.y,
-                ..moved.from
-            });
-            for area in changes.areas.iter().copied().chain(moved) {
+            let new_places = changes.moved.iter().map(Moved::to);
+            for area in changes.areas.iter().copied().chain(new_places) {
                 shrink(device, self.source, area, shown);
             }
+            if moves == Moves::Near {
+                let on_device = changes.moved.iter();
+                near.extend(on_device.filter_map(|one| beside.follow(one)));
+            }
         }
-        let changes = shown.take_changes();
+        let changes = shown.take_changes_after(&near);
+        for &area in &changes.areas {
+            beside.drew(area);
+        }
         (shown, changes)
     }
 
@@ -124,7 +158,7 @@ impl View {
         let all = whole(device);
         let source = self
             .region
-            .and_then(|region| intersection(region, all))
+            .and_then(|region| region.shared_with(all))
             .unwrap_or(all);
         self.source = source;
         let size = (source.width, source.height);
@@ -133,7 +167,10 @@ impl View {
             .and_then(|(width, height)| {
                 let mut shown = Screen::new(width, height).ok()?;
                 shrink(device, source, source, &mut shown);
-                Some(shown)
+                Some(Smaller {
+                    screen: shown,
+                    beside: Beside::none(source, (width, height)),
+                })
             });
     }
 }
@@ -147,22 +184,9 @@ fn whole(device: &Screen) -> Area {
     }
 }
 
-fn intersection(a: Area, b: Area) -> Option<Area> {
-    let x = a.x.max(b.x);
-    let y = a.y.max(b.y);
-    let width = (a.x + a.width).min(b.x + b.width).saturating_sub(x);
-    let height = (a.y + a.height).min(b.y + b.height).saturating_sub(y);
-    (width > 0 && height > 0).then_some(Area {
-        x,
-        y,
-        width,
-        height,
-    })
-}
-
 /// Each pixel of `shown` is the mean of the device pixels it covers.
 fn shrink(device: &Screen, source: Area, area: Area, shown: &mut Screen) {
-    let Some(area) = intersection(source, area) else {
+    let Some(area) = area.shared_with(source) else {
         return;
     };
     let area = Area {

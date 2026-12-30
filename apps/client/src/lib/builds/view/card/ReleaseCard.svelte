@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { Builder } from '../../api';
   import type { JobView, ReleaseView } from '../api';
   import { shortCommit } from '../release';
@@ -29,11 +30,11 @@
   }
 </script>
 
-<article class="card {summary.tone}" class:prominent class:earlier={attempt !== undefined} aria-label="Release {name}">
+<article data-release={release.id} class="card {summary.tone}" class:prominent class:earlier={attempt !== undefined} aria-label="Release {name}">
   <header>
     <h3>{release.version}{#if attempt !== undefined}<span class="attempt">attempt {attempt}</span>{/if}</h3>
     <StatePill word={summary.word} tone={summary.tone} />
-    <span class="count">{summary.published}</span>
+    <span class="count"><Odometer value={summary.published} /></span>
     <p class="meta">
       <code>{shortCommit(release.commit)}</code> by {release.createdBy},
       <time datetime={release.createdAt}>{started(release.createdAt)}</time>

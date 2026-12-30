@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { MetricsSource } from '$lib/hub/generated/graphql';
   import type { BatteryBar } from '$lib/metrics/battery/battery';
   import { barRow, type Bar, type BarReadings } from '$lib/metrics/bars/bars';
@@ -35,7 +36,7 @@
 
 {#snippet value(bar: Bar)}
   <span>{bar.label}{#if bar.note} <small>{bar.note}</small>{/if}</span>
-  <strong>{bar.text}{#if bar.degraded} <span aria-label="Above warning threshold">▲</span>{/if}</strong>
+  <strong><Odometer value={bar.text} />{#if bar.degraded} <span aria-label="Above warning threshold">▲</span>{/if}</strong>
 {/snippet}
 
 {#if row.kind === 'bars'}

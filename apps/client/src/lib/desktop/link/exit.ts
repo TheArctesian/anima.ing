@@ -14,6 +14,8 @@ export interface ExitOptions {
   bypass: string[];
   dns: string;
   apps: string[];
+  /** Set only for a connection that the operator starts now: it may show an OS prompt to update the routing service. */
+  startedBy?: 'operator';
 }
 
 export interface Traffic {

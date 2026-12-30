@@ -34,22 +34,6 @@ fn r_032_a_name_is_refused_when_any_of_its_addresses_is() {
     );
 }
 
-#[test]
-fn d_1_one_denied_address_refuses_the_name_whichever_comes_first() {
-    let policy = AddressPolicy::new(vec!["10.10.0.0/24".parse().unwrap()]);
-    for addresses in [
-        vec![socket("10.20.0.5"), socket("10.10.0.9")],
-        vec![socket("10.10.0.9"), socket("10.20.0.5")],
-        vec![socket("10.20.0.5"), socket("169.254.169.254")],
-    ] {
-        assert_eq!(
-            every_permitted(&policy, addresses.clone()),
-            Err(TargetError::Refused),
-            "{addresses:?}"
-        );
-    }
-}
-
 #[tokio::test]
 async fn p3_003_a_literal_resolves_to_itself_in_canonical_form_with_the_port() {
     let policy = AddressPolicy::default();

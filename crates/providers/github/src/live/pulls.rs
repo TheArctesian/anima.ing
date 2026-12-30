@@ -72,6 +72,9 @@ pub struct PullRequest {
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub merged_at: Option<DateTime<Utc>>,
+    /// The merge commit, as GitHub writes it; `None` unless the state is `Merged`. GitHub fills the
+    /// same field of an open pull request with a commit of a test, which is left out.
+    pub merge_sha: Option<String>,
     pub url: String,
     pub body: Option<String>,
 }
@@ -113,6 +116,7 @@ struct Raw {
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
     merged_at: Option<DateTime<Utc>>,
+    merge_commit_sha: Option<String>,
     html_url: String,
     body: Option<String>,
     merged: Option<bool>,
@@ -151,6 +155,7 @@ impl Raw {
                 created_at: self.created_at,
                 updated_at: self.updated_at,
                 merged_at: self.merged_at,
+                merge_sha: self.merge_commit_sha.filter(|_| state == PullState::Merged),
                 url: self.html_url,
                 body: self.body,
             },
