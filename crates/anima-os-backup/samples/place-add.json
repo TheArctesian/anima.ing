@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "place": {
+      "id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11",
+      "name": "Blue drive",
+      "kind": "usb_drive",
+      "state": "needs_key",
+      "access": "read_write",
+      "drive": {
+        "fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43",
+        "model": "Samsung T7",
+        "sizeBytes": 2000000000000,
+        "freeBytes": 1610000000000,
+        "seenAt": 1798514100
+      },
+      "recoveryKey": {
+        "state": "missing",
+        "checkedAt": null,
+        "pending": false
+      },
+      "addedAt": 1798513200,
+      "lastCopyAt": null,
+      "test": {
+        "state": "waiting",
+        "at": null,
+        "nextAt": null,
+        "things": []
+      },
+      "cleanup": {
+        "state": "scheduled",
+        "reason": null,
+        "lastAt": null,
+        "nextAt": null
+      },
+      "serverCanErase": true
+    }
+  }
+}

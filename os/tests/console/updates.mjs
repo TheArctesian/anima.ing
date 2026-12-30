@@ -17,7 +17,7 @@ export async function checkUpdateProgress({js, click, assert}) {
   await assert('!fixture.download', 'The update was staged while the read was in flight');
   await js('fixture.deliverUpdateStatus();delete fixture.deliverUpdateStatus');
   await click('nav [data-page=Overview]');
-  await assert(`document.querySelector('main').textContent.includes('An OS update is ready.') && !(${reading})`,
+  await assert(`document.querySelector('main').textContent.includes('An OS update is ready') && !(${reading})`,
     'A late progress reply cannot hide the completed update or resurrect its transfer');
 
   await startDownload(click);
@@ -29,7 +29,7 @@ export async function checkUpdateProgress({js, click, assert}) {
   await assert(reading, 'Unlock reattaches to the existing transfer');
   await assert('!fixture.download', 'The native transfer finished after unlock');
   await click('nav [data-page=Overview]');
-  await assert(`document.querySelector('main').textContent.includes('An OS update is ready.') &&
+  await assert(`document.querySelector('main').textContent.includes('An OS update is ready') &&
     fixture.calls.filter(op=>op==='update-download').length===2 && !(${reading})`,
     'The new session observes staging without submitting the transfer again');
   await js('delete fixture.downloadDelay;delete fixture.updateState');

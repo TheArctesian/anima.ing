@@ -3,6 +3,12 @@ let
   package = import ../../packages/control-package.nix { inherit pkgs workspaceRoot; };
   session = import ../../packages/session-package.nix { inherit pkgs workspaceRoot; };
   adapter = ../session/diagnostic-check.py;
+  readChecks = pkgs.writeText "read-checks.py" ''
+    import socket
+    connection = socket.socket(socket.AF_UNIX)
+    connection.connect("/run/anima-machine-check.sock")
+    print(connection.makefile().read())
+  '';
 in pkgs.testers.runNixOSTest {
   name = "anima-os-control";
   nodes.machine = {
@@ -50,6 +56,23 @@ in pkgs.testers.runNixOSTest {
     assert diagnostics["result"] == "diagnostics"
     assert diagnostics["value"]["monitoring"] == "active"
     assert diagnostics["value"]["private_link"] == "failed"
+    # No Docker service, private link or workspace is installed here, so none of them may be ok.
+    report = json.loads(machine.succeed("anima-osd check"))
+    states = {check["id"]: check["state"] for check in report["checks"]}
+    assert report["schema"] == 1 and len(states) == 10
+    assert states["os.docker"] == "problem"
+    assert states["os.private-link"] == "problem"
+    assert states["os.workspace-image"] == "could-not-check"
+    assert states["os.agent-sign-in"] == "could-not-check"
+    machine.fail("su -s /bin/sh observer -c 'anima-osd check'")
+    # The socket for the daemon gives the same states, and no reason, title or link.
+    read = "python3 ${readChecks}"
+    shared = json.loads(machine.succeed(read))
+    assert shared["schema"] == 1
+    assert all(set(check) == {"id", "state"} for check in shared["checks"])
+    assert {check["id"]: check["state"].replace("_", "-") for check in shared["checks"]} == states
+    assert {"id": "os.docker", "state": "problem"} in shared["checks"]
+    machine.fail(f"su -s /bin/sh observer -c '{read}'")
     request = "6fa05258-890a-48d9-b7da-9719b9a0367e"
     machine.fail(f"su -s /bin/sh observer -c 'anima-osd job-start {request}'")
     started = json.loads(machine.succeed(f"anima-osd job-start {request}"))
