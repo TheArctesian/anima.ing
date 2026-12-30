@@ -120,3 +120,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The hourly minimum now appears under Interval in the higher contrast error text colour. Both field errors meet the 4.5 to 1 contrast check against the solid dialog in the tested profiles.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The cloud form explains that automatic deletion includes the disk. Choosing to keep the server removes the warning. The invalid name explanation stays associated with the field.
+
+- Compared: `84cc7f6b2a3cdf5be3a8dad357ef7fcb5110d9a1` (2026-12-30). The wide recording specimen follows the raised surface and right-aligned actions by analogy. Its opaque panel keeps 24 lines and both actions visible. Compact dialogs retain their material. Phone revoke confirmation is opaque at both touch widths, with keyboard focus restored on cancellation. The specimen earns no production coverage.
