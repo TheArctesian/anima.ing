@@ -43,6 +43,14 @@ async function capture(target: Locator, name: string) {
   await page.screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
 }
 
+async function checkProof(review: Locator, ingress: Locator) {
+  await expect(review.getByRole('heading', { name: corrected, exact: true })).toBeVisible();
+  await expect(review.getByRole('status')).toContainText('Waiting for DNS proof');
+  await expect(ingress).toHaveAttribute('href', reviewPath + '/ingress');
+  await expect(review.getByRole('button', { name: 'Confirm manual zone' })).toHaveCount(0);
+  await expect(review.getByRole('alert')).toHaveCount(0);
+}
+
 for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
   test.describe('H115 manual DNS selection at ' + String(width) + 'px', () => {
     const phone = width === 390;
@@ -81,11 +89,7 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
       } finally {
         release();
       }
-      await expect(review.getByRole('heading', { name: corrected, exact: true })).toBeVisible();
-      await expect(review.getByRole('status')).toContainText('Waiting for DNS proof');
-      await expect(ingress).toHaveAttribute('href', reviewPath + '/ingress');
-      await expect(confirm).toHaveCount(0);
-      await expect(alert).toHaveCount(0);
+      await checkProof(review, ingress);
       expect(attempts).toEqual([{ id, zone: taken }, { id, zone: corrected }]);
       expect(watch.pageErrors).toEqual([]);
     });
