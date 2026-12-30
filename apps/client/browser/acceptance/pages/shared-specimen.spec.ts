@@ -30,15 +30,23 @@ async function typography(page: Page) {
   expect(await size(display)).toBeGreaterThan(await size(body));
   expect(await size(body)).toBeGreaterThan(await size(label));
   await expect(type.getByText('ssh ops@atlas.lan', { exact: false })).toHaveCSS('font-family', /mono/i);
-  await capture(type, 'type');
 
   const colour = region(page, 'Colour');
-  const chips = colour.getByRole('listitem').filter({ has: page.locator('code').filter({ hasText: /^status-(up|degraded|down|warning)$/ }) });
-  await expect(chips).toHaveCount(4);
-  const colours = await chips.locator('.chip').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
+  const colours: string[] = [];
+  for (const role of ['up', 'degraded', 'down', 'warning']) {
+    const row = colour.getByRole('listitem').filter({ hasText: 'status-' + role });
+    const chip = row.locator('.chip');
+    await expect(chip).toBeVisible();
+    colours.push(await chip.evaluate(node => getComputedStyle(node).backgroundColor));
+  }
   expect(new Set(colours).size).toBe(4);
   for (const background of colours) expect(background).not.toMatch(/,\s*0\)$/);
-  await capture(colour, 'colour');
+
+  // Keep both captures viewport-sized and separate from the computed-style reads.
+  await centre(type);
+  await capture(page, 'type');
+  await centre(colour);
+  await capture(page, 'colour');
 }
 
 async function marks(page: Page) {
@@ -108,9 +116,19 @@ async function controls(page: Page) {
   await expect(button(buttons, 'Busy')).toBeDisabled();
   await expect(button(buttons, 'Busy')).toHaveAttribute('aria-busy', 'true');
   await expect(button(buttons, 'Saving')).toHaveAttribute('aria-busy', 'true');
-  const widths = await Promise.all(['Save', 'Saving', 'Saved'].map(name =>
-    button(buttons, name).evaluate(node => node.getBoundingClientRect().width)));
-  expect(new Set(widths).size).toBe(1);
+  // These are border-box buttons. Compare used widths in one layout pass, before
+  // viewport coordinates introduce position-dependent floating-point differences.
+  const feedback = buttons.getByRole('button', { name: /^(Save|Saving|Saved)$/ });
+  await expect(feedback).toHaveCount(3);
+  for (const name of ['Save', 'Saving', 'Saved']) await expect(button(buttons, name)).toBeVisible();
+  const widths = await feedback.evaluateAll(nodes => nodes.map(node => {
+    const style = getComputedStyle(node);
+    return { width: style.width, box: style.boxSizing, rect: node.getBoundingClientRect().width };
+  }));
+  const [first] = widths;
+  if (!first) throw new Error('Missing Save button');
+  const expected = { box: 'border-box', width: first.width };
+  expect(widths.map(({ box, width }) => ({ box, width })), JSON.stringify(widths)).toEqual([expected, expected, expected]);
   await capture(buttons, 'button-states');
 
   const segmented = region(lane, 'Segmented control');
