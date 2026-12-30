@@ -259,14 +259,14 @@ async fn each_code_of_a_check_has_our_words() {
         .chain(&["later"])
         .map(|code| json!({"path":"a","code":code}))
         .collect();
-    let check = json!({"left":left,"warnings":["not_closed_well"]});
+    let check = json!({"left":left,"warnings":[{"code":"not_closed_well"},{"code":"part_not_found","path":"a"}]});
     let fake = Fake::done(&json!({"jobs":[{"id":JOB,"check":check}]}));
     let answer = ask(&fake, "bring-status", json!({})).await.expect("jobs");
     let told = &answer["jobs"][0]["check"];
     assert_eq!(told["left"], check["left"]);
     let general = &told["words"]["later"];
     assert!(general.is_string());
-    for code in codes.iter().chain(&["not_closed_well"]) {
+    for code in codes.iter().chain(&["not_closed_well", "part_not_found"]) {
         let words = &told["words"][code];
         assert!(words.is_string() && words != general, "{code}");
     }

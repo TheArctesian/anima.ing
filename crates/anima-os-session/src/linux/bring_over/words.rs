@@ -11,8 +11,8 @@ pub fn explain(check: &mut Value) {
     let left = check["left"].as_array().into_iter().flatten();
     let warnings = check["warnings"].as_array().into_iter().flatten();
     let words: Map<_, _> = left
-        .map(|left| &left["code"])
         .chain(warnings)
+        .map(|item| &item["code"])
         .filter_map(Value::as_str)
         .map(|code| (code.to_owned(), Value::from(sentence(code))))
         .collect();
@@ -33,6 +33,7 @@ fn sentence(code: &str) -> &'static str {
         "not_closed_well" => {
             "This drive was not removed safely the last time. Its newest changes may be missing."
         }
+        "part_not_found" => "A part that you left out is not there any more.",
         _ => "The reason is not known.",
     }
 }
