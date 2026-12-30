@@ -60,6 +60,10 @@ pub enum NotificationKind {
     Reminder,
     /// An install or an update of an application failed (HOST-036).
     ApplicationFailed,
+    /// The hub paused a bot (THR-297, THR-338).
+    BotPaused,
+    /// Bots missed times of their schedules on one day (THR-298).
+    BotMissed,
 }
 
 impl NotificationKind {
@@ -75,30 +79,37 @@ impl NotificationKind {
             Self::Test => "test",
             Self::Reminder => "reminder",
             Self::ApplicationFailed => "application_failed",
+            Self::BotPaused => "bot_paused",
+            Self::BotMissed => "bot_missed",
         }
     }
 
     /// The hub words the title and the body of this kind; no template of a channel is read.
     #[must_use]
     pub const fn has_own_words(self) -> bool {
-        matches!(self, Self::Reminder | Self::ApplicationFailed)
+        matches!(
+            self,
+            Self::Reminder | Self::ApplicationFailed | Self::BotPaused | Self::BotMissed
+        )
     }
+
+    pub const ALL: [Self; 10] = [
+        Self::Down,
+        Self::Up,
+        Self::StillDown,
+        Self::CertificateExpiry,
+        Self::DomainExpiry,
+        Self::Test,
+        Self::Reminder,
+        Self::ApplicationFailed,
+        Self::BotPaused,
+        Self::BotMissed,
+    ];
 
     /// The kind whose stored text is `text`.
     #[must_use]
     pub fn from_stored(text: &str) -> Option<Self> {
-        [
-            Self::Down,
-            Self::Up,
-            Self::StillDown,
-            Self::CertificateExpiry,
-            Self::DomainExpiry,
-            Self::Test,
-            Self::Reminder,
-            Self::ApplicationFailed,
-        ]
-        .into_iter()
-        .find(|kind| kind.as_str() == text)
+        Self::ALL.into_iter().find(|kind| kind.as_str() == text)
     }
 }
 

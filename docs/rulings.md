@@ -10863,7 +10863,7 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
 
-## R-NEW-simplequotas — /persist of an Anima OS server moves to simple quotas
+## R-994 — /persist of an Anima OS server moves to simple quotas
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home, on OD-AOS24 of
 [spare-computer-os.md](proposals/spare-computer-os.md). The question: "May Anima OS servers switch to the lighter way of counting used
@@ -10876,9 +10876,9 @@ gets the change before a VM test on an existing installation passes.
 
 It does not decide: a change of a running server, a deployment, or a stable release.
 
-## R-NEW-quotaswait — The change to simple quotas waits for the kernel
+## R-992 — The change to simple quotas waits for the kernel
 
-Operator, 2026-12-30, first-hand in the chat of the session of the server home. After R-NEW-simplequotas the session had found that the
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. After R-994 the session had found that the
 locked kernel, 6.18, lacks two corrections of simple quotas: one fault can turn the whole drive read-only until a person repairs it, and the
 change cannot be undone in practice. The question: "May I put the counting switch on hold until the standard kernel has both fixes?" The other
 choice was to carry the two corrections ourselves. The operator chose: "Yes, wait"
@@ -10889,7 +10889,7 @@ with full quotas if a VM test shows that the server stays fast enough.
 
 It does not decide: a kernel of our own, a change of a running server, a deployment, or a stable release.
 
-## R-NEW-dailypoints — An Anima OS server makes a restore point of each folder every day
+## R-990 — An Anima OS server makes a restore point of each folder every day
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May servers make a daily restore point of every
 folder, removing the oldest when space is low?" The session had said: 7 daily and 4 weekly points are kept, erased files use space until the
@@ -10900,7 +10900,7 @@ keeps 7 daily and 4 weekly points of each folder. When space is low, the server 
 
 It does not decide: OD-AOS24, restore points of applications, a deployment, or a stable release.
 
-## R-NEW-homesharing — An Anima OS server may share folders on the home network
+## R-991 — An Anima OS server may share folders on the home network
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May Anima OS servers share folders on the
 home network, off until you share one?" The operator chose: "Yes, allow it"
@@ -10910,6 +10910,18 @@ people on the home network. Sharing is off, with no open port, until the operato
 
 It does not decide: OD-AOS24, restore points that are made each day by default, a share away from home, a guest with no password, a
 deployment, or a stable release.
+
+## R-993 — Folders and Bring over of Anima OS land
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R36 and OS3-R37 on the branch
+`os/server-stage-2`, had said that every check passed on the test branch, and had asked: "May I merge Folders and Bring over into dev?"
+The operator wrote: "yes"
+
+It decides: OS3-R36 and OS3-R37 of [spare-computer-os.md](proposals/spare-computer-os.md) are named work and land in `dev`: the page
+Folders with the files of a folder, and Bring over from a drive or from an old server.
+
+It does not decide: that sharing on the home network (OS3-R38) or daily restore points (OS3-R39) land, a deployment, or a stable release.
+The tests by hand of HT-547 stay open.
 
 ## R-988 — The first part of the server home of Anima OS lands
 
@@ -11001,3 +11013,27 @@ to start a lead, and the tools are not a wall (WKS-021).
 
 It does not decide: a change of K12, the start of a lead (WK5) and its two new causes (WKS-011), the result of the security read (THR-285), or
 a release.
+
+## R-989 — How a program ended, the pause of a bot that keeps failing, what wakes a lead, and a start on another computer are approved
+
+Operator, 2026-12-30, in chat: "yes, approve all four and start building". The question named four things and the number five for the pause.
+
+It decides, under CON-001:
+
+1. **The end of a program (THR-296).** A computer sends one fixed word with the end of a program: it ended with no error, it ended with an
+   error, something ended it, or a person asked for the end. It never sends the text of an error. A run whose program ended with an error, or
+   that something ended with no request, Failed. It was Not known before. A program that a person ends outside Anima.ing counts as Failed too.
+2. **The pause of a bot (THR-297, THR-298, THR-338, task TH235).** OD-THR163 is A: five runs in a row that Failed or were Lost, the same for
+   each bot, also for the lead of a workstream. The bot shows in "Needs you", one notification is sent, and only the person resumes it. A bot
+   pauses also when its computer was off for seven days. A planned run that the hub did not handle shows as "Missed", with at most one
+   notification for each day.
+3. **What wakes a lead (WKS-011, WKS-012, task WK5).** A piece ends, or stops with nothing to show; a pull request of a piece opens, merges,
+   closes, or its checks finish; the person answers a question, changes the brief or the pieces, or writes to the lead; and its schedule.
+   Events that come together make one run. Nothing runs when nothing changed.
+4. **A start on another computer (WKS-016, task WK5).** The lead says what a piece needs, for example macOS. The hub selects the computer, and
+   only from the computers that are already set up for the project of the piece.
+
+The operator read before the answer that each of the four adds to the contract between the hub, the computers and the application, and that WK5
+has its own security read (THR-285).
+
+It does not decide: a push of the code to GitHub or a merge into `dev`, WK9 to WK11, a change of K12, or a release.

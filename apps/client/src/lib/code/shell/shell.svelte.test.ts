@@ -135,6 +135,18 @@ describe('the window controls and the size of the window (TC2)', () => {
 });
 
 describe('the top band of Code (TC2)', () => {
+  it.each(['Android', 'iPhone', 'iPad'])('keeps the Code band free of desktop drag regions on %s', async agent => {
+    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent);
+    try {
+      app = mount(TopBand, { target: document.body, props: { clearsWindowControls: true } });
+      await settle();
+      const band = document.querySelector('[data-code-band]');
+      expect(band?.hasAttribute('data-tauri-drag-region')).toBe(false);
+    } finally {
+      ua.mockRestore();
+    }
+  });
+
   it('TC2: the band moves the window, tells the layout that the page has its own top, and draws no window controls', async () => {
     shell.answers.current = { ...browserCapabilities, framelessWindow: true };
     app = mount(TopBand, { target: document.body, props: { clearsWindowControls: true } });

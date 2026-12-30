@@ -22,7 +22,7 @@ use super::super::{
     trail::{self, HUB_CLIENT},
 };
 use super::{
-    Starter, audit, choice,
+    Starter, audit, choice, end,
     ending::{self, Facts},
     given,
     reply::{self, Ended},
@@ -190,7 +190,13 @@ pub(super) async fn settle(
     let receipt = match remote::launch_receipt(pool, account, run).await {
         Ok(receipt) => receipt,
         Err(remote::Error::Refused("LAUNCH_UNKNOWN")) => {
-            return active_run::release(pool, (bot.id, run), RunReason::LaunchUnknown, now).await;
+            return end(
+                &starter.running,
+                (bot.id, run),
+                RunReason::LaunchUnknown,
+                now,
+            )
+            .await;
         }
         Err(_) => return Ok(false),
     };
@@ -213,7 +219,7 @@ pub(super) async fn settle(
         cause: receipt.cause,
         turn: turn.as_ref(),
     });
-    let released = active_run::release(pool, (bot.id, run), reason, now).await?;
+    let released = end(&starter.running, (bot.id, run), reason, now).await?;
     let succeeded = reason.result() == RunResult::Succeeded;
     if let (true, true, Some(thread)) = (released, succeeded, thread) {
         let ended = Ended {

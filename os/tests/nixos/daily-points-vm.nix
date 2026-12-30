@@ -1,5 +1,5 @@
 # Whether daily restore points with full Btrfs quotas are fast enough for a small home server
-# (OS3-R39, R-NEW-quotaswait). It prints what it measured and ends with one answer, YES or NO.
+# (OS3-R39, R-992). It prints what it measured and ends with one answer, YES or NO.
 #
 # A machine of a build farm has a fast SSD, so everything is measured two times: with that drive,
 # and with a limit of 120 operations and 120 MiB each second, which is about a hard drive. The limit

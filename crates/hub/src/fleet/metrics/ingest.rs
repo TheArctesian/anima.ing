@@ -39,6 +39,7 @@ pub use stale::spawn_stale_watch;
 pub(crate) use store::follow::FollowEnrollments;
 pub(super) use store::{
     build::builds as daemon_builds, daemon_needs, daemon_versions, ended_tokens, recoverable,
+    stale_since,
 };
 pub use work::{ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed};
 

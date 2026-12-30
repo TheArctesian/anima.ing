@@ -127,6 +127,7 @@ async fn dependencies(
                 up: true,
                 takes_work: Some(true),
                 threads_here: Some(true),
+                silent_since: None,
             },
             Vec::new(),
         )),

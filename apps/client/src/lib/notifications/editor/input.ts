@@ -125,6 +125,10 @@ function ntfyInput(draft: ChannelDraft, stored: Stored | null, problems: Problem
   };
 }
 
+export function mailTargetChanged(email: ChannelDraft['email'], stored: Stored | null): boolean {
+  return moved(stored, mailTarget(email.host.trim(), Number(email.port.trim())));
+}
+
 function emailInput(draft: ChannelDraft, stored: Stored | null, problems: Problems): NotificationChannelInput['settings'] {
   const { email } = draft;
   const host = email.host.trim();
@@ -135,7 +139,7 @@ function emailInput(draft: ChannelDraft, stored: Stored | null, problems: Proble
   if (!/^\d{1,5}$/.test(email.port.trim()) || port < 1 || port > 65_535) refuse(problems, 'email.port', PORT_WRONG);
   if (!ADDRESS.test(from)) refuse(problems, 'email.from', ADDRESS_WRONG);
   if (to.length === 0 || !to.every((address) => ADDRESS.test(address))) refuse(problems, 'email.to', RECIPIENTS_WRONG);
-  if (moved(stored, mailTarget(host, port))) askAgain(problems, 'email.password', stored?.emailPassword === true, email.password);
+  if (mailTargetChanged(email, stored)) askAgain(problems, 'email.password', stored?.emailPassword === true, email.password);
   const username = email.username.trim();
   const clear = stored?.emailPassword === true && email.password.clear;
   return {
