@@ -1,5 +1,5 @@
 import { ANDROID, expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-frame';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../../gallery/threads/scenario';
@@ -139,7 +139,15 @@ test('follow the end through text enlargement only while reading the latest mess
   expect(watch.pageErrors).toEqual([]);
 });
 
-test('DS-10: a late composer keeps an earlier focused patch and its horizontal position', async ({ page, watch }, info) => {
+async function expectPatchFocus(patch: Locator) {
+  await expect(patch).toBeFocused();
+  await expect.poll(() => patch.evaluate(node => {
+    const style = getComputedStyle(node);
+    return node.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+  })).toBe(true);
+}
+
+test('DS-10: a late composer keeps an earlier focused patch and its horizontal position', async ({ page, watch, browserName }, info) => {
   await page.setViewportSize({ width: 320, height: 844 });
   const { reveal } = await openThread(page);
   const messages = page.getByRole('list', { name: 'Recent messages' });
@@ -160,8 +168,11 @@ test('DS-10: a late composer keeps an earlier focused patch and its horizontal p
     await expect(last).not.toBeInViewport();
     await expect(page.getByRole('button', { name: /Jump to latest message/u })).toBeVisible();
     await expect(patch).toBeInViewport({ ratio: 1 });
-    await patch.press('ArrowRight');
-    await expect(patch).toBeFocused();
+    await messages.getByRole('button', { name: 'Wrap lines' }).focus();
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expectPatchFocus(patch);
+    await page.keyboard.press('ArrowRight');
+    await expectPatchFocus(patch);
     await expect(patch).toBeInViewport({ ratio: 1 });
     offset = await patch.evaluate(el => el.scrollLeft);
     expect(offset).toBeGreaterThan(0);
@@ -171,7 +182,7 @@ test('DS-10: a late composer keeps an earlier focused patch and its horizontal p
     reveal();
   }
   await expect(page.getByRole('textbox', { name: 'Follow-up' })).toBeVisible();
-  await expect(patch).toBeFocused();
+  await expectPatchFocus(patch);
   await expect(last).not.toBeInViewport();
   await page.screenshot({ path: info.outputPath('offered.png'), scale: 'css' });
   await expect(patch).toBeInViewport({ ratio: 1 });
