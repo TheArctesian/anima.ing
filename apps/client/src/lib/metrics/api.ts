@@ -100,6 +100,9 @@ const DaemonStatus = graphql(`
       metricsSource
       metricsStale
       daemonVersion
+      readings {
+        at
+      }
     }
   }
 `);
@@ -163,6 +166,8 @@ export interface DaemonStatusView {
   readonly metricsStale: boolean;
   /** The version the daemon's newest batch carried; `null` before a batch, or from a daemon older than R-122. */
   readonly daemonVersion: string | null;
+  /** The time of the newest readings, `null` when the hub holds none. */
+  readonly lastAt: string | null;
 }
 /** A one-use enrolment code (MET-012). Show it once; never log or store it (LOG-007). */
 export interface DaemonEnrolment {
@@ -187,8 +192,8 @@ export function metricsApi(hub: Hub) {
       if (!result.ok) return result;
       const { device } = result.value;
       if (!device) return { ok: true, value: null };
-      const { metricsSource, metricsStale, daemonVersion } = device;
-      return { ok: true, value: { metricsSource, metricsStale, daemonVersion: daemonVersion ?? null } };
+      const { metricsSource, metricsStale, daemonVersion, readings } = device;
+      return { ok: true, value: { metricsSource, metricsStale, daemonVersion: daemonVersion ?? null, lastAt: readings?.at ?? null } };
     },
     /** A new code voids the earlier unused ones, and each works once (MET-012, K8 Section 3). */
     recoverExpired: async (deviceId: string): Promise<DaemonEnrolment | null> => {
@@ -204,7 +209,7 @@ export function metricsApi(hub: Hub) {
       const result = await hub.request(RevokeDaemonToken, { deviceId });
       if (!result.ok) return result;
       const { metricsSource, metricsStale, daemonVersion } = result.value.revokeDaemonToken;
-      return { ok: true, value: { metricsSource, metricsStale, daemonVersion: daemonVersion ?? null } };
+      return { ok: true, value: { metricsSource, metricsStale, daemonVersion: daemonVersion ?? null, lastAt: null } };
     },
     /** `null` clears it (R-322). Login or browser token only. */
     setDaemonNeed: async (deviceId: string, need: DaemonNeed | null): Promise<HubResult<DaemonNeed | null>> => {

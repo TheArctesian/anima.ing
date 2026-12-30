@@ -5,7 +5,7 @@ import { thisComputerShell, type ThisComputerShell } from '$lib/desktop/daemon/s
 import type { DaemonCalls } from '../install.svelte';
 import { ThisComputerInstall } from '../this-computer.svelte';
 import { fakeHub } from '$lib/devices/hub.fixture';
-import { CODE, ENROLMENT, button, click, setUp, show, tearDown, text } from './panel.fixture';
+import { CODE, ENROLMENT, button, click, settle, setUp, show, tearDown, text } from './panel.fixture';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -73,8 +73,10 @@ describe('Install daemon on this computer, in the desktop app (MET-019, D-10 d)'
     expect(text()).not.toContain(CODE);
     expect(document.querySelector('pre')).toBeNull();
     expect(copied).toEqual([]);
-    expect(text()).toContain('Daemon installed and running.');
-    expect(text()).toContain('Metrics are current.');
+    expect(text()).toContain('Waiting for the first readings…');
+    fake.push('MetricsAdded', { metricsAdded: { deviceId: 'd1', at: '2026-11-09T10:00:10Z', samples: [], readings: null } });
+    await settle();
+    expect(text()).toContain('Sent every 10 seconds');
   });
 
   it('LOG-007: a shell error shows fixed text, never the shell message or the code, and the command stays as the way round', async () => {
@@ -158,6 +160,7 @@ function shellOf(overrides: Partial<ThisComputerShell>): ThisComputerShell {
   return {
     ownsHost: () => Promise.resolve(true),
     bundled: () => Promise.resolve(true),
+    leftOlder: () => Promise.resolve(null),
     install: () => Promise.resolve({ ok: true }),
     ...overrides,
   };
@@ -241,7 +244,7 @@ it.each([true, false])('requires a confirmed local identity before opting out an
     RevokeDaemonToken: { revokeDaemonToken: { id: 'd1', metricsSource: 'DAEMON', metricsStale: true } },
   }, { origin, source: 'DAEMON', shell: shellOf({ ownsHost }) });
   try {
-    await click('Unenroll this computer');
+    await click('Unenroll');
     expect(localStorage.getItem(key)).toBeNull();
     await click('Unenroll', '[role="dialog"]');
     expect(localStorage.getItem(key)).toBe(same ? '1' : null);

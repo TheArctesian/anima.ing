@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 22] = [
+const NOT_ON_WINDOWS: [(&str, &str); 23] = [
     (
         "daemon::enrollment::daemon_enrollment",
         "stores the preference in the private Unix daemon configuration directory (TH232)",
@@ -22,6 +22,10 @@ const NOT_ON_WINDOWS: [(&str, &str); 22] = [
     (
         "daemon::at_start::daemon_update_notice",
         "tells the page what the update of the daemon at the start did; module daemon::at_start is Unix only (HMD-055)",
+    ),
+    (
+        "daemon::at_start::daemon_update_state",
+        "tells the settings whether that update left an older daemon; module daemon::at_start is Unix only (HMD-055)",
     ),
     (
         "daemon::keychain::daemon_keychain_waits",
