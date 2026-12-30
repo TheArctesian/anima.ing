@@ -58,7 +58,7 @@ export function reads(change: Partial<HubReads> = {}): HubReads {
   return {
     device: { id: DEVICE, name: 'homebox', status: 'UP', expectedOfflineUntil: null },
     metrics: answered(metrics()),
-    daemon: answered({ metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null }),
+    daemon: answered({ metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null, lastAt: null }),
     containers: answered([container('jellyfin')]),
     threads: answered({ nodes: [], pageInfo: { hasNextPage: false } }),
     work: answered({ onAtMachine: true, onInHub: true, heldOffUntil: null, excluded: false }),

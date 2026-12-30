@@ -52,11 +52,12 @@ async fn only_the_enrolled_holder_and_runner_can_exchange_frames() {
         .unwrap(),
         *b"hello"
     );
-    assert!(
-        exchange(&other, &same, &same, ExtendedKeyUsagePurpose::ServerAuth)
-            .await
-            .is_err()
-    );
+    let refused = exchange(&other, &same, &same, ExtendedKeyUsagePurpose::ServerAuth)
+        .await
+        .unwrap_err();
+    assert!(crate::threads::link::replaced::of_other_enrolment(
+        &refused.into()
+    ));
     assert!(
         exchange(&same, &same, &other, ExtendedKeyUsagePurpose::ServerAuth)
             .await

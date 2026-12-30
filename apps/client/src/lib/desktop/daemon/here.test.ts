@@ -273,3 +273,36 @@ it('recovers an expired enrollment only for the same local device without creati
   expect(hub.enrol).not.toHaveBeenCalled();
   expect(hub.install).toHaveBeenCalledWith(CODE, ORIGIN);
 });
+
+describe('daemon startup after an update that left no daemon running (HMD-055)', () => {
+  const older = (why: string) => ({ kind: 'older', installed: '0.0.39', app: '0.0.44', why });
+  const start = async (why: string | null, daemonVersion: string | null) => {
+    const faked = linkHub(reportingHere, (command) => {
+      if (command === 'daemon_update_state') return why === null ? null : older(why);
+      return command === 'daemon_bundled';
+    });
+    const status = fakeHub({
+      RecoverExpiredDaemon: { recoverExpiredDaemon: null },
+      DaemonStatus: { device: { id: 'mac', metricsSource: 'DAEMON', metricsStale: true, daemonVersion, readings: null } },
+    });
+    const request: typeof faked.hub.request = (document, variables) => {
+      const operation = JSON.stringify(document);
+      return /RecoverExpiredDaemon|DaemonStatus/.test(operation) ? status.hub.request(document, variables) : faked.hub.request(document, variables);
+    };
+    const did = await installDaemonOnThisComputer({ ...faked.hub, request }, vi.fn());
+    return { did, enrolled: named(faked.requests, 'EnrolDaemon').length };
+  };
+
+  it.each(['sign-in', 'down'])('enrols this computer again once when the update ended with %s', async (why) => {
+    expect(await start(why, '0.0.39')).toEqual({ did: { kind: 'installed' }, enrolled: 1 });
+    expect(tauri.invoke).toHaveBeenCalledWith('daemon_install', { code: CODE, origin: ORIGIN });
+  });
+
+  it.each([null, 'unhealthy', 'not_sealed'])('leaves a daemon that still runs alone (%s)', async (why) => {
+    expect(await start(why, '0.0.39')).toEqual({ did: { kind: 'present' }, enrolled: 0 });
+  });
+
+  it('never enrols a daemon again that a person revoked at the hub (MET-013)', async () => {
+    expect(await start('sign-in', null)).toEqual({ did: { kind: 'present' }, enrolled: 0 });
+  });
+});

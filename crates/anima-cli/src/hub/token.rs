@@ -1,6 +1,8 @@
 //! The bearer token: a login token or an API key (CMD-010, CMD-011). It never prints, and its
 //! memory is wiped when it drops (CMD-014, LOG-007).
 
+pub mod renewal;
+
 use std::fmt;
 
 use zeroize::Zeroizing;
