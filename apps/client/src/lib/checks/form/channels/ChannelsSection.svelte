@@ -92,8 +92,9 @@
   }
 
   .list {
+    --row-height: var(--target-min-desktop);
     box-sizing: border-box;
-    block-size: calc(var(--target-min-desktop) * 3 + var(--border-thin) * 2);
+    block-size: calc(var(--row-height) * 3 + var(--border-thin) * 2);
     overflow-y: auto;
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);
@@ -104,7 +105,7 @@
     align-items: center;
     gap: var(--space-2);
     box-sizing: border-box;
-    block-size: var(--target-min-desktop);
+    block-size: var(--row-height);
     padding: 0 var(--space-3);
     color: var(--text);
   }
@@ -181,5 +182,10 @@
 
   .message small {
     color: var(--status-down-text);
+  }
+
+  @media (max-width: 767.98px) {
+    .list { --row-height: var(--target-min-touch); }
+    .field input { min-block-size: var(--target-min-touch); }
   }
 </style>

@@ -56,6 +56,19 @@ async function activate(target: Locator, phone: boolean) {
   else await target.press('Enter');
 }
 
+async function controlsColumn(table: Locator, row: Locator) {
+  const header = table.getByRole('columnheader', { name: 'Route or controls' });
+  const bounds = await header.boundingBox();
+  if (!bounds) throw new Error('Missing controls header');
+  const action = row.getByRole('button');
+  await expect(row.locator('[aria-label="CPU unavailable"]')).toHaveText('—');
+  await expect(row.locator('[aria-label="Memory unavailable"]')).toHaveText('—');
+  expect(await action.evaluate((node, column) => {
+    const box = node.getBoundingClientRect();
+    return box.left >= column.x && box.right <= column.x + column.width;
+  }, bounds)).toBe(true);
+}
+
 async function inventory(page: Page, phone: boolean) {
   await page.goto('/hosting/machines');
   const machines = page.getByRole('region', { name: 'Machine inventory' });
@@ -80,10 +93,15 @@ async function inventory(page: Page, phone: boolean) {
   await expect(valkey.getByText('Stopped', { exact: true })).toBeVisible();
   await expect(valkey.getByRole('button', { name: 'Start' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Deploy Compose' })).toHaveCount(0);
+  if (!phone) {
+    await controlsColumn(table, caddy);
+    await controlsColumn(table, valkey);
+  }
   await reveal(valkey, 'paused');
   const empty = table.locator('tbody').filter({ hasText: 'birch · Android · PRoot B222' });
   const install = empty.getByRole('link', { name: 'Install from the catalogue' });
   await expect(install).toHaveAttribute('href', '/hosting/catalogue');
+  if (phone) expect(await install.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   await activate(install, phone);
 }
 

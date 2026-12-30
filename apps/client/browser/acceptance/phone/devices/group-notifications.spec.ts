@@ -21,6 +21,15 @@ async function centre(target: Locator) {
   await exposed(target);
 }
 
+async function tapRow(checkbox: Locator) {
+  const row = checkbox.locator('xpath=ancestor::label[1]');
+  await centre(row);
+  await exposed(checkbox);
+  expect(await row.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  // A tap in the row padding should toggle the setting without hitting the small checkbox.
+  await row.tap({ position: { x: 6, y: 6 } });
+}
+
 async function capture(dialog: Locator, name: string) {
   await exposed(dialog.getByRole('button', { name: 'Cancel' }));
   await exposed(dialog.getByRole('button', { name: 'Add check' }));
@@ -41,9 +50,8 @@ async function chooseMembers(dialog: Locator) {
   await expect(version).toHaveCount(0);
   await expect(group.getByRole('checkbox')).toHaveCount(2);
   await expect(container).not.toBeChecked();
-  await centre(container);
-  await container.tap();
-  await ssh.tap();
+  await tapRow(container);
+  await tapRow(ssh);
   await type.selectOption('ICMP');
   await expect(group).toHaveCount(0);
   await expect(version).toHaveValue('V6');
@@ -61,9 +69,8 @@ async function setInversion(dialog: Locator) {
   await advanced.tap();
   const invert = dialog.getByRole('checkbox', { name: 'Invert' });
   await expect(invert).toHaveAccessibleDescription('A failed test is Up. For a port that must stay closed.');
-  await centre(invert);
   await expect(invert).not.toBeChecked();
-  await invert.tap();
+  await tapRow(invert);
   await expect(invert).toBeChecked();
   await capture(dialog, 'inverted');
 }
@@ -75,11 +82,11 @@ async function rejectResend(dialog: Locator) {
   const resend = channels.getByLabel('Resend every (Down beats)');
   await expect(phone).toBeChecked();
   await expect(webhook).not.toBeChecked();
-  await centre(webhook);
-  await webhook.tap();
-  await phone.tap();
+  await tapRow(webhook);
+  await tapRow(phone);
   await expect(resend).toHaveValue('0');
   await centre(resend);
+  expect(await resend.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   await resend.tap();
   await resend.fill('1.5');
   await dialog.getByRole('button', { name: 'Add check' }).tap();
