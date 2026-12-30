@@ -62,6 +62,11 @@ async function resize(panel: Locator) {
   const width = () => panel.evaluate(node => Math.round(node.getBoundingClientRect().width));
   await expect(edge).toHaveAttribute('aria-orientation', 'vertical');
   await expect(edge).toHaveAttribute('aria-valuemin', '360');
+  await expect.poll(async () => Number(await edge.getAttribute('aria-valuemax'))).toBeGreaterThan(376);
+  const max = Number(await edge.getAttribute('aria-valuemax'));
+  await edge.press('Home');
+  await expect(edge).toHaveAttribute('aria-valuenow', String(max));
+  await expect.poll(width).toBe(max);
   await edge.press('End');
   await expect(edge).toHaveAttribute('aria-valuenow', '360');
   await expect.poll(width).toBe(360);

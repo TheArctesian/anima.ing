@@ -102,7 +102,7 @@
     {:else}
       <Field label="Size">
         {#snippet children(link)}
-          <Select {...link} value={size.id} onchange={(event) => { chosenSize = event.currentTarget.value; }}>
+          <Select wrap {...link} value={size.id} onchange={(event) => { chosenSize = event.currentTarget.value; }}>
             {#each sizes as one (one.id)}<option value={one.id}>{one.words}</option>{/each}
           </Select>
         {/snippet}
@@ -144,7 +144,9 @@
 
 <style>
   form {
+    container-type: inline-size;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
 

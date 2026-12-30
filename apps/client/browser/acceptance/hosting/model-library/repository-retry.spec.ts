@@ -52,6 +52,13 @@ async function capture(target: Locator, name: string) {
   await target.page().screenshot({ path: test.info().outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
 }
 
+async function touchSize(target: Locator) {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('Missing touch target');
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+}
+
 async function choose(target: Locator, phone: boolean, name: string) {
   await expect(target).toBeVisible();
   const page = target.page();
@@ -77,6 +84,7 @@ async function openFromLibrary(page: Page, phone: boolean) {
   await expect(library.getByText('0 with a fitting variant')).toBeVisible();
   const link = library.getByRole('link', { name: /Hugging Face/u });
   await expect(link).toHaveAttribute('href', '/hosting/hugging-face');
+  if (phone) await touchSize(link);
   await choose(link, phone, 'library');
   await expect(page).toHaveURL('/hosting/hugging-face');
 }
@@ -93,8 +101,17 @@ async function checkFit(page: Page, phone: boolean) {
   const variant = model.getByRole('radio', { name: /70b-q4_k_m/u });
   await expect(variant).toBeChecked();
   await expect(variant).toContainText('Too large');
-  await expect(model.getByRole('button', { name: 'Pull unavailable' })).toBeDisabled();
+  const pull = model.getByRole('button', { name: 'Pull unavailable' });
+  await expect(pull).toBeDisabled();
   await capture(variant, 'too-large');
+  await expect(pull).toBeInViewport({ ratio: 1 });
+  if (phone) {
+    await touchSize(pull);
+    await touchSize(variant);
+    const context = model.getByRole('radiogroup', { name: 'Context', exact: true });
+    await expect(context.getByRole('radio')).toHaveCount(3);
+    for (const option of await context.getByRole('radio').all()) await touchSize(option);
+  }
 }
 
 for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {

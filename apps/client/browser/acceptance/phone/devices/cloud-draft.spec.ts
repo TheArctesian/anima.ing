@@ -52,8 +52,27 @@ async function reveal(target: Locator) {
 
 async function capture(dialog: Locator, name: string) {
   await expect(dialog).toHaveCSS('opacity', '1');
+  await expect(dialog.locator('.glass-layer')).toHaveAttribute('data-solid');
   await dialog.page().screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
   expect.soft(await dialog.locator('.body').first().evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+}
+
+async function checkSize(dialog: Locator) {
+  const size = dialog.getByLabel('Size', { exact: true });
+  await expect(size).toHaveValue('cx23');
+  const selected = dialog.locator('.selected').filter({ hasText: 'CX23: 2 CPU, 4 GB memory, 40 GB disk' });
+  await expect(selected).toBeVisible();
+  await reveal(size);
+  await expect(selected).toBeInViewport({ ratio: 1 });
+  expect(await selected.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const text = range.getBoundingClientRect();
+    const arrow = node.parentElement?.querySelector('.chevron')?.getBoundingClientRect();
+    return arrow && text.right <= arrow.left && text.left >= box.left && text.top >= box.top && text.bottom <= box.bottom;
+  })).toBe(true);
+  await capture(dialog, 'capacity');
 }
 
 async function checkOrder(dialog: Locator) {
@@ -75,6 +94,7 @@ async function checkOrder(dialog: Locator) {
   await expect(make).toBeEnabled();
   await expect(name).toHaveValue('shop-front');
   await expect(dialog.getByText('EUR 4.00 a month')).toBeVisible();
+  await checkSize(dialog);
   await ending.selectOption('idle-1');
   const warning = dialog.getByText(/Anima deletes the server and its disk without asking again/);
   await expect(warning).toContainText('A server that only waits for visitors is idle too.');
@@ -116,7 +136,9 @@ async function checkPreview(dialog: Locator) {
   await expect(code).toHaveText(mask);
   await reveal(command);
   await capture(dialog, 'masked');
-  await button(dialog, 'Show code').tap();
+  const show = button(dialog, 'Show code');
+  expect(await show.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await show.tap();
   await expect(code).toHaveText(install.code);
   await expect(button(dialog, 'Hide code')).toHaveAttribute('aria-expanded', 'true');
   await reveal(code);
