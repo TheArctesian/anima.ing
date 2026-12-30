@@ -4,7 +4,7 @@
   import { isMobile } from '$lib/platform/mobile';
   import type { SessionsApi } from '../api';
   import type { SessionEnding } from '../ending';
-  import { checkLink, linkRefusalText, openLink } from '../screen/remote/links';
+  import { checkLink, LINK_REFUSED, linkRefusalText, openLink } from '../screen/remote/links';
   import type { ScreenHooks, ScreenOpener, TerminalScreen } from '../screen/screen';
   import type { CellSize } from '../tunnel/terminal/codec';
   import { NO_CLIPBOARD, clipboardRules } from './clipboard/clipboard';
@@ -17,7 +17,7 @@
   import { KEY_SEQUENCES, type KeySequence } from './menu/sequences';
   import FindBar from './pane/FindBar.svelte';
   import LinkConfirm from './pane/LinkConfirm.svelte';
-  import Notice from './pane/Notice.svelte';
+  import { noticeOnScreen, SessionNotice } from './pane/notice.svelte';
   import { detailsText } from './details/details';
   import { autoReconnect } from './reconnect/auto.svelte';
   import { triesNote } from './reconnect/series';
@@ -51,9 +51,9 @@
   }
 
   const { device, start, api, openScreen, visible, focused, onended, onretitle, onback }: Props = $props();
-  const COPY_FAILED = 'Could not copy to your clipboard.';
-  const PASTE_FAILED = 'Could not read your clipboard. Allow access, or paste with the keyboard.';
-  const OVERFLOW = 'Some output was skipped. Press Ctrl+L to redraw.';
+  const COPY_FAILED = { title: 'Could not copy to your clipboard' };
+  const PASTE_FAILED = { title: 'Could not read your clipboard', line: 'Allow access, or paste with the keyboard.' };
+  const OVERFLOW = { title: 'Some output was skipped', line: 'Press Ctrl+L to redraw.' };
   /** The size of the first `resize` when the pane could not be fitted yet (a hidden pane); a fit corrects it. */
   const UNFITTED: CellSize = { cols: 80, rows: 24 };
 
@@ -68,7 +68,7 @@
       onended?.(ending);
     },
   );
-  let notice: string | undefined = $state();
+  const notice = new SessionNotice();
   let dismissed: Stage | undefined = $state.raw();
   let finding = $state(false);
   let filing = $state(false);
@@ -100,11 +100,11 @@
     oncopy: (text) => copyToSystem(text),
     allows: () => rules,
     onfind: () => (finding = true),
-    onoverflow: () => (notice = OVERFLOW),
+    onoverflow: () => { notice.show(OVERFLOW); },
     onlink: (address) => {
       const check = checkLink(address);
       confirming = check.ok ? check.address : undefined;
-      if (!check.ok) notice = linkRefusalText(check.reason);
+      if (!check.ok) notice.show({ title: LINK_REFUSED, line: linkRefusalText(check.reason) });
     },
   };
 
@@ -115,14 +115,14 @@
 
   function reconnect() {
     dismissed = stage;
-    notice = undefined;
+    notice.dismiss();
     screen?.reset();
     connect(paneSize ?? { width: 0, height: 0 });
   }
 
   function copyToSystem(text: string) {
     navigator.clipboard.writeText(text).catch(() => {
-      notice = COPY_FAILED;
+      notice.show(COPY_FAILED);
     });
   }
 
@@ -138,7 +138,7 @@
     const text = await navigator.clipboard?.readText().catch(() => undefined);
     // The permission prompt can outlive the shell that requested the paste.
     if (!wanted || connection.tunnel !== tunnel || screen !== terminal || !rules.paste) return;
-    if (text === undefined) notice = PASTE_FAILED;
+    if (text === undefined) notice.show(PASTE_FAILED);
     else {
       terminal.paste(text);
       terminal.focus();
@@ -200,13 +200,16 @@
     else screen?.blur();
   });
 
+  $effect(() => (visible ? noticeOnScreen.show(notice) : undefined));
+
   $effect(() => () => connection.close());
 </script>
 
 <section class="session" class:phone-session={phone} hidden={!visible} aria-label="SSH session on {device.name}">
   <div class="toolbar">
+    <!-- Find lies over the toolbar row, which has a fixed height, so the terminal never moves or resizes for it (MOT-007, UI-009). -->
     {#if finding && ready}
-      <div class="cover search-cover">
+      <div class="cover">
         <FindBar onclear={() => screen?.clearFind()} onfind={(text, backwards, incremental) => screen?.find(text, backwards, incremental) ?? false} onclose={closeFind} />
       </div>
     {:else if phone}
@@ -227,12 +230,6 @@
         onfind={() => (finding = true)}
         onfiles={() => (filing = !filing)}
       />
-    {/if}
-    <!-- Find and notices lie over the toolbar row, which has a fixed height, so the terminal never moves or resizes for them (MOT-007, UI-009). -->
-    {#if !(finding && ready) && notice !== undefined}
-      <div class="cover">
-        <Notice text={notice} ondismiss={() => (notice = undefined)} />
-      </div>
     {/if}
   </div>
   <div class="stage">
@@ -309,7 +306,7 @@
     background: var(--surface-raised);
   }
 
-  /* Lies over the whole toolbar row, bounded by `inset: 0` (the toolbar itself is not clipped, so the Keys menu can reach out of it): the find bar, or a one-line message with a way to dismiss it. */
+  /* Lies over the whole toolbar row, bounded by `inset: 0` (the toolbar itself is not clipped, so the Keys menu can reach out of it): the find bar. */
   .cover {
     position: absolute;
     inset: 0;
@@ -317,12 +314,8 @@
     align-items: center;
     gap: var(--space-2);
     min-inline-size: 0;
-    padding: var(--space-2) var(--space-3);
-    background: var(--surface-raised);
-  }
-
-  .toolbar .search-cover {
     padding: 0 var(--space-1);
+    background: var(--surface-raised);
   }
 
   /* Reserve both rows before opening Find so the terminal keeps its dimensions. */

@@ -2,16 +2,16 @@ import { receiveClipboard, type KeyRoute } from '../../tunnel/guacamole/input';
 import type { SessionTunnel } from '../../tunnel/guacamole/tunnel';
 import { pasteText, sendPasteKeys } from '../guacamole/input';
 import type { ClipboardRules } from './clipboard';
-import type { ClipboardNotice, NoticeAction } from './notice.svelte';
+import type { NoticeAction, SessionNotice } from '../pane/notice.svelte';
 import { isCopyShortcut } from './shortcuts';
 
 type Client = SessionTunnel['client'];
 
 /** Fixed texts of the clipboard notices; never the clipboard's content (LOG-007). */
-const COPY_FAILED = 'Could not copy to your clipboard.';
+const COPY_FAILED = 'Could not copy to your clipboard';
 const COPY_AGAIN = 'Copy';
-const PASTE_FAILED = 'Could not read your clipboard. Allow access, or use Paste in the Keys menu.';
-const PASTE_REFUSED = 'Paste to the device is off. Nothing sent.';
+const PASTE_FAILED = { title: 'Could not read your clipboard', line: 'Allow access, or use Paste in the Keys menu.' };
+const PASTE_REFUSED = { title: 'Paste to the device is off', line: 'Nothing sent.' };
 
 export interface ClipboardParts {
   /** The client of the ready tunnel that takes input; none in a view-only tab. */
@@ -19,7 +19,7 @@ export interface ClipboardParts {
   readonly rules: () => ClipboardRules;
   /** The keys that are down now, and whether the device pastes with Command+V (a Mac over VNC). */
   readonly keys: () => { readonly held: ReadonlySet<number>; readonly macVnc: boolean };
-  readonly notice: Pick<ClipboardNotice, 'show' | 'retract'>;
+  readonly notice: Pick<SessionNotice, 'show' | 'retract'>;
   /** Gives the keyboard back to the pane after the Keys menu or a notice. */
   readonly refocus: () => void;
 }
@@ -70,7 +70,7 @@ function refusedCopy(parts: Pick<ClipboardParts, 'notice' | 'refocus'>, written:
         parts.refocus();
       },
       () => {
-        if (refused?.copy === made) parts.notice.show(COPY_FAILED, refused.action);
+        if (refused?.copy === made) parts.notice.show({ title: COPY_FAILED, action: refused.action });
       },
     );
   };
@@ -78,7 +78,7 @@ function refusedCopy(parts: Pick<ClipboardParts, 'notice' | 'refocus'>, written:
     keep: (made: DeviceCopy) => {
       const action: NoticeAction = { label: COPY_AGAIN, run: () => { copyAgain(made); } };
       refused = { copy: made, action };
-      parts.notice.show(COPY_FAILED, action);
+      parts.notice.show({ title: COPY_FAILED, action });
     },
     forget,
     /** Forgets the kept copy if the device of `client` made it. */

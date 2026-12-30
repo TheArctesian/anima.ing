@@ -2,10 +2,10 @@
   import Toast from '$lib/nav/notices/Toast.svelte';
   import { HIDE_CHECKS, relayedChecks, USE_LOW, WHAT_TO_CHECK } from './notices';
   import type { SessionQuality } from './quality.svelte';
-  import { shownQuality } from './shown.svelte';
+  import { qualityOnScreen } from './shown.svelte';
 
   /** The notice of the session on screen: "connection unstable" (RA-070) or the relayed path (TRL-005). */
-  const quality = $derived(shownQuality.current);
+  const quality = $derived(qualityOnScreen.current);
   const notice = $derived(quality?.notice);
   const offerChecks = $derived(notice?.kind === 'relayed' || notice?.offerChecks === true);
   /** The session whose checks are open, so that another session starts with them closed. */

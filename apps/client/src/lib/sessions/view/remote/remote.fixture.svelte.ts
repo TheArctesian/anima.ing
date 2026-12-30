@@ -8,6 +8,7 @@ import type { SessionTunnel } from '../../tunnel/guacamole/tunnel';
 import { CERTIFICATE } from '../../fake/hub.fixture';
 import { sessionStart, type RemoteStart } from '../start';
 import { FakeResizeObserver, TOKEN_MARKER, settle } from '../view.fixture.svelte';
+import NoticeToast from '../pane/NoticeToast.svelte';
 import RemoteView from './RemoteView.svelte';
 import type { WindowClaims } from '../windows/claims';
 
@@ -128,8 +129,9 @@ export function showRemote(
       ...more,
     },
   });
+  const toast = mount(NoticeToast, { target });
   flushSync();
-  return { calls, answers, heard, target, close: () => unmount(component) };
+  return { calls, answers, heard, target, close: () => Promise.all([unmount(component), unmount(toast)]) };
 }
 
 /** Measuring the pane starts the session. */

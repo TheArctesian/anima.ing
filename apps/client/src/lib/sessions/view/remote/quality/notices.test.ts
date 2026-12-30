@@ -7,7 +7,7 @@ import type { QualityFeed } from '../../../tunnel/quality/watch';
 import { relayedChecks, UNSTABLE, UNSTABLE_AT_LOW, UNSTABLE_AT_LOW_RELAYED } from './notices';
 import { SessionQuality, type QualityTimer } from './quality.svelte';
 import QualityNotice from './QualityNotice.svelte';
-import { showQuality } from './shown.svelte';
+import { qualityOnScreen } from './shown.svelte';
 import type { QualityPreset } from '$lib/hub/generated/graphql';
 import type { QualityPort, SessionRoute } from '../../../quality/api';
 import { BAD_SECONDS_IN_A_ROW, UnstableWatch, WARM_UP_SECONDS } from './unstable';
@@ -184,7 +184,7 @@ describe('the toast of a notice (RA-070, TRL-005)', () => {
 
   it('RA-070: Use Low switches the session on screen and closes the toast', async () => {
     const { quality, source } = await opened(DIRECT);
-    cleanups.push(showQuality(quality));
+    cleanups.push(qualityOnScreen.show(quality));
     const { text, press } = toast();
     expect(text()).toBeUndefined();
     unstable(source);
@@ -197,7 +197,7 @@ describe('the toast of a notice (RA-070, TRL-005)', () => {
 
   it('TRL-005: the relayed toast opens and hides what to check, and Close keeps it closed', async () => {
     const { quality } = await opened(RELAYED);
-    cleanups.push(showQuality(quality));
+    cleanups.push(qualityOnScreen.show(quality));
     const { text, press } = toast();
     expect(text()).not.toContain('A firewall that blocks UDP.');
     await press('What to check');
@@ -211,10 +211,10 @@ describe('the toast of a notice (RA-070, TRL-005)', () => {
   it('only the session on screen shows its notice, also when the old tab leaves after the new one came', async () => {
     const hidden = await opened(RELAYED);
     const calm = await opened(DIRECT);
-    const leave = showQuality(hidden.quality);
+    const leave = qualityOnScreen.show(hidden.quality);
     const { text } = toast();
     expect(text()).toContain('the relay ams');
-    cleanups.push(showQuality(calm.quality));
+    cleanups.push(qualityOnScreen.show(calm.quality));
     leave();
     unstable(calm.source);
     flushSync();

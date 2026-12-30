@@ -152,12 +152,11 @@ describe('MAT-008: the terminal', () => {
     expect(rules.get('.wake')?.has('transition')).toBe(false);
   });
 
-  it('MOT-007: the toolbar has a fixed height and clips, so a notice or the find bar can never move the terminal', () => {
+  it('MOT-007: the toolbar has a fixed height and clips, so the find bar can never move the terminal', () => {
     expect(rules.get('.toolbar')?.get('block-size')).toContain('var(--target-min-desktop)');
     // Not clipped: the Keys menu is drawn inside the toolbar and must reach out of it (the overlay is bounded by `inset: 0`).
     expect(rules.get('.toolbar')?.has('overflow')).toBe(false);
     expect(rules.get('.cover')?.get('position')).toBe('absolute');
-    expect(componentRules('./pane/Notice.svelte').get('.notice')?.get('white-space')).toBe('nowrap');
   });
 
   it('UI-M2: the pane focus ring is drawn after the terminal, over it, without taking pointer input', () => {
@@ -242,7 +241,7 @@ describe('LOG-007, SEC-002', () => {
     flushSync();
     menuItems().at(-1)?.click();
     await settle();
-    expect(target.textContent).toContain('Could not read your clipboard.');
+    expect(target.textContent).toContain('Could not read your clipboard');
     socket.end('AUTH_FAILED');
     socket.closeWith(1011);
     await settle();

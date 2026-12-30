@@ -93,19 +93,27 @@ describe('the remote host controls the bytes (K4 §8.7)', () => {
 });
 
 describe('notices (MOT-007, UI-009)', () => {
-  it('MOT-007: a notice lies over the toolbar row on one line with its full text as the tooltip, and can be dismissed', async () => {
+  it('a notice is a toast outside the session, so its bar stays in use, and Close removes it', async () => {
     const { target, heard } = await connected();
-    const row = target.querySelector('.toolbar');
     heard.hooks?.onoverflow();
     await settle();
-    const notice = target.querySelector('.notice');
-    expect(notice?.closest('.toolbar > .cover')).not.toBeNull();
-    expect(target.querySelector('.stage')?.contains(notice ?? null)).toBe(false);
-    expect(notice?.getAttribute('title')).toBe(notice?.textContent);
-    expect(target.querySelector('.toolbar')).toBe(row);
-    target.querySelector<HTMLButtonElement>('button[aria-label="Dismiss message"]')?.click();
+    const toast = target.querySelector('.toast');
+    expect(toast?.textContent).toContain('Some output was skipped');
+    expect(toast?.closest('.session')).toBeNull();
+    toast?.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click();
     await settle();
-    expect(target.querySelector('.notice')).toBeNull();
+    expect(target.querySelector('.toast')).toBeNull();
+  });
+
+  it('a hidden tab keeps its notice for when it is shown again', async () => {
+    const { target, heard } = await connected();
+    heard.hooks?.onoverflow();
+    flags.visible = false;
+    await settle();
+    expect(target.querySelector('.toast')).toBeNull();
+    flags.visible = true;
+    await settle();
+    expect(target.querySelector('.toast')).not.toBeNull();
   });
 });
 

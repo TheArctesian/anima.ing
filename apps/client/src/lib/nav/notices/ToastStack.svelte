@@ -4,6 +4,7 @@
   import SetupNotice from '$lib/desktop/applications/SetupNotice.svelte';
   import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
   import UpdateNotices from '$lib/updates/UpdateNotices.svelte';
+  import NoticeToast from '$lib/sessions/view/pane/NoticeToast.svelte';
   import QualityNotice from '$lib/sessions/view/remote/quality/QualityNotice.svelte';
   import NetworkNotice from './NetworkNotice.svelte';
   import { stack } from './stack';
@@ -50,6 +51,7 @@
       <InstalledLine />
       <SetupNotice />
       <QualityNotice />
+      <NoticeToast />
       <NetworkNotice {now} />
     </div>
   </div>

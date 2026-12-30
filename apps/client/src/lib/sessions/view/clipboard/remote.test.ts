@@ -115,7 +115,7 @@ describe('TRL-031: after a copy shortcut to the device, the device owns the clip
 });
 
 describe('TRL-039: a copy that the system clipboard refused can be copied again with a click', () => {
-  const copyButton = (target: HTMLElement) => [...target.querySelectorAll('button')].find((button) => button.textContent === 'Copy');
+  const copyButton = (target: HTMLElement) => [...target.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Copy');
 
   async function refusedCopy(text: string) {
     const view = await connected();
@@ -128,12 +128,12 @@ describe('TRL-039: a copy that the system clipboard refused can be copied again 
 
   it('the notice offers Copy; its click writes the text, the notice goes, and a paste of it sends only the paste keys', async () => {
     const { socket, pane, target } = await refusedCopy('CLIP-MARKER');
-    expect(target.textContent).toContain('Could not copy to your clipboard.');
+    expect(target.textContent).toContain('Could not copy to your clipboard');
     expect(target.textContent).not.toContain('CLIP-MARKER');
     copyButton(target)?.click();
     await settle();
     expect(systemClipboard.written).toEqual(['CLIP-MARKER']);
-    expect(target.textContent).not.toContain('Could not copy to your clipboard.');
+    expect(target.textContent).not.toContain('Could not copy to your clipboard');
     expect(document.activeElement).toBe(pane);
     pasteOn(pane, 'CLIP-MARKER');
     expect(sentOf(socket, 'clipboard')).toEqual([]);

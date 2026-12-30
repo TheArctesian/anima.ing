@@ -1,15 +1,12 @@
 <script lang="ts">
   import '../menu/vnc-input.css';
   import Icon from '$lib/icons/Icon.svelte';
-  import { press } from '$lib/motion/roles/press';
-  import type { NoticeAction } from '../clipboard/notice.svelte';
   import { KEY_COMBINATIONS, type KeyCombination } from '../guacamole/keys';
   import KeysMenu from '../menu/KeysMenu.svelte';
   import type { DisplayChoices, SessionTunnel } from '../../tunnel/guacamole/tunnel';
-  import Notice from '../pane/Notice.svelte';
   import { SessionQuality, type QualitySession } from './quality/quality.svelte';
   import QualityButton from './quality/QualityButton.svelte';
-  import { showQuality } from './quality/shown.svelte';
+  import { qualityOnScreen } from './quality/shown.svelte';
   import { useQualityPort } from '../../quality/api';
   import TouchText from './touch/TouchText.svelte';
 
@@ -28,10 +25,6 @@
     policy: string | undefined;
     /** Why "Paste" is off, if it is. */
     pasteOff: string | undefined;
-    /** A one-line message over the row, with a way to dismiss it. */
-    notice: string | undefined;
-    /** A button on the notice: Copy, after the system clipboard refused a copy of the device (TRL-039). */
-    noticeAction?: NoticeAction | undefined;
     fit?: {
       fit(): void;
       zoomed(): boolean;
@@ -46,19 +39,18 @@
     onkeys: ((combination: KeyCombination) => void) | undefined;
     onopenviewer?: ((button: HTMLElement) => void) | undefined;
     onpaste: () => void;
-    ondismiss: () => void;
     /** The open session, for its quality numbers (RA-067) and the toast of their notices (RA-070, TRL-005). */
     session?: QualitySession | undefined;
   }
 
-  const { deviceName, onback, docked = false, typing, ready, visible, policy, pasteOff, notice, noticeAction, fit, touchFit = false, vnc, displays, switching = false, selectDisplay, onkeys, onopenviewer, onpaste, ondismiss, session }: Props = $props();
+  const { deviceName, onback, docked = false, typing, ready, visible, policy, pasteOff, fit, touchFit = false, vnc, displays, switching = false, selectDisplay, onkeys, onopenviewer, onpaste, session }: Props = $props();
   const quality = new SessionQuality();
   const port = useQualityPort();
   // The stage of a session changes often; the quality follows only a new session or a new tunnel.
   const sessionId = $derived(session?.sessionId);
   const feed = $derived(session?.tunnel.quality);
   $effect(() => (sessionId === undefined ? undefined : quality.follow({ sessionId, tunnel: { quality: feed } }, port)));
-  $effect(() => (visible && sessionId !== undefined ? showQuality(quality) : undefined));
+  $effect(() => (visible && sessionId !== undefined ? qualityOnScreen.show(quality) : undefined));
 </script>
 
 {#snippet shortcuts()}
@@ -116,18 +108,6 @@
   {#if !docked && session !== undefined}<QualityButton {quality} />{/if}
   {#if !docked}<span class="device">{deviceName}</span>{/if}
   {#if !docked && ready && policy !== undefined}<span class="policy" data-policy title={policy}>{policy}</span>{/if}
-  <!-- A clipboard notice lies over the toolbar row, which has a fixed height, so the display never moves for them (MOT-007). -->
-  {#if notice !== undefined}
-    <div class="cover">
-      <Notice text={notice} {ondismiss}>
-        {#snippet actions()}
-          {#if noticeAction !== undefined}
-            <button type="button" onclick={noticeAction.run} {@attach press()}>{noticeAction.label}</button>
-          {/if}
-        {/snippet}
-      </Notice>
-    </div>
-  {/if}
 </div>
 
 <style>
@@ -310,17 +290,6 @@
     font-size: var(--text-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .cover {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-inline-size: 0;
-    padding: var(--space-2) var(--space-3);
-    background: var(--surface-raised);
   }
 
   /* The bar never sets the pane's width: the name and the policy give way first (UI-009). */

@@ -16,7 +16,7 @@
   import { REMOTE_CONFLICT, SessionConnection, progressOf, type Stage } from '../session.svelte';
   import type { RemoteStart } from '../start';
   import { clipboardRules, NO_CLIPBOARD } from '../clipboard/clipboard';
-  import { ClipboardNotice } from '../clipboard/notice.svelte';
+  import { noticeOnScreen, SessionNotice } from '../pane/notice.svelte';
   import { remoteClipboard } from '../clipboard/remote';
   import { detailsText } from '../details/details';
   import NoPicture from '../opening/NoPicture.svelte';
@@ -80,7 +80,7 @@
   let remote: Size = $state({ width: 0, height: 0 });
   /** What the device holds and which keys reach it, for the open tunnel; the paste reads it too. */
   let filter: KeyFilter = keyFilter({ paste: false });
-  const notice = new ClipboardNotice();
+  const notice = new SessionNotice();
   /** Whether the keyboard focus is inside the pane, and the window has it (D-8). */
   let paneHasFocus = $state(false);
   /** `devicePixelRatio`, followed as state so the display scale and the RDP size follow a monitor change. */
@@ -227,6 +227,8 @@
     if (ask.kind === 'refuse') connection.stop(PROMPT_REFUSED);
   });
 
+  $effect(() => (visible ? noticeOnScreen.show(notice) : undefined));
+
   $effect(() => () => {
     connection.close();
   });
@@ -243,8 +245,6 @@
     policy={viewOnly ? 'View only' : rules.notice}
     pasteOff={rules.pasteOff}
     {onopenviewer}
-    notice={notice.text}
-    noticeAction={notice.action}
     fit={displayView ?? undefined}
     touchFit={mobile}
     vnc={protocol === 'VNC'}
@@ -253,7 +253,6 @@
     selectDisplay={(id) => connection.tunnel?.selectDisplay?.(id)}
     onkeys={viewOnly ? undefined : sendKeys}
     onpaste={clipboard.pasteFromSystem}
-    ondismiss={notice.dismiss}
     session={stage.kind === 'open' ? stage : undefined}
   />
 {/snippet}

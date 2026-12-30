@@ -73,7 +73,7 @@ describe('RA-005, RA-033: device to system (copy)', () => {
     systemClipboard.refuse = true;
     socket.clipboard('CLIP-MARKER');
     await settle();
-    expect(target.textContent).toContain('Could not copy to your clipboard.');
+    expect(target.textContent).toContain('Could not copy to your clipboard');
     expect(target.textContent).not.toContain('CLIP-MARKER');
   });
 });
@@ -184,7 +184,7 @@ describe('RA-033: paste off (system to device)', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(read).not.toHaveBeenCalled();
     expect(sentOf(socket, 'clipboard')).toEqual([]);
-    expect(target.textContent).toContain('Paste to the device is off. Nothing sent.');
+    expect(target.querySelector('.toast')?.textContent).toContain('Nothing sent.');
     expect(policyText(target)).toBe('Paste to the device is off.');
   });
 
@@ -238,7 +238,7 @@ describe('RA-005: pastes that must not reach the device', () => {
     chooseKey(target, 'Paste');
     await settle();
     expect(sentOf(socket, 'clipboard')).toEqual([]);
-    expect(target.textContent).toContain('Could not read your clipboard.');
+    expect(target.textContent).toContain('Could not read your clipboard');
   });
 });
 

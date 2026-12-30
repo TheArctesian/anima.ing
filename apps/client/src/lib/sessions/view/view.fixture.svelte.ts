@@ -6,6 +6,7 @@ import type { SessionEndReason, SessionEnding } from '../ending';
 import { openScreen, type ScreenHooks, type ScreenOpener } from '../screen/screen';
 import { FAKE_TERMINAL_SOCKET, FakeTerminalSocket } from '../tunnel/terminal/fake/socket.fixture';
 import Hubbed from './filing/hubbed.fixture.svelte';
+import NoticeToast from './pane/NoticeToast.svelte';
 import SessionView from './SessionView.svelte';
 import { sessionStart } from './start';
 
@@ -195,8 +196,9 @@ export function showView(wrap: (open: ScreenOpener) => ScreenOpener = (open) => 
     },
   };
   const component = hub === undefined ? mount(SessionView, { target, props }) : mount(Hubbed, { target, props: Object.defineProperties(props, { hub: { value: hub, enumerable: true } }) as typeof props & { hub: Hub } });
+  const toast = mount(NoticeToast, { target });
   flushSync();
-  return { calls, answers, heard, ended: heard.ended, target, close: () => unmount(component) };
+  return { calls, answers, heard, ended: heard.ended, target, close: () => Promise.all([unmount(component), unmount(toast)]) };
 }
 
 /** Measure the pane (which opens the terminal and starts the session), let the hub answer and open the socket. */

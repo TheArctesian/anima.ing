@@ -14591,7 +14591,7 @@ What is built: in a remote desktop session the client sends the letter that a de
 and each button that is down when the pane loses the focus (`apps/client/src/lib/sessions/tunnel/guacamole/input.ts`);
 after Ctrl+C, Ctrl+X, Ctrl+Insert or Shift+Delete to the device, a paste sends only the paste keys until the pane loses
 the focus (`apps/client/src/lib/sessions/view/clipboard/`); and when the write of a copy of the device to this
-computer's clipboard fails, the notice offers Copy.
+computer's clipboard fails, a toast offers Copy.
 
 What the gates did not cover: real web views (WKWebView, WebKitGTK, WebView2) and real keyboard layouts, which each
 report dead keys in their own way; a real application switch; real devices with real clipboards.
@@ -14614,7 +14614,7 @@ report dead keys in their own way; a real application switch; real devices with 
    Expected: the text of this computer is pasted.
 10. In a terminal of a Linux device, press Ctrl+Shift+C, then paste in the session. Expected: the text of this
     computer is pasted.
-11. When "Could not copy to your clipboard." shows (WebKit), press its Copy button. Expected: the notice goes, a
+11. When the toast "Could not copy to your clipboard" shows (WebKit), press its Copy button. Expected: the toast goes, a
     different application can paste the text, and the keyboard goes to the session again. Tab reaches the button.
 
 ## HT-508 — A sharp VNC picture, the own screen by its LAN address, Tailscale.localized and file names (TRL-027, TRL-032, TRL-033, TRL-041)

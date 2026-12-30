@@ -130,7 +130,7 @@ describe('a flood from the device (K4 §8.5)', () => {
     expect(errors).toEqual([]);
     const notices = [...target.querySelectorAll('[role="status"]')].filter((entry) => entry.textContent.includes('output was skipped'));
     expect(notices).toHaveLength(1);
-    expect(notices[0]?.textContent).toBe('Some output was skipped. Press Ctrl+L to redraw.');
+    expect(notices[0]?.textContent).toContain('Press Ctrl+L to redraw.');
     expect(socket.closedByClient).toBeUndefined();
     expect(target.querySelector('[data-reason]')).toBeNull();
   });
@@ -243,7 +243,7 @@ describe('large paste and copy (RA-003)', () => {
     systemClipboard.refuse = true;
     heard.hooks?.oncopy('SECRET-CLIP');
     await settle();
-    expect(target.textContent).toContain('Could not copy to your clipboard.');
+    expect(target.textContent).toContain('Could not copy to your clipboard');
     expect(target.textContent).not.toContain('SECRET-CLIP');
   });
 });

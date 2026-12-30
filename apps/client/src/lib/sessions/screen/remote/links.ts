@@ -5,11 +5,13 @@ export type LinkRefusal = 'scheme' | 'credentials' | 'too-long';
 
 export type LinkCheck = { readonly ok: true; readonly address: string } | { readonly ok: false; readonly reason: LinkRefusal };
 
+export const LINK_REFUSED = 'Blocked a link from the device';
+
 /** One fixed sentence per reason; none holds the link's own text (LOG-007). */
 const REFUSAL_TEXT: Readonly<Record<LinkRefusal, string>> = {
-  scheme: 'Blocked a link from the device: not http or https.',
-  credentials: 'Blocked a link from the device: it holds a user name or password.',
-  'too-long': 'Blocked a link from the device: too long to check.',
+  scheme: 'It is not http or https.',
+  credentials: 'It holds a user name or password.',
+  'too-long': 'It is too long to check.',
 };
 
 export function linkRefusalText(reason: LinkRefusal): string {
