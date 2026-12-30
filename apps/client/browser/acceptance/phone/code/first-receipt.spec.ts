@@ -40,10 +40,19 @@ async function delayFirstReceipt(page: Page) {
   return { release, starts, reads, setState(next: string) { state = next; } };
 }
 
-async function check(page: Page, text: string, name: string) {
+async function check(page: Page, text: string, name: string, focused?: Locator) {
   const status = page.getByRole('status').filter({ hasText: text });
   await expect(status).toBeVisible();
-  await status.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  if (focused) {
+    await expect(focused).toBeFocused();
+    await expect.poll(() => focused.evaluate(node => {
+      const bar = document.getElementById('main-nav');
+      const box = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      return bar && ring > 0 && box.top >= ring && box.bottom + ring <= bar.getBoundingClientRect().top;
+    }), { timeout: 2000 }).toBe(true);
+  } else await status.evaluate(node => node.scrollIntoView({ block: 'center' }));
   await expect(status).toBeInViewport({ ratio: 1 });
   expect(await status.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await expectPhoneFrame(page);
@@ -96,7 +105,7 @@ for (const [width, height, theme, userAgent] of [
       await page.screenshot({ path: test.info().outputPath('retry.png'), scale: 'css', animations: 'disabled' });
       setState('waiting');
       await page.keyboard.press('Enter');
-      await check(page, 'First prompt · Waiting for the computer.', 'pending');
+      await check(page, 'First prompt · Waiting for the computer.', 'pending', open);
       await expect(open).toBeFocused();
       for (const [next, message] of [
         ['delivered', 'Sent to the computer. Waiting for its result.'],
@@ -104,7 +113,7 @@ for (const [width, height, theme, userAgent] of [
       ] as const) {
         setState(next);
         await page.evaluate(() => window.dispatchEvent(new Event('online')));
-        await check(page, 'First prompt · ' + message, next);
+        await check(page, 'First prompt · ' + message, next, open);
         await expect(open).toBeFocused();
       }
       expect(starts).toHaveLength(1);
