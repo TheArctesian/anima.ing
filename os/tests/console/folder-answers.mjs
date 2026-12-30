@@ -79,6 +79,7 @@ async function checkCancelling(tools) {
   await assert(`${calls('bring-status')}.length > 0`, 'The status is read again by itself');
   await show(tools, 'interrupted', {cancelling: true});
   await assert(`${title} === 'The cancel is not finished' && ${buttons} === 'Cancel'`, 'A cancel that stopped half way can be given again');
+  await tools.shot('bring-cancel-interrupted', 'main [data-bring-job]');
   await show(tools, 'cancelled', {cancelling: true});
   await assert(`${title} === 'Cancelled' && ${buttons} === 'Remove from this list'`, 'A copy that ended is not cancelling');
 }
@@ -89,9 +90,11 @@ async function checkNothingLeft(tools) {
     await show(tools, name);
     await assert(`${title} === 'Nothing is left to bring over.' && ${buttons} === 'Cancel' && ${card}.includes('What you chose is not there any more.') && !${card}.includes('Refresh the page')`, `${name}: the person can only cancel, and reads why`);
     await assert(`${card}.includes('gone1It is not there any more.') && ${card}.includes('gone2It is not there any more.')`, 'Each missing folder has its reason');
+    if (name === 'all items gone') await tools.shot('bring-all-missing', 'main [data-bring-job]');
   }
   await show(tools, 'one item gone');
   await assert(`${buttons} === 'Copy the rest,Cancel' && ${card}.includes('gone1It is not there any more.') && ${card}.includes('fewer files')`, 'With one of two folders the rest can come');
+  await tools.shot('bring-part-missing', 'main [data-bring-job]');
   await show(tools, 'placed');
   await assert(`${buttons} === 'Copy the rest,Cancel'`, 'A taken name can be made free, so that copy can go on');
 }
@@ -121,8 +124,10 @@ async function checkEraseBegan(tools) {
   await type(tools, 'confirm', 'Old scans');
   await click('#folder-purge-form [type=submit]');
   await assert(`${text('.dialog .message')} === '${UNFINISHED}'`, 'A part is erased');
+  await tools.shot('folder-erase-partial', '.dialog');
   await click('.dialog [data-action=close]');
   await assert(`${closed} && !${undelete} && ${removed}.includes('Part of it is erased already, so it cannot come back.') && ${text('[data-action=folder-purge]')} === 'Erase now'`, 'The list is read again: the folder cannot come back, and the person can go on');
+  await tools.shot('folder-erase-retry', 'main [data-removed-folders]');
   await click('[data-action=folder-purge]');
   await type(tools, 'confirm', 'Old scans');
   await click('#folder-purge-form [type=submit]');
@@ -210,9 +215,12 @@ async function checkSameRequest(tools) {
   await type(tools, 'name', 'Once');
   await send('folder-create-form');
   await assert(`${text('.dialog .message')} === ${JSON.stringify(LATE)}`, 'The answer is late');
+  await tools.shot('folder-create-timeout', '.dialog');
   await js('delete fixture.lateFolders');
   await send('folder-create-form');
   await assert(`${closed} && fixture.folders.all.filter(folder => folder.name === 'Once').length === 1 && ${sent('folder-create')}.length === 2 && new Set(${sent('folder-create')}).size === 1 && /^[0-9a-f-]{36}$/.test(${sent('folder-create')}[0])`, 'A second try is the same request, and finds its folder');
+  await assert(`[...document.querySelectorAll('main .folder-name strong')].filter(name => name.textContent === 'Once').length === 1`, 'The list shows the retried folder once');
+  await tools.shot('folder-create-retried', 'main .folder-list');
   await click('[data-action=folder-create]');
   await type(tools, 'name', 'Films');
   await send('folder-create-form');
