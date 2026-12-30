@@ -13,7 +13,6 @@ mod back;
 mod removal;
 mod settings;
 
-use anima_hub::work::jobs;
 use chrono::{DateTime, Utc};
 
 use super::{
@@ -73,15 +72,6 @@ async fn done(work: &Work, daemon: &str, item: &Value) {
 async fn settle(work: &Work, (daemon, device): (&str, &str), kind: &str) {
     let item = start(work, daemon, &offer(device, kind)).await;
     done(work, daemon, &item).await;
-}
-
-/// The machine says nothing more. The Hub ends the attempt `orphan` when `limits.seconds` and
-/// 5 minutes have passed since the claim (K10 Section 7, "The end of a container item").
-async fn silence(work: &Work, limit_seconds: i64) {
-    work.daemons
-        .clock
-        .advance(TimeDelta::seconds(limit_seconds + 301));
-    assert!(jobs::end_lost(work.queue(), work.now()).await.unwrap() >= 1);
 }
 
 /// The daemon starts again and claims with no item in `holds`. The Hub ends each item that it

@@ -11,89 +11,11 @@ pub(crate) const APP: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Refusal {
-    /// The engine gave a volume that this attempt did not make (the existing cause `name_taken`).
-    NameTaken,
     /// The volumes of a purge are not the reviewed ones (proposed cause `storage_changed`).
     StorageChanged,
     /// The frozen IDs of a cleanup that are absent or no longer eligible (proposed cause
     /// `cleanup_changed`).
     Stale(BTreeSet<String>),
-}
-
-/// P1, step 2: make the volume with a new mark, and keep it only when the engine returns that
-/// mark. A volume that existed under the name has no mark or a different one (D1).
-fn made(
-    engine: &mut Engine,
-    project: &str,
-    (name, mark): (&str, &str),
-) -> Result<Identity, Refusal> {
-    let identity = engine.volume_create(name, (Some(project), Some(mark)));
-    if identity.mark.as_deref() == Some(mark) {
-        Ok(identity)
-    } else {
-        Err(Refusal::NameTaken)
-    }
-}
-
-/// P1, step 4: after the containers of the project exist and before one starts, each volume
-/// that one of them mounts has the identity that step 2 recorded, creation time included.
-fn attached(engine: &Engine, project: &str, recorded: &BTreeSet<Identity>) -> Result<(), Refusal> {
-    let mounted = engine
-        .containers()
-        .filter(|container| container.project.as_deref() == Some(project))
-        .flat_map(|container| container.mounts.iter());
-    for name in mounted {
-        if !engine
-            .identity(name)
-            .is_some_and(|now| recorded.contains(now))
-        {
-            return Err(Refusal::NameTaken);
-        }
-    }
-    Ok(())
-}
-
-/// After a refusal: the container of the attempt first (D2), then only the volumes that still
-/// have the identity that this attempt recorded. A volume without it is never removed.
-fn undone(engine: &mut Engine, recorded: &BTreeSet<Identity>) {
-    engine.container_rm(APP);
-    for identity in recorded {
-        if engine.identity(&identity.name) == Some(identity) {
-            engine
-                .volume_rm(&identity.name)
-                .expect("no other container mounts it");
-        }
-    }
-}
-
-/// The proposed first install of one project whose one container mounts each volume of
-/// `volumes` (name and new mark). `between` is a different program that acts after the
-/// volumes are made and before the container is created.
-pub(crate) fn installed(
-    engine: &mut Engine,
-    project: &str,
-    volumes: &[(&str, &str)],
-    between: impl FnOnce(&mut Engine),
-) -> Result<BTreeSet<Identity>, Refusal> {
-    let mut recorded = BTreeSet::new();
-    for &volume in volumes {
-        match made(engine, project, volume) {
-            Ok(identity) => recorded.insert(identity),
-            Err(refusal) => {
-                undone(engine, &recorded);
-                return Err(refusal);
-            }
-        };
-    }
-    between(engine);
-    let mounts: Vec<&str> = volumes.iter().map(|&(name, _)| name).collect();
-    engine.container_create(APP, ("anima-app-1", project), &mounts);
-    if let Err(refusal) = attached(engine, project, &recorded) {
-        undone(engine, &recorded);
-        return Err(refusal);
-    }
-    engine.start(project);
-    Ok(recorded)
 }
 
 /// P2: before any step of a purge, the volumes with the project label are the reviewed ones
