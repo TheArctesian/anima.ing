@@ -40,10 +40,11 @@ describe("deny all except the stand-in", () => {
 
 describe("sshd config", () => {
   test("it listens on the given address and port only, and forces the ready banner", () => {
-    const config = sshdConfig("/d", "192.168.4.49", 18481);
+    const config = sshdConfig("/d", "192.168.4.49", 18481, "/usr/libexec/sftp-server");
     expect(config).toContain("ListenAddress 192.168.4.49\n");
     expect(config).toContain("Port 18481\n");
     expect(config).toContain("PasswordAuthentication no\n");
-    expect(config).toContain("ForceCommand printf 'ready");
+    expect(config).toContain("; printf 'ready");
+    expect(config).toContain("Subsystem sftp /usr/libexec/sftp-server\n");
   });
 });

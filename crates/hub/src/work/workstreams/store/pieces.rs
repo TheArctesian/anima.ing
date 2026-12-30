@@ -27,19 +27,33 @@ pub(in crate::work::workstreams) async fn piece_of_request(
     Ok(made)
 }
 
-/// Adds an accepted piece of the person after the others. `RequestTaken` when `request` made a
-/// piece of a different workstream at the same time.
+/// Who writes a new piece.
+#[derive(Clone, Copy)]
+pub(in crate::work::workstreams) enum Author<'a> {
+    /// The person, with the ID of the request: the piece is accepted.
+    Person { request: Uuid },
+    /// The lead, with the sentence that says which part of the brief it serves (WKS-033): the
+    /// piece is proposed.
+    Lead { serves: &'a str },
+}
+
+/// Adds a piece after the others. `RequestTaken` when the request of the person made a piece of a
+/// different workstream at the same time.
 pub(in crate::work::workstreams) async fn add_piece(
     conn: &mut PgConnection,
-    (of, id, request): (WorkstreamId, WorkstreamPieceId, Uuid),
+    (of, id, author): (WorkstreamId, WorkstreamPieceId, Author<'_>),
     outline: &Outline,
     now: DateTime<Utc>,
 ) -> Written {
+    let (request, serves, standing) = match author {
+        Author::Person { request } => (Some(request), None, Standing::Accepted),
+        Author::Lead { serves } => (None, Some(serves), Standing::Proposed),
+    };
     sqlx::query(
         "INSERT INTO workstreams.pieces (id, workstream_id, request, position, title, \
-         description, finish_line, standing, repository_id, created_at, changed_at) \
-         SELECT $2, $1, $3, COALESCE(max(position), 0) + 1, $4, $5, $6, 'accepted', $7, $8, $8 \
-         FROM workstreams.pieces WHERE workstream_id = $1",
+         description, finish_line, standing, repository_id, created_at, changed_at, serves, \
+         by_lead) SELECT $2, $1, $3, COALESCE(max(position), 0) + 1, $4, $5, $6, $9, $7, $8, $8, \
+         $10, $10::text IS NOT NULL FROM workstreams.pieces WHERE workstream_id = $1",
     )
     .bind(of)
     .bind(id)
@@ -49,6 +63,8 @@ pub(in crate::work::workstreams) async fn add_piece(
     .bind(&outline.finish_line)
     .bind(outline.repository)
     .bind(now)
+    .bind(standing.as_str())
+    .bind(serves)
     .execute(&mut *conn)
     .await
     .map_err(|error| match error.as_database_error() {
@@ -65,8 +81,9 @@ pub(in crate::work::workstreams) async fn add_piece(
     Ok(())
 }
 
-/// Writes the word of the person. An accepted piece is accepted as things are now, so its notes of
-/// a changed decision and a changed brief go (WKS-024, WKS-032).
+/// Writes the word of the person, which answers a proposal of the lead to drop the piece. An
+/// accepted piece is accepted as things are now, so its notes of a changed decision and a changed
+/// brief go (WKS-024, WKS-032).
 pub(in crate::work::workstreams) async fn set_standing(
     db: impl PgExecutor<'_>,
     piece: WorkstreamPieceId,
@@ -75,7 +92,7 @@ pub(in crate::work::workstreams) async fn set_standing(
 ) -> Written {
     sqlx::query(
         "UPDATE workstreams.pieces SET standing = $2, changed_at = $3, \
-         decision_changed = decision_changed AND $2 <> 'accepted', \
+         drop_proposed = NULL, decision_changed = decision_changed AND $2 <> 'accepted', \
          brief_changed = brief_changed AND $2 <> 'accepted' WHERE id = $1",
     )
     .bind(piece)
@@ -86,12 +103,31 @@ pub(in crate::work::workstreams) async fn set_standing(
     Ok(())
 }
 
-/// Gives the pieces the order of `pieces`, and adds 1 to the revision of the workstream.
+/// Gives the pieces the order of `pieces`, as the person wants it, and adds 1 to the revision of the
+/// workstream.
 pub(in crate::work::workstreams) async fn order(
     conn: &mut PgConnection,
     of: WorkstreamId,
     pieces: &[WorkstreamPieceId],
     now: DateTime<Utc>,
+) -> Written {
+    place(&mut *conn, of, pieces).await?;
+    sqlx::query(
+        "UPDATE workstreams.workstreams SET revision = revision + 1, changed_at = $2 WHERE id = $1",
+    )
+    .bind(of)
+    .bind(now)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Gives the pieces the order of `pieces`. The revision stays: an agent that moves pieces must not
+/// make a pause or a change of the person stale.
+pub(in crate::work::workstreams) async fn place(
+    db: impl PgExecutor<'_>,
+    of: WorkstreamId,
+    pieces: &[WorkstreamPieceId],
 ) -> Written {
     sqlx::query(
         "UPDATE workstreams.pieces AS piece SET position = chosen.position \
@@ -100,14 +136,7 @@ pub(in crate::work::workstreams) async fn order(
     )
     .bind(of)
     .bind(pieces)
-    .execute(&mut *conn)
-    .await?;
-    sqlx::query(
-        "UPDATE workstreams.workstreams SET revision = revision + 1, changed_at = $2 WHERE id = $1",
-    )
-    .bind(of)
-    .bind(now)
-    .execute(conn)
+    .execute(db)
     .await?;
     Ok(())
 }

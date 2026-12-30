@@ -172,6 +172,20 @@ pub async fn sweep_remote(db: &sqlx::PgPool) -> Result<(), sqlx::Error> {
     })
 }
 
+/// Whether the launch on `device` still may run the thread that its holder reserved: the person took
+/// neither the sharing nor the device away, and no evidence says that the thread did not start. It
+/// takes no lock (the call of a lead, WKS-014).
+///
+/// # Errors
+/// Returns a store error if the launch cannot be read.
+pub(crate) async fn may_run(
+    db: impl sqlx::PgExecutor<'_>,
+    device: DeviceId,
+    launch_and_thread: (uuid::Uuid, uuid::Uuid),
+) -> Result<bool, sqlx::Error> {
+    remote::may_run(db, device, launch_and_thread).await
+}
+
 /// What a thread does now, as its last summary said.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Activity {

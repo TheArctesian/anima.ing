@@ -63,7 +63,7 @@ const CLAUDE_DELTA: &str = r#"{"type":"stream_event","event":{"type":"content_bl
 
 mod accounts;
 mod rows;
-use rows::row;
+pub(super) use rows::row;
 mod commands;
 mod grok;
 mod kept;

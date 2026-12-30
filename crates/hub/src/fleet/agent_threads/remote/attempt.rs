@@ -10,8 +10,8 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use claim_reply::ThreadWork;
-pub(in crate::fleet) use evidence::evidence;
-pub(in crate::fleet::agent_threads) use evidence::{published, reconcile};
+pub(in crate::fleet) use evidence::{evidence, launch_of_runner};
+pub(in crate::fleet::agent_threads) use evidence::{may_run, published, reconcile};
 pub(in crate::fleet) use reports::report;
 
 use super::{
@@ -107,10 +107,12 @@ pub(in crate::fleet) async fn candidate(
     Ok(None)
 }
 
+/// Claims `launch` for its device. `tools` is the member of that name of the item (K10 Section
+/// 6.5 E): only the run of a lead has one, and a daemon that does not know it refuses the item.
 pub(in crate::fleet) async fn claim(
     conn: &mut PgConnection,
-    owner: Owner,
-    launch: Uuid,
+    (owner, launch): (Owner, Uuid),
+    tools: Option<&'static str>,
     at: DateTime<Utc>,
 ) -> Result<ThreadWork, Error> {
     let row = store::launch(conn, owner.account, launch).await?;
@@ -128,6 +130,9 @@ pub(in crate::fleet) async fn claim(
     let mut work = ThreadWork::for_launch(&row, owner.account, end)?;
     if let Some(source) = profiles::source(conn, owner, launch).await? {
         work.parameters["shared_source"] = json!(source);
+    }
+    if let Some(tools) = tools {
+        work.parameters["tools"] = json!(tools);
     }
     Ok(work)
 }

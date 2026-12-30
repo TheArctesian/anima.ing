@@ -34,6 +34,18 @@ pub(super) enum Action {
     RollbackUpdate,
     Enroll,
     KeepOrientation,
+    AddBackupPlace,
+    ForgetBackupPlace,
+    CreateRecoveryKey,
+    CheckRecoveryKey,
+    BackUp,
+    BackUpAll,
+    CancelBackup,
+    RestoreBackup,
+    TestBackup,
+    OpenEarlierCopies,
+    TakeOverCopies,
+    AgreeBackupCleanup,
 }
 
 impl Action {
@@ -55,6 +67,18 @@ impl Action {
             "update-rollback" => Self::RollbackUpdate,
             "enroll" | "enroll-selfhost" => Self::Enroll,
             "keep-rotation" => Self::KeepOrientation,
+            "backup-place-add" => Self::AddBackupPlace,
+            "backup-place-forget" => Self::ForgetBackupPlace,
+            "backup-key-create" => Self::CreateRecoveryKey,
+            "backup-key-check" => Self::CheckRecoveryKey,
+            "backup-run" => Self::BackUp,
+            "backup-run-all" => Self::BackUpAll,
+            "backup-cancel" => Self::CancelBackup,
+            "backup-restore" => Self::RestoreBackup,
+            "backup-test" => Self::TestBackup,
+            "backup-adopt" => Self::OpenEarlierCopies,
+            "backup-take-over" => Self::TakeOverCopies,
+            "backup-cleanup-agree" => Self::AgreeBackupCleanup,
             _ => return None,
         })
     }
@@ -77,6 +101,36 @@ impl Action {
             Self::RollbackUpdate => "Roll back OS update",
             Self::Enroll => "Enroll this computer",
             Self::KeepOrientation => "Save display orientation",
+            Self::AddBackupPlace => "Add a backup drive",
+            Self::ForgetBackupPlace => "Forget a backup drive",
+            Self::CreateRecoveryKey => "Make a recovery key",
+            Self::CheckRecoveryKey => "Check the recovery key",
+            Self::BackUp => "Back up now",
+            Self::BackUpAll => "Back up everything now",
+            Self::CancelBackup => "Cancel backup work",
+            Self::RestoreBackup => "Restore from a backup",
+            Self::TestBackup => "Test the backups",
+            Self::OpenEarlierCopies => "Open the copies of an earlier server",
+            Self::TakeOverCopies => "Take over the copies of an earlier server",
+            Self::AgreeBackupCleanup => "Agree to the backup cleanup",
+        }
+    }
+}
+
+/// An action in the saved history. After a rollback the history can name one that only a later
+/// version knows; it stays in the history as it is.
+#[derive(Deserialize, Serialize)]
+#[serde(untagged)]
+enum Recorded {
+    Known(Action),
+    Unknown(String),
+}
+
+impl Recorded {
+    const fn label(&self) -> &'static str {
+        match self {
+            Self::Known(action) => action.label(),
+            Self::Unknown(_) => "An action of another version",
         }
     }
 }
@@ -145,7 +199,7 @@ impl Actor {
 struct Entry {
     id: Uuid,
     actor: Actor,
-    action: Action,
+    action: Recorded,
     at_ms: u64,
     outcome: Outcome,
 }
@@ -188,7 +242,7 @@ impl OperatorActivity {
         let entry = Entry {
             id,
             actor: self.actor.clone(),
-            action,
+            action: Recorded::Known(action),
             at_ms,
             outcome: Outcome::Requested,
         };

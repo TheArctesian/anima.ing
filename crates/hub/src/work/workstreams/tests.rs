@@ -1,6 +1,7 @@
 //! The pure rules of a workstream: the levels, the state of a piece and the merge.
 
 mod definition;
+mod lead;
 mod merging;
 mod pieces;
 

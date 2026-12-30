@@ -15,6 +15,8 @@
 
   const { model, value, onChange, onSearch }: Props = $props();
   let body: HTMLElement | undefined;
+  // Firefox can drop :focus-visible when search hands off focus after a model change.
+  let keyboardFocus = $state(false);
   const efforts = $derived(model?.efforts ?? []);
   const toggles = $derived(model?.toggles ?? []);
   const usable = $derived(model?.can.can === true);
@@ -27,7 +29,8 @@
   }
 
   /** Puts keyboard focus on the level in use, else on the first row. */
-  export function focus(): void {
+  export function focus(keyboard = false): void {
+    keyboardFocus = keyboard;
     const all = rows();
     (all.find((row) => row.tabIndex === 0) ?? all[0])?.focus();
   }
@@ -51,6 +54,7 @@
     if (next === null) return;
     event.preventDefault();
     event.stopPropagation();
+    keyboardFocus = true;
     all[next]?.focus();
     all[next]?.scrollIntoView?.({ block: 'nearest' });
   }
@@ -72,7 +76,7 @@
 <!-- The effort column (03 A.3.3): the levels of the model in use, then its other options, one switch each. Up and Down
      move between rows and stop at the ends. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="column" {onkeydown}>
+<div class="column" class:keyboard={keyboardFocus} {onkeydown} onpointerdown={() => { keyboardFocus = false; }}>
   <div class="head">
     <div class="line">
       <span>{heading}</span>
@@ -200,10 +204,12 @@
   }
 
   .row:hover,
+  .keyboard .row:focus,
   .row:focus-visible {
     background: var(--surface-hover);
   }
 
+  .keyboard .row:focus,
   .row:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: calc(var(--border-focus) * -1);

@@ -68,5 +68,34 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `1c40b01ecf76a7bd41b53a1d9380b08f97ebded3` (2026-12-28, DS-14). Compared frame 8 with WebKit at 320 px and doubled text. Withdraw fills the row beneath the provider, and a failed withdrawal shows its retry message before the next agent. Retrying changes only the selected agent.
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
+- Compared: `58b21da20a4f181d4db4e35da46fe57e71c99d36` (2026-12-29, OS3-R30, AOS-048). Frame 9 added: the card "Machine check". Compared with WebKit on the synthetic hub, with synthetic checks, at 1280 and 390 px: a report with a problem and a check that nobody could make, an old report, and no report. Problems come first, an old report shows no OK, and neither size scrolls sideways. The card is inside "Device details", which starts closed. The synthetic hub draws the light theme only, so the dark frame was not compared.
 
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the expanded details layout with Frame 7. The Work heading stays visible after metrics load. Takes work remains off at 1280 px with keyboard navigation and 390 px with touch.
+
+- Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. Frame 9 draws the card. No new picture was made.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared Resources with the 390 px hosted hub overview in Chromium, Firefox and WebKit. CPU and its processor note have a visible word space. The 19% CPU and 41% memory readings remain legible.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared Resources against the narrow hub view. The range wraps and the timestamp stays within the card. CPU keeps the 19% reading and its context on two lines at double text size.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared Resources with keyboard navigation in the integrated phone overview. The date wraps within the card and CPU stays above navigation. Chart contrast during entry remains unverified.
+
+- Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
+
+- Compared: `5b5f9f624f7eccbb5d69aea250938bb90d0d74da` (2026-12-30, HMD-055, MET-018), by source. The panel Daemon of the tab Settings became one card (the state; metrics, version and Code tools side by side; the seldom used actions). No frame of this mockup draws that tab, and no layout file of the tab Overview, its bars or its battery changed. No new picture of the tab Overview was made.
+
+- Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). Frame 6 shows Checks at 1000 px. In the 320 px dark and 390 px light captures, Add check stays quiet and Pause, Edit and Delete remain evenly spaced icons. The phone moves type, status and response below the name and actions. Neither sample check has an Expires column. Frame 6 does not draw expanded heartbeat history.
+
+- Compared: `cfee0b9affb38ac3d32b67de2e69f425816b5b2e` (2026-12-30), by source after integrating daemon repair. Frame 6 retains the quiet Add check button and icon actions. Narrow history wraps explanations below readings. Expanded history and daemon settings have no corresponding frame.
+
+- Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). Frame 4 illustrates the scroll arrow for an overflowing strip of device tabs. In invalid-host.png at 320 px dark and 390 px light the phone shows Overview, Checks, Settings and More. The active Settings underline and all three labels clear the chevron in Chromium, Firefox and WebKit. The narrower padding applies at up to 22 rem. The 800 px loading view was compared by source only.
+
+- Compared: `8e451a570289320886961fc4ccf71b3b18d04440` (2026-12-30), by source following integration. Frame 4 treats overflow with a tab scroll arrow. The web form and installed daemon tiles remain separate within Settings. Neither changes tab selection.
+
+- Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The Checks destination opens a form with its own scrolling area. After validation the interval remains 3599 and the reopened Advanced settings section shows the hourly minimum. The tab strip is unchanged.
+
+- Compared: `455e855d5bbd8a97f2507046caf83a16466207ac` (2026-12-30), by source. The incoming daemon changes adjust focus restoration and controls in Settings. The Overview study’s resource trends and device hierarchy are unchanged. The phone check validation comparison above still applies.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device overview remains behind the Add device flow. The invalid import name shows a correction inside the dialog without interference from device rows beneath it.
+
+- Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The mobile cloud setup dialog uses touch sizing below 768px. The incoming daemon controls are confined to Settings. Neither changes the metric cards or resource trend hierarchy in Overview.

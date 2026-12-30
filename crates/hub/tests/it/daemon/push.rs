@@ -2,6 +2,7 @@
 
 mod build;
 mod container_usage;
+mod machine_check;
 mod os_update;
 mod session_references;
 mod sign_ins;

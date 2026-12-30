@@ -19,16 +19,16 @@ const FORMAT: &str = concat!(
 );
 
 #[derive(Deserialize, Serialize)]
-struct Container {
-    id: String,
-    name: String,
+pub(super) struct Container {
+    pub(super) id: String,
+    pub(super) name: String,
     image: String,
-    state: String,
+    pub(super) state: String,
     status: String,
     #[serde(default, deserialize_with = "optional_health")]
-    health: Option<Health>,
+    pub(super) health: Option<Health>,
     ports: String,
-    project: String,
+    pub(super) project: String,
     service: String,
     #[serde(skip_serializing)]
     folder: String,
@@ -37,14 +37,14 @@ struct Container {
     #[serde(skip_serializing)]
     workspace: String,
     #[serde(skip_deserializing)]
-    application: Option<String>,
+    pub(super) application: Option<String>,
     #[serde(rename = "applicationRecordUnavailable", skip_deserializing)]
     application_record_unavailable: bool,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "lowercase")]
-enum Health {
+pub(super) enum Health {
     Starting,
     Healthy,
     Unhealthy,
@@ -116,8 +116,21 @@ async fn list() -> Result<Value> {
         hosting::observe(),
     );
     let docker_available = docker_result.is_ok();
-    let output = docker_result.unwrap_or_default();
-    let mut containers: Vec<_> = output
+    let containers = observed(&docker_result.unwrap_or_default()).await?;
+    Ok(
+        json!({"runtime":"docker","scope":"system","containers":containers,
+        "dockerAvailable":docker_available,"managed":managed,"hosting":hosting,"workAdmission":work_admission()}),
+    )
+}
+
+/// The containers of applications. Unlike the full list, this fails when Docker does not answer.
+pub(super) async fn applications() -> Result<Vec<Container>> {
+    observed(&docker(&["ps", "--all", "--no-trunc", "--format", FORMAT], 5).await?).await
+}
+
+/// The listed containers that are not a managed workspace, with the application of each.
+async fn observed(listed: &str) -> Result<Vec<Container>> {
+    let mut containers: Vec<_> = listed
         .lines()
         .filter(|line| !line.trim().is_empty())
         .map(serde_json::from_str::<Container>)
@@ -126,10 +139,7 @@ async fn list() -> Result<Value> {
         .filter(|container| container.workspace.is_empty())
         .collect();
     applications::mark(&mut containers).await;
-    Ok(
-        json!({"runtime":"docker","scope":"system","containers":containers,
-        "dockerAvailable":docker_available,"managed":managed,"hosting":hosting,"workAdmission":work_admission()}),
-    )
+    Ok(containers)
 }
 
 pub async fn managed(usage: bool) -> Option<Value> {

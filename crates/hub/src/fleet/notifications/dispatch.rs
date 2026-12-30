@@ -77,14 +77,7 @@ pub fn spawn_dispatcher(
 ) -> tokio::task::JoinHandle<()> {
     let sender = Sender::new(sending.vault, Egress::new(sending.policy));
     let dispatcher = Arc::new(Dispatcher { db, bus, sender });
-    tokio::spawn(async move {
-        let mut ticker = tokio::time::interval(TICK);
-        ticker.set_missed_tick_behavior(MissedTickBehavior::Delay);
-        loop {
-            ticker.tick().await;
-            dispatcher.tick(clock.now()).await;
-        }
-    })
+    tokio::spawn(dispatcher.run(clock))
 }
 
 /// Each row of a batch runs in its own task; none holds a lock.
@@ -95,6 +88,15 @@ struct Dispatcher {
 }
 
 impl Dispatcher {
+    async fn run(self: Arc<Self>, clock: Arc<dyn Clock>) {
+        let mut ticker = tokio::time::interval(TICK);
+        ticker.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        loop {
+            ticker.tick().await;
+            self.tick(clock.now()).await;
+        }
+    }
+
     async fn tick(self: &Arc<Self>, now: DateTime<Utc>) -> usize {
         let defaults = match store::installation_settings(&self.db).await {
             Ok(settings) => Arc::new(settings),

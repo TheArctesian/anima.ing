@@ -8,6 +8,7 @@
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | Review record with proposals. The contract text in Section 4 is a proposal. It waits for [OD-W82](../../plan/decisions.md#7-open-decisions). The restore guard waits for [OD-W81](../../plan/decisions.md#7-open-decisions). |
 | Kind | Record. It adds no requirement (PLN-010). |
+| Tests removed | 2026-12-30, by decision of the operator, before the real checks land: the restore check tests `partial.rs` and `refusals.rs`. The test of the whole guard stays. This record still cites them as the evidence of its review. Commit `ea201dfb4a` holds them. |
 
 ## 1. Question and scope
 

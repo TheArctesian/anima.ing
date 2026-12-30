@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "things": [
+      {
+        "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001",
+        "name": "Family photos",
+        "parts": [
+          {
+            "name": "files",
+            "bytes": 182000000000
+          }
+        ],
+        "stops": [],
+        "leftOut": []
+      },
+      {
+        "thing": "server",
+        "name": "Server settings",
+        "parts": [
+          {
+            "name": "settings",
+            "bytes": null
+          }
+        ],
+        "stops": [],
+        "leftOut": [
+          {
+            "name": "passwords and keys",
+            "why": "A new server makes its own.",
+            "intended": true
+          }
+        ]
+      }
+    ],
+    "notCovered": [
+      {
+        "kind": "apps",
+        "why": "not_backed_up_yet",
+        "names": [
+          "Immich",
+          "Jellyfin"
+        ]
+      },
+      {
+        "kind": "workspaces",
+        "why": "not_backed_up_yet",
+        "names": null
+      },
+      {
+        "kind": "folders",
+        "why": "in_removed",
+        "names": [
+          "Old scans"
+        ]
+      }
+    ]
+  }
+}

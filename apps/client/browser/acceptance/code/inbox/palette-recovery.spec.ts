@@ -40,6 +40,7 @@ test('DS-10: recover a failed local thread index from the command palette by key
   await search.fill('Bump the Rust toolchain');
   await expect(note).toBeInViewport({ ratio: 1 });
   await expect(dialog.getByRole('status')).toContainText(warning);
+  await expect(dialog.getByText('No matching commands.', { exact: true })).toBeVisible();
   await expect(result).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: info.outputPath('index-failure.png'), animations: 'disabled', scale: 'css' });

@@ -1,0 +1,15 @@
+# Its own document: a hub that does not know the member still gives the rest of the device (R-790).
+query DeviceMachineCheck($id: ID!) {
+  device(id: $id) {
+    machineCheck {
+      checkedAt
+      outOfDate
+      checks {
+        id
+        title
+        state
+        help
+      }
+    }
+  }
+}

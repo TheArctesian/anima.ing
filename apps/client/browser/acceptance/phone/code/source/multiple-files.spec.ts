@@ -38,6 +38,30 @@ async function expectKeyboardRing(block: Locator) {
   })).toBe(true);
 }
 
+async function checkShortAddition(block: Locator) {
+  const result = await block.locator('.added').last().evaluate(row => {
+    const sign = row.querySelector('.sign');
+    const pre = row.closest('pre');
+    if (!sign || !pre) throw new Error('Missing patch or sign');
+    const range = document.createRange();
+    range.selectNodeContents(row);
+    range.setStartAfter(sign);
+    const text = range.getBoundingClientRect();
+    const marker = sign.getBoundingClientRect();
+    const hit = document.elementFromPoint(text.left + text.width / 2, text.top + text.height / 2);
+    return {
+      content: range.toString(),
+      gap: text.left - marker.right,
+      width: text.width,
+      inside: text.right <= pre.getBoundingClientRect().right && row.contains(hit) && !sign.contains(hit),
+    };
+  });
+  expect(result.content).toBe('Saved locally');
+  expect(result.width).toBeGreaterThan(0);
+  expect(Math.abs(result.gap)).toBeLessThan(2);
+  expect(result.inside).toBe(true);
+}
+
 async function checkMarkers(block: Locator) {
   const signs = block.locator('.sign');
   await expect(signs).toHaveText(['-', '+', '+']);
@@ -90,6 +114,7 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', A
       await expectKeyboardRing(block);
       await checkMarkers(block);
       await page.screenshot({ path: info.outputPath('panned.png'), scale: 'css' });
+      await checkShortAddition(block);
       const selection = await block.evaluate(node => {
         const range = document.createRange();
         range.selectNodeContents(node);

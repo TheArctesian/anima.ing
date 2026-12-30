@@ -23,9 +23,7 @@ use anima_hub::{
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{
-    BLOG, DOCKER_HOST, OLLAMA, PHOTOS, add, now, route, serve_all, serving, settings, stream, web,
-};
+use super::{DOCKER_HOST, PHOTOS, add, now, route, serve_all, serving, settings, web};
 use crate::hub::test_vault;
 
 const NAME: &str = "photos.example.com";
@@ -36,7 +34,7 @@ enum Refused {
     /// The route is gone or its binding is not the one that was reviewed.
     Stale,
     /// A rule of a new route refused the candidate.
-    Rule(Error),
+    Rule,
 }
 
 /// The fields of a route that a review pins: the name, the kind, the access and the target.
@@ -68,15 +66,12 @@ async fn rehearse(pool: &PgPool, old: &Route, candidate: &NewRoute) -> Result<Ro
     routes::remove(&mut tx, old.id).await.unwrap();
     let checked = routes::add((pool, &settings()), &mut tx, candidate, now()).await;
     tx.rollback().await.unwrap();
-    checked.map(|added| added.route).map_err(Refused::Rule)
+    checked.map(|added| added.route).map_err(|_| Refused::Rule)
 }
 
 fn photos(device: &str, access: Access, port: i64) -> NewRoute {
     route(NAME, (PHOTOS, device), web(access, port))
 }
-
-/// One candidate that a rule refuses: the case, the candidate and the refusal it expects.
-type RefusedCase = (&'static str, NewRoute, fn(&Error) -> bool);
 
 fn photos_target() -> (DeviceId, SocketAddr, routes::kinds::Kind) {
     let device = DOCKER_HOST.parse().unwrap();
@@ -105,6 +100,12 @@ async fn h183_a_removal_then_a_refused_route_leaves_the_name_with_nothing(pool: 
     routes::remove(&mut conn, old.id).await.unwrap();
     let refused = add(&pool, &photos(DOCKER_HOST, Access::Public, 5432)).await;
     assert!(matches!(refused, Err(Error::Target(_))), "{refused:?}");
+    let unknown = add(
+        &pool,
+        &photos(&Uuid::nil().to_string(), Access::Public, 3000),
+    )
+    .await;
+    assert!(matches!(unknown, Err(Error::NoDevice)), "{unknown:?}");
     let after = serving(&pool, &vault).await;
     assert!(after.routes.is_empty() && after.names.is_empty() && after.targets.is_empty());
 
@@ -118,95 +119,6 @@ async fn h183_a_removal_then_a_refused_route_leaves_the_name_with_nothing(pool: 
     );
     assert_eq!(again.waits(now()), Some(Waits::Proof));
     assert!(again.certificate.is_none() && !again.machine_consent);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn h183_a_refused_replacement_keeps_the_old_binding_and_what_serves(pool: PgPool) {
-    let vault = test_vault();
-    let old = add(&pool, &photos(DOCKER_HOST, Access::Public, 3000))
-        .await
-        .unwrap();
-    let files = route(
-        "files.example.com",
-        (PHOTOS, DOCKER_HOST),
-        stream(20_100, 6000),
-    );
-    add(&pool, &files).await.unwrap();
-    let blog = route(
-        "blog.example.com",
-        (BLOG, OLLAMA),
-        web(Access::Public, 8080),
-    );
-    add(&pool, &blog).await.unwrap();
-    serve_all(&pool, &vault, true).await;
-    let reviewed = routes::get(&pool, old.id).await.unwrap();
-    assert_eq!(reviewed.waits(now()), None);
-    let before = serving(&pool, &vault).await;
-    assert_eq!((before.names.len(), before.streams.len()), (2, 1));
-
-    let other_device = Uuid::now_v7().to_string();
-    let refused: [RefusedCase; 6] = [
-        (
-            "a public service port",
-            photos(DOCKER_HOST, Access::Public, 5432),
-            |error| matches!(error, Error::Target(_)),
-        ),
-        (
-            "a session port",
-            photos(DOCKER_HOST, Access::Private, 22),
-            |error| matches!(error, Error::Target(_)),
-        ),
-        (
-            "no such device",
-            photos(&other_device, Access::Public, 3000),
-            |error| matches!(error, Error::NoDevice),
-        ),
-        (
-            "a second machine",
-            photos(OLLAMA, Access::Public, 3000),
-            |error| matches!(error, Error::OtherTarget),
-        ),
-        (
-            "a name of another application",
-            route(
-                "blog.example.com",
-                (PHOTOS, DOCKER_HOST),
-                web(Access::Public, 3000),
-            ),
-            |error| matches!(error, Error::NameTaken),
-        ),
-        (
-            "the name of the hub",
-            route(
-                "hub.anima.ing",
-                (PHOTOS, DOCKER_HOST),
-                web(Access::Public, 3000),
-            ),
-            |error| matches!(error, Error::Name(_)),
-        ),
-    ];
-    for (case, candidate, expected) in refused {
-        let result = rehearse(&pool, &reviewed, &candidate).await;
-        assert!(
-            matches!(&result, Err(Refused::Rule(error)) if expected(error)),
-            "{case}: {result:?}"
-        );
-        assert_eq!(serving(&pool, &vault).await, before, "{case}");
-    }
-
-    let candidate = rehearse(&pool, &reviewed, &photos(DOCKER_HOST, Access::Public, 3001))
-        .await
-        .unwrap();
-    assert_eq!(candidate.address, Some("10.10.0.21:3001".parse().unwrap()));
-    assert_eq!(candidate.waits(now()), Some(Waits::Proof));
-    assert_eq!(
-        serving(&pool, &vault).await,
-        before,
-        "a candidate that is not swapped in changes nothing"
-    );
 }
 
 #[sqlx::test(

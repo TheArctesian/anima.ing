@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "sampledAt": 1798560000,
+  "host": "homebox",
+  "health": { "state": "known", "at": 1798560000, "value": { "level": "attention", "reasons": ["drive-watch"], "notChecked": [] } },
+  "needsYou": {
+    "state": "known", "at": 1798560000,
+    "value": {
+      "items": [
+        { "id": "drive-watch", "severity": "warning", "page": "drives", "count": 1 },
+        { "id": "agent-waiting", "severity": "info", "page": "agents", "count": 1 },
+        { "id": "update-ready", "severity": "info", "page": "updates", "count": 1 }
+      ],
+      "more": 0, "complete": true
+    }
+  },
+  "readings": { "state": "known", "at": 1798559995, "value": { "cpu": 12.5, "memoryPercent": 41, "memoryUsed": 13194139533, "memoryTotal": 34359738368, "uptime": 777600 } },
+  "apps": {
+    "state": "known", "at": 1798559990,
+    "value": {
+      "running": 1, "stopped": 1, "unhealthy": 0, "unknown": 0,
+      "items": [
+        { "id": "project:jellyfin", "name": "jellyfin", "state": "running" },
+        { "id": "container:4f5c1d2e3a4b", "name": "recorder", "state": "stopped" }
+      ],
+      "more": 0
+    }
+  },
+  "drives": {
+    "state": "known", "at": 1798559940,
+    "value": {
+      "system": { "used": 412316860416, "available": 587683139584, "total": 1000204886016 },
+      "volumes": [{ "name": "media", "state": "mounted", "space": { "used": 2199023255552, "available": 1799023255552, "total": 4000787030016 } }],
+      "disks": [
+        { "name": "nvme0n1", "kind": "nvme", "bytes": 1000204886016, "mounted": true, "health": "good", "temperature": 38 },
+        { "name": "sda", "kind": "hdd", "bytes": 4000787030016, "mounted": true, "health": "watch", "temperature": null }
+      ],
+      "more": 0
+    }
+  },
+  "agents": { "state": "known", "at": 1798559990, "value": { "working": 1, "waiting": 1, "complete": true } },
+  "jobs": {
+    "state": "known", "at": 1798559990,
+    "value": {
+      "active": [{ "id": "0190a000-0000-7000-8012-000000000001", "kind": "drive-check", "subject": "sda", "state": "running", "step": "checking", "percent": 62, "since": 1798552800 }],
+      "attention": [], "more": 0, "scope": "machine", "complete": true
+    }
+  },
+  "updates": { "state": "known", "at": 1798559940, "value": { "installed": "20261217033000", "staged": "20261228231306", "checkedAt": 1798545600, "boot": "current" } },
+  "work": { "state": "known", "at": 1798559990, "value": { "admission": "open" } },
+  "backups": { "state": "known", "at": 1798559990, "value": { "state": "ok", "copiedAt": 1798514100, "nextAt": 1798599600, "notCovered": 2 } }
+}

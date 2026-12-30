@@ -22,7 +22,7 @@ export async function checkNetwork({js,click,assert,until,shot}){
  await js(`fixture.failScan=false;fixture.scanDelay=800;fixture.scan=[{device:'wlan0',bssid:'00:11:22:33:44:01',ssid:'Workshop',signal:'91',security:'WPA2'},{device:'wlan0',bssid:'00:11:22:33:44:02',ssid:'Workshop',signal:'40',security:'WPA2'},{device:'wlan0',bssid:'00:11:22:33:44:03',ssid:'Guest',signal:'64',security:'--'},{device:'wlan0',bssid:'00:11:22:33:44:04',ssid:'<img src=x onerror=alert(1)>',signal:'32',security:'WPA3'}];document.querySelector('[data-action=scan]').click()`);
  await assert(`!document.querySelector('nav').inert&&document.querySelector('.overlay').hidden&&document.querySelector('[data-action=scan]').disabled`,'Scanning keeps navigation available and prevents duplicate refresh');
  await shot('network-scanning');await js(`document.querySelector('nav [data-page=Storage]').click()`);
- await assert(`document.querySelector('h1').textContent==='Storage'`,'Can leave Network during a scan');await until('fixture.pending===0');
+ await assert(`document.querySelector('h1').textContent==='Drives'`,'Can leave Network during a scan');await until('fixture.pending===0');
  await click('nav [data-page=Network]');
  await assert(`document.querySelectorAll('[data-action^="wifi-"]').length===3`,'Repeated access points consolidate to strongest network');
  await assert(`document.querySelector('main').textContent.includes('<img src=x onerror=alert(1)>')&&!document.querySelector('main img')`,'Network names remain inert text');await shot('network-available');
@@ -35,7 +35,7 @@ export async function checkNetwork({js,click,assert,until,shot}){
  await js(`document.querySelector('#wifi-form').requestSubmit()`);await until('fixture.pending===0');
  await assert(`fixture.connections.at(-1)?.bssid==='00:11:22:33:44:03'&&fixture.connections.at(-1)?.password===''`,'Open network connects without a password');
  await js(`fixture.scanDelay=800;document.querySelector('[data-action=scan]').click();fixture.devices=[];document.querySelector('nav [data-page=Storage]').click()`);
- await assert(`document.querySelector('h1').textContent==='Storage'`,'Background scan does not trap navigation');
+ await assert(`document.querySelector('h1').textContent==='Drives'`,'Background scan does not trap navigation');
  await js(`document.querySelector('nav [data-page=Network]').click()`);
  await assert(`document.querySelector('main').textContent.includes('No Wi-Fi adapter')`,'Adapter removal clears scanned networks');await until('fixture.pending===0');
  await assert(`!document.querySelector('[data-action^="wifi-"]')`,'Late scan cannot restore networks from removed adapter');

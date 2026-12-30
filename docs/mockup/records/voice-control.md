@@ -33,5 +33,24 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `1c40b01ecf76a7bd41b53a1d9380b08f97ebded3` (2026-12-28, DS-14). Compared the voice control study by source. The new styles and status relationship are confined to the device agent list. Voice controls and permission actions are unchanged.
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
+- Compared: `58b21da20a4f181d4db4e35da46fe57e71c99d36` (2026-12-29, OS3-R30, AOS-048), by source. The new card "Machine check" is only on the Overview of a device with Anima OS, inside "Device details". This mockup draws no such device and no such card, so it stays the same.
 
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the Linux device Overview route with the voice control mockup. Only the Work fragment changes focus. Voice setup, pairing and microphone controls are outside this handoff and were not exercised.
+
+- Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. This mockup does not draw the card. No new picture was made.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared the voice request mockup by source. The changed markup is confined to an overview reading. It does not change request playback, controls or spoken commands.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared the request controls by source. The overview changes affect time ranges and chart readings. The voice controls have no change.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared the voice controls by source after integration. Focus handling on overview readings and the Work heading does not alter the voice request controls.
+
+- Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
+
+- Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The phone study places voice controls on a device page. The reviewed phone sequence shows the Checks tab, a database read error and recovered heartbeat history. Retry and Close appear above the bottom navigation. No voice panel, pairing prompt or microphone indicator appears in these captures, so voice interaction remains outside this comparison.
+
+- Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). The phone study includes voice actions on a device page. The shared phone tab change was checked on the device Settings page at `3715459b4b`. The web interface suggestion and its Add and Dismiss actions clear bottom navigation. Cancelling Delete Dashboard restores a visible outline to Delete at 320 px dark and 390 px light in all three engines. The merge preserves these control and tab sources. Voice activation, pairing and session controls were outside the captures.
+
+- Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The device screen keeps its navigation behind the check editor. The larger Cancel and Add check targets fit side by side at both widths. This comparison covers touch input only.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The phone Add device control opens the cloud flow over the list without text showing through. The comparison covers touch and cancellation. Voice interaction remains untested.
