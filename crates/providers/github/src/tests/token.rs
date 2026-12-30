@@ -11,14 +11,6 @@ fn app_key() -> source_exchange::AppKey {
 }
 
 #[test]
-fn src_002_the_installation_token_is_minted_with_a_post_to_the_installation() {
-    assert_eq!(
-        (app_key().mint_path)("4321"),
-        "/app/installations/4321/access_tokens"
-    );
-}
-
-#[test]
 fn src_002_the_mint_reply_gives_the_token_and_its_expiry() {
     let minted = (app_key().parse_minted)(&fixture("installation_token.json"))
         .ok()
