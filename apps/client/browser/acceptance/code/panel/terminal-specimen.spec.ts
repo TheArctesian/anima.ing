@@ -47,6 +47,9 @@ async function expectReadable(text: Locator) {
 
 async function captureTip(region: Locator, name: string, words: string) {
   const tip = region.getByRole('tooltip').filter({ hasText: words });
+  // The previous tooltip stays inert in the DOM until its exit transition ends.
+  await expect(tip).toHaveCount(1);
+  await expect(tip).not.toHaveAttribute('inert', '');
   await expect(tip).toHaveText(words);
   await expectReadable(tip);
   // Fixed tips can extend beyond their specimen. Preserve the actual viewport.
