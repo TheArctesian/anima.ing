@@ -116,15 +116,19 @@ async function controls(page: Page) {
   await expect(button(buttons, 'Busy')).toBeDisabled();
   await expect(button(buttons, 'Busy')).toHaveAttribute('aria-busy', 'true');
   await expect(button(buttons, 'Saving')).toHaveAttribute('aria-busy', 'true');
-  // These are border-box buttons. Compare used widths in one layout pass, before
+  // These are border-box buttons. Compare used widths and painted pixels before
   // viewport coordinates introduce position-dependent floating-point differences.
   const feedback = buttons.getByRole('button', { name: /^(Save|Saving|Saved)$/ });
   await expect(feedback).toHaveCount(3);
-  for (const name of ['Save', 'Saving', 'Saved']) await expect(button(buttons, name)).toBeVisible();
-  const widths = await feedback.evaluateAll(nodes => nodes.map(node => {
-    const style = getComputedStyle(node);
-    return { width: style.width, box: style.boxSizing, rect: node.getBoundingClientRect().width * window.devicePixelRatio };
-  }));
+  const widths = [];
+  for (const name of ['Save', 'Saving', 'Saved']) {
+    const target = button(buttons, name);
+    await expect(target).toBeVisible();
+    widths.push(await target.evaluate(node => {
+      const style = getComputedStyle(node);
+      return { width: style.width, box: style.boxSizing, rect: node.getBoundingClientRect().width * window.devicePixelRatio };
+    }));
+  }
   expect(new Set(widths.map(({ rect }) => Math.round(rect))).size, JSON.stringify(widths)).toBe(1);
   const [first] = widths;
   if (!first) throw new Error('Missing Save button');
