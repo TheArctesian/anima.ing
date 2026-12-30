@@ -187,6 +187,58 @@ Display changes retain a private preview record and an independent systemd timer
 
 The Qt/Python graphical presentation and Calamares binding remain. This does not claim that every privileged operation has migrated into the version-2 diagnostic journal, or that a Rust port removes the browser engine. Run `session`, `sessionAccount` and `vm` in `control-build.nix` for disposable native integration checks; `installer-vm.nix`, `update-rust-vm.nix` and `update-boot-vm.nix` cover their separate disk/boot boundaries. Physical hardware and real-account acceptance remain in `docs/need-human-testing.md`.
 
+## Files in a shared folder
+
+`anima-os-folders request` reads one JSON request on standard input (at most 16 KiB with its line end) and prints the reply of the folder broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. It exits 0 only when `ok` is true. Input that is not a valid request gives no reply, only text on standard error and exit 1. File names never pass through the command line. Unknown fields are refused.
+
+| `action` | Fields | `data` |
+| --- | --- | --- |
+| `list-files` | `id`, `path`, optional `after` | `entries` (`name`, `kind`: `folder`, `file` or `other`, `bytes` or null, `changedAt` in Unix seconds or null), `next` or null, `unreadable` |
+| `make-directory` | `id`, `path` | `{}` |
+| `move-file` | `id`, `from`, `to` | `{}` |
+| `remove-file` | `id`, `path`, `confirm` (the last part of the path) | `{}` |
+
+A path is relative to the folder, with parts joined by `/`; an empty path is the top. Empty parts, `.`, `..`, NUL, parts over 255 bytes and names that start with `.anima-` are refused. The kernel resolves each path below the open folder, through no link and no mount. A link is `other`: it can be moved or erased itself, and it is never followed.
+
+A page has at most 200 entries, folders first, then by name. Give `next` back unchanged as `after`. `unreadable` counts the names in the whole directory that are not UTF-8. A directory of more than 200,000 names is refused with `bad_request`. A listing does not wait for maintenance; the other three requests do.
+
+`move-file` stays inside one folder and never replaces. `remove-file` erases for good, a directory with all that it holds; restore points keep their copy. An erase that fails can be partial. A folder in Removed answers `in_use`.
+
+Codes beside the existing ones: `bad_path` and `not_a_folder`. `not_found` and `name_taken` are also used for files.
+
+`list` and `show` also give `lastPointAt`: the time of the newest restore point in Unix seconds, or null when there is none or its time is not known. Points of a running copy do not count.
+
+## Bring over
+
+`anima-os-bring-over` copies folders from a USB drive or an old server (SMB 3.0 or later) into one shared folder. It never changes the source. Only root can run it. It reads one JSON object of at most 1 MiB on standard input and prints `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. It exits 0 only when `ok` is true.
+
+| Command | Input | `data` |
+| --- | --- | --- |
+| `sources` | none | `drives` (`id`, `name`, `filesystem`, `bytes`, `model`, `usable`, `reason`) |
+| `probe` | `address` | `address`, `services` (`["smb"]`) |
+| `browse` | `source`, `path`, optional `after` | `entries` (`name`, `kind`: `folder`, `bytes`: null), `next` or null |
+| `start` | `requestId`, `source`, `items` (`path`, `skip`), `folder` | `job` |
+| `status` | none | `jobs`, `unreadable` |
+| `approve`, `pause`, `resume`, `cancel`, `dismiss` | `job` | `{}` |
+
+`source` is `{"kind":"drive","id"}` or `{"kind":"server","address","name","password"}`. `recover` and `run JOB` are only for the systemd units.
+
+Each path starts at the top of the source; on a server the first name is the share. For a server, `browse` with an empty path lists the shares. The item path `""` is everything at the top of a drive, with its loose files; it is then the only item, and a server refuses it. A request has at most 100 items and 1000 parts to leave out. The same `requestId` gives the same job and never a second copy.
+
+A job is `checking`, `ready`, `copying`, `paused`, `done`, `failed`, `cancelled` or `interrupted`. It has `id`, `state`, `from` (`kind`, `name`), `folder`, `items`, `skipped` (the first 100), `check` (`files`, `bytes`, `freeBytes`, `fits`, `left`, `leftCount`), `done` (`files`, `bytes`), `error`, `createdAt` and `endedAt`. Nothing is written before `approve`. `done` means that each file was read back from the drive of this server with the SHA-256 of the bytes read from the source, and that the source file did not change while it was read. `unreadable` counts jobs whose record is damaged; `dismiss` removes one by its id, with its password and its partial copy.
+
+Codes in `left`: `link`, `special`, `bad_path`, `name_taken`, `no_access`, `other_drive`, `system`. Error codes: `not_private`, `no_answer`, `sign_in_refused`, `old_protocol`, `not_found`, `name_taken`, `no_space`, `source_changed`, `source_gone`, `busy`, `bad_path`, `not_ready`, `too_many`, `bad_checksum`, `bad_request`, `failed`.
+
+Only private and link-local addresses are used, and a name is resolved once for each job. A password is only in a root-only file while its job is open, and is deleted when the job is done, failed or cancelled. An interrupted job keeps it, so that it can go on. An existing name is never replaced. One copy runs at a time.
+
+## Shared folders and bringing files over in the console
+
+The console session gives the `folder-*` operations to `anima-os-folders request` and the `bring-*` operations to `anima-os-bring-over VERB`. Each request is one JSON object on standard input; no argument holds text of a person. The session checks the shape and the size first and refuses unknown fields. `folder-remove`, `folder-purge`, `folder-point-remove` and `folder-file-remove` need `confirmed: true` and the typed name in `confirm`, which the program compares.
+
+The session shows its own sentence for each error code, never the message of a program, also for a failed job in `bring-status`. The password of an old server is only in the request and on the standard input of the program; the session clears its copies. The action history keeps the kind of the change and no name.
+
+Folder reads have 15 seconds and bring-over reads 30. `jobs` and `home` wait at most 5 seconds for the bring-over status. A job that is checked or copied is work in progress; one that is ready, failed or interrupted needs a person. These rows have no name. A status that cannot be read, or a state that is not known, makes the list incomplete. `lastPointAt` and `skipped` are null when an older program does not give them.
+
 ## Local console action history
 
 The privileged Rust console session records recent local management actions
@@ -197,7 +249,8 @@ account. The shared RDP and VNC console uses the same local account for
 these actions.
 
 The history covers changes to Wi-Fi, private remote access, maintenance,
-power, updates, enrollment and saved display orientation. A root-owned
+power, updates, enrollment, saved display orientation, shared folders and
+bringing files over. A root-owned
 ledger under `/persist/anima-console-activity` keeps the latest 50 receipts
 across restarts. Each receipt includes a fixed action, account, time and
 outcome. The session tries to save a receipt before calling the operation,

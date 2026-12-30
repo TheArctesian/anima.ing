@@ -1,0 +1,213 @@
+//! The work of the unit on one job, from the step where it stopped.
+pub(super) mod steps;
+
+use std::time::{Duration, Instant};
+
+use anima_os_jobs::{Error as JournalError, Progress, Unit, Worker};
+use uuid::Uuid;
+
+use super::{Outcome, Phase, Problem, Record, Setting, journal_error, name, now};
+use crate::{
+    Error, Result, Wish,
+    engine::{Amount, staging::Staging},
+    private,
+};
+
+const BEAT: Duration = Duration::from_millis(500);
+const LONGEST_WAIT: Duration = Duration::from_secs(60);
+
+/// Work on the job until it rests, ends or cannot go on.
+///
+/// # Errors
+/// The records cannot be read or written. The unit then starts again.
+pub fn run(setting: &Setting<'_>, id: Uuid) -> Result<()> {
+    let journal = setting.journal()?;
+    // What the last run left as "running" is interrupted, and only then can it start.
+    journal.recover(now()).map_err(journal_error)?;
+    let record = Record::load(setting, id)?;
+    let worker = match journal.start(id, now()) {
+        // It ended, or another run has it.
+        Err(JournalError::NotAllowed(_) | JournalError::Busy) => return Ok(()),
+        other => other.map_err(journal_error)?,
+    };
+    let run = Run {
+        setting,
+        record,
+        pulse: Pulse {
+            setting,
+            worker,
+            last: None,
+            seen: Amount::default(),
+            most_files: 0,
+            total: 0,
+        },
+    };
+    run.go()
+}
+
+struct Run<'a> {
+    setting: &'a Setting<'a>,
+    record: Record,
+    pulse: Pulse<'a>,
+}
+
+impl Run<'_> {
+    fn go(mut self) -> Result<()> {
+        let outcome = match self.steps() {
+            Ok(Some(outcome)) => outcome,
+            Ok(None) => return self.rest("ready"),
+            Err(Error::Stopped(Wish::Pause)) => {
+                self.record.wanted = false;
+                self.record.save(self.setting)?;
+                private::remove(&self.setting.pause(self.record.id))?;
+                return self.rest("paused");
+            }
+            Err(Error::Stopped(Wish::Cancel)) => Outcome::Cancelled,
+            Err(error) => {
+                self.record.error = Some(Problem::from(error));
+                let checking = self.record.phase == Phase::Checking;
+                if !(error.ends_a_copy() || checking && error.tries() == 0) {
+                    eprintln!("anima-os-bring-over: interrupted: {}", error.code());
+                    // Without an end from its worker, the journal calls the job interrupted.
+                    return self.record.save(self.setting);
+                }
+                Outcome::Failed
+            }
+        };
+        self.end(outcome)
+    }
+
+    fn rest(self, step: &str) -> Result<()> {
+        let rested = self.pulse.worker.wait(name(step)?, now());
+        rested
+            .map(drop)
+            .map_err(|unfinished| journal_error(unfinished.error))
+    }
+
+    /// Clean up, and only then tell the journal. Each part can be done twice.
+    fn end(mut self, outcome: Outcome) -> Result<()> {
+        let id = self.record.id;
+        self.record.phase = Phase::Ending(outcome);
+        if outcome != Outcome::Done {
+            self.record.done = None;
+        }
+        self.record.save(self.setting)?;
+        private::remove(&self.setting.secret(id))?;
+        clear(self.setting, &mut self.record)?;
+        self.record.wanted = false;
+        self.record.ended_at.get_or_insert_with(now);
+        self.record.save(self.setting)?;
+        let worker = self.pulse.worker;
+        let ended = match outcome {
+            Outcome::Done => worker.succeed(now()),
+            Outcome::Cancelled => worker.cancelled(now()),
+            Outcome::Failed => {
+                let code = self
+                    .record
+                    .error
+                    .map_or("failed".into(), |error| error.code);
+                worker.fail(name(&code)?, now())
+            }
+        };
+        ended
+            .map(drop)
+            .map_err(|unfinished| journal_error(unfinished.error))
+    }
+
+    fn save(&self) -> Result<()> {
+        self.record.save(self.setting)
+    }
+
+    /// Try a step again while its trouble can pass by itself. Each file that got safe in between
+    /// gives it all its tries back.
+    fn patiently(&mut self, step: fn(&mut Self) -> Result<()>) -> Result<()> {
+        let (mut tries, mut best) = (0, 0);
+        loop {
+            let Err(error) = step(self) else {
+                return Ok(());
+            };
+            if self.pulse.most_files > best {
+                (tries, best) = (0, self.pulse.most_files);
+            }
+            if tries >= error.tries() {
+                return Err(error);
+            }
+            let wait = self.setting.wait.saturating_mul(1 << tries.min(6));
+            tries += 1;
+            let end = Instant::now() + wait.min(LONGEST_WAIT);
+            while Instant::now() < end {
+                self.pulse.require_no_wish()?;
+                std::thread::sleep(BEAT.min(wait));
+            }
+        }
+    }
+}
+
+/// Remove what a job that ended has left. A private folder that does not go now stays in the
+/// record, for the next start of the server.
+pub(super) fn clear(setting: &Setting<'_>, record: &mut Record) -> Result<()> {
+    if record.staging.is_some() {
+        match remove_staging(setting, record) {
+            Ok(()) => record.staging = None,
+            Err(error) => eprintln!("anima-os-bring-over: a part of a copy stays: {error}"),
+        }
+    }
+    for left in [setting.finished(record.id), setting.pause(record.id)] {
+        private::remove(&left)?;
+    }
+    private::remove(&setting.progress(record.id))
+}
+
+fn remove_staging(setting: &Setting<'_>, record: &Record) -> Result<()> {
+    let shelf = match setting.host.shelf(record.folder) {
+        // It went away with the whole folder.
+        Err(Error::FolderGone) => return Ok(()),
+        other => other?,
+    };
+    let shared = steps::shared(&shelf.path)?;
+    match Staging::find(shared, record.id, record.staging)? {
+        Some(staging) => staging.remove(),
+        None => Ok(()),
+    }
+}
+
+/// The link between the work and the person: the progress one way, the wishes the other way.
+struct Pulse<'a> {
+    setting: &'a Setting<'a>,
+    worker: Worker,
+    last: Option<Instant>,
+    seen: Amount,
+    most_files: u64,
+    total: u64,
+}
+
+impl Pulse<'_> {
+    fn beat(&mut self, done: Amount) -> Result<()> {
+        self.seen = done;
+        self.most_files = self.most_files.max(done.files);
+        if self.last.is_some_and(|last| last.elapsed() < BEAT) {
+            return Ok(());
+        }
+        self.last = Some(Instant::now());
+        // The work does not stop because its progress cannot be shown.
+        let _ = private::write(&self.setting.progress(self.worker.record().id), &done);
+        let progress = Progress {
+            done: done.bytes,
+            total: (self.total > 0).then(|| self.total.max(done.bytes)),
+            unit: Unit::Bytes,
+        };
+        let _ = self.worker.progress(progress, Instant::now());
+        self.require_no_wish()
+    }
+
+    fn require_no_wish(&self) -> Result<()> {
+        // A record that cannot be read now is read again at the next beat.
+        if self.worker.cancel_requested().unwrap_or(false) {
+            return Err(Error::Stopped(Wish::Cancel));
+        }
+        if self.setting.pause(self.worker.record().id).exists() {
+            return Err(Error::Stopped(Wish::Pause));
+        }
+        Ok(())
+    }
+}

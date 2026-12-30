@@ -1,0 +1,287 @@
+//! What a person asks for. Each request changes a record and leaves the work to the unit.
+use anima_os_jobs::{AfterRestart, Draft, Journal, Record as Row, State, Subject};
+use uuid::Uuid;
+
+use super::{Check, Origin, Outcome, Phase, Record, Setting, journal_error, name, now, status};
+use crate::{
+    Error, Result, address,
+    host::Host,
+    path::require_apart,
+    private,
+    request::{Password, Source, Start},
+};
+
+/// Jobs that did not end. Each can keep a password and a part of a copy.
+const OPEN: usize = 16;
+/// The room that the drive needs for each file beside its bytes.
+const FILE_ROOM: u64 = 4096;
+
+/// Find the source, and fix the address of a server for the whole use.
+///
+/// # Errors
+/// The drive is not there or may not be used, or the address is not in the own network.
+pub(super) fn origin(host: &dyn Host, source: &Source) -> Result<Origin> {
+    source.require_plain()?;
+    match source {
+        Source::Drive { id } => {
+            let mut drives = host.drives()?.into_iter();
+            let known = drives.find(|drive| drive.usable && drive.id.as_ref() == Some(id));
+            let drive = known.ok_or(Error::NotFound(
+                "This drive is not connected or cannot be used.",
+            ))?;
+            Ok(Origin::Drive {
+                id: id.clone(),
+                name: drive.name,
+            })
+        }
+        Source::Server { address, name, .. } => Ok(Origin::Server {
+            address: address::pin(address, |name| host.resolve(name))?,
+            typed: address.trim().to_owned(),
+            user: name.clone().filter(|name| !name.is_empty()),
+        }),
+    }
+}
+
+/// Add a job and begin its check. The same request again gives the same job.
+///
+/// # Errors
+/// The source or the folder cannot be used, or too many jobs are open.
+pub fn start(setting: &Setting<'_>, request: Start) -> Result<Uuid> {
+    let id = request.request_id;
+    if id.is_nil() {
+        return Err(Error::BadRequest("The request has no identifier."));
+    }
+    require_apart(&request.items)?;
+    let whole = request.items.iter().any(|pick| pick.path.is_whole());
+    if whole && matches!(request.source, Source::Server { .. }) {
+        return Err(Error::BadPath("Choose a share of the server."));
+    }
+    if repeated(setting, &request)? {
+        return Ok(id);
+    }
+    // Names can take seconds, so other requests do not wait for them.
+    let from = origin(setting.host, &request.source)?;
+    let shelf = setting.host.shelf(request.folder)?;
+    if shelf.removed {
+        return Err(Error::FolderGone);
+    }
+    let _lock = setting.lock()?;
+    if repeated(setting, &request)? {
+        return Ok(id);
+    }
+    let _short = setting.host.short_step()?;
+    let journal = setting.journal()?;
+    let rows = journal.list().map_err(journal_error)?;
+    if rows.iter().filter(|row| !has_ended(row)).count() >= OPEN {
+        return Err(Error::TooMany(
+            "Too many copies are open. Finish or cancel one.",
+        ));
+    }
+    let subject = subject(from.name(), &shelf.name)?;
+    let password = match request.source {
+        Source::Server { password, .. } => password,
+        Source::Drive { .. } => None,
+    };
+    let mut record = Record::new(id, from, request.items, request.folder);
+    record.has_password = password.is_some();
+    // The record first: what it does not name, nobody would clean up.
+    record.save(setting)?;
+    if let Some(password) = password.as_ref().map(Password::expose) {
+        private::replace(&setting.secret(id), password.as_bytes())?;
+    }
+    let draft = Draft {
+        id,
+        kind: name("copy")?,
+        subject,
+        after_restart: AfterRestart::Resume,
+    };
+    journal.create(draft, now()).map_err(journal_error)?;
+    setting.host.launch(id)?;
+    Ok(id)
+}
+
+/// Whether this request made a job already. When its unit never started, it starts now.
+fn repeated(setting: &Setting<'_>, request: &Start) -> Result<bool> {
+    let Some(record) = Record::find(setting, request.request_id)? else {
+        return Ok(false);
+    };
+    let row = match setting.journal()?.get(record.id) {
+        Err(anima_os_jobs::Error::NotFound) => return Ok(false),
+        other => other.map_err(journal_error)?,
+    };
+    let source = match (&record.from, &request.source) {
+        (Origin::Drive { id, .. }, Source::Drive { id: other }) => id == other,
+        (Origin::Server { typed, user, .. }, Source::Server { address, name, .. }) => {
+            let name = name.as_ref().filter(|name| !name.is_empty());
+            typed == address.trim() && user.as_ref() == name
+        }
+        _ => false,
+    };
+    if !source || record.picks != request.items || record.folder != request.folder {
+        return Err(Error::BadRequest("This request belongs to another copy."));
+    }
+    if row.state == State::Queued {
+        setting.host.launch(record.id)?;
+    }
+    Ok(true)
+}
+
+/// What the journal shows for the job. It can hold only some characters.
+fn subject(from: &str, to: &str) -> Result<Subject> {
+    let plain = |text: &str| -> String {
+        let letters = text
+            .chars()
+            .filter(|letter| letter.is_alphanumeric() || " .-_:".contains(*letter));
+        letters.take(50).collect()
+    };
+    format!("{} to {}", plain(from), plain(to))
+        .try_into()
+        .map_err(journal_error)
+}
+
+pub(super) fn has_ended(row: &Row) -> bool {
+    matches!(
+        row.state,
+        State::Succeeded | State::Failed | State::Cancelled
+    )
+}
+
+struct Open {
+    journal: Journal,
+    row: Row,
+    record: Record,
+}
+
+fn open(setting: &Setting<'_>, id: Uuid) -> Result<Open> {
+    let journal = setting.journal()?;
+    Ok(Open {
+        row: status::row(setting, id)?,
+        record: Record::load(setting, id)?,
+        journal,
+    })
+}
+
+/// A person saw the check and wants the copy.
+///
+/// # Errors
+/// `NotReady`: the check has not ended well. `NoSpace`: it does not fit. `Busy`: another copy runs.
+pub fn approve(setting: &Setting<'_>, id: Uuid) -> Result<()> {
+    let _lock = setting.lock()?;
+    let Open {
+        row, mut record, ..
+    } = open(setting, id)?;
+    let rests = row.state == State::Waiting && !row.cancel_requested && !record.wanted;
+    let Some(check) = record
+        .check
+        .as_mut()
+        .filter(|_| rests && record.phase == Phase::Ready)
+    else {
+        return Err(Error::NotReady);
+    };
+    // The person can have made room since the check.
+    let shelf = setting.host.shelf(record.folder)?;
+    if shelf.removed {
+        return Err(Error::FolderGone);
+    }
+    check.compare(shelf.free);
+    if check.fits == Some(false) {
+        return Err(Error::NoSpace);
+    }
+    require_no_other(setting, id)?;
+    let _short = setting.host.short_step()?;
+    record.phase = Phase::Copying;
+    record.wanted = true;
+    record.save(setting)?;
+    setting.host.launch(id).inspect_err(|_| {
+        record.phase = Phase::Ready;
+        record.wanted = false;
+        // When this fails too, the next start of the server begins the copy.
+        let _ = record.save(setting);
+    })
+}
+
+impl Check {
+    pub(super) fn compare(&mut self, free: Option<u64>) {
+        let room = self.files.saturating_mul(FILE_ROOM);
+        self.free_bytes = free;
+        self.fits = free.map(|free| self.bytes.saturating_add(room) <= free);
+    }
+}
+
+fn require_no_other(setting: &Setting<'_>, id: Uuid) -> Result<()> {
+    for other in Record::all(setting)?.0 {
+        let copies = matches!(other.phase, Phase::Copying | Phase::Placing);
+        if other.id == id || !copies || !other.wanted {
+            continue;
+        }
+        let state = status::row(setting, other.id).map(|row| row.state);
+        if matches!(state, Ok(State::Running | State::Waiting)) {
+            return Err(Error::Busy("Another copy runs now. Pause it or wait."));
+        }
+    }
+    Ok(())
+}
+
+/// Stop a copy and keep what it has.
+///
+/// # Errors
+/// `NotReady`: the job does not copy now.
+pub fn pause(setting: &Setting<'_>, id: Uuid) -> Result<()> {
+    let _lock = setting.lock()?;
+    let Open { row, record, .. } = open(setting, id)?;
+    let runs = matches!(row.state, State::Running | State::Waiting) && record.wanted;
+    if !runs || record.phase != Phase::Copying {
+        return Err(Error::NotReady);
+    }
+    // The unit writes its records at the same time, so this uses no temporary file beside them.
+    std::fs::File::create(setting.pause(id))
+        .map(drop)
+        .map_err(Error::at_records)
+}
+
+/// Go on with a paused or an interrupted job.
+///
+/// # Errors
+/// `NotReady`: the job is neither. `Busy`: another copy runs.
+pub fn resume(setting: &Setting<'_>, id: Uuid) -> Result<()> {
+    let _lock = setting.lock()?;
+    let Open {
+        row, mut record, ..
+    } = open(setting, id)?;
+    let paused = row.state == State::Waiting && record.phase == Phase::Copying && !record.wanted;
+    if row.cancel_requested || !(paused || row.state == State::Interrupted) {
+        return Err(Error::NotReady);
+    }
+    if matches!(record.phase, Phase::Copying | Phase::Placing) {
+        require_no_other(setting, id)?;
+    }
+    let _short = setting.host.short_step()?;
+    private::remove(&setting.pause(id))?;
+    record.wanted = true;
+    record.error = None;
+    record.save(setting)?;
+    setting.host.launch(id)
+}
+
+/// End a job and remove what it copied so far.
+///
+/// # Errors
+/// `NotReady`: the job ended, or its files get their names in the shared folder now.
+pub fn cancel(setting: &Setting<'_>, id: Uuid) -> Result<()> {
+    let _lock = setting.lock()?;
+    let Open {
+        journal,
+        mut record,
+        ..
+    } = open(setting, id)?;
+    let row = journal.request_cancel(id, now()).map_err(journal_error)?;
+    if row.state != State::Cancelled {
+        // The unit removes the files. It alone may write in the shared folder.
+        return setting.host.launch(id);
+    }
+    private::remove(&setting.secret(id))?;
+    record.phase = Phase::Ending(Outcome::Cancelled);
+    record.wanted = false;
+    record.ended_at = Some(now());
+    record.save(setting)
+}
