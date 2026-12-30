@@ -18,8 +18,7 @@ mod tools;
 pub use done::{DoneCheck, Found, MOST_CHECKS, branch_ok, path_ok, verdict};
 pub use envelope::{Envelope, Fence, LetterKind, MOST_TEXT, clean};
 pub use frame::{
-    FrameError, MOST_CALL_BYTES, MOST_REPLY_BYTES, TOKEN_BYTES, Token, call_frame, length,
-    read_call,
+    FrameError, MOST_CALL_BYTES, MOST_REPLY_BYTES, TOKEN_BYTES, Token, length, open, seal,
 };
 pub use mail::{
     Delivery, Full, Letter, MOST_LETTERS, MOST_TREE_LETTERS, Mailbox, Route, Target, route,

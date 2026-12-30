@@ -184,6 +184,10 @@
     color: var(--text);
   }
 
+  @media (pointer: coarse), (max-width: 767.98px) {
+    .add { min-block-size: var(--target-min-touch); }
+  }
+
   .add:focus-visible {
     outline: var(--border-focus) solid var(--accent);
     outline-offset: var(--border-focus);

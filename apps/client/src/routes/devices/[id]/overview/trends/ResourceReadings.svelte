@@ -32,10 +32,25 @@
     if (bar.key === 'vram') return `gpu:${String(readings?.vramGpu?.index)}:vram`;
     return bar.key;
   }
+  // Some engines stop scrolling when focus reaches the viewport behind the phone bar.
+  function revealReading(control: HTMLButtonElement): void {
+    requestAnimationFrame(() => {
+      if (document.activeElement !== control || !control.matches(':focus-visible')) return;
+      const nav = document.querySelector('#main-nav');
+      if (!nav) return;
+      const rect = control.getBoundingClientRect();
+      const bar = nav.getBoundingClientRect();
+      const style = getComputedStyle(control);
+      const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      if (bar.width > bar.height && bar.top > 0 && rect.bottom + ring > bar.top) {
+        control.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    });
+  }
 </script>
 
 {#snippet value(bar: Bar)}
-  <span>{bar.label}{#if bar.note} <small>{bar.note}</small>{/if}</span>
+  <span>{bar.label}{#if bar.note}<small>{` ${bar.note}`}</small>{/if}</span>
   <strong><Odometer value={bar.text} />{#if bar.degraded} <span aria-label="Above warning threshold">▲</span>{/if}</strong>
 {/snippet}
 
@@ -50,7 +65,7 @@
     {#each row.bars as bar (bar.key)}
       {@const key = keyFor(bar)}
       {#if charts.some((chart) => chart.key === key)}
-        <button type="button" class="reading" class:degraded={bar.degraded} title={bar.tooltip} aria-pressed={active === key} aria-label={`${bar.label}: ${bar.spoken ?? bar.text}`} onclick={() => onSelect(key)} {@attach press()}>
+        <button type="button" class="reading" class:degraded={bar.degraded} title={bar.tooltip} aria-pressed={active === key} aria-label={`${bar.label}: ${bar.spoken ?? bar.text}`} onfocus={event => revealReading(event.currentTarget)} onclick={() => onSelect(key)} {@attach press()}>
           {@render value(bar)}
         </button>
       {:else}

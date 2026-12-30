@@ -40,8 +40,8 @@ pub use daemon_core::{
 pub use feed::Feed;
 pub(crate) use ingest::FollowEnrollments;
 pub use ingest::{
-    AfterCommit, CopiesError, DaemonEnrolment, Error as DaemonError, SignInCopies, daemon_router,
-    enrol_code, spawn_stale_watch,
+    AfterCommit, CopiesError, DaemonEnrolment, Error as DaemonError, SignInCopies, ThreadTools,
+    ToolAnswer, ToolAsk, ToolRun, ToolsFailed, daemon_router, enrol_code, spawn_stale_watch,
 };
 pub use model::{
     Battery, BatteryState, DaemonNeed, Gpu, GpuVendor, MetricKind, MetricPoint, MetricRange,

@@ -146,7 +146,7 @@ async fn stage(runner: &mut Runner, action: Action) {
     }
 }
 
-fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
+pub(in crate::threads::runner) fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
     let home = dir.parent().unwrap().display().to_string();
     let env = vec![("HOME".to_owned(), home.clone())];
     let daemon_env = vec![(crate::config::home::HOME_VARIABLE.to_owned(), home)];

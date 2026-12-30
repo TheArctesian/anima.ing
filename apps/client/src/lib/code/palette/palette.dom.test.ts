@@ -287,6 +287,7 @@ describe('the actions and the empty states of the command palette', () => {
     field.value = 'release';
     field.dispatchEvent(new Event('input', { bubbles: true }));
     flushSync();
+    expect(document.querySelector('.empty')?.textContent).toBe('No matching commands.');
     expect(document.querySelector('.foot .note')?.textContent).toBe('Loading chats…');
     expect(document.querySelector('[role="status"]')?.textContent).toBe('0 results. Loading chats…');
   });

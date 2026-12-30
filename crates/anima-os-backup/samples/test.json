@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "place": {
+      "id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11",
+      "name": "Blue drive",
+      "kind": "usb_drive",
+      "state": "ready",
+      "access": "read_write",
+      "drive": {
+        "fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43",
+        "model": "Samsung T7",
+        "sizeBytes": 2000000000000,
+        "freeBytes": 1610000000000,
+        "seenAt": 1798514100
+      },
+      "recoveryKey": {
+        "state": "checked",
+        "checkedAt": 1796785200,
+        "pending": false
+      },
+      "addedAt": 1796785200,
+      "lastCopyAt": 1798514100,
+      "test": {
+        "state": "files_checked",
+        "at": 1797994800,
+        "nextAt": 1800586800,
+        "things": [
+          {
+            "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001",
+            "result": "whole",
+            "at": 1797994800,
+            "files": 48210,
+            "bytes": 18200000000
+          },
+          {
+            "thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002",
+            "result": "whole",
+            "at": 1797994800,
+            "files": 412,
+            "bytes": 21000000000
+          },
+          {
+            "thing": "server",
+            "result": "whole",
+            "at": 1797994800,
+            "files": 1,
+            "bytes": 2210
+          }
+        ]
+      },
+      "cleanup": {
+        "state": "scheduled",
+        "reason": null,
+        "lastAt": null,
+        "nextAt": 1799377200
+      },
+      "serverCanErase": true
+    }
+  }
+}

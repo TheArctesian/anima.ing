@@ -25,7 +25,8 @@ window.AnimaDialog = {
       closing = true;
       const panel = overlay.querySelector('.dialog');
       panel.inert = true;
-      panel.querySelectorAll('input[type=password]').forEach(input => { input.value = ''; });
+      panel.querySelectorAll('input[type=password],input[data-secret]').forEach(input => { input.value = ''; });
+      panel.querySelectorAll('[data-secret]').forEach(secret => secret.replaceChildren());
       overlay.focus({preventScroll: true});
       const transition = ++version;
       const finish = () => {

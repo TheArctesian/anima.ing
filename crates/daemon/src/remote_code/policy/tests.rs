@@ -22,6 +22,7 @@ fn only_the_current_publishable_project_program_pair_can_start() {
         local_model: None,
         session: None,
         unattended: false,
+        tools: None,
     };
     let candidates = candidates(&launch, b, project);
     assert!(!Policy::read(&home, user.clone()).starts_enabled());
@@ -121,6 +122,7 @@ fn local_agent_remote_launch_is_supervised_and_runtime_scoped() {
         local_model: Some("@ollama/fixture:7b".into()),
         session: None,
         unattended: false,
+        tools: None,
     };
     assert!(start.valid_route());
     start.access = Mode::FullAccess;
@@ -182,6 +184,7 @@ fn custom_creation_requires_the_exact_offered_private_root_and_current_grant() {
         local_model: None,
         session: None,
         unattended: false,
+        tools: None,
     };
     let run = |policy: &Policy, request: &LaunchParameters| {
         policy.prepare_launch(project, request, &policy.configured_targets())
@@ -269,6 +272,7 @@ fn remote_custom_model_requires_consent_on_the_executing_computer() {
         local_model: Some(model),
         session: None,
         unattended: false,
+        tools: None,
     };
     for unattended in [false, true] {
         start.unattended = unattended;

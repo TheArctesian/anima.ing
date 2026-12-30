@@ -165,4 +165,14 @@
     justify-content: flex-end;
     gap: var(--space-2);
   }
+
+  @media (pointer: coarse), (max-width: 767.98px) {
+    .actions :global(button),
+    .fields :global(button),
+    .fields :global(label:has(input:is([type="radio"], [type="checkbox"]))),
+    .fields :global(.field :is(input:not([type="checkbox"], [type="radio"]), select, textarea)) {
+      min-block-size: var(--target-min-touch);
+      min-inline-size: var(--target-min-touch);
+    }
+  }
 </style>

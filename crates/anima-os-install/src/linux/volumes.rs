@@ -1,7 +1,8 @@
-use super::{
-    Error, Result, command,
+use super::{Error, Result, persist, progress};
+use anima_os_disks::{
+    command,
     disks::{self, Disk},
-    persist, progress, wipe,
+    wipe,
 };
 use anima_os_storage::{RECORD_NAME, Volume};
 use std::{collections::HashMap, path::Path};

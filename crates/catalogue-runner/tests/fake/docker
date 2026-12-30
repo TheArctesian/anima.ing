@@ -1,0 +1,59 @@
+#!/bin/sh
+# Stands in for the command line of the engine: it starts nothing and keeps its state in the
+# folder of `--config`. A file `do-<name>` there turns on one fault.
+state="$4"
+shift 4
+echo "$*" >> "$state/calls"
+on() { [ -e "$state/do-$1" ]; }
+volume() { echo "$(cat "$state/project")_data"; }
+case "$1 $2" in
+  "container ls")
+    case "$*" in *" label="*) ;; *) cat "$state/foreign" 2>/dev/null ;; esac
+    cat "$state/container" 2>/dev/null; exit 0 ;;
+  "volume ls") [ -e "$state/volume" ] && volume; exit 0 ;;
+  "network ls") cat "$state/network" 2>/dev/null; exit 0 ;;
+  "image pull") if on fail-pull; then echo "denied: secret" >&2; exit 1; fi ;;
+  "image inspect") echo 1500 ;;
+  "container inspect")
+    status=running; health='"healthy"'
+    on unhealthy && health='"unhealthy"'
+    on exit && status=exited
+    printf '[{"Id":"%s","RestartCount":0,"Config":{"Env":["KEY=secret"],"Labels":{"com.docker.compose.service":"%s"}},' \
+      "$(cat "$state/container")" "$(cat "$state/service")"
+    printf '"State":{"Status":"%s","ExitCode":0,"OOMKilled":false,"Health":{"Status":%s}},' "$status" "$health"
+    echo '"NetworkSettings":{"Networks":{"one":{"IPAddress":"127.0.0.1"}}}}]' ;;
+  "container cp")
+    case "$5" in
+      app-*) if on lose-file; then exit 1; fi; cp "$state/kept" "$6"
+        if on change-file; then echo other > "$6"; fi ;;
+      *) cp "$5" "$state/kept" ;;
+    esac ;;
+  "system df") printf '[{"Name":"%s","Size":"1.5kB"},{"Name":"other","Size":"9GB"}]\n' "$(volume)" ;;
+  "container run")
+    on no-rm && exit 127
+    all="$*"; folder="${all#*source=}"; folder="${folder%%,*}"
+    chmod 700 "$folder/binds/owned"; rm -rf "$folder/binds" ;;
+  "container rm") rm -f "$state/container" ;;
+  "volume rm") rm -f "$state/volume" ;;
+  "network rm") rm -f "$state/network" ;;
+  "compose --project-name")
+    echo "$3" > "$state/project"
+    case " $* " in
+      *" up "*)
+        cp "$7" "$state/form"
+        if on owned-files; then
+          mkdir -p "$5/binds/owned"; ln -s "$state" "$5/binds/owned/out"
+          chmod 500 "$5/binds/owned"
+        fi
+        on hang-start && sleep 30
+        if on fail-start; then cat "$7" >&2; exit 1; fi
+        echo x >> "$state/starts"
+        echo "app-$(wc -l < "$state/starts" | tr -d ' ')" > "$state/container"
+        touch "$state/volume"; echo net > "$state/network" ;;
+      *" down "*)
+        rm -f "$state/container" "$state/network"
+        on foreign-later && echo somebody > "$state/foreign"
+        on leave-volume || rm -f "$state/volume" ;;
+    esac ;;
+  *) exit 9 ;;
+esac

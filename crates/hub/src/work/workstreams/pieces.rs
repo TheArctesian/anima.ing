@@ -98,6 +98,10 @@ pub enum Note {
     SaysDone(Missing),
     /// "Stopped, nothing to show" (WKS-031).
     NothingToShow,
+    /// The person changed a decision that the piece uses (WKS-024).
+    DecisionChanged,
+    /// The person changed the brief (WKS-032).
+    BriefChanged,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

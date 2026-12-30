@@ -207,14 +207,16 @@
   <DeviceScreen {active} listVersion={listVersion + (hub.status.current.copyEnds ?? 0)} {query} onQueryChange={changeQuery} onAddDevice={() => { result = null; panel = 'choose'; }} onConnect={connect} onOpenWeb={openWeb} {wake} {screenSharing} />
 </section>
 
-<Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : panel === 'cloud' ? 'Your cloud servers' : 'Add device'} preset="md" dismissible onClose={close}>
+<Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : panel === 'cloud' ? 'Your cloud servers' : 'Add device'} preset="md" solid={panel === 'cloud'} dismissible onClose={close}>
   {#if panel === 'invite'}
     <div class="choices">
       <InviteMaker api={link} now={clock.current} />
       <FormButton tone="ghost" onclick={() => (panel = 'choose')}>Back</FormButton>
     </div>
   {:else if panel === 'cloud'}
-    <OwnCloud {cloud} onleave={close} onchanged={() => { listVersion += 1; }} />
+    <div class="cloud-setup">
+      <OwnCloud {cloud} onleave={close} onchanged={() => { listVersion += 1; }} />
+    </div>
   {:else if panel === 'choose'}
     <div class="choices" class:mobile={canScan}>
       {#if canScan}<QrReader embedded disabled={busy} label="Scan enrollment QR" onread={scannedInvite} />{/if}
@@ -244,4 +246,10 @@
   .choices { display: grid; gap: var(--space-3); justify-items: start; }
   .choices.mobile { justify-items: stretch; }
   .choices p { margin: 0; }
+  @media (max-width: 767.98px) {
+    .cloud-setup {
+      --control-sm: var(--target-min-touch);
+      --control-md: var(--target-min-touch);
+    }
+  }
 </style>

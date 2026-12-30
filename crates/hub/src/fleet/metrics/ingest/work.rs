@@ -11,6 +11,7 @@ mod artifact_upload;
 mod configuration;
 mod follow;
 mod remote_threads;
+pub use remote_threads::{ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed};
 mod report;
 mod secret_response;
 mod secret_route;
@@ -167,6 +168,7 @@ async fn claim(State(state): State<DaemonState>, request: Request) -> Response {
     let policy = request.extensions().get::<jobs::ModelPolicy>().copied();
     let follow = request.extensions().get::<jobs::FollowRegistry>().cloned();
     let graphics = request.extensions().get::<jobs::GraphicsClaims>().cloned();
+    let tools = request.extensions().get::<remote_threads::Tools>().cloned();
     let limit = state.deadlines.answer;
     within(limit, async move {
         served!(
@@ -177,7 +179,8 @@ async fn claim(State(state): State<DaemonState>, request: Request) -> Response {
             private_output,
             policy,
             follow,
-            graphics
+            graphics,
+            tools
         )
     })
     .await
@@ -241,17 +244,21 @@ fn failed(error: jobs::Error) -> Stop {
     Stop::Failed(Error::Jobs(error))
 }
 
+/// The held address, and what the router layers on the claim route.
+type ClaimParts = (
+    Turn<IpAddr>,
+    ClientAddr,
+    bool,
+    Option<jobs::ModelPolicy>,
+    Option<jobs::FollowRegistry>,
+    Option<jobs::GraphicsClaims>,
+    Option<remote_threads::Tools>,
+);
+
 async fn claimed(
     state: &DaemonState,
     request: (&HeaderMap, Body),
-    (address, client, private_output, policy, follow, graphics): (
-        Turn<IpAddr>,
-        ClientAddr,
-        bool,
-        Option<jobs::ModelPolicy>,
-        Option<jobs::FollowRegistry>,
-        Option<jobs::GraphicsClaims>,
-    ),
+    (address, client, private_output, policy, follow, graphics, tools): ClaimParts,
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let asked: Asked<serde_json::Value> =
@@ -284,6 +291,7 @@ async fn claimed(
                 follow,
             },
             graphics,
+            tools,
         },
     )
     .await)

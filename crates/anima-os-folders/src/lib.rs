@@ -1,0 +1,65 @@
+//! Shared folders: records, limits, access and restore points.
+#![cfg(target_os = "linux")]
+
+mod answer;
+pub mod broker;
+mod btrfs;
+pub mod command;
+mod folders;
+mod record;
+mod request;
+mod reserve;
+mod retention;
+mod volumes;
+
+pub use request::Request;
+
+/// The account that owns each file in a shared folder. Applications run as it.
+pub const FILES_ID: u32 = 60600;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("There is no such folder or restore point.")]
+    NotFound,
+    #[error("Another folder has this name.")]
+    NameTaken,
+    #[error("{0}")]
+    NoSpace(&'static str),
+    #[error("{0}")]
+    InUse(&'static str),
+    #[error("The typed name is not the name of the folder.")]
+    NotConfirmed,
+    #[error("The server is busy with maintenance or another change. Try again soon.")]
+    Busy,
+    #[error("{0}")]
+    BadRequest(&'static str),
+    #[error("No time server has set the clock yet. Try again soon.")]
+    Clock,
+    #[error("The files are not on the drive. Run the folder check.")]
+    Missing,
+    #[error("The storage command {0} failed. Run the folder check.")]
+    Storage(&'static str),
+    #[error("The folder record or a folder could not be read or written.")]
+    Io(#[from] std::io::Error),
+    #[error("The folder record or the request is not valid.")]
+    Json(#[from] serde_json::Error),
+}
+
+impl Error {
+    fn code(&self) -> &'static str {
+        match self {
+            Self::NotFound => "not_found",
+            Self::NameTaken => "name_taken",
+            Self::NoSpace(_) => "no_space",
+            Self::InUse(_) => "in_use",
+            Self::NotConfirmed => "not_confirmed",
+            Self::Busy => "busy",
+            Self::BadRequest(_) | Self::Json(_) => "bad_request",
+            Self::Clock => "clock_not_set",
+            Self::Missing => "missing",
+            Self::Storage(_) | Self::Io(_) => "failed",
+        }
+    }
+}
+
+type Result<T> = std::result::Result<T, Error>;

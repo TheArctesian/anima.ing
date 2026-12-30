@@ -15,7 +15,7 @@ use super::{
     graphql::to_graphql,
     links,
     model::{Course, Linked, Merged, Piece, Reading, Seen, Standing, Workstream},
-    pieces::{self, Facts, State, Threads},
+    pieces::{self, Facts, Note, State, Threads},
 };
 use crate::{
     api_errors::{ErrorCode, begin, commit, schema_dependency},
@@ -118,6 +118,21 @@ pub(super) fn of(piece: &Piece, activity: &HashMap<Uuid, Activity>) -> Facts {
         },
         ..Facts::default()
     }
+}
+
+/// The notes of a piece: where its facts do not agree, and what the person changed. A finished piece
+/// has none: nothing is left that a change could touch.
+pub(super) fn notes(piece: &Piece, facts: &Facts, level: Level) -> Vec<Note> {
+    if matches!(pieces::state(facts, level), State::Done | State::Dropped) {
+        return Vec::new();
+    }
+    let decision = (piece.decision_changed).then_some(Note::DecisionChanged);
+    let brief = (piece.brief_changed).then_some(Note::BriefChanged);
+    let changed = decision.into_iter().chain(brief);
+    pieces::note(facts, level)
+        .into_iter()
+        .chain(changed)
+        .collect()
 }
 
 /// Whether the workstream waits for the person: an open question, a piece that waits, or a proposed

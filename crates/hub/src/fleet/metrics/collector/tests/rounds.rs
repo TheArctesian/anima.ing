@@ -1,5 +1,7 @@
 //! Rounds against a loopback SSH device (MET-001, MET-002, MET-005, MET-006, CHK-012, DEV-016, P2-003, D-4, D-10, D-11).
 
+mod twenty_devices;
+
 use sqlx::PgPool;
 use tokio::sync::broadcast::error::TryRecvError;
 

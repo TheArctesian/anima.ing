@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DIFF_SKIN, DIFF_THEMES } from './skin';
+  import { DIFF_SKIN, DIFF_THEMES, registerDiffThemes } from './skin';
 
   interface Props {
     /** A patch as Git writes it, of one file or of several. */
@@ -29,8 +29,9 @@
     let live = true;
     const views: { cleanUp: () => void }[] = [];
     import('@pierre/diffs')
-      .then(({ FileDiff, parsePatchFiles }) => {
+      .then(({ FileDiff, parsePatchFiles, registerCustomTheme }) => {
         if (!live) return;
+        registerDiffThemes(registerCustomTheme);
         for (const fileDiff of parsePatchFiles(source).flatMap((parsed) => parsed.files)) {
           const view = new FileDiff(options);
           view.render({ fileDiff, containerWrapper: target });
