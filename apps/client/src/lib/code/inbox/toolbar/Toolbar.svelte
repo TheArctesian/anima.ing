@@ -31,7 +31,9 @@
     <CodeIcon name="search" />
     <!-- A combobox over the search results (09 finding 10): the arrows move the highlight, the focus stays here. -->
     <input
-      type="search"
+      type="text"
+      inputmode="search"
+      enterkeyhint="search"
       role="combobox"
       placeholder="Search"
       aria-label="Search threads"
@@ -78,11 +80,13 @@
 
 <style>
   .toolbar {
+    container: thread-toolbar / inline-size;
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     gap: var(--space-1);
     align-items: center;
-    padding: var(--space-2);
+    padding: var(--space-2) min(var(--space-2), 8px);
   }
 
   .group {
@@ -127,10 +131,6 @@
     appearance: none;
   }
 
-  input::-webkit-search-cancel-button {
-    appearance: none;
-  }
-
   input:focus-visible {
     outline: none;
   }
@@ -165,6 +165,36 @@
   .square {
     inline-size: var(--code-control-dense);
     block-size: var(--code-control-dense);
+  }
+
+  /* Keep actions alongside search until the query needs its own row. */
+  @container thread-toolbar (inline-size < 11rem) {
+    .search {
+      gap: 0;
+      padding-inline: var(--space-1);
+      background: var(--surface-raised);
+    }
+
+    .group { --code-control-dense: min(var(--control-sm), var(--target-min-touch)); }
+    .search > :global(.code-icon) { display: none; }
+    .search:has(.clear) { padding-inline-end: 0; }
+    .clear { inline-size: min(var(--space-6), var(--target-min-touch)); }
+  }
+
+  @container thread-inbox (inline-size < 7rem) {
+    .toolbar {
+      padding-block: var(--space-1);
+      padding-inline: calc(2 * var(--border-focus));
+      /* Leave the trailing resize handle clear of the action targets. */
+      padding-inline-end: min(var(--space-4), 16px);
+      gap: 0;
+    }
+    .search {
+      flex-basis: 100%;
+      block-size: max(var(--target-min-touch), 2em);
+      padding-inline: var(--space-1);
+    }
+    .group { margin-inline-start: auto; }
   }
 
   button:hover {

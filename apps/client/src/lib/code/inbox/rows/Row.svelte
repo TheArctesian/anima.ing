@@ -7,6 +7,7 @@
   import { shortAge, STATUS_LOOKS } from '../../status/status';
   import type { RowAction } from '../actions';
   import type { InboxRow } from '../inbox';
+  import './reflow.css';
   import RowPin from './RowPin.svelte';
   import BranchToggle from './BranchToggle.svelte';
   import RowActions from './RowActions.svelte';
