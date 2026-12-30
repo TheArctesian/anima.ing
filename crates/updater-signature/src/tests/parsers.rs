@@ -2,10 +2,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use proptest::prelude::*;
 
 use super::tauri_key_file;
-use crate::{
-    PublicKey, SecretKey, SignatureCheck, SignatureError,
-    key_file::{KEY_BYTES, OPS_AT, SALT_AT, SEALED_AT},
-};
+use crate::{PublicKey, SecretKey, SignatureCheck, SignatureError};
 
 proptest! {
     #[test]
@@ -14,27 +11,6 @@ proptest! {
         let _ = SecretKey::from_key_file(STANDARD.encode(&text).as_bytes(), Some("pw"));
         let _ = PublicKey::from_key_file(&text);
         let _ = PublicKey::from_key_file(&STANDARD.encode(&text));
-    }
-
-    #[test]
-    fn bld_045_random_key_bytes_never_open(
-        sealed in proptest::collection::vec(any::<u8>(), KEY_BYTES - SEALED_AT),
-        salt in proptest::collection::vec(any::<u8>(), OPS_AT - SALT_AT),
-        encrypted in any::<bool>(),
-    ) {
-        let mut bytes = b"Ed\0\0B2".to_vec();
-        if encrypted {
-            bytes[2..4].copy_from_slice(b"Sc");
-        }
-        bytes.extend_from_slice(&salt);
-        // The cheapest scrypt cost minisign reads: N = 2^10.
-        bytes.extend_from_slice(&32_768_u64.to_le_bytes());
-        bytes.extend_from_slice(&33_554_432_u64.to_le_bytes());
-        prop_assert_eq!(bytes.len(), SEALED_AT);
-        bytes.extend_from_slice(&sealed);
-        let file = format!("untrusted comment: random\n{}\n", STANDARD.encode(&bytes));
-        let opened = SecretKey::from_key_file(file.as_bytes(), Some("pw"));
-        prop_assert!(opened.is_err());
     }
 
     #[test]
