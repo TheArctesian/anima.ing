@@ -86,3 +86,5 @@
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). The gpu-box study has a wide tab row with Overview, Storage, Checks, Containers and Sessions. The phone Settings strip at `3715459b4b` shows Overview, Checks, Settings and More. In Chromium, Firefox and WebKit at 320 px, Settings and its underline clear More while the invalid address stays focused. This merge keeps the same phone tab rule. The captures do not exercise Storage, Projects, Builds or Logs.
 
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The device tab layout stays in place when the Checks tab opens its editor. At 320 px the dialog uses the available width with a narrow margin and keeps both footer actions visible.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device list launch point now opens an opaque cloud form. Size text including the disk capacity wraps within the phone width. The resulting import preview uses a synthetic server.

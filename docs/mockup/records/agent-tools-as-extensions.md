@@ -51,3 +51,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). The device study shows Agents and the Hermes grant screen on mac-mini. The shared phone tab strip now uses less padding up to 22 rem. In the mac-mini Web Settings captures at `3715459b4b`, Overview, Checks, the selected Settings tab and More fit at 320 px dark and 390 px light. The tab styles match this merge. These frames do not show an agent grant or tool action.
 
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The shared device route opens Add check over the Checks tab. The solid dialog keeps the list underneath from showing through the fields. Agent grants are outside this comparison.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device list remains behind the opaque Add device and cloud dialogs. At both phone widths the install code and command stay masked until requested. Grant and agent screens are outside this comparison.
