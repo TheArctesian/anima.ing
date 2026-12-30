@@ -3,7 +3,6 @@
 use std::{
     fs,
     path::{Path, PathBuf},
-    sync::Mutex,
     time::{Duration, Instant},
 };
 
@@ -18,6 +17,10 @@ use super::{
     update,
     version::{self, Version},
 };
+
+mod state;
+
+pub use state::*;
 
 const NOTICE_FILE: &str = "daemon-update.json";
 const HEALTH_LIMIT: Duration = Duration::from_secs(30);
@@ -46,9 +49,6 @@ pub enum Notice {
     },
 }
 
-#[derive(Default)]
-pub struct Notices(Mutex<Option<Notice>>);
-
 #[derive(Serialize, Deserialize)]
 struct Kept {
     notice: Notice,
@@ -66,13 +66,13 @@ pub fn update_at_start<R: Runtime>(app: &AppHandle<R>) {
         log::info!("the daemon was not compared with the one of the app: an install runs");
         return;
     };
-    let kept = app
-        .path()
-        .app_local_data_dir()
-        .ok()
-        .map(|data| data.join(NOTICE_FILE));
+    let kept = notice_file(app);
     let app = app.clone();
+    app.state::<Notices>().begin();
     tauri::async_runtime::spawn_blocking(move || {
+        // Ends on each way out, so the page never waits for an update that is gone.
+        let ended = app.state::<Notices>();
+        let _ended = ended.ends();
         let copy = placement::destination(&home);
         let user = this_user();
         let env = run::daemon_env(&home, |name| std::env::var_os(name));
@@ -108,10 +108,7 @@ pub fn update_at_start<R: Runtime>(app: &AppHandle<R>) {
         if let (Some(once), Some(kept)) = (once, kept.as_deref()) {
             keep(kept, &once);
         }
-        *app.state::<Notices>()
-            .0
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = lasting;
+        ended.set(lasting);
     });
 }
 
@@ -218,6 +215,31 @@ async fn runner_version() -> Option<Version> {
     tokio::time::timeout(TRY, asked).await.ok().flatten()
 }
 
+fn notice_file<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
+    let data = app.path().app_local_data_dir().ok()?;
+    Some(data.join(NOTICE_FILE))
+}
+
+fn read_kept(file: &Path) -> Option<Kept> {
+    serde_json::from_slice(&fs::read(file).ok()?).ok()
+}
+
+/// An install by hand or a new enrolment repaired the daemon: a failed update that the page did
+/// not say yet becomes the update that it is now.
+pub fn repaired<R: Runtime>(app: &AppHandle<R>) {
+    app.state::<Notices>().set(None);
+    let Some(file) = notice_file(app) else {
+        return;
+    };
+    if let Some(Kept {
+        notice: Notice::NotUpdated { from, to, .. },
+        shown: false,
+    }) = read_kept(&file)
+    {
+        keep(&file, &Notice::Updated { from, to });
+    }
+}
+
 fn keep(file: &Path, notice: &Notice) {
     let kept = Kept {
         notice: notice.clone(),
@@ -252,13 +274,8 @@ pub async fn daemon_update_notice<R: Runtime>(
 ) -> Result<Vec<Notice>, DaemonError> {
     from_main(webview.label())?;
     let mut shown = Vec::new();
-    if let Ok(file) = webview
-        .path()
-        .app_local_data_dir()
-        .map(|data| data.join(NOTICE_FILE))
-        && let Some(kept) = fs::read(&file)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<Kept>(&bytes).ok())
+    if let Some(file) = notice_file(webview.app_handle())
+        && let Some(kept) = read_kept(&file)
         && !kept.shown
     {
         let notice = kept.notice.clone();
@@ -274,12 +291,7 @@ pub async fn daemon_update_notice<R: Runtime>(
             shown.push(notice);
         }
     }
-    let lasting = notices
-        .0
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clone();
-    shown.extend(lasting);
+    shown.extend(notices.lasting());
     Ok(shown)
 }
 

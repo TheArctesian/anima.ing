@@ -1,8 +1,11 @@
 <script lang="ts">
   import { providerTools, type ProviderPackage } from '$lib/desktop/daemon/shell';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Tile from '../installed/Tile.svelte';
 
   const { owns }: { owns: () => Promise<boolean> } = $props();
+  const id = $props.id();
+  let open = $state(false);
   let rows = $state<ProviderPackage[] | null>(null);
   let busy = $state('');
   let error = $state('');
@@ -27,8 +30,12 @@
   }
 </script>
 
-<details ontoggle={(event) => { if (event.currentTarget.open && !rows) void review(); }}>
-  <summary>Code tools</summary>
+<Tile label="Code tools" value="Codex, Claude Code" detail="For Code sessions" wide>
+  <FormButton size="sm" aria-expanded={open} aria-controls={id} onclick={() => { open = !open; if (open && !rows) void review(); }}>
+    {open ? 'Hide' : 'Review'}
+  </FormButton>
+</Tile>
+<div {id} class="tools" hidden={!open}>
   {#if busy}
     <p role="status">{busy === 'review' ? 'Checking tools…' : busy.startsWith('disable-') ? 'Turning off repair…' : 'Downloading and verifying the package…'}</p>
   {/if}
@@ -59,10 +66,11 @@
       {/if}
     </section>
   {/each}
-</details>
+</div>
 
 <style>
-  details, section { min-inline-size: 0; overflow-wrap: anywhere; }
+  .tools { grid-column: 1 / -1; padding: var(--space-3) var(--space-4); background: var(--surface-raised); font-size: var(--text-sm); }
+  .tools, details, section { min-inline-size: 0; overflow-wrap: anywhere; }
   summary { display: list-item; cursor: pointer; padding-block: 0.75rem; min-block-size: 44px; }
   section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; padding-block: 1rem; border-block-start: var(--border-thin) solid var(--border-subtle); }
   p, code { margin: 0; line-height: 1.5; }

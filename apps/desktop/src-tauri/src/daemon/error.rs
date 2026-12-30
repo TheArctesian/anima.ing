@@ -37,6 +37,19 @@ pub enum DaemonError {
     Enrol,
     #[error("the daemon enrolled but did not start; run `anima-daemon install` in a terminal")]
     Install,
+    #[error(
+        "the daemon has no sign-in it can use, so it does not run; it must enrol with the hub again"
+    )]
+    SignIn,
+    #[error("neither the new daemon nor the one of before started")]
+    #[cfg_attr(
+        not(unix),
+        expect(
+            dead_code,
+            reason = "only the update of a Unix system puts a copy of before back"
+        )
+    )]
+    Down,
     #[error("the daemon did not take its unit and its token off this computer")]
     Uninstall,
     #[error("the copy of the daemon in its installation folder could not be deleted")]
@@ -60,7 +73,7 @@ pub enum DaemonError {
 
 impl DaemonError {
     #[cfg(all(test, unix))]
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 19] = [
         Self::Caller,
         Self::Unavailable,
         Self::NotBundled,
@@ -72,6 +85,8 @@ impl DaemonError {
         Self::Copy,
         Self::Enrol,
         Self::Install,
+        Self::SignIn,
+        Self::Down,
         Self::Uninstall,
         Self::Remove,
         Self::TimedOut,
@@ -94,6 +109,8 @@ impl DaemonError {
             Self::Copy => "copy",
             Self::Enrol => "enrol",
             Self::Install => "install",
+            Self::SignIn => "sign-in",
+            Self::Down => "down",
             Self::Uninstall => "uninstall",
             Self::Remove => "remove",
             Self::TimedOut => "timed-out",
@@ -115,7 +132,8 @@ impl DaemonError {
     pub fn of_run(error: RunError, failed: Self) -> Self {
         match error {
             RunError::TimedOut => Self::TimedOut,
-            RunError::Failed => failed,
+            RunError::NotInstalled(fault) if fault.needs_enrolment() => Self::SignIn,
+            RunError::Failed | RunError::NotInstalled(_) => failed,
             RunError::CouldNotStart
             | RunError::Input
             | RunError::Stopped

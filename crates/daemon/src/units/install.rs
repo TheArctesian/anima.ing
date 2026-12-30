@@ -6,6 +6,7 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
+use daemon_core::install_fault::InstallFault;
 use daemon_core::unix_accounts::private_group;
 
 use super::folders::{self, FolderError};
@@ -68,6 +69,37 @@ pub enum InstallError {
         program: &'static str,
         source: io::Error,
     },
+}
+
+impl InstallError {
+    /// The exit status that tells the app why (HMD-055).
+    #[must_use]
+    pub fn fault(&self) -> InstallFault {
+        match self {
+            Self::NotReady(NotReady::NotEnrolled | NotReady::SystemNotEnrolled { .. }) => {
+                InstallFault::NoSignIn
+            }
+            Self::NotReady(NotReady::Expired | NotReady::SystemExpired { .. }) => {
+                InstallFault::SignInExpired
+            }
+            Self::Token(TokenStoreError::Corrupt)
+            | Self::NotReady(NotReady::SystemTokenCorrupt) => InstallFault::SignInUnreadable,
+            Self::Token(_) | Self::SystemToken(_) => InstallFault::SignInStore,
+            Self::Write { .. } => InstallFault::Unit,
+            Self::NoSessionBus(_) | Self::Step { .. } | Self::Run { .. } => {
+                InstallFault::ServiceManager
+            }
+            Self::Plan(_)
+            | Self::Program(_)
+            | Self::Binary(_)
+            | Self::Hidden { .. }
+            | Self::Folder(_)
+            | Self::Read { .. }
+            | Self::NotReady(
+                NotReady::OtherHome { .. } | NotReady::MissingAccount | NotReady::TokenOwner,
+            ) => InstallFault::Place,
+        }
+    }
 }
 
 pub struct Host<'a> {
@@ -259,14 +291,17 @@ mod tests {
         let later = Some(now + chrono::TimeDelta::days(1));
         assert!(token_found(Err(TokenStoreError::KeychainWaits), now).expect("installs"));
         assert!(!token_found(Ok(later), now).expect("usable"));
-        assert!(matches!(
-            token_found(Ok(None), now),
-            Err(InstallError::NotReady(ready::NotReady::NotEnrolled))
-        ));
-        assert!(matches!(
-            token_found(Err(TokenStoreError::Corrupt), now),
-            Err(InstallError::Token(TokenStoreError::Corrupt))
-        ));
+        for (loaded, fault) in [
+            (Ok(None), InstallFault::NoSignIn),
+            (Ok(Some(now)), InstallFault::SignInExpired),
+            (
+                Err(TokenStoreError::Corrupt),
+                InstallFault::SignInUnreadable,
+            ),
+        ] {
+            let error = token_found(loaded, now).expect_err("not ready");
+            assert_eq!(error.fault(), fault, "{error}");
+        }
     }
 
     #[test]
