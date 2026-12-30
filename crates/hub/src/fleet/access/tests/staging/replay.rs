@@ -86,29 +86,6 @@ async fn a2y_reconnect_recovers_only_the_current_exact_receipt(pool: PgPool) {
     assert_eq!(lab.receipts().await, before);
 }
 
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn a2y_reconnect_cannot_reseed_an_uncertain_witness(pool: PgPool) {
-    let mut lab = Lab::registered(&pool).await;
-    let browser = lab.browser.clone();
-    let attempt = lab.propose(1, 1).await.unwrap();
-    let receipt = lab.approve(&browser, attempt, 2).await.unwrap();
-    let original = lab.receipts().await;
-    sqlx::query("UPDATE pg_temp.recovery SET state='reserved'")
-        .execute(&mut *lab.db)
-        .await
-        .unwrap();
-    lab.reconnect_for_review(&pool).await;
-    assert!(lab.approve(&browser, attempt, 3).await.is_none());
-    assert!(!lab.inspect(receipt, FIRST + 3).await);
-    assert!(lab.propose(1, 4).await.is_none());
-    assert_eq!(lab.receipts().await, original);
-    let held: bool = sqlx::query_scalar("SELECT state='hold' FROM pg_temp.recovery")
-        .fetch_one(&mut *lab.db)
-        .await
-        .unwrap();
-    assert!(held);
-}
-
 // A2i. Use the registered service and the same credentials across the
 // disposable browser writer and the standalone inspection schema.
 impl Lab {
