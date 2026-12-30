@@ -108,7 +108,7 @@ The site adds `card` to the body, as it adds `owes`. It has three forms:
 
 | Form | Meaning |
 | --- | --- |
-| `{ "brand": "visa", "last4": "4242", "exp_month": 4, "exp_year": 2028 }` | A card is on file. `brand` is the word of the payment processor, `last4` the last four digits as a string. `exp_month` (1 to 12) and `exp_year` (four digits) may be missing. |
+| `{ "brand": "visa", "last4": "4242", "exp_month": 4, "exp_year": 2028 }` | A card is on file. `brand` is the word of the payment processor, `last4` the last four digits as a string. `exp_month` (1 to 12) and `exp_year` (four digits) may be missing. The expiry shows only when the site gives both. The site of today gives neither: it reads its own record, not the payment processor. |
 | `null` | No card is on file. |
 | The member is missing | Not known: a browser at the door, or an older site. Nothing new is shown. |
 

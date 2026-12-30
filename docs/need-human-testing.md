@@ -15426,9 +15426,9 @@ card.
 2. Click "Add a card". Expected: the browser opens the billing page of the account. Add a card there, on the page of
    Stripe.
 3. Go back to the window of the application. Expected: with no restart, the row shows the brand and the last four digits
-   of the card, "Expires" with its month and year, and the link "Change card".
+   of the card, and the link "Change card". No expiry shows: the site of today does not give it.
 4. In a terminal with `anima billing login` done, run `anima billing`. Expected: the row "Card" with the same brand,
-   digits and month.
+   digits, and no month.
 5. In an agent with `anima mcp`, ask for the plan. Expected: it says that a card is saved, and gives no digit of the card.
 6. Open the hosted hub in the iPhone application, then "Plan and billing". Expected: no row "Payment method".
 
