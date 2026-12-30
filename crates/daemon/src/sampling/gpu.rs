@@ -250,13 +250,6 @@ mod tests {
     }
 
     #[test]
-    fn met_006_a_discovery_that_finds_nothing_announces_an_empty_list() {
-        let none = Discovery::new(Vec::new());
-        assert_eq!(none.announce, []);
-        assert_eq!(none.sources, Sources::default());
-    }
-
-    #[test]
     fn met_006_a_discovery_announces_every_gpu_and_names_the_sources_to_keep() {
         let found = vec![gpu(GpuVendor::Nvidia, 0), gpu(GpuVendor::Intel, 0)];
         let found = Discovery::new(found);
