@@ -302,7 +302,7 @@ impl HubClient {
 /// # Errors
 /// [`HubError::LinkSocket`] when a different user could listen at the path.
 #[cfg(unix)]
-pub async fn link_admits(socket: &Path, expected: &Expected) -> Result<bool, HubError> {
+pub(crate) async fn link_admits(socket: &Path, expected: &Expected) -> Result<bool, HubError> {
     link_socket::trusted(socket)?;
     let checking = unix::checked(socket, expected);
     Ok(matches!(
