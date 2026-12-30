@@ -105,8 +105,12 @@ async function deviceLanguage(page: Page) {
   const up = lane.getByRole('list', { name: 'Devices that are up' });
   await expect(up.getByRole('link')).toHaveCount(2);
   await expect(up.getByRole('link', { name: /pop-os/ })).toContainText('100%');
-  await capture(identity, 'identity');
-  await capture(region(lane, 'Devices'), 'availability');
+  // Firefox can crop the bottom row when the screenshot itself moves the viewport.
+  await centre(identity);
+  await capture(page, 'identity');
+  await centre(region(lane, 'Devices'));
+  await expect(up.getByRole('link', { name: /pop-os/ })).toBeInViewport({ ratio: 1 });
+  await capture(page, 'availability');
 }
 
 async function controls(page: Page) {
