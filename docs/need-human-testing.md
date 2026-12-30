@@ -15463,5 +15463,29 @@ tests use stand-in programs.
    version, and the log of the application has a line "the update left no daemon running, so this computer enrols again".
 5. Revoke the daemon of this Mac from a different computer, then quit and open the application here. Expected: it does not enrol again by itself; the
    panel offers "Repair daemon".
+## HT-548 — The payment card of a real account in Settings, the command line and MCP (HM-T71)
+
+Status: Open. Related: HM-T71 of [hosted-mode.md](proposals/hosted-mode.md), R-995 and Section 2.2 of
+[contracts/account-usage.md](../contracts/account-usage.md).
+
+Built on the branch `hosted/payment-card`: the row "Payment method" of Plan and billing in Settings of a hosted hub
+(`apps/client/src/lib/hosted/card/`), the row "Card" of `anima billing` and the member `cardSaved` of `anima_billing_plan`
+(`crates/anima-cli/src/billing/card.rs`). The tests used sample answers. They did not prove: a real answer of the account
+site with the member `card`, the page `https://cloud.anima.ing/account/billing`, a card typed on the page of Stripe, the
+opening of the link from the Tauri window, and the new read of the figures when the window gets the focus again.
+
+Do these steps after the account site gives the member `card`, with an account that pays for its own hosted hub and has no
+card.
+
+1. Open the hosted hub in the application on a computer, then Settings, then "Plan and billing". Expected: after
+   "Billing", the row "Payment method" with "No card" and the link "Add a card".
+2. Click "Add a card". Expected: the browser opens the billing page of the account. Add a card there, on the page of
+   Stripe.
+3. Go back to the window of the application. Expected: with no restart, the row shows the brand and the last four digits
+   of the card, and the link "Change card". No expiry shows: the site of today does not give it.
+4. In a terminal with `anima billing login` done, run `anima billing`. Expected: the row "Card" with the same brand,
+   digits, and no month.
+5. In an agent with `anima mcp`, ask for the plan. Expected: it says that a card is saved, and gives no digit of the card.
+6. Open the hosted hub in the iPhone application, then "Plan and billing". Expected: no row "Payment method".
 
 Result: Open.
