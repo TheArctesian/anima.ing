@@ -17,15 +17,16 @@ const BTRFS_LOG: u64 = 0x1_0000 + 96;
 #[must_use]
 pub fn answers(device: &str) -> bool {
     let flags = OFlags::RDONLY | OFlags::DIRECT | OFlags::CLOEXEC;
-    let Ok(open) = open(device, flags, Mode::empty()) else {
-        return false;
-    };
+    open(device, flags, Mode::empty()).is_ok_and(|open| gives_bytes(open.into()))
+}
+
+fn gives_bytes(mut open: File) -> bool {
     // Such a read needs a place in memory at the start of a block.
     let mut memory = vec![0_u8; 2 * BLOCK];
     let start = memory.as_ptr().align_offset(BLOCK);
     let block = start.checked_add(BLOCK).map(|end| start..end);
     let block = block.and_then(|block| memory.get_mut(block));
-    block.is_some_and(|block| File::from(open).read(block).is_ok_and(|count| count > 0))
+    block.is_some_and(|block| open.read(block).is_ok_and(|count| count > 0))
 }
 
 /// Whether a drive with Btrfs has a log that was not brought in. One that cannot be read counts.
@@ -55,17 +56,46 @@ pub(super) fn loop_of(blocks: &Path, device: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use rustix::io::Errno;
+
     use super::*;
 
     #[test]
     fn a_device_that_is_gone_does_not_answer() {
-        let folder = tempfile::tempdir_in("/var/tmp").unwrap();
+        let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("drive");
         fs::write(&path, vec![0; 2 * BLOCK]).unwrap();
         let device = path.to_str().unwrap();
-        assert!(answers(device));
+        // Not each file system can read past the memory of the kernel, and then it refuses to open.
+        let direct = OFlags::RDONLY | OFlags::DIRECT;
+        let can_read = match open(device, direct, Mode::empty()) {
+            Ok(_) => true,
+            Err(Errno::INVAL) => false,
+            Err(other) => panic!("{other}"),
+        };
+        assert_eq!(answers(device), can_read);
         fs::remove_file(&path).unwrap();
         assert!(!answers(device));
+    }
+
+    #[test]
+    fn a_device_answers_only_with_bytes() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("drive");
+        fs::write(&path, vec![0; 2 * BLOCK]).unwrap();
+        assert!(gives_bytes(File::open(&path).unwrap()));
+        fs::write(&path, "").unwrap();
+        assert!(!gives_bytes(File::open(&path).unwrap()));
+        // It opens, and each read of it is an error.
+        assert!(!gives_bytes(File::open(folder.path()).unwrap()));
+    }
+
+    #[test]
+    fn bytes_that_only_the_kernel_knows_are_no_answer() {
+        // The kernel makes these bytes itself, so it refuses each read past its memory.
+        let made = "/proc/self/stat";
+        assert!(gives_bytes(File::open(made).unwrap()));
+        assert!(!answers(made));
     }
 
     #[test]
