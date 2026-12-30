@@ -86,6 +86,7 @@ fn a_link_to_a_file_of_the_archive_is_installed_as_a_copy_of_that_file() {
         ("bin/libllama.so", "libllama.so.1"),
         ("lib/libggml.so", "../bin/libggml.so.0"),
         ("bin/libggml.so.0", "./libggml.so.0.9"),
+        ("NOTICE", "README"),
     ];
     let file = linked_archive(
         &links,
@@ -93,6 +94,7 @@ fn a_link_to_a_file_of_the_archive_is_installed_as_a_copy_of_that_file() {
             (PROGRAM, 0o755, Some(FAKE_RUNTIME.as_bytes())),
             ("bin/libllama.so.1", 0o775, Some(b"llama")),
             ("bin/libggml.so.0.9", 0o664, Some(b"ggml")),
+            ("README", 0o644, Some(b"readme")),
         ],
     );
     place_archive(file, &target(&folders, 0)).expect("installed");
@@ -101,6 +103,7 @@ fn a_link_to_a_file_of_the_archive_is_installed_as_a_copy_of_that_file() {
         ("bin/libllama.so", &b"llama"[..], 0o755),
         ("lib/libggml.so", b"ggml", 0o644),
         ("bin/libggml.so.0", b"ggml", 0o644),
+        ("NOTICE", b"readme", 0o644),
     ] {
         let meta = std::fs::symlink_metadata(release.join(link)).expect("a file");
         assert!(meta.file_type().is_file(), "{link}");
@@ -112,12 +115,15 @@ fn a_link_to_a_file_of_the_archive_is_installed_as_a_copy_of_that_file() {
 #[test]
 fn a_link_that_names_no_file_of_the_archive_is_refused_and_leaves_nothing() {
     let file: Entry<'_> = (PROGRAM, 0o755, Some(b"x"));
-    let cases: [(Links<'_>, &[Entry<'_>]); 6] = [
+    let cases: [(Links<'_>, &[Entry<'_>]); 9] = [
         (&[("bin/link", "../../escape")], &[file]),
         (&[("bin/link", "../bin")], &[file]),
         (&[("bin/link", "missing")], &[file]),
         (&[("bin/a", "b"), ("bin/b", "a")], &[file]),
         (&[("bin/link", "")], &[file]),
+        (&[("bin/link", "..")], &[file]),
+        (&[("bin/link", "llama-server/")], &[file]),
+        (&[("link", "/bin/llama-server")], &[file]),
         (
             &[("bin/link", "llama-server")],
             &[file, ("bin/link", 0o644, Some(b"y"))],
