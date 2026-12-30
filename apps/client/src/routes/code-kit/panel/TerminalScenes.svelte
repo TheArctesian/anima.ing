@@ -26,7 +26,7 @@
 </script>
 
 {#snippet pane(terminal: TerminalPane, active: boolean)}
-  <pre class:active>{terminal.id === 'failed' ? failureWords() : `${OUTPUT}${active ? '█' : ''}`}</pre>
+  <pre class:active class:failed={terminal.id === 'failed'}>{terminal.id === 'failed' ? failureWords() : `${OUTPUT}${active ? '█' : ''}`}</pre>
 {/snippet}
 
 <div class="scenes">
@@ -73,5 +73,13 @@
     color: var(--text);
     font-family: var(--font-mono);
     font-size: var(--code-text-meta);
+  }
+
+  /* Keep the recovery instructions clear of the floating single-pane toolbar. */
+  pre.failed {
+    display: grid;
+    align-content: center;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 </style>

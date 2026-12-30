@@ -31,6 +31,28 @@ async function capture(region: Locator, name: string) {
   await region.screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
 }
 
+async function expectReadable(text: Locator) {
+  await expect(text).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => text.evaluate(node => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const lines = Array.from(range.getClientRects()).filter(rect => rect.width > 0);
+    return lines.length > 0 && lines.every(rect => {
+      const y = rect.top + rect.height / 2;
+      return [rect.left + 1, rect.left + rect.width / 2, rect.right - 1].every(x =>
+        node.contains(document.elementFromPoint(x, y)));
+    });
+  })).toBe(true);
+}
+
+async function captureTip(region: Locator, name: string, words: string) {
+  const tip = region.getByRole('tooltip').filter({ hasText: words });
+  await expect(tip).toHaveText(words);
+  await expectReadable(tip);
+  // Fixed tips can extend beyond their specimen. Preserve the actual viewport.
+  await region.page().screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
+}
+
 async function advance(target: Locator) {
   const macWebKit = test.info().project.name === 'webkit' && process.platform === 'darwin';
   await target.page().keyboard.press(macWebKit ? 'Alt+Tab' : 'Tab');
@@ -80,7 +102,7 @@ async function splitAndClose(page: Page) {
   await expect(live.locator('[data-terminal="1"]')).toContainText('█');
   await expect(live.locator('[data-terminal="2"]')).not.toContainText('█');
   await advance(button(live, 'Close zsh 1 (⌘W)'));
-  await capture(live, 'active-row');
+  await captureTip(live, 'active-row', 'Close zsh 1 (⌘W)');
   await page.keyboard.press('Enter');
   await expect(action(page, 'close Close terminal "zsh 1"?')).toBeVisible();
   await expect(live.getByRole('list')).toHaveCount(0);
@@ -122,7 +144,7 @@ async function limits(page: Page) {
   await expect(vertical).toBeDisabled();
   await page.keyboard.press('Space');
   await expect(action(page, 'activate 1')).toBeVisible();
-  await capture(stacked, 'limit');
+  await captureTip(stacked, 'limit', 'Split Terminal Vertically (max 4 per group)');
   await advance(button(stacked, 'New Terminal (⌘N)'));
   await page.keyboard.press('Enter');
   await expect(action(page, 'new')).toBeVisible();
@@ -142,7 +164,8 @@ async function limits(page: Page) {
     await page.keyboard.press('Enter');
     await expect(action(page, 'close 4')).toBeVisible();
   }
-  await capture(locked, 'permission-denied');
+  await expectReadable(locked.locator('pre'));
+  await captureTip(locked, 'permission-denied', 'You do not have permission to operate terminals here.');
   await expect(empty.getByText('No terminal sessions for this thread yet.')).toBeVisible();
   await advance(button(empty, 'New Terminal (⌘N)'));
   await page.keyboard.press('Space');
