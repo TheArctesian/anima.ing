@@ -3,6 +3,7 @@
 mod doctor;
 mod schemas;
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::json;
 
 use super::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub, hub_holding};
@@ -61,6 +62,28 @@ const DEVICE_READ_TOOLS: [&str; 51] = [
     "anima_secrets_list",
     "anima_secret_show",
 ];
+
+#[tokio::test]
+async fn mcp_061_the_server_gives_the_logo_of_the_app_inline() {
+    let hub = hub().await;
+    let (session, initialised) = Desk::new().start(&hub, LOGIN_TOKEN, &[]).await;
+    let icon = &initialised["serverInfo"]["icons"][0];
+    assert_eq!(icon["mimeType"], "image/png");
+    assert!(icon.get("sizes").is_none(), "{icon}");
+    let source = icon["src"].as_str().expect("an address");
+    let png = source
+        .strip_prefix("data:image/png;base64,")
+        .expect("inline");
+    let app = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../apps/client/static/favicon.png"
+    );
+    assert!(
+        STANDARD.decode(png).expect("base64") == std::fs::read(app).expect("the logo of the app"),
+        "copy apps/client/static/favicon.png to crates/anima-cli/src/mcp/icon.png"
+    );
+    session.end(LOGIN_TOKEN).await;
+}
 
 #[tokio::test]
 async fn mcp_024_the_default_lists_change_tools_and_tells_of_ssh_and_that_device_text_is_data() {
