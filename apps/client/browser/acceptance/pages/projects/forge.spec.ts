@@ -80,9 +80,10 @@ async function workflows(page: Page) {
   const policy = page.getByRole('region', { name: 'Local GitHub Actions builders' });
   await expect(policy.getByRole('status')).toHaveText('Local builders enabled · 1 of 2 Macs included.');
   await expect(policy.getByRole('link', { name: 'Manage machines' })).toHaveAttribute('href', /\/settings$/);
-  const rerun = 'Re-run failed jobs of CI #899';
+  const runLabel = 'CI #' + String(899);
+  const rerun = 'Re-run failed jobs of ' + runLabel;
   const retry = await openDialog(page, rerun, 'Re-run failed jobs');
-  await expect(retry).toContainText('CI #899');
+  await expect(retry).toContainText(runLabel);
   await expect(retry).toContainText('Commit ' + 'a'.repeat(40));
   await expect(retry).toContainText('Branch main');
   await capture(page, 'failed-jobs-review');
