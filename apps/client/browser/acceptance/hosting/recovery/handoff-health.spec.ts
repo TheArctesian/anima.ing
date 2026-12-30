@@ -89,8 +89,12 @@ async function openHistory(page: Page, phone: boolean) {
     await page.keyboard.press(process.platform === 'darwin' && test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab');
     await expect(open).toBeFocused();
     await expect(open).toHaveCSS('outline-style', 'solid');
+    await expect(open).not.toHaveCSS('outline-width', '0px');
+  } else {
+    expect(await open.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   }
   await capture(row, 'reviewed-handoff');
+  await expect(open).toBeInViewport({ ratio: 1 });
   if (phone) await open.tap();
   else await page.keyboard.press('Enter');
 }

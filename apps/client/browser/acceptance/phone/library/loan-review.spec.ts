@@ -97,13 +97,27 @@ async function reopenFromTimeline(page: Page) {
     /1970\s*Written\s*Sea Glass/, /1974\s*First published\s*Sea Glass/, /2010\s*Edition released\s*Sea Glass/,
   ]);
   await capture(events.nth(1), 'timeline');
+  const titles = events.locator('span:last-child');
+  await expect(titles).toHaveText(Array<string>(3).fill('Sea Glass · J. Dale'));
+  expect(await titles.evaluateAll(nodes => nodes.map(node => {
+    const text = document.createRange();
+    text.selectNodeContents(node);
+    return new Set(Array.from(text.getClientRects(), rect => Math.round(rect.top))).size;
+  }))).toEqual([1, 1, 1]);
   await events.nth(1).tap();
   const dialog = page.getByRole('dialog', { name: 'Library' });
   await expect(dialog.getByRole('heading', { name: book.title })).toBeVisible();
   await expect(dialog.getByLabel('Check on return')).toHaveValue('');
   await expect(dialog.locator('.summary .jacket svg')).toBeVisible();
   await capture(dialog.locator('.summary'), 'reopened');
-  await dialog.getByRole('button', { name: 'Close', exact: true }).tap();
+  const close = dialog.getByRole('button', { name: 'Close', exact: true });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  expect(await close.evaluate(node => {
+    const heading = node.closest('header')?.querySelector('h2')?.getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    return heading && heading.right <= box.left && box.top < heading.bottom && box.bottom > heading.top;
+  })).toBe(true);
+  await close.tap();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('button', { name: 'Show covers' })).toHaveAttribute('aria-pressed', 'true');
 }
