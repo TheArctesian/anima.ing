@@ -118,34 +118,52 @@ async function rejectDraft(web: Locator) {
   await expect(web.getByLabel('URL', { exact: true })).toHaveValue(dashboard);
 }
 
-async function keepDashboard(web: Locator) {
-  const page = web.page();
-  const remove = web.getByRole('button', { name: 'Delete', exact: true });
-  await reveal(remove);
-  await remove.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Delete Dashboard?' });
-  await expect(dialog).toHaveAccessibleDescription('Anima.ing stops showing ' + dashboard + ' for this device.');
-  const cancel = dialog.getByRole('button', { name: 'Cancel' });
-  await expect(cancel).toBeFocused();
-  await expect(dialog).toHaveCSS('opacity', '1');
-  await expect(dialog.locator('.glass-layer')).toHaveAttribute('data-solid');
-  await expect.poll(() => cancel.evaluate(node => {
+async function visibleRing(button: Locator) {
+  await expect.poll(() => button.evaluate(node => {
     const style = getComputedStyle(node);
     const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
     const rect = node.getBoundingClientRect();
     return style.outlineStyle === 'solid' && parseFloat(style.outlineWidth) >= 2 &&
       rect.left >= ring && rect.top >= ring && rect.bottom + ring <= innerHeight && rect.right + ring <= innerWidth;
   })).toBe(true);
+}
+
+async function keepDashboard(web: Locator) {
+  const page = web.page();
+  const remove = web.getByRole('button', { name: 'Delete', exact: true });
+  await reveal(remove);
+  const tab = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await web.getByRole('button', { name: 'Save', exact: true }).press(tab);
+  await expect(remove).toBeFocused();
+  await visibleRing(remove);
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Delete Dashboard?' });
+  await expect(dialog).toHaveAccessibleDescription('Anima.ing stops showing ' + dashboard + ' for this device.');
+  const cancel = dialog.getByRole('button', { name: 'Cancel' });
+  await expect(cancel).toBeFocused();
+  await expect(dialog).toHaveCSS('opacity', '1');
+  await expect(dialog.locator('.glass-layer')).toHaveAttribute('data-solid');
+  await visibleRing(cancel);
   await reachable(cancel);
   await reachable(dialog.getByRole('button', { name: 'Delete Dashboard' }));
   await capture(page, 'confirm-removal');
   await cancel.press('Enter');
   await expect(dialog).toBeHidden();
   await expect(remove).toBeFocused();
+  await visibleRing(remove);
   await reachable(remove);
   await expect(web.getByLabel('URL', { exact: true })).toHaveValue(dashboard);
   await expect(web.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
   await capture(page, 'kept');
+
+  // Reopen with touch after a keyboard dismissal. Neither button should retain the forced ring.
+  await remove.tap();
+  await expect(cancel).toBeFocused();
+  await expect(cancel).not.toHaveAttribute('data-confirm-keyboard');
+  await cancel.tap();
+  await expect(dialog).toBeHidden();
+  await expect(remove).not.toHaveAttribute('data-confirm-keyboard');
+  await expect(web.getByLabel('URL', { exact: true })).toHaveValue(dashboard);
 }
 
 for (const width of [320, 390]) {

@@ -8,6 +8,7 @@
   interface Props {
     /** The stored interface; absent for the row that adds one. */
     saved?: WebInterface;
+    keyboardReturn?: boolean;
     /** A unique prefix for the input ids. */
     rowKey: string;
     onSave: (input: WebInterfaceInput) => Promise<HubResult<unknown>>;
@@ -17,7 +18,7 @@
     onCancel?: () => void;
   }
 
-  const { saved, rowKey, onSave, onDelete, onCancel }: Props = $props();
+  const { saved, keyboardReturn = false, rowKey, onSave, onDelete, onCancel }: Props = $props();
   // The row starts from the stored interface and then holds the operator's edits; the owner remounts it when the stored one changes.
   // svelte-ignore state_referenced_locally
   let values = $state(webValuesFrom(saved));
@@ -92,7 +93,7 @@
       {busy ? 'Working' : saved === undefined ? 'Add web interface' : 'Save'}
     </FormButton>
     {#if onDelete !== undefined}
-      <FormButton tone="danger" onclick={onDelete}>Delete</FormButton>
+      <FormButton tone="danger" data-confirm-keyboard={keyboardReturn ? '' : undefined} onclick={onDelete}>Delete</FormButton>
     {/if}
     {#if onCancel !== undefined}
       <FormButton onclick={onCancel}>Cancel</FormButton>
