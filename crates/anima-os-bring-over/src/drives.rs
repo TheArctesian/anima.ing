@@ -7,8 +7,10 @@ use uuid::Uuid;
 
 use crate::{Error, Result, private};
 
+mod device;
 mod mount;
 
+pub use device::answers;
 pub use mount::open;
 
 /// The small start partition of a drive.

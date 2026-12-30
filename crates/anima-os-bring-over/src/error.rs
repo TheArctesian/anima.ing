@@ -25,6 +25,10 @@ pub enum Error {
     NameTaken,
     #[error("The drive of this server has too little space.")]
     NoSpace,
+    #[error("The shared folder has reached its limit. Raise the limit and go on.")]
+    FolderFull,
+    #[error("The program of the shared folders does not answer. Try again soon.")]
+    FoldersUnavailable,
     #[error("A part to leave out is not at the source any more.")]
     PartGone,
     #[error("Files changed at the source during the copy.")]
@@ -68,7 +72,8 @@ impl Error {
             Self::OldProtocol => "old_protocol",
             Self::NotFound(_) | Self::PartGone | Self::FolderGone => "not_found",
             Self::NameTaken => "name_taken",
-            Self::NoSpace => "no_space",
+            Self::NoSpace | Self::FolderFull => "no_space",
+            Self::FoldersUnavailable => "folders_unavailable",
             Self::SourceChanged => "source_changed",
             Self::SourceGone => "source_gone",
             Self::Busy(_) => "busy",
@@ -86,7 +91,7 @@ impl Error {
     #[must_use]
     pub const fn tries(self) -> u32 {
         match self {
-            Self::NoAnswer | Self::SourceGone | Self::Busy(_) => 30,
+            Self::NoAnswer | Self::SourceGone | Self::FoldersUnavailable | Self::Busy(_) => 30,
             Self::SourceChanged => 5,
             _ => 0,
         }
@@ -122,8 +127,11 @@ impl Error {
     pub(crate) fn at_folder(error: impl Into<io::Error>) -> Self {
         let error = error.into();
         let errno = error.raw_os_error().map(Errno::from_raw_os_error);
-        if matches!(errno, Some(Errno::NOSPC | Errno::DQUOT)) {
-            return Self::NoSpace;
+        match errno {
+            Some(Errno::NOSPC) => return Self::NoSpace,
+            // Only the folder is full, and the drive still has room.
+            Some(Errno::DQUOT) => return Self::FolderFull,
+            _ => {}
         }
         // The kind holds no name of a file.
         eprintln!("anima-os-bring-over: the shared folder: {}", error.kind());
@@ -139,5 +147,19 @@ impl Error {
         }
         eprintln!("anima-os-bring-over: the records: {}", error.kind());
         Self::Records
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_limit_is_not_a_full_drive() {
+        let limit = Error::at_folder(Errno::DQUOT);
+        let drive = Error::at_folder(Errno::NOSPC);
+        assert_eq!((limit, drive), (Error::FolderFull, Error::NoSpace));
+        assert_eq!(limit.code(), drive.code());
+        assert!(drive.ends_a_copy() && !limit.ends_a_copy());
     }
 }

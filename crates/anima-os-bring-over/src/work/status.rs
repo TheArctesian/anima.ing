@@ -1,11 +1,14 @@
-//! The jobs as the console shows them. It changes nothing.
+//! The jobs as the console shows them. It changes nothing, but removes what a killed `start` left.
 use anima_os_jobs::{Record as Row, Row as Listed, Source, State};
 use rustix::process::geteuid;
 use serde::Serialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use super::{Changed, Check, OWNER, Phase, Problem, Record, Setting, name};
+use super::{
+    Changed, Check, OWNER, Phase, Problem, Record, Setting, desk::stops, name,
+    recover::remove_unborn,
+};
 use crate::{
     Error, Result,
     engine::{Amount, survey::LeftOut},
@@ -33,6 +36,8 @@ struct Job<'a> {
     changed: Option<Changed>,
     done: Option<Amount>,
     error: Option<&'a Problem>,
+    /// A person cancelled it, and the unit did not end it yet.
+    cancelling: bool,
     /// A list here is not complete: it was too long to show.
     cut: bool,
     created_at: u64,
@@ -123,6 +128,16 @@ fn rows(setting: &Setting<'_>) -> Result<(Vec<Row>, usize)> {
 pub fn status(setting: &Setting<'_>) -> Result<Value> {
     let (rows, damaged_rows) = rows(setting)?;
     let (records, _) = Record::all(setting)?;
+    let no_row = |record: &Record| rows.iter().all(|row| row.id != record.id);
+    if records
+        .iter()
+        .any(|record| record.is_new() && no_row(record))
+    {
+        // A `start` that runs now has the lock. A trouble here must not hide the other jobs.
+        let _ = setting.try_lock("lock").and_then(|lock| {
+            lock.map_or(Ok(()), |_held| remove_unborn(setting, &setting.journal()?))
+        });
+    }
     // Home lists these too, so a person must not see an empty page here.
     let has_record = |row: &&Row| records.iter().any(|record| record.id == row.id);
     let without_record = rows.iter().filter(|row| row.active() && !has_record(row));
@@ -175,6 +190,7 @@ fn job<'a>(setting: &Setting<'_>, (record, row): (&'a Record, &Row), room: usize
         changed: record.changed,
         done: live.or(record.done),
         error: record.error.as_ref(),
+        cancelling: stops(setting, row),
         created_at: record.created_at,
         ended_at: record.ended_at,
     }
@@ -186,7 +202,15 @@ fn state(record: &Record, row: &Row) -> &'static str {
         State::Failed => "failed",
         State::Cancelled => "cancelled",
         State::Interrupted => "interrupted",
-        State::Waiting if record.phase == Phase::Copying && !record.wanted => "paused",
+        State::Waiting
+            if !record.wanted
+                && matches!(
+                    record.phase,
+                    Phase::Checking | Phase::Copying | Phase::Placing
+                ) =>
+        {
+            "paused"
+        }
         State::Queued | State::Running | State::Waiting => match record.phase {
             Phase::Checking => "checking",
             Phase::Ready => "ready",

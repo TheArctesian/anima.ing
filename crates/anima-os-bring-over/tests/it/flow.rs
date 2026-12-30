@@ -75,6 +75,7 @@ fn a_job_has_each_field_that_the_console_reads() {
         "changed",
         "done",
         "error",
+        "cancelling",
         "cut",
         "createdAt",
         "endedAt",

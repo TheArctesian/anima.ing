@@ -241,9 +241,19 @@ A job is `checking`, `ready`, `copying`, `paused`, `done`, `failed`, `cancelled`
 
 The state `done` means that the last pass found and copied exactly what the person approved, that each file was read back from the drive of this server with the SHA-256 of the bytes read from the source, and that the source file did not change while it was read. In any other case nothing more gets a name, the copy is kept, and the job is `ready` again with the new check and `changed`. The next `approve` copies only the rest. When a name is taken while the files get their names, the rest stays in the private folder and the job is `ready` again. A cancel keeps what is in `placed`.
 
+`cancelling` is true from an accepted `cancel` until the job ends. `cancel` is accepted in each state before the end; items that have their names stay and are listed in `placed`, and if all have them the job ends `done`. `pause` acts only while files are copied. `resume` continues an interrupted job and each resting job that is not `ready`.
+
+When the folder reaches its limit, the job is `interrupted` with `no_space` and keeps its copy: raise the limit, then `resume`. When the drive of the server is full, the job is `failed` and its copy is removed. When the source has nothing of the choice any more, the job is `ready` with the error `not_found`, and `approve` answers `not_found`.
+
+Names that start with `.anima-` are not copied and are listed as `bad_path`. A file whose size changes again and again is listed as `changing`.
+
+FAT, exFAT, NTFS and servers give no proof that a file is unchanged, so after an approval, a pause or a restart the copied files are read again at the source. Within one run, a file of a server is known by its size, its times and its number: a program that changes a file and puts back its size and time on a server that keeps no change time is not seen. Windows can also write the time of an open file late. Close the programs at the source before the copy.
+
+The kernel writes the address and the share name of an old server to the system log, never the user name or the password.
+
 `unreadable` counts jobs whose record is damaged; `dismiss` removes one by its id, with its password and its partial copy.
 
-Codes in `left`: `link`, `special`, `bad_path`, `name_taken`, `no_access`, `other_drive`, `system`, `unreadable`, `changing`, `not_found`. Codes in `warnings`: `not_closed_well` (the newest files of the drive can be missing) and `part_not_found` with `path` (a part to leave out has no such name any more). Error codes: `not_private`, `no_answer`, `sign_in_refused`, `old_protocol`, `not_found`, `name_taken`, `no_space`, `source_changed`, `source_gone`, `busy`, `bad_path`, `not_ready`, `too_many`, `bad_checksum`, `bad_request`, `failed`.
+Codes in `left`: `link`, `special`, `bad_path`, `name_taken`, `no_access`, `other_drive`, `system`, `unreadable`, `changing`, `not_found`. Codes in `warnings`: `not_closed_well` (the newest files of the drive can be missing) and `part_not_found` with `path` (a part to leave out has no such name any more). Error codes: `not_private`, `no_answer`, `sign_in_refused`, `old_protocol`, `not_found`, `name_taken`, `no_space`, `source_changed`, `source_gone`, `busy`, `bad_path`, `not_ready`, `too_many`, `bad_checksum`, `bad_request`, `folders_unavailable`, `failed`.
 
 Only private and link-local addresses are used, and a name is resolved once for each job. A password is only in a root-only file while its job is open, and is deleted when the job is done, failed or cancelled. An interrupted job keeps it, so that it can go on. An existing name is never replaced. One copy runs at a time.
 

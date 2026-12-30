@@ -15,7 +15,8 @@ use crate::{
     Error, Result, Wish,
     engine::Amount,
     host::Shelf,
-    work::{Changed, Outcome, Phase, Problem, journal_error, name, now},
+    private,
+    work::{Changed, NOTHING_LEFT, Outcome, Phase, Problem, journal_error, name, now},
 };
 use place::Placed;
 
@@ -26,7 +27,7 @@ pub(in crate::work) fn shared(path: &Path) -> Result<OwnedFd> {
 }
 
 /// What a copy found.
-enum Copied {
+enum Found {
     /// What the person agreed to.
     Agreed,
     /// Something else. The new check is in the record.
@@ -43,61 +44,90 @@ impl Run<'_> {
                 Phase::Ending(outcome) => return Ok(Some(outcome)),
                 Phase::Checking => {
                     self.begin("check", true)?;
-                    self.patiently(Self::check)?;
+                    let found = self.patiently(Self::check)?;
                     self.ask();
+                    if !found {
+                        self.record.error = Some(Problem::from(self.why_nothing()));
+                    }
                 }
                 Phase::Ready => {
                     self.require_no_cancel()?;
                     return Ok(None);
                 }
                 Phase::Copying => self.copying()?,
-                Phase::Placing => {
-                    self.step("place", false)?;
-                    let before = self.record.placed_amount;
-                    match self.patiently(Self::place)? {
-                        Placed::All => {
-                            let done = self.record.done.get_or_insert_default();
-                            done.files += before.files;
-                            done.bytes += before.bytes;
-                            self.record.phase = Phase::Ending(Outcome::Done);
-                        }
-                        Placed::Some => self.check_again(before),
-                        Placed::Lost => {
-                            self.record.error = Some(Problem::from(Error::Folder));
-                            return Ok(Some(Outcome::Failed));
-                        }
-                    }
-                }
+                Phase::Placing => self.placing()?,
             }
             self.save()?;
         }
     }
 
+    fn placing(&mut self) -> Result<()> {
+        self.step("place", false)?;
+        let before = self.record.placed_amount;
+        let placed = self.require_no_cancel();
+        let placed = match placed.and_then(|()| self.patiently(Self::place)) {
+            // What has its name stays, and the rest goes.
+            Err(Error::Stopped(_)) => self.look_after_stop()?,
+            other => other?,
+        };
+        let stops = self.require_no_cancel().is_err();
+        match placed {
+            Placed::All => {
+                let done = self.record.done.get_or_insert_default();
+                done.files += before.files;
+                done.bytes += before.bytes;
+                self.record.phase = Phase::Ending(Outcome::Done);
+            }
+            _ if stops => self.record.phase = Phase::Ending(Outcome::Cancelled),
+            Placed::Some => self.check_again(before),
+            Placed::Lost => {
+                self.record.error = Some(Problem::from(Error::Folder));
+                self.record.phase = Phase::Ending(Outcome::Failed);
+            }
+        }
+        Ok(())
+    }
+
     fn copying(&mut self) -> Result<()> {
         self.begin("copy", true)?;
+        self.pulse.can_pause = true;
         let copied = self.patiently(Self::copy);
+        self.pulse.can_pause = false;
         self.record.done = Some(self.pulse.seen);
         match copied {
-            Ok(Copied::Agreed) => {
+            Ok(Found::Agreed) => {
                 // From here on it cannot be cancelled. An earlier wish still counts.
                 self.begin("place", false)?;
                 self.record.phase = Phase::Placing;
             }
-            Ok(Copied::Changed) => self.ask(),
-            Ok(Copied::Nothing) => {
-                let why = if self.record.taken.is_empty() {
-                    Error::NotFound("The source has nothing of the choice any more.")
-                } else {
-                    Error::NameTaken
-                };
-                self.record.error = Some(Problem::from(why));
+            Ok(Found::Changed) => self.ask(),
+            Ok(Found::Nothing) => {
+                self.record.error = Some(Problem::from(self.why_nothing()));
                 self.ask();
+            }
+            Err(Error::FolderFull) => {
+                // The person sees the new numbers, and `resume` compares with them.
+                if let Some(check) = &mut self.record.check {
+                    let now = self.setting.host.shelf(self.record.folder);
+                    check.free_bytes = now.ok().and_then(|now| now.free);
+                    check.fits = Some(false);
+                }
+                return Err(Error::FolderFull);
             }
             // The copy stopped before it could bring that part under another name.
             Err(Error::PartGone) => self.check_again(self.record.placed_amount),
             Err(error) => return Err(error),
         }
-        Ok(())
+        // A wish that came too late must not stop the next copy.
+        private::remove(&self.setting.pause(self.record.id))
+    }
+
+    fn why_nothing(&self) -> Error {
+        if self.record.taken.is_empty() {
+            NOTHING_LEFT
+        } else {
+            Error::NameTaken
+        }
     }
 
     /// A person must look at the check that is in the record.

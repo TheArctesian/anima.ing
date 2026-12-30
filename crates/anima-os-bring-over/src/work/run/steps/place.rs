@@ -2,7 +2,10 @@
 use super::{Run, shared};
 use crate::{
     Error, Result,
-    engine::staging::{Spot, Staging},
+    engine::{
+        Amount,
+        staging::{Spot, Staging},
+    },
     path::SourcePath,
     private,
 };
@@ -43,10 +46,7 @@ impl Run<'_> {
     /// nobody removes the shared folder at the same time.
     pub(super) fn place(&mut self) -> Result<Placed> {
         let _short = self.setting.host.short_step()?;
-        let shared = shared(&self.shelf()?.path)?;
-        let staging = Staging::find(shared, self.record.id, self.record.staging)?;
-        let spots: Option<Spots> = private::read(&self.setting.placing(self.record.id))?;
-        let (Some(staging), Some(spots)) = (staging, spots) else {
+        let Some((staging, spots)) = self.staged()? else {
             return Ok(Placed::Lost);
         };
         let all: Vec<_> = spots.iter().map(|(_, spot)| spot.clone()).collect();
@@ -55,16 +55,50 @@ impl Run<'_> {
             Err(Error::NameTaken) => {}
             Err(error) => return Err(error),
         }
-        let mut waiting = crate::engine::Amount::default();
+        self.note_placed(&staging, spots)?;
+        Ok(Placed::Some)
+    }
+
+    /// `None`: the private folder or the list of its names is lost.
+    fn staged(&self) -> Result<Option<(Staging, Spots)>> {
+        let shared = shared(&self.shelf()?.path)?;
+        let staging = Staging::find(shared, self.record.id, self.record.staging)?;
+        // A damaged list never gets better.
+        let spots = private::read_sound(&self.setting.placing(self.record.id))?;
+        Ok(staging.zip(spots))
+    }
+
+    /// How far the step came that a person stopped.
+    pub(super) fn look_after_stop(&mut self) -> Result<Placed> {
+        let Some((staging, spots)) = self.staged()? else {
+            return Ok(Placed::Lost);
+        };
+        if self.note_placed(&staging, spots)? {
+            Ok(Placed::Some)
+        } else {
+            Ok(Placed::All)
+        }
+    }
+
+    /// Write into the record what has its name now. The answer is whether something has none.
+    fn note_placed(&mut self, staging: &Staging, spots: Spots) -> Result<bool> {
+        let mut placed = Vec::new();
+        let mut waiting: Option<Amount> = None;
         for (path, spot) in spots {
             if staging.holds(&spot)? {
-                let amount = staging.amount(Some(&spot))?;
+                let amount = staging.amount(&spot)?;
+                let waiting = waiting.get_or_insert_default();
                 waiting.files += amount.files;
                 waiting.bytes += amount.bytes;
             } else {
-                self.record.placed.insert(path);
+                placed.push(path);
             }
         }
+        if waiting.is_none() {
+            return Ok(false);
+        }
+        self.record.placed.extend(placed);
+        let waiting = waiting.unwrap_or_default();
         if let Some(check) = &self.record.check
             && !self.record.placed.is_empty()
         {
@@ -72,6 +106,6 @@ impl Run<'_> {
             done.files += check.files.saturating_sub(waiting.files);
             done.bytes += check.bytes.saturating_sub(waiting.bytes);
         }
-        Ok(Placed::Some)
+        Ok(true)
     }
 }

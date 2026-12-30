@@ -1,7 +1,7 @@
 //! How often one file is tried, and what becomes of one that cannot be copied.
-use rustix::fs::fstat;
+use rustix::{fs::fstat, io::Errno};
 
-use super::Copying;
+use super::{Copying, Safe};
 use crate::{
     Error, Result,
     engine::{
@@ -19,7 +19,7 @@ const UNREAD: u32 = 2;
 #[derive(Clone, Copy)]
 pub(super) enum Miss {
     /// The source gave an error.
-    Unread,
+    Unread(Errno),
     /// It was not the same file at the end.
     Changed,
     /// The drive of this server gave back other bytes.
@@ -34,36 +34,33 @@ impl From<Error> for Miss {
 }
 
 impl Copying<'_> {
-    /// Copy a file into `part`, or say why it stays at the source.
+    /// Make a file safe, or say why it stays at the source.
     pub(super) fn fetch(
         &mut self,
         found: &mut Found<'_>,
         again: &mut Again<'_>,
-    ) -> Result<Option<Left>> {
-        if again.is_bad(found.path) {
-            return Ok(Some(Left::Unreadable));
-        }
+    ) -> Result<std::result::Result<Safe, Left>> {
         let (mut unread, mut others) = (0, 0);
         loop {
-            let copied = self.copy(&mut found.file, &found.stat, again.reading);
+            let copied = self.copy(found, again.reading);
             match copied {
-                Ok(()) if unread < UNREAD => again.worked(),
-                Ok(()) => again.rescued()?,
+                Ok(_) if unread < UNREAD => again.worked(),
+                Ok(_) => again.rescued()?,
                 Err(Miss::Stop(error)) => return Err(error),
-                Err(Miss::Unread) => unread += 1,
+                Err(Miss::Unread(_)) => unread += 1,
                 Err(_) => others += 1,
             }
             match copied {
-                Ok(()) => return Ok(None),
+                Ok(safe) => return Ok(Ok(safe)),
                 Err(Miss::BadChecksum) if others == TRIES => return Err(Error::BadChecksum),
-                Err(_) if others == TRIES => return Ok(Some(Left::Changing)),
-                Err(_) if unread > UNREAD => {
-                    again.give_up(found.path);
-                    return Ok(Some(Left::Unreadable));
+                Err(_) if others == TRIES => return Ok(Err(Left::Changing)),
+                Err(Miss::Unread(errno)) if unread > UNREAD => {
+                    again.failed(found.path, errno)?;
+                    return Ok(Err(Left::Unreadable));
                 }
-                Err(Miss::Unread) if unread == UNREAD => {
+                Err(Miss::Unread(_)) if unread == UNREAD => {
                     if let Some(why) = connect(found, again)? {
-                        return Ok(Some(why));
+                        return Ok(Err(why));
                     }
                 }
                 Err(_) => {}

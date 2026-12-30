@@ -7,13 +7,18 @@ use std::{
     os::fd::{BorrowedFd, OwnedFd},
 };
 
-use super::names::Names;
+use rustix::io::Errno;
+use serde::{Deserialize, Serialize};
+
+use super::{names::Names, walk::Left};
 use crate::{Error, Result};
 
 /// How often the source may go away at the same file before that file is left behind.
 const GONE: u32 = 5;
 /// Files in a row that only a new connection could read: the old connection is of no use.
 const RESCUED: u32 = 3;
+/// A file that had another size so often after it was copied, such as a log, stays at the source.
+const CHANGES: u32 = 2;
 
 /// The two ways to get bytes from a source.
 #[derive(Clone, Copy, Debug)]
@@ -29,35 +34,71 @@ impl Reading {
     };
 }
 
-/// More bad files than this are not remembered between two runs.
+/// More files than this are not remembered between two runs.
 const REMEMBERED: usize = 10_000;
 
 /// The files and folders that made trouble. A run hands them to the next one, so that a drive that
 /// fails is not read again after each approval.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Trouble {
     bad: BTreeSet<String>,
+    /// How often a file had another size after it was copied.
+    changed: BTreeMap<String, u32>,
+    #[serde(skip)]
     gone: BTreeMap<String, u32>,
 }
 
 impl Trouble {
+    /// What the next run must know.
     #[must_use]
-    pub fn new(bad: BTreeSet<String>) -> Self {
+    pub fn remembered(&self) -> Self {
+        let changed = self.changed.iter().take(REMEMBERED);
         Self {
-            bad,
+            bad: self.bad.iter().take(REMEMBERED).cloned().collect(),
+            changed: changed
+                .map(|(path, times)| (path.clone(), *times))
+                .collect(),
             gone: BTreeMap::new(),
         }
     }
-
-    #[must_use]
-    pub fn bad(&self) -> Vec<&String> {
-        self.bad.iter().take(REMEMBERED).collect()
-    }
 }
 
-/// Connect to the source again and open this path. `None`: the source answers, and the path cannot
-/// be opened.
-pub type Connect<'a> = dyn FnMut(&str) -> Result<Option<OwnedFd>> + 'a;
+/// What a source that answers gives for a path.
+#[derive(Debug)]
+pub enum Opened {
+    Open(OwnedFd),
+    /// It does not give this name now. Later it can.
+    Refused,
+    /// The drive cannot read it.
+    Bad,
+}
+
+/// Connect to the source again and open this path.
+pub type Connect<'a> = dyn FnMut(&str) -> Result<Opened> + 'a;
+
+/// The error is about the way to the source, and not about one file.
+const fn is_connection(errno: Errno) -> bool {
+    matches!(
+        errno,
+        Errno::HOSTDOWN
+            | Errno::HOSTUNREACH
+            | Errno::NETDOWN
+            | Errno::NETUNREACH
+            | Errno::NOTCONN
+            | Errno::CONNRESET
+            | Errno::CONNABORTED
+            | Errno::CONNREFUSED
+            | Errno::TIMEDOUT
+            | Errno::PIPE
+            | Errno::SHUTDOWN
+            | Errno::AGAIN
+            | Errno::NODEV
+            | Errno::NXIO
+            | Errno::NOMEDIUM
+            | Errno::STALE
+    )
+}
 
 pub struct Again<'a> {
     connect: &'a mut Connect<'a>,
@@ -81,25 +122,59 @@ impl<'a> Again<'a> {
         self.trouble.bad.contains(path)
     }
 
-    pub(super) fn give_up(&mut self, path: &str) {
+    /// Why this file stays at the source, when an earlier look or an earlier run showed it.
+    pub(super) fn known(&self, path: &str) -> Option<Left> {
+        let changes = self.trouble.changed.get(path).copied().unwrap_or(0);
+        if self.is_bad(path) {
+            Some(Left::Unreadable)
+        } else {
+            (changes >= CHANGES).then_some(Left::Changing)
+        }
+    }
+
+    /// The file has another size than its copy from an earlier pass.
+    pub(super) fn changed(&mut self, path: &str) {
+        *self.trouble.changed.entry(path.to_owned()).or_default() += 1;
+    }
+
+    fn give_up(&mut self, path: &str) {
         self.trouble.bad.insert(path.to_owned());
     }
 
-    /// Open a path that could not be read through a new connection.
+    /// The source went away at this path. When that comes again and again, the path is the reason.
+    fn gone(&mut self, path: &str) {
+        let times = self.trouble.gone.entry(path.to_owned()).or_default();
+        *times += 1;
+        if *times == GONE {
+            self.give_up(path);
+        }
+    }
+
+    /// The path could not be read through a new connection either.
+    pub(super) fn failed(&mut self, path: &str, errno: Errno) -> Result<()> {
+        if is_connection(errno) {
+            self.gone(path);
+            return Err(Error::SourceGone);
+        }
+        self.give_up(path);
+        Ok(())
+    }
+
+    /// Open a path that could not be read through a new connection. `None`: the source answers, and
+    /// does not give it.
     pub(super) fn reopen(&mut self, path: &str) -> Result<Option<OwnedFd>> {
-        let opened = (self.connect)(path);
-        match &opened {
-            Ok(Some(_)) => {}
-            Ok(None) => self.give_up(path),
-            Err(_) => {
-                let times = self.trouble.gone.entry(path.to_owned()).or_default();
-                *times += 1;
-                if *times == GONE {
-                    self.give_up(path);
-                }
+        match (self.connect)(path) {
+            Ok(Opened::Open(open)) => Ok(Some(open)),
+            Ok(Opened::Refused) => Ok(None),
+            Ok(Opened::Bad) => {
+                self.give_up(path);
+                Ok(None)
+            }
+            Err(error) => {
+                self.gone(path);
+                Err(error)
             }
         }
-        opened
     }
 
     pub(super) const fn worked(&mut self) {

@@ -227,6 +227,11 @@ impl Record {
         })
     }
 
+    /// Nothing worked on the job yet.
+    pub fn is_new(&self) -> bool {
+        self.phase == Phase::Checking && self.check.is_none() && self.error.is_none()
+    }
+
     /// Whether the files have no names in the shared folder yet, and none gets one now.
     pub fn can_cancel(&self) -> bool {
         !matches!(self.phase, Phase::Placing | Phase::Ending(Outcome::Done))

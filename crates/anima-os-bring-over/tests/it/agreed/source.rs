@@ -78,20 +78,6 @@ fn a_choice_that_is_gone_is_named_and_the_others_can_come() {
 }
 
 #[test]
-fn a_job_with_nothing_left_to_bring_does_not_end_as_done() {
-    let world = World::new();
-    world.write("source/share/photos/a", "x");
-    let job = world.approved(&["share/photos"]);
-    fs::remove_dir_all(world.path("source/share/photos")).unwrap();
-    world.run(job);
-    asks_again(&world, job);
-    world.change("approve", job).unwrap();
-    world.run(job);
-    let state = (world.state(job), world.error(job));
-    assert_eq!(state, ("ready".into(), "not_found".into()));
-}
-
-#[test]
 fn equal_numbers_of_other_files_are_not_done() {
     let world = World::new();
     for name in ["a", "wedding"] {

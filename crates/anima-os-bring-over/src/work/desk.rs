@@ -2,7 +2,10 @@
 use anima_os_jobs::{AfterRestart, Draft, Journal, Record as Row, State, Subject};
 use uuid::Uuid;
 
-use super::{Origin, Outcome, Phase, Record, Setting, journal_error, name, now, status};
+use super::{
+    NOTHING_LEFT, Origin, Outcome, Phase, Problem, Record, Setting, journal_error, name, now,
+    recover::remove_unborn, status,
+};
 use crate::{
     Error, Result, address,
     host::Host,
@@ -69,6 +72,7 @@ pub fn start(setting: &Setting<'_>, request: Start) -> Result<Uuid> {
     }
     let _short = setting.host.short_step()?;
     let journal = setting.journal()?;
+    remove_unborn(setting, &journal)?;
     let rows = journal.list().map_err(journal_error)?;
     if rows.iter().filter(|row| !has_ended(row)).count() >= OPEN {
         return Err(Error::TooMany(
@@ -151,6 +155,11 @@ pub(super) fn has_ended(row: &Row) -> bool {
     )
 }
 
+/// A person cancelled the job, and the unit did not end it yet.
+pub(super) fn stops(setting: &Setting<'_>, row: &Row) -> bool {
+    !has_ended(row) && (row.cancel_requested || setting.cancel(row.id).exists())
+}
+
 struct Open {
     journal: Journal,
     row: Row,
@@ -170,12 +179,16 @@ fn open(setting: &Setting<'_>, id: Uuid) -> Result<Open> {
 ///
 /// # Errors
 /// `NotReady`: the check has not ended well. `NoSpace`: it does not fit. `Busy`: another copy runs.
+/// `NotFound`: the source has nothing of the choice any more.
 pub fn approve(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     let _lock = setting.lock()?;
     let Open {
         row, mut record, ..
     } = open(setting, id)?;
-    let rests = row.state == State::Waiting && !row.cancel_requested && !record.wanted;
+    let rests = row.state == State::Waiting && !stops(setting, &row) && !record.wanted;
+    if rests && record.error == Some(Problem::from(NOTHING_LEFT)) {
+        return Err(NOTHING_LEFT);
+    }
     let before = record.clone();
     let kept = record.kept;
     let Some(check) = record
@@ -196,8 +209,9 @@ pub fn approve(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     }
     require_no_other(setting, id)?;
     let _short = setting.host.short_step()?;
-    // The progress of the last pass is not that of this one.
+    // The progress and the wishes of the last pass are not those of this one.
     private::remove(&setting.progress(id))?;
+    private::remove(&setting.pause(id))?;
     record.phase = Phase::Copying;
     record.wanted = true;
     record.changed = None;
@@ -241,18 +255,27 @@ pub fn pause(setting: &Setting<'_>, id: Uuid) -> Result<()> {
         .map_err(Error::at_records)
 }
 
-/// Go on with a paused or an interrupted job.
+/// Go on with an interrupted job, or with one that rests and does not wait for an approval.
 ///
 /// # Errors
-/// `NotReady`: the job is neither. `Busy`: another copy runs.
+/// `NotReady`: the job is neither. `Busy`: another copy runs. `NoSpace`: the folder was full, and it
+/// has no more room than then.
 pub fn resume(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     let _lock = setting.lock()?;
     let Open {
         row, mut record, ..
     } = open(setting, id)?;
-    let paused = row.state == State::Waiting && record.phase == Phase::Copying && !record.wanted;
-    if row.cancel_requested || !(paused || row.state == State::Interrupted) {
+    let rests = row.state == State::Waiting && record.phase != Phase::Ready;
+    if stops(setting, &row) || !(rests || row.state == State::Interrupted) {
         return Err(Error::NotReady);
+    }
+    let was_full = record.error == Some(Problem::from(Error::FolderFull));
+    if was_full && let Some(check) = &mut record.check {
+        let free = setting.host.shelf(record.folder)?.free;
+        if free.is_some_and(|free| check.free_bytes.is_some_and(|before| free <= before)) {
+            return Err(Error::NoSpace);
+        }
+        (check.free_bytes, check.fits) = (free, None);
     }
     if matches!(record.phase, Phase::Copying | Phase::Placing) {
         require_no_other(setting, id)?;
@@ -268,7 +291,7 @@ pub fn resume(setting: &Setting<'_>, id: Uuid) -> Result<()> {
 /// End a job and remove what it copied so far.
 ///
 /// # Errors
-/// `NotReady`: the job ended, or its files get their names in the shared folder now.
+/// `NotReady`: the job ended, or all its files have their names in the shared folder.
 pub fn cancel(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     let _lock = setting.lock()?;
     let Open {
@@ -281,9 +304,10 @@ pub fn cancel(setting: &Setting<'_>, id: Uuid) -> Result<()> {
         // The unit removes the files. It alone may write in the shared folder.
         Ok(_) => return setting.host.launch(id),
         // The drive can be full of this very copy. The unit makes room before it writes.
-        Err(anima_os_jobs::Error::Io(_)) => {
-            std::fs::File::create(setting.cancel(id)).map_err(Error::at_records)?;
-            return setting.host.launch(id);
+        Err(anima_os_jobs::Error::Io(_)) => return cancel_by_file(setting, id),
+        // The journal takes no wish while files get their names. The unit keeps those that have one.
+        Err(anima_os_jobs::Error::NotAllowed(_)) if record.phase == Phase::Placing => {
+            return cancel_by_file(setting, id);
         }
         Err(error) => return Err(journal_error(error)),
     }
@@ -292,4 +316,9 @@ pub fn cancel(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     record.wanted = false;
     record.ended_at = Some(now());
     record.save(setting)
+}
+
+fn cancel_by_file(setting: &Setting<'_>, id: Uuid) -> Result<()> {
+    std::fs::File::create(setting.cancel(id)).map_err(Error::at_records)?;
+    setting.host.launch(id)
 }

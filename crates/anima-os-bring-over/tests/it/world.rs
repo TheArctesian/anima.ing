@@ -3,6 +3,7 @@ use std::{
     cell::{Cell, RefCell},
     fs, io,
     net::SocketAddr,
+    os::fd::{AsFd, AsRawFd as _},
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -27,6 +28,13 @@ pub const PASSWORD: &str = "PLANTED-PASSWORD";
 pub const NO_NAMES: [String; 0] = [];
 pub const NO_FILES: [PathBuf; 0] = [];
 
+/// The name of an open file or folder.
+pub fn file_name(open: impl AsFd) -> String {
+    let link = format!("/proc/self/fd/{}", open.as_fd().as_raw_fd());
+    let path = fs::read_link(link).unwrap();
+    path.file_name().unwrap().to_string_lossy().into_owned()
+}
+
 type Hook = Box<dyn Fn(usize) -> Result<()>>;
 
 /// The build of the package is not root and may not set the set-group-ID bit.
@@ -47,6 +55,9 @@ pub struct Fake {
     pub launched: RefCell<Vec<Uuid>>,
     pub launch_fails: Cell<bool>,
     pub unclean: Cell<bool>,
+    pub true_times: Cell<bool>,
+    /// Whether the device of the drive still gives bytes.
+    pub answers: Cell<bool>,
     attached: Cell<usize>,
     /// Runs before the source opens for the time that it gets, from 1.
     pub on_attach: RefCell<Hook>,
@@ -65,6 +76,8 @@ impl Fake {
             launched: RefCell::default(),
             launch_fails: Cell::new(false),
             unclean: Cell::new(false),
+            true_times: Cell::new(true),
+            answers: Cell::new(true),
             attached: Cell::new(0),
             on_attach: RefCell::new(Box::new(|_| Ok(()))),
             placed: Cell::new(0),
@@ -113,8 +126,14 @@ impl Host for Fake {
             .map(|open| Attached {
                 top: open.into(),
                 unclean: self.unclean.get(),
+                true_times: self.true_times.get(),
+                device: matches!(from, Origin::Drive { .. }).then(|| "/dev/none".into()),
             })
             .map_err(|_| Error::NotFound("The server has no such share."))
+    }
+
+    fn answers(&self, _: &str) -> bool {
+        self.answers.get()
     }
 
     fn shelf(&self, folder: Uuid) -> Result<Shelf> {
@@ -218,7 +237,11 @@ impl World {
     }
 
     pub fn start(&self, picks: &[&str]) -> Uuid {
-        let answer = self.ask("start", &request(picks)).unwrap();
+        self.start_with(&request(picks))
+    }
+
+    pub fn start_with(&self, request: &Value) -> Uuid {
+        let answer = self.ask("start", request).unwrap();
         answer["job"].as_str().unwrap().parse().unwrap()
     }
 
@@ -294,6 +317,13 @@ impl World {
         }
         found
     }
+}
+
+/// The same choice from the drive.
+pub fn drive_request(picks: &[&str]) -> Value {
+    let mut request = request(picks);
+    request["source"] = json!({ "kind": "drive", "id": "AA-BB" });
+    request
 }
 
 pub fn request(picks: &[&str]) -> Value {

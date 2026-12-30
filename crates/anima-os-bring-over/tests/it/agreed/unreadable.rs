@@ -3,24 +3,16 @@ use std::{
     cell::Cell,
     fs::File,
     io::{self, Read as _, Seek as _},
-    os::fd::AsFd,
 };
 
 use anima_os_bring_over::{Error, engine::again::Reading, engine::names::Names};
 use rustix::io::Errno;
 use serde_json::{Value, json};
 
-use crate::world::World;
+use crate::world::{World, file_name};
 
 thread_local! {
     static BAD_READS: Cell<usize> = const { Cell::new(0) };
-}
-
-fn name(open: impl AsFd) -> String {
-    use std::os::fd::AsRawFd as _;
-    let link = format!("/proc/self/fd/{}", open.as_fd().as_raw_fd());
-    let path = std::fs::read_link(link).unwrap();
-    path.file_name().unwrap().to_string_lossy().into_owned()
 }
 
 fn failed(errno: Errno) -> io::Error {
@@ -30,13 +22,13 @@ fn failed(errno: Errno) -> io::Error {
 
 /// Each file "BAD" has a bad block after 2 MiB, and each file "ODD" cannot be read in this way.
 const FAILING: Reading = Reading {
-    file: |file: &mut File, buffer| match &*name(&*file) {
+    file: |file: &mut File, buffer| match &*file_name(&*file) {
         "BAD" if file.stream_position()? >= 2 << 20 => Err(failed(Errno::IO)),
         "ODD" => Err(failed(Errno::OPNOTSUPP)),
         _ => file.read(buffer),
     },
     folder: |open| {
-        if name(open) == "BAD FOLDER" {
+        if file_name(open) == "BAD FOLDER" {
             BAD_READS.set(BAD_READS.get() + 1);
             return Err(Errno::IO);
         }

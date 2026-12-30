@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::{Outcome, Phase, Problem, Record, Setting, journal_error, name, now};
 use crate::{
     Error, Result, Wish,
-    engine::{Amount, again::Trouble, staging::Staging},
+    engine::{Amount, Finished, again::Trouble, staging::Staging},
     private,
 };
 
@@ -44,11 +44,12 @@ pub fn run(setting: &Setting<'_>, id: Uuid) -> Result<()> {
         return Ok(());
     };
     // Without the list, the bad files are read again.
-    let bad = private::read(&setting.trouble(id)).ok().flatten();
+    let trouble = private::read_sound(&setting.trouble(id)).ok().flatten();
     let run = Run {
         setting,
         record,
-        trouble: Trouble::new(bad.unwrap_or_default()),
+        trouble: trouble.unwrap_or_default(),
+        finished: None,
         pulse: Pulse {
             setting,
             worker,
@@ -56,6 +57,7 @@ pub fn run(setting: &Setting<'_>, id: Uuid) -> Result<()> {
             seen: Amount::default(),
             most_files: 0,
             total: 0,
+            can_pause: false,
         },
     };
     run.go()
@@ -76,6 +78,8 @@ struct Run<'a> {
     setting: &'a Setting<'a>,
     record: Record,
     trouble: Trouble,
+    /// Open from the first use to the end of the run, because it knows what this run read itself.
+    finished: Option<Finished>,
     pulse: Pulse<'a>,
 }
 
@@ -179,9 +183,9 @@ impl Run<'_> {
     }
 
     fn save(&self) -> Result<()> {
-        let bad = self.trouble.bad();
-        if !bad.is_empty() {
-            private::write(&self.setting.trouble(self.record.id), &bad)?;
+        let trouble = self.trouble.remembered();
+        if trouble != Trouble::default() {
+            private::write(&self.setting.trouble(self.record.id), &trouble)?;
         }
         self.record.save(self.setting)
     }
@@ -263,6 +267,8 @@ struct Pulse<'a> {
     seen: Amount,
     most_files: u64,
     total: u64,
+    /// Only a copy rests on a wish. A job that rests in another step would not go on.
+    can_pause: bool,
 }
 
 impl Pulse<'_> {
@@ -290,7 +296,7 @@ impl Pulse<'_> {
         if self.worker.cancel_requested().unwrap_or(false) || self.setting.cancel(id).exists() {
             return Err(Error::Stopped(Wish::Cancel));
         }
-        if self.setting.pause(id).exists() {
+        if self.can_pause && self.setting.pause(id).exists() {
             return Err(Error::Stopped(Wish::Pause));
         }
         Ok(())

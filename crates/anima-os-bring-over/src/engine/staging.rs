@@ -13,8 +13,8 @@ use std::{
 
 use rustix::{
     fs::{
-        AtFlags, Dir, DirEntry, FileType, Gid, Mode, RenameFlags, Stat, Timestamps, Uid, fchmod,
-        fchown, fstat, futimens, mkdirat, renameat_with, statat, syncfs, unlinkat,
+        AtFlags, Dir, DirEntry, FileType, Gid, Mode, RenameFlags, Stat, Timespec, Timestamps, Uid,
+        fchmod, fchown, fstat, futimens, mkdirat, renameat_with, statat, syncfs, unlinkat,
     },
     io::Errno,
     process::geteuid,
@@ -142,23 +142,27 @@ impl Staging {
         }
     }
 
-    /// The files that are here, or only those of one spot.
+    /// Whether the private folder has a copy of a file at this path with the size and the time of
+    /// `was`.
+    pub(super) fn has_copy(&self, path: &str, was: &Stat) -> bool {
+        let staged = statat(&self.open, path, AtFlags::SYMLINK_NOFOLLOW);
+        staged.is_ok_and(|staged| is_copy(&staged, was))
+    }
+
+    /// The files in one staged place.
     ///
     /// # Errors
     /// The private folder cannot be read.
-    pub fn amount(&self, spot: Option<&Spot>) -> Result<Amount> {
+    pub fn amount(&self, spot: &Spot) -> Result<Amount> {
         let mut found = Amount::default();
-        let mut open = self.open.try_clone().map_err(Error::at_folder)?;
-        if let Some(spot) = spot {
-            let (from, staged) = self.at(spot)?;
-            let stat = statat(&from, &staged, AtFlags::SYMLINK_NOFOLLOW);
-            let stat = stat.map_err(Error::at_folder)?;
-            if !is_folder(&stat) {
-                found.add(u64::try_from(stat.st_size).unwrap_or(0));
-                return Ok(found);
-            }
-            open = folder(from, staged).map_err(Error::at_folder)?;
+        let (from, staged) = self.at(spot)?;
+        let stat = statat(&from, &staged, AtFlags::SYMLINK_NOFOLLOW);
+        let stat = stat.map_err(Error::at_folder)?;
+        if !is_folder(&stat) {
+            found.add(u64::try_from(stat.st_size).unwrap_or(0));
+            return Ok(found);
         }
+        let open = folder(from, staged).map_err(Error::at_folder)?;
         each(&open, "", &mut |_, stat, _| {
             if !is_folder(stat) {
                 found.add(u64::try_from(stat.st_size).unwrap_or(0));
@@ -298,19 +302,52 @@ impl Access {
     }
 }
 
+/// The time of the last new content. A damaged drive can give one that no clock has: then it is 0.
+fn time(stat: &Stat) -> Timespec {
+    let nanoseconds = i64::try_from(stat.st_mtime_nsec).ok();
+    let nanoseconds = nanoseconds.filter(|part| (0..1_000_000_000).contains(part));
+    Timespec {
+        tv_sec: nanoseconds.map_or(0, |_| stat.st_mtime),
+        tv_nsec: nanoseconds.unwrap_or(0),
+    }
+}
+
+/// Whether `staged` is a file with the size and the time of `was`.
+pub(super) fn is_copy(staged: &Stat, was: &Stat) -> bool {
+    FileType::from_raw_mode(staged.st_mode) == FileType::RegularFile
+        && (staged.st_size, time(staged)) == (was.st_size, time(was))
+}
+
 /// Give a file or a folder the times that it has at the source.
 pub(super) fn set_times(open: impl std::os::fd::AsFd, was: &rustix::fs::Stat) -> Result<()> {
-    let time = rustix::fs::Timespec {
-        tv_sec: was.st_mtime,
-        tv_nsec: was.st_mtime_nsec.try_into().unwrap_or(0),
-    };
     let times = Timestamps {
-        last_access: time,
-        last_modification: time,
+        last_access: time(was),
+        last_modification: time(was),
     };
     futimens(open, &times).map_err(Error::at_folder)
 }
 
 pub(super) fn sync(file: &File) -> Result<()> {
     file.sync_all().map_err(Error::at_folder)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_time_that_no_clock_has_becomes_0() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("file");
+        let file = File::create(&path).unwrap();
+        let mut was = rustix::fs::stat(&path).unwrap();
+        // The second one means "now" to the kernel.
+        for nanoseconds in [1_000_000_001, 0x3fff_ffff] {
+            was.st_mtime_nsec = nanoseconds;
+            set_times(&file, &was).unwrap();
+            let staged = rustix::fs::stat(&path).unwrap();
+            assert_eq!((staged.st_mtime, staged.st_mtime_nsec), (0, 0));
+            assert!(is_copy(&staged, &was));
+        }
+    }
 }

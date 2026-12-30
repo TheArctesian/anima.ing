@@ -186,9 +186,9 @@ fn level(
     let Some(open) = again.reopen(path)? else {
         return Ok(None);
     };
-    let Ok(level) = read(open) else {
-        again.give_up(path);
-        return Ok(None);
+    let level = match read(open) {
+        Ok(level) => level,
+        Err(errno) => return again.failed(path, errno).map(|()| None),
     };
     again.rescued()?;
     level.names.require_few().map(|()| Some(level))

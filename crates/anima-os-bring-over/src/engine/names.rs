@@ -34,14 +34,42 @@ impl Names {
             if [c".", c".."].contains(&name) {
                 continue;
             }
-            names.text.extend_from_slice(name.to_bytes_with_nul());
-            names.count += 1;
+            names.add(name);
             // A hostile server can send names without end.
             if names.count > MOST {
                 break;
             }
         }
-        Ok(names)
+        Ok(names.once())
+    }
+
+    fn add(&mut self, name: &CStr) {
+        self.text.extend_from_slice(name.to_bytes_with_nul());
+        self.count += 1;
+    }
+
+    /// A server can give a name twice. The same file must not count twice.
+    fn once(self) -> Self {
+        let name = |start: usize| CStr::from_bytes_until_nul(self.text.get(start..)?).ok();
+        let (mut starts, mut at) = (Vec::with_capacity(self.count), 0);
+        while let Some(found) = name(at) {
+            starts.push(at);
+            at += found.to_bytes_with_nul().len();
+        }
+        starts.sort_unstable_by_key(|start| name(*start));
+        starts.dedup_by_key(|start| name(*start));
+        if starts.len() == self.count {
+            return self;
+        }
+        let mut names = Self {
+            text: Vec::with_capacity(self.text.len()),
+            at: 0,
+            count: 0,
+        };
+        for name in starts.into_iter().filter_map(name) {
+            names.add(name);
+        }
+        names
     }
 
     /// # Errors
@@ -70,5 +98,26 @@ impl Names {
 
     pub fn each(mut self) -> impl Iterator<Item = CString> {
         std::iter::from_fn(move || self.following())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_that_comes_twice_counts_once() {
+        let folder = tempfile::tempdir().unwrap();
+        for name in ["b", "a", "ab"] {
+            std::fs::write(folder.path().join(name), "x").unwrap();
+        }
+        let mut names = Names::of(std::fs::File::open(folder.path()).unwrap()).unwrap();
+        assert_eq!(names.count, 3);
+        for name in [c"a", c"ab", c"a"] {
+            names.add(name);
+        }
+        let names = names.once();
+        assert_eq!(names.count, 3);
+        assert!(names.each().eq([c"a", c"ab", c"b"].map(CStr::to_owned)));
     }
 }

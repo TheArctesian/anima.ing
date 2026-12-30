@@ -1,7 +1,7 @@
 //! The two walks through the source: the check, and the copy, which is a check too.
 use std::{collections::BTreeSet, os::fd::AsFd as _, os::fd::OwnedFd};
 
-use super::{Copied, Run, shared};
+use super::{Found, Run, shared};
 use crate::{
     Error, Result,
     engine::{
@@ -10,17 +10,18 @@ use crate::{
         copying::Copying,
         skips::{Missing, Skips},
         staging::{Staging, taken_names},
-        survey::{Survey, Tally},
+        survey::{Copied, Survey, Tally},
         walk::{Left, top_names, walk},
     },
     path::SourcePath,
     private,
-    work::{Changed, Check, supply::Supply},
+    work::{Changed, Check, Origin, supply::Supply},
 };
 
 impl Run<'_> {
-    /// Only reads. It counts what would come and lists what would not.
-    pub(super) fn check(&mut self) -> Result<()> {
+    /// Only reads. It counts what would come and lists what would not. The answer is whether there is
+    /// anything to bring.
+    pub(super) fn check(&mut self) -> Result<bool> {
         let folder = self.shelf()?;
         let shared = shared(&folder.path)?;
         let password = self.record.password(self.setting)?;
@@ -30,14 +31,14 @@ impl Run<'_> {
         let first = self.record.changed.is_none();
         let (taken, mut tally) = self.taken(&shared, &mut supply)?;
         self.record.taken = taken;
+        let staging = Staging::find(shared, self.record.id, self.record.staging)?;
+        if staging.is_some() {
+            self.open_finished()?;
+        }
+        let (mut kept, mut opened) = (Amount::default(), false);
         let (pulse, mut missing) = (&mut self.pulse, BTreeSet::new());
-        for (_, pick) in self.record.chosen() {
-            let top = if first {
-                Ok(supply.folder(&pick.path)?)
-            } else {
-                supply.known_folder(&pick.path)?
-            };
-            let top = match top {
+        for (index, pick) in self.record.chosen() {
+            let top = match supply.chosen(&pick.path, first)? {
                 Ok(top) => top,
                 Err(why) => {
                     tally.left(pick.path.as_str(), why);
@@ -51,23 +52,38 @@ impl Run<'_> {
                 Missing::Tell
             };
             let mut skips = Skips::new(&pick.path, &parts, &passed, rule);
+            let supply_times = supply.true_times;
             let mut connect = |path: &str| supply.again(path);
             let mut again = Again::new(&mut connect, &mut self.trouble, self.setting.reading);
             let mut beat = |_: Amount| pulse.beat(Amount::default());
-            let mut survey = Survey {
-                tally,
-                pulse: &mut beat,
-            };
+            if let Some(finished) = &mut self.finished {
+                finished.true_times = supply_times;
+            }
+            let copied = staging.as_ref().zip(self.finished.as_ref());
+            let mut survey = Survey::new(tally, &mut beat);
+            survey.kept = kept;
+            survey.copied = copied.map(|(staging, finished)| Copied {
+                staging,
+                finished,
+                index,
+                top: &pick.path,
+            });
             walk(top, &pick.path, (&mut skips, &mut again), &mut survey)?;
-            tally = survey.tally;
+            (tally, kept, opened) = (survey.tally, survey.kept, true);
             missing.append(&mut skips.missing);
         }
-        if let Some(staging) = Staging::find(shared, self.record.id, self.record.staging)? {
-            self.record.kept = staging.amount(None)?;
-        }
+        self.record.kept = kept;
         let mut check = Check::new(tally, supply.unclean, missing);
         check.compare(folder.free, self.record.kept);
         self.record.check = Some(check);
+        Ok(opened || !self.record.placed.is_empty())
+    }
+
+    fn open_finished(&mut self) -> Result<()> {
+        if self.finished.is_none() {
+            let list = self.setting.finished(self.record.id);
+            self.finished = Some(Finished::open(&list)?);
+        }
         Ok(())
     }
 
@@ -103,7 +119,7 @@ impl Run<'_> {
     }
 
     /// Copy into the private folder, where nobody sees the files yet.
-    pub(super) fn copy(&mut self) -> Result<Copied> {
+    pub(super) fn copy(&mut self) -> Result<Found> {
         let _only = self.wait_for_turn()?;
         let folder = self.shelf()?;
         let shared = shared(&folder.path)?;
@@ -115,7 +131,13 @@ impl Run<'_> {
         let staging = Staging::open(shared, self.record.id, self.record.staging)?;
         self.record.staging = Some(staging.inode()?);
         self.save()?;
-        let finished = Finished::open(&self.setting.finished(self.record.id))?;
+        self.open_finished()?;
+        let finished = self.finished.as_mut().ok_or(Error::Records)?;
+        // A person can take a drive away between two passes and change it at another computer. A
+        // server that did not answer for a moment is as after a long copy without a break.
+        if matches!(from, Origin::Drive { .. }) {
+            finished.forget_this_run();
+        }
         let approved = self.record.check.clone().ok_or(Error::NotReady)?;
         let known = approved.missing.clone();
         self.pulse.total = approved.bytes;
@@ -134,33 +156,49 @@ impl Run<'_> {
             };
             let (passed, parts) = self.record.passed_by(pick);
             let mut skips = Skips::new(&pick.path, &parts, &passed, Missing::Known(&known));
+            let times = supply.true_times;
             let mut connect = |path: &str| supply.again(path);
             let mut again = Again::new(&mut connect, &mut self.trouble, self.setting.reading);
+            copying.finished.true_times = times;
             copying.bring(index, (top, &pick.path), (&mut skips, &mut again))?;
             missing.append(&mut skips.missing);
             brought.push((index, pick.path.clone()));
         }
         let mut now = Check::new(copying.tally.clone(), supply.unclean, missing);
         if approved.agrees(&now) {
-            let mut files = 0;
-            for (index, path) in &brought {
-                files += copying.sweep(*index, path)?;
-            }
-            // What gets a name is what was counted.
-            if files != now.files {
-                return Err(Error::Folder);
-            }
-            let spots = self.spots(&staging, &brought)?;
-            if spots.is_empty() && self.record.placed.is_empty() {
-                return Ok(Copied::Nothing);
-            }
-            private::write(&self.setting.placing(self.record.id), &spots)?;
-            return Ok(Copied::Agreed);
+            sweep(&copying, &brought)?;
+            return self.agreed(&staging, &brought);
         }
-        self.record.kept = staging.amount(None)?;
+        // Each file of the new check was copied or found safe in this pass.
+        self.record.kept = copying.tally.found;
         now.compare(folder.free, self.record.kept);
         self.record.changed = Some(Changed::new(&approved, self.record.placed_amount));
         self.record.check = Some(now);
-        Ok(Copied::Changed)
+        if brought.is_empty() && self.record.placed.is_empty() {
+            return Ok(Found::Nothing);
+        }
+        Ok(Found::Changed)
     }
+
+    /// Note what gets which name.
+    fn agreed(&self, staging: &Staging, brought: &[(usize, SourcePath)]) -> Result<Found> {
+        let spots = self.spots(staging, brought)?;
+        if spots.is_empty() && self.record.placed.is_empty() {
+            return Ok(Found::Nothing);
+        }
+        private::write(&self.setting.placing(self.record.id), &spots)?;
+        Ok(Found::Agreed)
+    }
+}
+
+/// Erase what is not in this pass. What gets a name is then what was counted.
+fn sweep(copying: &Copying<'_>, brought: &[(usize, SourcePath)]) -> Result<()> {
+    let mut files = 0;
+    for (index, path) in brought {
+        files += copying.sweep(*index, path)?;
+    }
+    if files != copying.tally.found.files {
+        return Err(Error::Folder);
+    }
+    Ok(())
 }

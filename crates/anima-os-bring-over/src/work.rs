@@ -31,6 +31,8 @@ use crate::{
 };
 
 const OWNER: &str = "bring-over";
+/// A job with this error can only be cancelled.
+const NOTHING_LEFT: Error = Error::NotFound("The source has nothing of the choice any more.");
 const LOCK_LIMIT: Duration = Duration::from_secs(5);
 
 /// The server around the jobs, and the places of their records.

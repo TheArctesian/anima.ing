@@ -17,12 +17,19 @@ pub fn write(path: &Path, record: &impl Serialize) -> Result<()> {
 
 /// `None` when the file does not exist. A damaged one is an error.
 pub fn read<T: DeserializeOwned>(path: &Path) -> Result<Option<T>> {
+    let record = bytes(path)?.map(|bytes| serde_json::from_slice(&bytes));
+    record.transpose().map_err(Error::at_records)
+}
+
+/// `None` also when the file is damaged.
+pub fn read_sound<T: DeserializeOwned>(path: &Path) -> Result<Option<T>> {
+    Ok(bytes(path)?.and_then(|bytes| serde_json::from_slice(&bytes).ok()))
+}
+
+fn bytes(path: &Path) -> Result<Option<Vec<u8>>> {
     match fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes)
-            .map(Some)
-            .map_err(Error::at_records),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(Error::at_records(error)),
+        other => other.map(Some).map_err(Error::at_records),
     }
 }
 

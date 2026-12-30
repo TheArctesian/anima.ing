@@ -256,7 +256,9 @@ async function checkJobs(tools) {
   await click('[data-bring-job] [data-action=folder-open]');
   await assert(`${text('main h1')} === 'Family photos'`, 'The folder opens from the copy');
   await visit(tools, 'few', `fixture.folderJob('ready', {check: fixture.checkedCopy({fits: false, freeBytes: 1024 ** 3})})`);
-  await assert(`${card}.includes('This does not fit.') && !document.querySelector('[data-action=bring-approve]')`, 'What does not fit cannot be started');
+  await assert(`${card}.includes('This does not fit.') && ${card}.includes('Then choose Start copying.') && !!document.querySelector('[data-action=bring-approve]')`, 'What does not fit can start after the person made space');
+  await visit(tools, 'few', `fixture.folderJob('interrupted', {check: fixture.checkedCopy({fits: false, freeBytes: 0}), error: {code: 'no_space', message: 'There is not enough space in the folder.'}})`);
+  await assert(`${card}.includes('Then choose Go on.') && !!document.querySelector('[data-action=bring-resume]')`, 'A full folder keeps the copy and says how to go on');
   await visit(tools, 'few', `fixture.folderJob('ready', {check: fixture.checkedCopy({fits: null, freeBytes: null, left: [], leftCount: 0})})`);
   await assert(`${card}.includes('It is not known whether this fits.') && ${card}.includes('Size not known') && ${card}.includes('Nothing was left out') && !!document.querySelector('[data-action=bring-approve]')`, 'An unknown space is told');
   await visit(tools, 'few', `fixture.folderJob('failed', {error: {code: 'no_space', message: 'There is not enough space in the folder.'}})`);

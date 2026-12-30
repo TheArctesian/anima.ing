@@ -25,7 +25,7 @@ let
     };
     users.users.ann.isNormalUser = true;
     systemd.tmpfiles.rules = [ "d /srv/media 0755 ann users -" ];
-    environment.systemPackages = [ pkgs.samba ];
+    environment.systemPackages = [ pkgs.samba pkgs.iproute2 ];
   };
 in pkgs.testers.runNixOSTest {
   name = "anima-os-bring-over";
@@ -59,6 +59,7 @@ in pkgs.testers.runNixOSTest {
   };
   testScript = ''
     import json
+    import re
     import shlex
     import uuid
 
@@ -124,6 +125,7 @@ in pkgs.testers.runNixOSTest {
         # Without the password file and with no part of a copy that a person did not get.
         server.fail(f"grep -rqF -- {PASSWORD} /persist /run /tmp /var/log")
         server.fail(f"journalctl --no-pager | grep -F -- {PASSWORD}")
+        server.fail("journalctl --no-pager | grep -wF ann")
         assert ".anima-bring-" not in server.succeed(f"ls -A {path_of(target)}")
         server.wait_until_fails("losetup --list --noheadings | grep .", timeout=30)
         server.wait_until_fails(CONNECTED, timeout=60)
@@ -156,6 +158,9 @@ in pkgs.testers.runNixOSTest {
         "chown -R ann:users /srv/media",
     )
     films = sums(attic, "/srv/media/Films")
+    # 25 MB in a second, so that the 800 MB of the films take half a minute on each computer.
+    attic.succeed("tc qdisc add dev eth1 root tbf rate 200mbit burst 256kb latency 200ms")
+    attic.succeed("tc qdisc show dev eth1 | grep tbf")
 
     boot(first=True)
     stick = server.succeed("lsblk --noheadings --paths --output NAME,TRAN | awk '$2 == \"usb\" {print $1}'").strip()
@@ -166,6 +171,7 @@ in pkgs.testers.runNixOSTest {
         "echo song > /mnt/Music/Rock/song && echo private > /mnt/Music/Secret/diary",
         "chmod 6755 /mnt/Music/Rock/song && ln -s /etc/shadow /mnt/Music/Rock/shadow",
         "mknod /mnt/Music/Rock/disk b 8 0",
+        "echo ours > /mnt/Music/Rock/.anima-notes",
         "umount /mnt && udevadm settle",
     )
     before = server.succeed(f"sha256sum < {stick}")
@@ -185,7 +191,7 @@ in pkgs.testers.runNixOSTest {
         name = start(blue, {"Music": ["Music/Secret"]}, family)
         check = wait(name, "ready")["check"]
         assert check["files"] == 1 and check["fits"] and check["warnings"] == [], check
-        assert sorted(left["code"] for left in check["left"]) == ["link", "special"], check
+        assert sorted(left["code"] for left in check["left"]) == ["bad_path", "link", "special"], check
         server.succeed(f"test -z \"$(ls -A {path})\"")
         ask("approve", job=name)
         wait(name, "done")
@@ -244,11 +250,12 @@ in pkgs.testers.runNixOSTest {
         in_the_middle(name)
         # What `nothing_left` looks for is there now.
         server.succeed(CONNECTED)
-        server.succeed("pgrep -f 'anima-os-bring-over run'")
+        server.succeed(f"systemctl is-active anima-bring-over@{name}.service")
         # The kernel keeps 15 letters of the name of a program.
         server.fail("ss -Hltnup | grep anima-os-bring")
         attic.block()
         server.sleep(45)
+        assert job(name)["state"] == "copying", "the cut came after the end"
         attic.unblock()
         wait(name, "done", 600)
         assert sums(server, f"{path}/Films") == films
@@ -304,39 +311,49 @@ in pkgs.testers.runNixOSTest {
         drives = ask("sources")["drives"]
         return {"kind": "drive", "id": next(drive["id"] for drive in drives if drive["name"] == label)}
 
-    with subtest("a drive with a bad block"):
-        server.succeed("mkfs.ext4 -q -b 4096 -L Worn /dev/vdc && mount /dev/vdc /mnt && mkdir /mnt/Old")
-        server.succeed("for n in a bad c; do head -c 3M /dev/urandom > /mnt/Old/$n; done")
-        good = sums(server, "/mnt/Old")
-        server.succeed("umount /mnt")
-        # The middle of the file, in sectors of 512 bytes.
-        block = int(server.succeed("debugfs -R 'bmap /Old/bad 384' /dev/vdc 2>/dev/null").strip())
-        size = int(server.succeed("blockdev --getsz /dev/vdc").strip())
-        first, after = block * 8, block * 8 + 8
-        table = f"0 {first} linear /dev/vdc 0\\n{first} 8 error\\n{after} {size - after} linear /dev/vdc {after}\\n"
-        server.succeed(f"printf '{table}' | dmsetup create worn && udevadm settle")
-        server.fail("dd if=/dev/mapper/worn of=/dev/null bs=4096 iflag=direct")
-        name = start(source("Worn"), {"Old": []}, family)
-        assert wait(name, "ready")["check"]["files"] == 3
-        ask("approve", job=name)
-        now = wait(name, "ready", 300)
-        assert now["check"]["left"] == [{"path": "Old/bad", "code": "unreadable"}], now
-        assert now["changed"]["files"] == 3 and now["check"]["files"] == 2, now
-        server.fail(f"test -e {path}/Old")
-        ask("approve", job=name)
-        wait(name, "done")
-        assert sums(server, f"{path}/Old") == [line for line in good if not line.endswith(" bad")]
-        nothing_left(family)
-        server.succeed("dmsetup remove --retry worn && udevadm settle")
+    def sector_of(path, block):
+        # The place on the drive of one block of 4096 bytes of a file.
+        for line in server.succeed(f"filefrag -v {path}").splitlines():
+            extent = re.match(r"\s*\d+:\s*(\d+)\.\.\s*(\d+):\s*(\d+)\.\.", line)
+            if extent and int(extent[1]) <= block <= int(extent[2]):
+                return (int(extent[3]) + block - int(extent[1])) * 8
+        raise AssertionError(f"{path} has no such block")
 
+    for kind, make in {"ext4": "mkfs.ext4 -q -F -b 4096", "xfs": "mkfs.xfs -q -f -b size=4096"}.items():
+        with subtest(f"a drive with {kind} and a bad block"):
+            label = f"Worn-{kind}"
+            server.succeed(f"{make} -L {label} /dev/vdc && mount /dev/vdc /mnt && mkdir /mnt/Old")
+            server.succeed("for n in a bad c; do head -c 3M /dev/urandom > /mnt/Old/$n; done; sync")
+            good = sums(server, "/mnt/Old")
+            first = sector_of("/mnt/Old/bad", 384)
+            server.succeed("umount /mnt")
+            after = first + 8
+            size = int(server.succeed("blockdev --getsz /dev/vdc").strip())
+            table = f"0 {first} linear /dev/vdc 0\\n{first} 8 error\\n{after} {size - after} linear /dev/vdc {after}\\n"
+            server.succeed(f"printf '{table}' | dmsetup create worn && udevadm settle")
+            server.fail("dd if=/dev/mapper/worn of=/dev/null bs=4096 iflag=direct")
+            name = start(source(label), {"Old": []}, family)
+            assert wait(name, "ready")["check"]["files"] == 3
+            ask("approve", job=name)
+            now = wait(name, "ready", 300)
+            assert now["check"]["left"] == [{"path": "Old/bad", "code": "unreadable"}], now
+            assert now["changed"]["files"] == 3 and now["check"]["files"] == 2, now
+            server.fail(f"test -e {path}/Old")
+            ask("approve", job=name)
+            wait(name, "done")
+            assert sums(server, f"{path}/Old") == [line for line in good if not line.endswith(" bad")]
+            nothing_left(family)
+            server.succeed(f"dmsetup remove --retry worn && udevadm settle && rm -r {path}/Old")
+
+    # How to make it, what reads it, how it is written, and how it opens without a repair.
     formats = {
-        "ext4": ("mkfs.ext4 -q -F -L", "ext4", ""),
-        "xfs": ("mkfs.xfs -q -f -L", "xfs", ""),
+        "ext4": ("mkfs.ext4 -q -F -L", "ext4", "", "ro,noload"),
+        "xfs": ("mkfs.xfs -q -f -L", "xfs", "", "ro,norecovery"),
         # The newest file is then only in the log.
-        "btrfs": ("mkfs.btrfs -q -f -L", "btrfs", "-o commit=300"),
-        "ntfs": ("mkfs.ntfs -q -F -f -L", "ntfs3", ""),
+        "btrfs": ("mkfs.btrfs -q -f -L", "btrfs", "-o commit=300", "ro,rescue=nologreplay"),
+        "ntfs": ("mkfs.ntfs -q -F -f -L", "ntfs3", "", "ro"),
     }
-    for kind, (make, reader, options) in formats.items():
+    for kind, (make, reader, options, unrepaired) in formats.items():
         with subtest(f"a drive with {kind} that was pulled out"):
             label = f"Pulled-{kind}"
             server.succeed(f"{make} {label} /dev/vdc && mount -t {reader} {options} /dev/vdc /mnt")
@@ -350,8 +367,14 @@ in pkgs.testers.runNixOSTest {
             name = start(source(label), {kind: []}, family)
             now = wait(name, "ready")
             assert now["check"]["warnings"] == [{"code": "not_closed_well"}], now
+            # Another copy or a look has the drive open at the same time.
+            loop = server.succeed("losetup --read-only --find --show /dev/vdc").strip()
+            server.succeed(f"mount -t {reader} -o {unrepaired} {loop} /mnt")
+            names = [entry["name"] for entry in ask("browse", source=source(label), path="")["entries"]]
+            assert kind in names, names
             ask("approve", job=name)
             wait(name, "done")
+            server.succeed(f"umount /mnt && losetup --detach {loop}")
             server.succeed(f"grep first {path}/{kind}/first")
             nothing_left(family)
             assert server.succeed("sha256sum < /dev/vdc") == image, "the drive was changed"
@@ -381,8 +404,15 @@ in pkgs.testers.runNixOSTest {
         name = approved(login(), {"media/Films": []}, filled)
         in_the_middle(name)
         server.execute(f"head -c 600M /dev/urandom > {path_of(filled)}/other; sync")
-        assert wait(name, "failed", 600)["error"]["code"] == "no_space"
-        server.succeed(f"test $(ls -A {path_of(filled)}) = other")
+        now = wait(name, "interrupted", 600)
+        assert now["error"]["code"] == "no_space" and now["check"]["fits"] is False, now
+        server.succeed(f"test -d {path_of(filled)}/.anima-bring-{name}")
+        ask("resume", "no_space", job=name)
+        # The person raises the limit, and the copy goes on.
+        server.succeed(f"anima-os-folders set-limit {filled} {4 * GIB}")
+        ask("resume", job=name)
+        wait(name, "done", 600)
+        assert sums(server, f"{path_of(filled)}/Films") == films
         nothing_left(filled)
 
     with subtest("the journal names no file, and the old server is as it was"):
@@ -391,6 +421,9 @@ in pkgs.testers.runNixOSTest {
         # The unit of a job has its own lines there, so the search looks at the right place.
         server.succeed(f"journalctl --no-pager --unit=anima-bring-over@{name}.service | grep 'Copy of folders'")
         server.fail("journalctl --no-pager --unit='anima-bring-over*' | grep -E 'media|Films|Photos|Music|Blue|attic'")
+        # The kernel names the share in its own log, so the search for the user name above is at the
+        # right place.
+        server.succeed("journalctl --no-pager --dmesg | grep -F /media")
         attic.succeed("test $(ls /srv/media/Films | wc -l) = 20 && grep raw /srv/media/Photos/Raw/big.raw")
         assert sums(attic, "/srv/media/Films") == films
   '';

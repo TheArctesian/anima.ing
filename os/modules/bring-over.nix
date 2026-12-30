@@ -34,7 +34,8 @@ let
       DeviceAllow = [ "block-* r" "/dev/loop-control rw" "block-loop rw" ];
       # The answer names folders of people. The records hold what a person must know.
       StandardOutput = "null";
-      # Only codes, kinds of errors and the numbers of jobs: no path, name, address or password.
+      # The program writes only codes, kinds of errors and the numbers of jobs. The kernel writes the
+      # address and the share of an old server to its own log, and no user name and no password.
       StandardError = "journal";
       Nice = 15;
       IOSchedulingClass = "idle";

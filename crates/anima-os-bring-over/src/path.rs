@@ -8,6 +8,9 @@ const NAME_BYTES: usize = 255;
 const PATH_BYTES: usize = 4000;
 /// Folders inside each other. Each one keeps two files open during a copy.
 pub const DEPTH: usize = 128;
+/// The names that this server keeps for itself in a shared folder. The program of the folders hides
+/// them, so a file with such a name could not be seen or removed.
+const SYSTEM: &str = ".anima-";
 /// The start of the name of our private folder inside a shared folder.
 pub const STAGING: &str = ".anima-bring-";
 
@@ -18,7 +21,7 @@ pub fn works(name: &str) -> bool {
         && name != "."
         && name != ".."
         && name.len() <= NAME_BYTES
-        && !name.starts_with(STAGING)
+        && !name.starts_with(SYSTEM)
         && !name
             .chars()
             .any(|letter| letter.is_control() || letter == '/')
@@ -161,6 +164,7 @@ mod tests {
             "a\0b",
             "a\nb",
             ".anima-bring-x",
+            "a/.anima-x/b",
         ] {
             assert!(path(bad).is_err(), "{bad:?}");
         }

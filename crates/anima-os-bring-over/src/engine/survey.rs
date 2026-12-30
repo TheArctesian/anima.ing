@@ -6,11 +6,12 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 
 use super::{
-    Amount, Pulse,
+    Amount, Finished, Pulse,
     again::Again,
+    staging::Staging,
     walk::{Found, Left, Visit},
 };
-use crate::{Error, Result};
+use crate::{Error, Result, path::SourcePath};
 
 const SHOWN: usize = 100;
 const FILES: u64 = 5_000_000;
@@ -76,9 +77,45 @@ impl Tally {
     }
 }
 
+/// What an earlier pass copied of the folder with the number `index`, whose path is `top`.
+#[derive(Clone, Copy)]
+pub struct Copied<'a> {
+    pub staging: &'a Staging,
+    pub finished: &'a Finished,
+    pub index: usize,
+    pub top: &'a SourcePath,
+}
+
+impl Copied<'_> {
+    /// Whether the copy of this file needs no more room. When the time proves nothing, the copy
+    /// reads the file again, and writes it only when it has other bytes.
+    fn has(&self, found: &Found<'_>) -> bool {
+        let inside = found.path.strip_prefix(self.top.as_str());
+        let inside = inside.unwrap_or(found.path).trim_start_matches('/');
+        let path = format!("{}/{inside}", self.index);
+        let known = self.finished.has(found.path, &found.stat);
+        (known || !self.finished.proves(&found.stat)) && self.staging.has_copy(&path, &found.stat)
+    }
+}
+
 pub struct Survey<'a> {
     pub tally: Tally,
+    /// The files of the tally that are copied already.
+    pub kept: Amount,
+    pub copied: Option<Copied<'a>>,
     pub pulse: &'a mut Pulse<'a>,
+}
+
+impl<'a> Survey<'a> {
+    #[must_use]
+    pub const fn new(tally: Tally, pulse: &'a mut Pulse<'a>) -> Self {
+        Self {
+            tally,
+            kept: Amount { files: 0, bytes: 0 },
+            copied: None,
+            pulse,
+        }
+    }
 }
 
 impl Visit for Survey<'_> {
@@ -91,10 +128,13 @@ impl Visit for Survey<'_> {
     }
 
     fn file(&mut self, found: Found<'_>, again: &mut Again<'_>) -> Result<()> {
-        if again.is_bad(found.path) {
-            return self.left(found.path, Left::Unreadable);
+        if let Some(why) = again.known(found.path) {
+            return self.left(found.path, why);
         }
         let size = u64::try_from(found.stat.st_size).unwrap_or(0);
+        if self.copied.is_some_and(|copied| copied.has(&found)) {
+            self.kept.add(size);
+        }
         self.tally.file(found.path, size)?;
         (self.pulse)(self.tally.found)
     }

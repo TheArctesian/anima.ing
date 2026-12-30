@@ -38,6 +38,10 @@ pub struct Attached {
     pub top: OwnedFd,
     /// The drive was not closed well, so its newest files can be missing.
     pub unclean: bool,
+    /// The time of the last change of a file is a true one, which no program can set.
+    pub true_times: bool,
+    /// The device of a drive.
+    pub device: Option<String>,
 }
 
 pub trait Host {
@@ -55,6 +59,8 @@ pub trait Host {
     /// # Errors
     /// The source is away or refuses the sign-in.
     fn attach(&self, from: &Origin, password: Option<&Password>, share: &str) -> Result<Attached>;
+    /// Whether the device of a drive that is open still gives bytes.
+    fn answers(&self, device: &str) -> bool;
     /// # Errors
     /// `FolderGone`: there is no such folder.
     fn shelf(&self, folder: Uuid) -> Result<Shelf>;
@@ -81,7 +87,7 @@ pub struct Linux;
 
 const LISTING: Duration = Duration::from_secs(20);
 /// The program of the folders can start again in a moment, so a copy does not end here.
-const UNREAD: Error = Error::Busy("The shared folders cannot be read now. Try again soon.");
+const UNREAD: Error = Error::FoldersUnavailable;
 
 fn scan() -> Result<Vec<disks::Disk>> {
     disks::scan_within(LISTING).map_err(|_| Error::Failed("The list of drives cannot be read."))
@@ -116,9 +122,16 @@ impl Host for Linux {
                 mount::open(login, share).map(|top| Attached {
                     top,
                     unclean: false,
+                    // A server can keep its files on any format, and it does not say which.
+                    true_times: false,
+                    device: None,
                 })
             }
         }
+    }
+
+    fn answers(&self, device: &str) -> bool {
+        drives::answers(device)
     }
 
     fn shelf(&self, folder: Uuid) -> Result<Shelf> {
@@ -253,6 +266,7 @@ mod tests {
         let gone = br#"{"version":1,"ok":false,"error":{"code":"not_found","message":"x"}}"#;
         assert_eq!(shelf(gone), Err(Error::FolderGone));
         assert_eq!(shelf(b""), Err(UNREAD));
+        assert_eq!(UNREAD.code(), "folders_unavailable");
 
         let one: serde_json::Value = serde_json::from_str(&folder("4")).unwrap();
         let list =

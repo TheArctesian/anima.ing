@@ -4820,7 +4820,7 @@ window.AnimaBringPage = (() => {
       cancel: ['Cancel', 'danger'], dismiss: ['Remove from this list'],
     };
     const offered = {
-      checking: ['cancel'], ready: job.check?.fits === false || nothing(job) ? ['cancel'] : ['approve', 'cancel'], copying: ['pause', 'cancel'], paused: ['resume', 'cancel'],
+      checking: ['cancel'], ready: nothing(job) ? ['cancel'] : ['approve', 'cancel'], copying: ['pause', 'cancel'], paused: ['resume', 'cancel'],
       interrupted: ['resume', 'cancel'], failed: ['dismiss'], done: ['dismiss'], cancelled: ['dismiss'],
     }[job.state] ?? [];
     return offered.filter(name => can(`bring-${name}`)).map(name => button(named[name][0], `bring-${name}`, job.id, named[name][1]));
@@ -4884,9 +4884,12 @@ window.AnimaBringPage = (() => {
   const warnings = ({check}) => (check?.warnings ?? []).map(({code, path}) => notice({tone: 'warning', title: code === 'part_not_found'
     ? `“${visible(path)}” was to stay behind, but nothing there has this name now. If it has another name, it comes over.` : said(warned, code, check.words)}));
 
-  function room({state, check}) {
-    if (state !== 'ready' || !check) return '';
-    if (check.fits === false) return notice({tone: 'warning', title: 'This does not fit.', line: 'Raise the limit of the folder or make space on the drive. Then cancel this and choose again.'});
+  /** The server measures the space again when the person starts or goes on, so nothing copied is lost. */
+  function room({state, check, changed}) {
+    if (!['ready', 'interrupted'].includes(state) || !check) return '';
+    const next = state === 'interrupted' ? 'Go on' : changed ? 'Copy the rest' : 'Start copying';
+    if (check.fits === false) return notice({tone: 'warning', title: 'This does not fit.', line: `Raise the limit of the folder or make space on the drive. Then choose ${next}.`});
+    if (state === 'interrupted') return '';
     return check.fits === true ? '' : notice({tone: 'warning', title: 'It is not known whether this fits.', line: 'If the space ends, the copy stops.'});
   }
 

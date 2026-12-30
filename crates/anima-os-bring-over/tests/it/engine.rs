@@ -15,7 +15,7 @@ use anima_os_bring_over::{
     Error, Result,
     engine::{
         Access, Amount, Finished,
-        again::{Again, Reading, Trouble},
+        again::{Again, Opened, Reading, Trouble},
         copying::Copying,
         skips::{Missing, Skips},
         staging::Staging,
@@ -72,13 +72,14 @@ impl Pass {
 
     pub fn copy(&self, pulse: &mut dyn FnMut(Amount) -> Result<()>) -> Result<Tally> {
         let staging = self.staging();
-        let finished = Finished::open(&self.root.path().join("finished"))?;
+        let mut finished = Finished::open(&self.root.path().join("finished"))?;
+        finished.true_times = true;
         let mut beat = |done| pulse(done);
-        let mut copying = Copying::new(&staging, self.access, finished, &mut beat);
+        let mut copying = Copying::new(&staging, self.access, &mut finished, &mut beat);
         let top = path("top");
         let parts: Vec<_> = self.skip.iter().collect();
         let mut skips = Skips::new(&top, &parts, &[], Missing::Known(&[]));
-        let mut connect = |_: &str| Ok(None);
+        let mut connect = |_: &str| Ok(Opened::Refused);
         let mut trouble = Trouble::default();
         let mut again = Again::new(&mut connect, &mut trouble, Reading::SYSTEM);
         copying.bring(0, (open(&self.source("")), &top), (&mut skips, &mut again))?;
@@ -88,14 +89,11 @@ impl Pass {
 
     fn check(&self) -> (Amount, Vec<(String, String)>) {
         let mut beat = |_: Amount| Ok(());
-        let mut survey = Survey {
-            tally: Tally::default(),
-            pulse: &mut beat,
-        };
+        let mut survey = Survey::new(Tally::default(), &mut beat);
         let top = path("top");
         let parts: Vec<_> = self.skip.iter().collect();
         let mut skips = Skips::new(&top, &parts, &[], Missing::Tell);
-        let mut connect = |_: &str| Ok(None);
+        let mut connect = |_: &str| Ok(Opened::Refused);
         let mut trouble = Trouble::default();
         let mut again = Again::new(&mut connect, &mut trouble, Reading::SYSTEM);
         walk(

@@ -1,4 +1,5 @@
 //! After a start of the server: jobs go on where they were, and nothing of ended ones stays.
+use anima_os_jobs::{Error as JournalError, Journal};
 use uuid::Uuid;
 
 use super::{
@@ -19,12 +20,18 @@ pub fn recover(setting: &Setting<'_>) -> Result<()> {
     let (records, damaged) = Record::all(setting)?;
     for mut record in records {
         let row = match journal.get(record.id) {
-            Err(anima_os_jobs::Error::NotFound) => None,
+            Err(JournalError::NotFound) => None,
             other => Some(other.map_err(journal_error)?),
         };
         let ending = matches!(record.phase, Phase::Ending(_));
         match row {
             Some(row) if !has_ended(&row) => {
+                // One that rests in the middle of a step would wait for ever.
+                let stuck = matches!(record.phase, Phase::Checking | Phase::Placing);
+                if stuck && !record.wanted {
+                    record.wanted = true;
+                    record.save(setting)?;
+                }
                 if record.wanted || row.cancel_requested || ending {
                     setting.host.launch(record.id)?;
                 }
@@ -43,7 +50,7 @@ pub fn recover(setting: &Setting<'_>) -> Result<()> {
     for id in &damaged {
         // One that a person did not dismiss stays, so that the list can speak of it.
         let shown = match journal.get(*id) {
-            Err(anima_os_jobs::Error::NotFound) => false,
+            Err(JournalError::NotFound) => false,
             other => other.map_or(true, |row| row.active()),
         };
         if !shown && let Err(error) = erase(setting, *id) {
@@ -54,6 +61,29 @@ pub fn recover(setting: &Setting<'_>) -> Result<()> {
         }
     }
     remove_strays(setting, &damaged)
+}
+
+/// A `start` was killed before the job was in the journal. Its request got no answer, and nobody
+/// could end the job, so its password would stay.
+fn is_unborn(journal: &Journal, record: &Record) -> bool {
+    record.is_new() && matches!(journal.get(record.id), Err(JournalError::NotFound))
+}
+
+/// Remove what killed starts have left. The caller holds the lock, so that no `start` runs now.
+pub(super) fn remove_unborn(setting: &Setting<'_>, journal: &Journal) -> Result<()> {
+    for record in Record::all(setting)?.0 {
+        if is_unborn(journal, &record) {
+            remove(setting, record.id)?;
+        }
+    }
+    Ok(())
+}
+
+/// The record goes last, so that a second try finds what is still there.
+fn remove(setting: &Setting<'_>, id: Uuid) -> Result<()> {
+    private::remove(&setting.secret(id))?;
+    private::remove(&setting.file(id, "pending"))?;
+    private::remove(&setting.record(id))
 }
 
 /// Remove files of ours whose record is gone, and those of a write that a power loss stopped.
