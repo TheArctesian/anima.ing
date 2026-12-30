@@ -35,7 +35,28 @@ async function checkMotion(page: Page, line: Locator) {
   await expect(line).toHaveAccessibleName('Running bun');
 }
 
-async function liveWork(page: Page) {
+function tabKey(browserName: string) {
+  return browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+}
+
+async function visibleFocus(control: Locator) {
+  await expect(control).toBeFocused();
+  await expect.poll(() => control.evaluate(node => node.matches(':focus-visible'))).toBe(true);
+  await expect(control).toHaveCSS('outline-style', 'solid');
+  await expect.poll(() => control.evaluate(node => parseFloat(getComputedStyle(node).outlineWidth))).toBeGreaterThanOrEqual(2);
+}
+
+async function checkToolTime(row: Locator, instant: string) {
+  await visibleFocus(row);
+  await expect(row.locator('.when')).toHaveCSS('opacity', '1');
+  const stamp = row.locator('time');
+  await expect(stamp).toHaveAttribute('datetime', instant);
+  const short = await row.page().evaluate(value => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), instant);
+  await expect(stamp).toHaveText(short);
+  await expect(stamp).toBeInViewport();
+}
+
+async function liveWork(page: Page, tab: string) {
   const scene = await timeline(page, 'working');
   const line = button(scene, 'Running bun');
   await expect(line).toHaveAttribute('aria-expanded', 'false');
@@ -46,25 +67,32 @@ async function liveWork(page: Page) {
   await expect(scene.getByText(/^Working for 1m 12s$/)).toBeVisible();
   const tools = scene.getByRole('region', { name: 'Tool calls' });
   const running = button(tools, 'bun run gates:changed');
-  await running.press('Space');
+  const previous = button(tools, 'git status --short');
+  await previous.press(tab);
+  await expect(running).toBeFocused();
+  await page.keyboard.press('Space');
   const loading = tools.getByText('Loading output…');
   await loading.scrollIntoViewIfNeeded();
   await expect(loading).toBeInViewport();
+  await checkToolTime(running, '2026-11-21T09:00:50.000Z');
   await capture(scene, 'reduced-live-command');
-  await running.press('Space');
+  await page.keyboard.press('Space');
   await expect(loading).toHaveCount(0);
-  await button(tools, 'git status --short').press('Enter');
+  await page.keyboard.press('Shift+' + tab);
+  await expect(previous).toBeFocused();
+  await page.keyboard.press('Enter');
   const output = tools.getByRole('group', { name: 'Tool output' });
   await expect(output).toHaveText('M apps/client/src/lib/code/timeline/turns.ts');
   await output.scrollIntoViewIfNeeded();
   await expect(output).toBeInViewport();
   await expect(running).toHaveAttribute('aria-expanded', 'false');
+  await checkToolTime(previous, '2026-11-21T09:00:04.000Z');
   await capture(scene, 'previous-command-output');
   await line.press('Enter');
   await expect(tools).toHaveCount(0);
 }
 
-async function inspectTime(page: Page, scene: Locator) {
+async function inspectTime(page: Page, scene: Locator, fold: Locator) {
   const stamp = scene.locator('.fold-stamp time');
   const instant = '2026-11-21T09:00:04.000Z';
   const expected = await page.evaluate(value => {
@@ -81,7 +109,9 @@ async function inspectTime(page: Page, scene: Locator) {
   const tip = scene.getByRole('tooltip');
   await expect(tip).toHaveText(expected.full);
   await expect(tip).toBeInViewport({ ratio: 1 });
-  await capture(scene, 'finished-at');
+  await visibleFocus(fold);
+  await expect(stamp).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath('finished-at.png'), scale: 'css', animations: 'disabled' });
   await page.mouse.move(0, 0);
   await expect(tip).toHaveCount(0);
 }
@@ -91,10 +121,12 @@ async function failedWork(page: Page, tab: string) {
   const fold = scene.getByRole('button', { name: /^Worked for 4s$/ });
   const stamp = scene.locator('.fold-stamp');
   await expect(stamp).toHaveCSS('opacity', '0');
-  await fold.press('Enter');
+  await button(scene.locator('.prompt'), 'Copy message').press(tab);
+  await visibleFocus(fold);
+  await page.keyboard.press('Enter');
   await expect(fold).toHaveAttribute('aria-expanded', 'true');
   await expect(stamp).toHaveCSS('opacity', '1');
-  await inspectTime(page, scene);
+  await inspectTime(page, scene, fold);
   await page.keyboard.press(tab);
   const failed = button(scene, 'Failed bun, tool call failed');
   await expect(failed).toBeFocused();
@@ -136,12 +168,12 @@ if (process.env['VITE_ANIMA_SPECIMEN'] === '1') {
         expect(watch.pageErrors).toEqual([]);
       });
 
-      test('DS-10: changing motion preferences keeps live and previous command details usable', async ({ page }) => {
-        await liveWork(page);
+      test('DS-10: changing motion preferences keeps live and previous command details usable', async ({ page, browserName }) => {
+        await liveWork(page, tabKey(browserName));
       });
 
       test('DS-10: distinguish turn completion from command failure by hover and keyboard', async ({ page, browserName }) => {
-        await failedWork(page, browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+        await failedWork(page, tabKey(browserName));
       });
     });
   }
