@@ -89,3 +89,5 @@
 - Compared: `8e451a570289320886961fc4ccf71b3b18d04440` (2026-12-30), by source following integration. Overview retains its small-screen More destination. The Settings form source matches the prior phone comparison and the daemon settings source matches the integrated daemon review.
 
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. Opening the check editor preserves the device navigation behind the dialog. Scrolling within the editor brings the invalid interval into view while Cancel and Add check remain accessible.
+
+- Compared: `455e855d5bbd8a97f2507046caf83a16466207ac` (2026-12-30), by source. The incoming daemon changes adjust focus restoration and controls in Settings. The Overview study’s resource trends and device hierarchy are unchanged. The phone check validation comparison above still applies.
