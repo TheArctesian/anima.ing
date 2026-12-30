@@ -352,4 +352,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `1b1543b9452e0d8dd648b53dbaec8a60e5506fa6` (2026-12-30, DS-14). Checked [conversation search](../../../apps/client/browser/acceptance/phone/code/history/inbox-search.spec.ts) at 320 and 390 px in Chromium, Firefox and WebKit. The empty inbox and populated History drawer put focus in Search conversations on opening. Escape clears the search and restores focus to Find a conversation. The keyboard focus outline sits inside the search field. The static mockup does not show a software keyboard.
 
-- Compared:  (2026-12-30, DS-14), by source against the preceding search review. The search field and toggle now use reactive element references. Their markup, offsets and focus order are unchanged.
+- Compared: `8234a6c80f27851a1fdc97ce322be032969d68d3` (2026-12-30, DS-14), by source against the preceding search review. The search field and toggle now use reactive element references. Their markup, offsets and focus order are unchanged.
