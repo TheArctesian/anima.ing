@@ -220,7 +220,7 @@
           {#if rows.length > 0}
             <PaletteResults id="{id}-list" {groups} {active} shortcut={keyOfRow} {rowId} onpoint={shade} onchoose={choose} />
           {:else}
-            <p class="empty">{emptyWords(typed)}</p>
+            <p class="empty">{chatsNote === undefined ? emptyWords(typed) : 'No matching commands.'}</p>
           {/if}
         </div>
         <p class="visually-hidden" role="status">{rows.length === 1 ? '1 result' : `${String(rows.length)} results`}{chatsNote === undefined ? '' : `. ${chatsNote}`}</p>
