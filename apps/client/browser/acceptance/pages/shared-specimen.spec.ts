@@ -184,7 +184,7 @@ async function guidance(page: Page) {
   const tips = region(page, 'HelpTip');
   const trigger = button(tips, 'About placement');
   await centre(trigger);
-  await button(tips, 'About host key').focus();
+  await button(tips, 'About allowed ports').focus();
   const macWebKit = test.info().project.name === 'webkit' && process.platform === 'darwin';
   await page.keyboard.press(macWebKit ? 'Alt+Tab' : 'Tab');
   await expect(trigger).toBeFocused();
