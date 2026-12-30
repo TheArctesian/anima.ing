@@ -10911,6 +10911,18 @@ people on the home network. Sharing is off, with no open port, until the operato
 It does not decide: OD-AOS24, restore points that are made each day by default, a share away from home, a guest with no password, a
 deployment, or a stable release.
 
+## R-NEW-serverstage2 — Folders and Bring over of Anima OS land
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R36 and OS3-R37 on the branch
+`os/server-stage-2`, had said that every check passed on the test branch, and had asked: "May I merge Folders and Bring over into dev?"
+The operator wrote: "yes"
+
+It decides: OS3-R36 and OS3-R37 of [spare-computer-os.md](proposals/spare-computer-os.md) are named work and land in `dev`: the page
+Folders with the files of a folder, and Bring over from a drive or from an old server.
+
+It does not decide: that sharing on the home network (OS3-R38) or daily restore points (OS3-R39) land, a deployment, or a stable release.
+The tests by hand of HT-NEW-serverfolders stay open.
+
 ## R-988 — The first part of the server home of Anima OS lands
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The session had built OS3-R31 to OS3-R35 on the branch
