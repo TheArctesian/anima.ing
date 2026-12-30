@@ -16,8 +16,8 @@ describe('Install daemon: an installed daemon (MET-018, MET-013)', () => {
   it('MET-018: shows the source as set by the daemon and stale as a plain status, not an alert', async () => {
     const { fake } = await show(status(true), { source: 'DAEMON' });
     expect(fake.requests).toEqual([{ operation: 'DaemonStatus', variables: { id: 'd1' } }]);
-    expect(text()).toContain('Metrics come from the daemon on');
-    expect(document.querySelector('[role="status"]')?.textContent).toContain('Metrics are stale');
+    expect(text()).toContain('Sends metrics from nas');
+    expect(document.querySelector('[role="status"]')?.textContent).toContain('Stale');
     expect(document.querySelector('[role="alert"]')).toBeNull();
   });
 
@@ -30,7 +30,7 @@ describe('Install daemon: an installed daemon (MET-018, MET-013)', () => {
 
   it('R-122: shows the version the daemon reported', async () => {
     await show({ DaemonStatus: { device: { id: 'd1', metricsSource: 'DAEMON', metricsStale: false, daemonVersion: '0.3.1' } } }, { source: 'DAEMON' });
-    expect(text()).toContain('Daemon version 0.3.1.');
+    expect(text()).toContain('Version 0.3.1');
   });
 
   it('R-122: says so when a daemon older than R-122 reported no version', async () => {
@@ -84,7 +84,7 @@ describe('Install daemon: revoke and install again (MET-013, MET-019, D-7)', () 
     await click('Close');
     expect(command()).toBe('');
     expect(text()).toContain('Revoke daemon');
-    expect(text()).toContain('Metrics are stale');
+    expect(text()).toContain('Stale');
   });
 });
 

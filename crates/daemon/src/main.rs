@@ -178,6 +178,12 @@ fn install(target: Target, home: &Home, hosting: bool) -> ExitCode {
             units::hosting_after_install(hosting);
             done(launcher)
         }
+        #[cfg(unix)]
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::from(error.fault().status())
+        }
+        #[cfg(windows)]
         Err(error) => failure(&error),
     }
 }

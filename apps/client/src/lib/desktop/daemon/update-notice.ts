@@ -1,5 +1,5 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import { describeDaemonProblem, type DaemonShellProblem } from './shell';
+import { describeDaemonProblem, leavesNoDaemon, type DaemonShellProblem } from './shell';
 
 /** What the shell says of the update of the daemon at the start of the app (HMD-055). Versions are three numbers. */
 export type DaemonNotice =
@@ -7,7 +7,8 @@ export type DaemonNotice =
   | { readonly kind: 'not_updated'; readonly from: string | null; readonly to: string; readonly step: string }
   | { readonly kind: 'older'; readonly installed: string | null; readonly app: string; readonly why: string };
 
-const AGAIN = 'Quit Anima and open it again to update it, or install it again in the settings of this computer, at Metrics source: Daemon.';
+const AGAIN = 'Quit Anima and open it again to update it, or press Repair daemon in the settings of this computer.';
+const STOPPED = 'No daemon runs on this computer now. Anima signs it in again once by itself; if metrics stay away, press Repair daemon in the settings of this computer.';
 
 function stepWords(step: string): string {
   return describeDaemonProblem(step as DaemonShellProblem).replace(/\.$/, '');
@@ -21,6 +22,9 @@ export function noticeWords(notices: readonly DaemonNotice[]): string | null {
       case 'updated':
         return [`The daemon of this computer was updated${notice.from === null ? '' : ` from ${notice.from}`} to ${notice.to}. If macOS asks whether anima-daemon may use the Keychain, allow it.`];
       case 'not_updated':
+        if (leavesNoDaemon({ installed: notice.from, app: notice.to, why: notice.step })) {
+          return [`The daemon of this computer was not updated to ${notice.to}: ${stepWords(notice.step)}. ${STOPPED}`];
+        }
         return [`The daemon of this computer was not updated to ${notice.to}: ${stepWords(notice.step)}. The daemon of before${notice.from === null ? '' : ` (${notice.from})`} runs again. ${AGAIN}`];
       case 'older': {
         if (failed) return [];

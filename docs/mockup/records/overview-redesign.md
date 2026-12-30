@@ -78,6 +78,10 @@
 
 - Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
 
+- Compared: `5b5f9f624f7eccbb5d69aea250938bb90d0d74da` (2026-12-30, HMD-055, MET-018), by source. The panel Daemon of the tab Settings became one card. No frame of this mockup draws that tab, and no layout file of the tab Overview changed. No new picture of the tab Overview was made.
+
 - Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The phone Checks tab retains the redesign’s Devices link, Connect SSH and Ways in controls and More menu. At 390 px the address and Sessions label fit. At 320 px the address is shortened and the tab scroll arrow partly covers Sessions, both also visible before the correction. The study selects Overview. These captures do not exercise its health summary or trends.
+
+- Compared: `cfee0b9affb38ac3d32b67de2e69f425816b5b2e` (2026-12-30), by source after integrating daemon repair. Neither the independent Checks layout nor the installed daemon card changes the Overview structure. The previously observed Sessions overlap at 320px remains open.
 
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). The redesign selects Overview and puts secondary destinations under More on small screens. The phone captures at `3715459b4b` select Settings. At 320 px dark the shorter tab padding leaves all three labels and More legible. At 390 px light the split connection control reads Connect VNC and Ways in. This merge keeps the same tab styles. The Settings captures do not verify the earlier Sessions overflow on Checks, the Overview readings or physical devices.
