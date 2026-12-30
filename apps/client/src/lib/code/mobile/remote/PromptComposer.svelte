@@ -57,6 +57,11 @@
   }
 
   // Chromium can reset a one-line textarea to its first row after a wrapped edit.
+  function editingLastLine(field: HTMLTextAreaElement, caret: number): boolean {
+    return caret === field.selectionEnd && document.documentElement.hasAttribute('data-keyboard') &&
+      !field.value.includes('\n', caret);
+  }
+
   function revealEnd(event: Event): void {
     const field = event.currentTarget;
     if (expanded || !(field instanceof HTMLTextAreaElement) || (event instanceof InputEvent && event.isComposing)) return;
@@ -65,8 +70,7 @@
     const caret = event.type === 'focus' ? end : field.selectionStart;
     let following = caret === end;
     if (!end) return;
-    if (!following && (event.type !== 'input' || caret !== field.selectionEnd ||
-        !document.documentElement.hasAttribute('data-keyboard') || field.value.includes('\n', caret))) return;
+    if (!following && (event.type !== 'input' || !editingLastLine(field, caret))) return;
     const guard = new AbortController();
     const stop = () => guard.abort();
     const reveal = () => {
