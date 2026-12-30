@@ -6511,6 +6511,12 @@ enum BotReason {
   EDITED
   "Missed: the hub did not handle the time of the schedule within 15 minutes, for example because it was off (THR-298)."
   NOT_HANDLED
+  "Skipped: the bot leads a workstream and nothing in it changed since its last run, or the workstream is gone or not active (WKS-047)."
+  NOTHING_CHANGED
+  "Refused: a run that leads a workstream runs on a computer, not on the hub (WKS-049)."
+  LEAD_NEEDS_COMPUTER
+  "WAITING: the Anima.ing of the computer is too old for a run that leads a workstream (WKS-049)."
+  COMPUTER_OUTDATED
 }
 
 "The sign-in of one program that the hub holds (THR-264). It holds no value, no path and no account name (MCP-004)."
@@ -6621,8 +6627,8 @@ type BotTrigger {
   thread: ID
 }
 
-"ISSUE_OPENED and PULL_REQUEST_OPENED: NEW (R-804, THR-294)."
-enum BotTriggerKind { SCHEDULE MENTION LABEL FAILED_WORKFLOW_RUN ISSUE_OPENED PULL_REQUEST_OPENED MANUAL }
+"ISSUE_OPENED and PULL_REQUEST_OPENED: NEW (R-804, THR-294). WORKSTREAM: something changed in a workstream that the bot leads (WKS-012); the reference is the ID of the workstream."
+enum BotTriggerKind { SCHEDULE MENTION LABEL FAILED_WORKFLOW_RUN ISSUE_OPENED PULL_REQUEST_OPENED MANUAL WORKSTREAM }
 
 "MISSED: a time of the schedule that the hub did not handle within 15 minutes. It starts no run (THR-298)."
 enum BotTriggerOutcome { STARTED WAITING SKIPPED REFUSED MISSED }
@@ -7767,6 +7773,8 @@ type Mutation {
   linkWorkstreamPiece(id: ID!, link: WorkstreamLinkInput!): WorkstreamPiece!
   "Answers an open question, or changes a decision, also one of the lead (WKS-023, WKS-024, WKS-039). An answer is used one time. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
   decideWorkstreamQuestion(id: ID!, revision: Int!, answer: String!, reason: String): WorkstreamDecision!
+  "Writes to the lead of a workstream: its next run gets the text one time (WKS-048). At most 2,000 characters and not a secret; VALIDATION for a workstream that is finished or has no lead, and when 20 messages wait. A repeat with the same request writes nothing again. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  tellWorkstreamLead(workstream: ID!, request: ID!, text: String!): Workstream!
   "Replace the list 'Who may ask' of a bot (THR-268): at most 100 numeric GitHub account IDs, as digits (K7). revision must equal Bot.revision, or CONFLICT. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent (THR-262, R-767)."
   setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
   "The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-768)."

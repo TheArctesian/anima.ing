@@ -512,6 +512,8 @@ export type BotReason =
   | 'ACTIVE_RUN'
   /** WAITING: a limit of THR-114 is full (THR-283). */
   | 'CAP'
+  /** WAITING: the Anima.ing of the computer is too old for a run that leads a workstream (WKS-049). */
+  | 'COMPUTER_OUTDATED'
   /** Refused: the issue or comment of the event was edited or deleted after the gate read it (TH198 finding 2, R-778). */
   | 'EDITED'
   /** Refused: the failed run is on a branch of a fork (OD-THR129). */
@@ -520,12 +522,16 @@ export type BotReason =
   | 'HUB_SIGN_IN_MISSING'
   /** BROKEN: the hub could not install the program (THR-290). */
   | 'INSTALL_FAILED'
+  /** Refused: a run that leads a workstream runs on a computer, not on the hub (WKS-049). */
+  | 'LEAD_NEEDS_COMPUTER'
   /** WAITING: the account of the program is Limited (THR-276, OD-THR135). */
   | 'LIMITED'
   /** WAITING: the node is down (THR-265). */
   | 'NODE_DOWN'
   /** BROKEN: the terms of the program are not confirmed on the node (BOT-038, THR-233). */
   | 'NODE_TERMS_NOT_CONFIRMED'
+  /** Skipped: the bot leads a workstream and nothing in it changed since its last run, or the workstream is gone or not active (WKS-047). */
+  | 'NOTHING_CHANGED'
   /** Missed: the hub did not handle the time of the schedule within 15 minutes, for example because it was off (THR-298). */
   | 'NOT_HANDLED'
   /** Refused: the account of the event is not on 'Who may ask' (THR-268). */
@@ -611,7 +617,7 @@ export type BotState =
   /** A trigger waits: see reason. */
   | 'WAITING';
 
-/** ISSUE_OPENED and PULL_REQUEST_OPENED: NEW (R-804, THR-294). */
+/** ISSUE_OPENED and PULL_REQUEST_OPENED: NEW (R-804, THR-294). WORKSTREAM: something changed in a workstream that the bot leads (WKS-012); the reference is the ID of the workstream. */
 export type BotTriggerKind =
   | 'FAILED_WORKFLOW_RUN'
   | 'ISSUE_OPENED'
@@ -619,7 +625,8 @@ export type BotTriggerKind =
   | 'MANUAL'
   | 'MENTION'
   | 'PULL_REQUEST_OPENED'
-  | 'SCHEDULE';
+  | 'SCHEDULE'
+  | 'WORKSTREAM';
 
 /** MISSED: a time of the schedule that the hub did not handle within 15 minutes. It starts no run (THR-298). */
 export type BotTriggerOutcome =

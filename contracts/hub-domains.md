@@ -267,7 +267,7 @@ are private to `events`.
 | `agent_threads` (AnimaOS managed Code) | `access` for human identity and GraphQL guards, `events` for the authenticated actor, `devices` to resolve the enrolled node during live provider login |
 | `code_previews` (AnimaOS managed Code) | `access` for cookie and desktop origin rules, `agent_threads` for browser sessions and workspace-bound preview authorization, `devices` for the authorized node's address |
 | `bots` (TH189; K1 bots of Code, R-768) | `projects` (`project_exists`, `project_of_repository` only: a bot names a project and a repository of that project), `devices` (`get`, `Error` only: the node of the place), `agent_threads` (`remote::offered`, `remote::Pair`, `remote::Program` only: the folder must be one that the node offered for that program and project, THR-264), `events` (the trail types, `AuditAction`, `AuditTarget::Bot`), `work::projects` (`readable` and `Readable` only: the repository that the events of a bot come from, TH191), `engine::sources` (`Scheduling` and `Keep` only: the GitHub App read of the events, TH191), `credentials` (`Vault`, `Sealed`, `Secret` only: the sealed copy of a sign-in, TH204), `notifications` (`queue_bot_notice`, `BotNotice`, `Error` only: a pause by the hub and the missed times, TH235). No cycle: none of these imports `bots` |
-| `workstreams` (WK3; K1 workstreams, R-981) | `projects` (`project_exists`, `project_of_repository`, `repositories_of`, `ProjectRepository`, `linked_pull_request`, `Progress`, `issue_exists`, `MergeMethod` only), `bots` (`get`, `Error` only: the lead exists), `agent_threads` (`activity`, `Activity`, `may_run` only: what a linked thread does now, never its title or text; whether the launch of a lead still may run), `events` (the trail types, `AuditAction`, `AuditTarget::Workstream`) |
+| `workstreams` (WK3; K1 workstreams, R-981) | `projects` (`project_exists`, `project_of_repository`, `repositories_of`, `ProjectRepository`, `linked_pull_request`, `Progress`, `issue_exists`, `MergeMethod`, `LivePulls` only), `bots` (`get`, `Error`: the lead exists; `events::wake` and the port `runs::Leads`: what wakes a lead and what its run is for; `runs::PieceStarts` and `runs::launched`: the agent of a piece, WK5), `agent_threads` (`activity`, `Activity`, `may_run` only: what a linked thread does now, never its title or text; whether the launch of a lead still may run), `events` (the trail types, `AuditAction`, `AuditTarget::Workstream`) |
 | `jobs` (AnimaOS Hosting) | `events` for work records, `devices` for the enrolled-device lock during admission, `credentials` for sealing and releasing the exact Compose inputs |
 | `artifacts` (AnimaOS source builds) | `jobs` for live attempt ownership and completed source-build lookup, `access` for operator authentication, `events` for artifact audits |
 | `metrics` (AnimaOS source builds, adds) | `artifacts` for the authenticated daemon upload and retention handoff |
@@ -317,7 +317,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 | `routes` (R-302; task H21) | `access` | the `Authenticated` guard on `applicationRoutes`, `applicationRoute`, `addApplicationRoute`, `checkApplicationRoute`, `removeApplicationRoute`; `operator_only` and `operator_status` on the three mutations, which join `API_KEY_REFUSED_ROOTS` (making an application public is for a person with a second factor, SF-232) |
 | `routes` (adds; accepted by R-925 (H330 a)) | `access` | the `Authenticated` guard on `routeSessions`, `startRouteSignIn` and `endRouteSession`; `Identity::browser_session` on `startRouteSignIn` (FORBIDDEN when it is `None`); `person_only` on `routeSessions` and `endRouteSession`; both mutations join `API_KEY_REFUSED_ROOTS` |
 | `bots` (TH189; R-768) | `access`, `events`, `agent_threads` | the `Authenticated` guard on the 3 queries and 8 mutations of bots; `person_only` and the declared actor kind (`Operator`, `ActorKind::Agent`) on `setBotAskers`, which joins `API_KEY_REFUSED_ROOTS` (THR-268); the `Trail` of each mutation; `agent_threads::graphql::LaunchProgram` for `Bot.program` and `BotInput.program` |
-| `workstreams` (WK3; R-981) | `access`, `events` | the `Authenticated` guard on the 2 queries and 9 mutations; `person_only` and the declared actor kind (`Operator`, `ActorKind::Agent`) on each mutation, and each joins `API_KEY_REFUSED_ROOTS` (WKS-030); the `Trail` of each mutation |
+| `workstreams` (WK3; R-981) | `access`, `events` | the `Authenticated` guard on the 2 queries and 10 mutations; `person_only` and the declared actor kind (`Operator`, `ActorKind::Agent`) on each mutation, and each joins `API_KEY_REFUSED_ROOTS` (WKS-030); the `Trail` of each mutation |
 
 `sessions` already depends on `access`. GraphQL adapters use `access` for admission. `Operator` and `ClientAddr` belong to `events` (R-019).
 
@@ -937,11 +937,12 @@ Sub-folders of `projects/`, each with its face file: `forge/` (repository row to
 
 Folder `crates/hub/src/work/workstreams/`. The domain owns the tables of K2 range 1220–1239. It keeps
 the record of a workstream, and answers the tools of a run of its lead (WK4, R-985; K10 Section 6.5 E).
-Nothing starts a lead yet, and the hub merges nothing (WK5, WK10, WK11). `stopWorkstream` (WK9) and `takeWorkstreamPieceBack` (WK10) stay in
+`lead::waking::Waking` wakes a lead each 30 seconds when a fact is new (WK5, R-NEW-pauses). It is the port `bots::runs::Leads`, so `bots`
+never imports `workstreams`. `lead::starting` starts the agent of a piece. The hub merges nothing (WK10, WK11). `stopWorkstream` (WK9) and `takeWorkstreamPieceBack` (WK10) stay in
 `contracts/proposed/workstreams-k1.graphql`. Each mutation is of the person only, locks its workstream
 and writes one audit entry in its transaction: `workstream.make`, `workstream.change`,
 `workstream.state`, `workstream.delete`, `workstream.piece.add`, `workstream.piece.decide`,
-`workstream.piece.order`, `workstream.piece.link` and `workstream.question.decide`. No entry, event, log
+`workstream.piece.order`, `workstream.piece.link`, `workstream.question.decide` and `workstream.lead.tell`. A start by the lead writes `workstream.piece.start`. No entry, event, log
 line or error holds a name, a title, a brief, a question, an answer or a reason (LOG-007).
 
 `pieces::state` and `pieces::note` give the state of a piece from facts at each read (WKS-006).

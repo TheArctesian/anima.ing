@@ -161,6 +161,40 @@ pub(in crate::fleet::agent_threads) async fn reconcile(
     Ok(store::launch(conn, owner.account, id).await?.receipt(at))
 }
 
+/// Whether the time of the launch passed and no computer got the permission to start it. None gets it
+/// after that time.
+pub(in crate::fleet) async fn never_dispatched(
+    db: &sqlx::PgPool,
+    account: Uuid,
+    launch: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        r#"SELECT EXISTS (SELECT 1 FROM agent_threads.launches WHERE account_id = $1
+             AND launch_id = $2 AND "authorization" IS NULL AND clock_timestamp() >= deadline)"#,
+    )
+    .bind(account)
+    .bind(launch)
+    .fetch_one(db)
+    .await
+}
+
+/// Whether it is sure that no program ran for the launch: no computer got the permission to start it, or
+/// the computer said that it made no thread. A thread that the person does not share any more did run.
+pub(in crate::fleet) async fn never_ran(
+    db: &sqlx::PgPool,
+    account: Uuid,
+    launch: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        r#"SELECT EXISTS (SELECT 1 FROM agent_threads.launches WHERE account_id = $1
+             AND launch_id = $2 AND ("authorization" IS NULL OR evidence <> 'created'))"#,
+    )
+    .bind(account)
+    .bind(launch)
+    .fetch_one(db)
+    .await
+}
+
 async fn join_summary(
     conn: &mut PgConnection,
     (owner, row): (Owner, &Launch),

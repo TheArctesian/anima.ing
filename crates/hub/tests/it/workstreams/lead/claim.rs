@@ -4,7 +4,7 @@ use axum::http::StatusCode;
 use serde_json::json;
 use sqlx::PgPool;
 
-use super::{Desk, input};
+use super::{Desk, PVE_01, input};
 
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",
@@ -37,4 +37,21 @@ async fn wks_013_the_item_of_a_lead_has_the_tools_of_its_workstream(pool: PgPool
     assert_eq!(item["parameters"]["tools"], "workstream", "{item}");
     let sent = item.to_string();
     assert!(!sent.contains(workstream.as_str().unwrap()), "{sent}");
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn wks_049_the_offer_of_a_computer_says_whether_it_gives_the_tools(pool: PgPool) {
+    let desk = Desk::new(&pool).await;
+    let gives =
+        || anima_hub::fleet::agent_threads::gives_lead_tools(&pool, PVE_01.parse().unwrap());
+    assert!(!gives().await.unwrap(), "an Anima.ing that does not say it");
+    let mut offer = Desk::offer();
+    offer["leadTools"] = json!(true);
+    desk.post("/work/v1/claim", offer).await;
+    assert!(gives().await.unwrap());
+    desk.claim().await;
+    assert!(!gives().await.unwrap(), "the last offer counts");
 }

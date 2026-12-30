@@ -408,7 +408,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
 | HT-NEW-pauses | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) | A hub and a daemon of this work, a bot whose runs start (HT-356), and a notification channel | Open |
-| HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of this work, and WK5: nothing starts a lead before it | Open |
+| HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of WK5, which starts the lead | Open |
+| HT-NEW-leads | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 
 ### HT-231: Linux MCP startup and connection health
@@ -15390,7 +15391,7 @@ Result: Open.
 
 ## HT-541 — The lead of a workstream reads it and proposes work from a real computer (WK4)
 
-Status: Open. Task WK4 of [workstreams.md](proposals/workstreams.md), WKS-013 to WKS-015. **Wait for WK5:** no lead starts before it.
+Status: Open. Task WK4 of [workstreams.md](proposals/workstreams.md), WKS-013 to WKS-015. The hub and the daemon must have WK5, which starts the lead.
 
 What is built: six tools for a run of the lead, their rules in the hub, the route `POST /work/v1/thread-tools`, and the tool server that the daemon
 gives to the program.
@@ -15405,6 +15406,30 @@ What the gates do not cover: a real Claude Code or Codex that uses the tools, a 
 5. Take the lead away from the workstream while it runs, then ask it to read the workstream. Expected: its tool does not work, and it says so.
 6. Look at the audit log. Expected: one entry for each change, by the bot, with no title, question or reason.
 7. Do step 1 again with the other agent program, and on a Mac.
+
+Result: Open.
+
+## HT-NEW-leads — The lead of a workstream wakes by itself and starts agents on your computers (WK5)
+
+Status: Open. Task WK5 of [workstreams.md](proposals/workstreams.md), WKS-044 to WKS-053. Do HT-541 first.
+
+What is built: the hub looks each 30 seconds for a new fact of a workstream and starts its lead one time for all of them. The person can write to
+the lead. In the levels Work and Full auto the lead starts the agent of an accepted piece, and the hub selects the computer.
+
+What the gates do not cover: a real agent program, real pull requests and checks, two real computers, and a day of work. The tests play them.
+
+1. Make a workstream with the level Work and a lead on a computer. Write nothing more. Expected: in one minute a run of the lead starts.
+2. Wait ten minutes after it ends. Expected: no second run starts.
+3. Accept two of its pieces in one minute, each with a repository. Expected: in six minutes one run of the lead starts, not two. It starts an agent for one or both
+   pieces. The agents show in Code, and `anima code stream get <name>` shows their threads at the pieces.
+4. Run `anima code stream tell <name> "Tell me in the summary what is slow."` Expected: in six minutes a run of the lead starts, and the summary has the answer.
+   The audit log has an entry with no text.
+5. Accept a piece whose description says that it needs a Mac. Expected: its agent runs on the Mac. Turn the Mac off and do it with a different piece.
+   Expected: no agent starts, and the summary says why.
+6. Let an agent open a pull request, and link it to its piece with `anima code stream piece link`. Let a check fail. Expected: in five minutes the
+   lead wakes.
+7. Pause the workstream. Accept a piece. Expected: no run starts. Make it active. Expected: one run starts.
+8. Set the level Propose. Expected: the lead starts no agent.
 
 Result: Open.
 
