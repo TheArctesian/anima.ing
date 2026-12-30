@@ -9,7 +9,7 @@ use crate::{
     Error, Result,
     host::Host,
     network::Home,
-    people::{Action, Change, Grant, Record},
+    people::{Action, Change, Grant, Record, password},
     plan::{self, Fitness},
     request::Request,
 };
@@ -35,6 +35,7 @@ impl<H: Host> Sharing<H> {
     pub fn act(&mut self, request: Request) -> Result<Value> {
         match request {
             Request::List {} => self.list(),
+            Request::SuggestPassword {} => Ok(json!({ "password": password::suggest()?.as_str() })),
             Request::Follow {} => Ok(json!({ "state": self.follow()? })),
             Request::AddPerson {
                 name,

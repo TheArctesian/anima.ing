@@ -283,7 +283,7 @@ A job with `cancelling: true` is work in progress with the step `cancelling`, an
 
 ## People and sharing on the home network
 
-`anima-os-sharing request` reads one JSON request on standard input (under 64 KiB) and prints the reply of the sharing broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. Only root can use it. It exits 0 only when `ok` is true. Unknown fields are refused. A password is only in the request: it is never in a reply, an error, a log, an argument or the environment.
+`anima-os-sharing request` reads one JSON request on standard input (under 64 KiB) and prints the reply of the sharing broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. Only root can use it. It exits 0 only when `ok` is true. Unknown fields are refused. A password is only in the request, and in the reply to `suggest-password`: it is never in another reply, an error, a log, an argument or the environment.
 
 | `action` | Fields | `data` |
 | --- | --- | --- |
@@ -293,6 +293,7 @@ A job with `cancelling: true` is work in progress with the step `cancelling`, an
 | `set-folders` | `id`, `folders` (the whole list), optional `requestId` | `id`, `state` |
 | `remove-person` | `id`, `confirm` (the name of the person), optional `requestId` | `id`, `state` |
 | `set-network` | `network` (`interface` and `router` as `list` showed them, or null, which ends all sharing), optional `requestId` | `id`: null, `state` |
+| `suggest-password` | none | `password` |
 | `follow` | none; the folder broker sends it after a change of a folder | `state` |
 
 `folders` in a request is a list of `{"id","right"}` with the right `read` or `write`. A request does all of its change or nothing. The same `requestId` (a UUID) again changes nothing more and gives the same `id`; the last 64 changes are kept.
@@ -303,11 +304,11 @@ In `list`, `network` is null or the chosen `{interface, router}`. An entry of `n
 
 A reply comes after access has ended: a password, right, folder or person that is taken away ends each open connection, also those of other people, and their computers connect again. What only adds access ends no connection. `still_open` means that the change is saved but the server could not end the connections.
 
-Sharing runs only on a real network card with a private address and a router, and only while the router has the hardware address that it had when a person chose the network. On any other network, and until the router has answered, all is closed. The router is asked at each look, every 15 seconds. Another address closes all at once; three looks in a row without an answer are borne. After a wrong answer the next look opens again. A new router must be chosen again.
+Sharing runs only on a real network card with a private address and a router, and only while the router has the hardware address that it had when a person chose the network. On any other network, and until the router has answered, all is closed. The router is asked at each look, every 15 seconds. Another address closes all when the router gives it a second time, at the same look. A router that does not answer is borne for 45 seconds after its last good answer, so all closes after 45 to 60 seconds, however many requests come between. After that the next good answer opens again. A new router must be chosen again.
 
 Only IPv4 is open. Without a new look the kernel closes the ports after 60 seconds, and at once when the server has another address.
 
-A person has a name of 1 to 32 letters, digits, spaces and `-_.'`. Capital letters make no difference. A password has 12 to 128 characters. One of a few common words, of repeats or rows, or of the name of the person with less than 4 other letters is `weak_password`. A sign-in that failed is in the journal of `anima-samba` with the typed name and the address, never the password. There is no limit on the tries. Nobody can change a password over the network. There are at most 32 people. A share has the name of its folder; a name of more than 64 characters, one with other ASCII signs than `-_.'()&!@~`, one with the letter `İ` or `ẞ`, or one that Samba uses itself is `bad_name` and is not shared.
+A person has a name of 1 to 32 letters, digits, spaces and `-_.'`. Capital letters make no difference. A password has 12 to 128 characters. One of a few common words, of repeats or rows, or of the name of the person with less than 4 other letters is `weak_password`. A sign-in that failed is in the journal of `anima-samba` with the typed name and the address, never the password. There is no limit on the tries. Nobody can change a password over the network. `suggest-password` makes a new one from the random numbers of the kernel: 16 small letters and digits in groups of four, such as `k7mw-9hqx-t3ra-vd5n`, without `i`, `l`, `o`, `0` and `1`. The server does not keep it, and it counts only when a person sends it back. The hyphens belong to it. There are at most 32 people. A share has the name of its folder; a name of more than 64 characters, one with other ASCII signs than `-_.'()&!@~`, one with the letter `İ` or `ẞ`, or one that Samba uses itself is `bad_name` and is not shared.
 
 Codes: `not_found`, `name_taken`, `bad_name`, `bad_folder_name`, `bad_password`, `weak_password`, `too_many`, `in_use` (the folder is in Removed), `not_confirmed`, `changed` (the server is not on that network now), `still_open`, `not_running`, `bad_request`, `failed`.
 

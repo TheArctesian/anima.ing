@@ -183,25 +183,49 @@ fn a_strange_router_with_no_change_of_the_link_closes_all() {
 }
 
 #[test]
-fn a_silent_router_is_borne_for_a_few_looks_only() {
+fn a_silent_router_is_borne_for_a_while_only() {
     let (mut house, _) = House::with_anna();
     let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
-    for _ in 0..2 {
+    for start in [0, 45] {
         house.world.routers.borrow_mut().clear();
-        for _ in 0..3 {
+        house.world.time.set(start + 44);
+        // Each request is a look too. Their number does not count.
+        for _ in 0..20 {
+            house.ask(&json!({"action": "list"})).unwrap();
             assert_eq!(house.sharing.follow().unwrap(), State::On);
         }
-        // One answer, and the count begins again.
+        // One answer, and the time begins again.
+        house.world.time.set(start + 45);
         house.world.routers.borrow_mut().insert("eth0", ROUTER);
         assert_eq!(house.sharing.follow().unwrap(), State::On);
     }
     assert!(house.world.is_open(&connection));
     house.world.routers.borrow_mut().clear();
-    for _ in 0..3 {
+    // A silent look is no answer, so it does not begin the time again.
+    for passed in [15, 30] {
+        house.world.time.set(90 + passed);
         assert_eq!(house.sharing.follow().unwrap(), State::On);
     }
+    house.world.time.set(90 + 45);
     assert_eq!(house.sharing.follow().unwrap(), State::Away);
     assert!(!house.world.is_open(&connection) && !house.world.has_samba());
+}
+
+#[test]
+fn one_wrong_answer_ends_nothing_and_two_do() {
+    let (mut house, _) = House::with_anna();
+    let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
+    house.world.wrong.set(1);
+    assert_eq!(house.sharing.follow().unwrap(), State::On);
+    assert!(house.world.is_open(&connection));
+    house.world.wrong.set(2);
+    assert_eq!(house.sharing.follow().unwrap(), State::Away);
+    assert!(!house.world.is_open(&connection));
+    // Silence after a wrong answer is not the silence of the home router.
+    assert_eq!(house.sharing.follow().unwrap(), State::On);
+    house.world.wrong.set(1);
+    house.world.routers.borrow_mut().clear();
+    assert_eq!(house.sharing.follow().unwrap(), State::Away);
 }
 
 /// Nothing of an earlier answer counts, also when the person takes the same network again.
@@ -235,29 +259,4 @@ fn the_kernel_closes_the_gate_without_the_program() {
     // Another address of the server is another network.
     house.world.cards.borrow_mut()[0].1 = "192.168.1.99";
     assert!(!house.world.is_open(&connection));
-}
-
-/// Something wrote into the file of the passwords, such as Samba for a computer that asked it to.
-#[test]
-fn a_password_that_is_not_from_the_record_goes() {
-    let (mut house, _) = House::with_anna();
-    let path = house.path("run/keys/smbpasswd");
-    let good = std::fs::read_to_string(&path).unwrap();
-    let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
-    // Only the time.
-    std::fs::write(&path, good.replace("LCT-60000000", "LCT-61000000")).unwrap();
-    house.sharing.follow().unwrap();
-    assert!(house.world.is_open(&connection));
-    let key = good.split(':').nth(3).unwrap();
-    for wrong in [
-        good.replace(key, &"0".repeat(32)),
-        String::new(),
-        good.replace(":60700:", ":0:"),
-    ] {
-        std::fs::write(&path, wrong).unwrap();
-        house.sharing.follow().unwrap();
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), good);
-    }
-    assert!(!house.world.is_open(&connection));
-    assert_eq!(house.right(ANNA, "Films"), Some(Right::Write));
 }

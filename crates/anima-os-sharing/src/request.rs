@@ -21,6 +21,8 @@ pub const MAX_REQUEST: u64 = 64 << 10;
 pub enum Request {
     // Empty braces, because serde accepts unknown fields beside a plain name.
     List {},
+    /// A new password for the page to offer. Nothing keeps it.
+    SuggestPassword {},
     /// The folder broker changed a folder. The answer comes when the shares follow it.
     Follow {},
     AddPerson {

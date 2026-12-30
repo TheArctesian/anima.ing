@@ -4,6 +4,8 @@ use std::{
     io::Write as _,
     path::Path,
     process::{Command, Output, Stdio},
+    sync::LazyLock,
+    time::{Duration, Instant},
 };
 
 use anima_os_folders::known::SAMBA;
@@ -16,6 +18,8 @@ use crate::{
 
 pub trait Host {
     fn links(&self) -> Result<Vec<Link>>;
+    /// The time since some fixed moment.
+    fn now(&self) -> Duration;
     /// Ask the router for its hardware address now. `None` when it does not answer.
     fn router(&self, link: &Link) -> Result<Option<String>>;
     fn load_gate(&self, rules: &str) -> Result<()>;
@@ -32,6 +36,11 @@ pub trait Host {
 pub struct Linux;
 
 impl Host for Linux {
+    fn now(&self) -> Duration {
+        static BEGAN: LazyLock<Instant> = LazyLock::new(Instant::now);
+        BEGAN.elapsed()
+    }
+
     fn links(&self) -> Result<Vec<Link>> {
         let addresses = succeeded("ip", &["-json", "address", "show"])?;
         let routes = succeeded("ip", &["-json", "-4", "route", "show", "default"])?;

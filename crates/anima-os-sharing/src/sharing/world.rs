@@ -8,6 +8,7 @@ use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
     rc::Rc,
+    time::Duration,
 };
 
 use crate::{
@@ -35,6 +36,10 @@ pub struct Server {
     /// The steps before the server stops.
     pub steps: Cell<Option<u32>>,
     pub asked: Cell<u32>,
+    /// How many of the next answers are of another router.
+    pub wrong: Cell<u32>,
+    /// Seconds.
+    pub time: Cell<u64>,
     /// Seconds since the rules were loaded.
     pub age: Cell<u32>,
 }
@@ -76,6 +81,8 @@ impl World {
             broken: RefCell::default(),
             steps: Cell::default(),
             asked: Cell::default(),
+            wrong: Cell::default(),
+            time: Cell::default(),
             age: Cell::default(),
         }))
     }
@@ -136,6 +143,10 @@ impl World {
 }
 
 impl Host for World {
+    fn now(&self) -> Duration {
+        Duration::from_secs(self.time.get())
+    }
+
     fn links(&self) -> Result<Vec<Link>> {
         self.step("ip")?;
         let (mut cards, mut ways) = (Vec::new(), Vec::new());
@@ -164,6 +175,10 @@ impl Host for World {
     fn router(&self, link: &Link) -> Result<Option<String>> {
         self.step("arping")?;
         self.asked.set(self.asked.get() + 1);
+        if let Some(left) = self.wrong.get().checked_sub(1) {
+            self.wrong.set(left);
+            return Ok(Some("cc:cc:cc:cc:cc:01".to_owned()));
+        }
         let routers = self.routers.borrow();
         let router = routers.get(link.place.interface.as_str());
         Ok(router.map(|router| (*router).to_owned()))
@@ -194,6 +209,10 @@ impl Host for World {
 
     fn stop(&self) -> Result<()> {
         self.step("stop")?;
+        // A fault in Samba writes until the end.
+        if self.has_samba() {
+            drop(std::fs::write(self.files.join("keys/last"), ""));
+        }
         self.end_samba();
         Ok(())
     }

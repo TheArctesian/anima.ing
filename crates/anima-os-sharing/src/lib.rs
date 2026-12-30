@@ -38,6 +38,8 @@ pub enum Error {
     Changed,
     #[error("The server could not end the open connections. Restart the server.")]
     StillOpen,
+    #[error("Samba left something that this program cannot remove.")]
+    Unclean,
     #[error("Sharing does not run on this server.")]
     NotRunning,
     #[error("{0}")]
@@ -68,7 +70,9 @@ impl Error {
             Self::StillOpen => "still_open",
             Self::NotRunning => "not_running",
             Self::BadRequest(_) => "bad_request",
-            Self::Command(_) | Self::Damaged | Self::Folders(_) | Self::Io(_) => "failed",
+            Self::Command(_) | Self::Unclean | Self::Damaged | Self::Folders(_) | Self::Io(_) => {
+                "failed"
+            }
         }
     }
 }

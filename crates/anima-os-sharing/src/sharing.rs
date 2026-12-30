@@ -4,18 +4,23 @@
 //! does the same, so a stop at any moment ends in the old or the new record. What cannot follow is
 //! closed.
 mod changes;
+mod keys;
 mod listing;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod world;
 
-use std::path::PathBuf;
+use std::{
+    fs::{self, Permissions},
+    os::unix::fs::PermissionsExt as _,
+    path::PathBuf,
+    time::Duration,
+};
 
 use anima_os_folders::known::{self, Known};
 use anima_os_maintenance::durable;
 use serde::Serialize;
-use zeroize::Zeroizing;
 
 use crate::{
     Error, Result,
@@ -28,9 +33,10 @@ use crate::{
 /// Samba sets the mode of this file each time that it opens it, so its unit can write in this
 /// directory, and in none of the others.
 const KEYS: &str = "keys/smbpasswd";
-/// Looks at a silent router before the server is no more at home. With the look after them that is
-/// a minute.
-const MAX_UNANSWERED: u32 = 3;
+const KEYS_DIRECTORY: &str = "keys";
+/// How long a silent router is borne. A look comes each 15 seconds, so the server is no more at home
+/// after 45 to 60 seconds, however many requests come between.
+const SILENCE: Duration = Duration::from_secs(45);
 
 pub struct Paths {
     pub record: PathBuf,
@@ -65,13 +71,15 @@ pub struct Sharing<H> {
     gate: Option<String>,
     /// Only while the router of the home network answers.
     at_home: Option<AtHome>,
+    /// What Samba left in the directory of the passwords is still there.
+    unclean: bool,
 }
 
 /// The server is at the network that a person chose.
 struct AtHome {
     link: Link,
-    /// The looks since the router answered.
-    unanswered: u32,
+    /// When the router answered last.
+    heard: Duration,
 }
 
 enum Running {
@@ -92,6 +100,7 @@ impl<H: Host> Sharing<H> {
             running: Running::Unknown,
             gate: None,
             at_home: None,
+            unclean: false,
         })
     }
 
@@ -111,6 +120,17 @@ impl<H: Host> Sharing<H> {
             }
         }
         Ok(self.state)
+    }
+
+    /// # Errors
+    /// Only a new start of the unit helps: systemd makes the directories again, and it can remove
+    /// what this program has no right to remove.
+    pub const fn require_clean(&self) -> Result<()> {
+        if self.unclean {
+            Err(Error::Unclean)
+        } else {
+            Ok(())
+        }
     }
 
     fn enforce(&mut self) -> Result<State> {
@@ -152,10 +172,15 @@ impl<H: Host> Sharing<H> {
             return Ok(None);
         };
         let before = before.filter(|at| at.link == link);
-        let unanswered = if let Some(at) = before {
-            match self.host.router(&link)? {
-                Some(router) if router == home.router => 0,
-                None if at.unanswered < MAX_UNANSWERED => at.unanswered + 1,
+        let heard = if let Some(at) = before {
+            let mut answer = self.host.router(&link)?;
+            if answer.as_ref().is_some_and(|router| *router != home.router) {
+                // One wrong answer must not end each connection. Silence after it is no excuse.
+                answer = self.host.router(&link)?.or(answer);
+            }
+            match answer {
+                Some(router) if router == home.router => self.host.now(),
+                None if self.host.now().saturating_sub(at.heard) < SILENCE => at.heard,
                 _ => return Ok(None),
             }
         } else {
@@ -164,10 +189,10 @@ impl<H: Host> Sharing<H> {
             if self.ask_router(&link)?.as_ref() != Some(&home.router) {
                 return Ok(None);
             }
-            0
+            self.host.now()
         };
         let place = link.place.clone();
-        self.at_home = Some(AtHome { link, unanswered });
+        self.at_home = Some(AtHome { link, heard });
         Ok(Some(place))
     }
 
@@ -201,8 +226,9 @@ impl<H: Host> Sharing<H> {
         }
         // What was taken away can be open in a connection, so each connection ends.
         self.close()?;
-        self.write(&plan)?;
+        // A write that fails can leave a part, which the next close takes away.
         self.running = Running::Unknown;
+        self.write(&plan)?;
         self.load_gate(rules)?;
         self.host.start()?;
         self.running = Running::Plan(plan);
@@ -214,8 +240,8 @@ impl<H: Host> Sharing<H> {
         let Running::Plan(plan) = &self.running else {
             return false;
         };
-        let file = std::fs::read_to_string(self.paths.run.join(KEYS)).map(Zeroizing::new);
-        file.is_ok_and(|file| samba::has_keys(&file, &plan.accounts))
+        let file = keys::read(&self.paths.run.join(KEYS));
+        file.is_some_and(|file| samba::has_keys(&file, &plan.accounts))
     }
 
     /// Close the gate and end Samba. One of the two is enough to end each connection.
@@ -231,6 +257,8 @@ impl<H: Host> Sharing<H> {
             return Err(Error::StillOpen);
         }
         stopped?;
+        self.unclean = keys::empty(&self.paths.run.join(KEYS_DIRECTORY)).is_err();
+        self.require_clean()?;
         self.running = Running::Nothing;
         shut
     }
@@ -251,7 +279,7 @@ impl<H: Host> Sharing<H> {
         let configuration =
             samba::configuration(plan, &keys.to_string_lossy(), &people.to_string_lossy());
         // The configuration comes last: a share never names an account that has no password yet.
-        // Avahi reads its file as an account of its own.
+        // Avahi reads its file as an account of its own. The others are for root: Samba and systemd.
         for (path, text, mode) in [
             (&keys, samba::keys(&plan.accounts).as_str(), 0o600),
             (&people, &samba::people(&plan.accounts), 0o600),
@@ -261,6 +289,9 @@ impl<H: Host> Sharing<H> {
         ] {
             durable::replace(path, text.as_bytes(), mode)?;
         }
+        // The umask of the unit took the rights of others. Not for the passwords: Samba can put a
+        // link in their place at any moment.
+        fs::set_permissions(at("avahi.conf"), Permissions::from_mode(0o644))?;
         Ok(())
     }
 }

@@ -42,7 +42,7 @@ const LOOK: Timespec = Timespec {
 };
 
 /// # Errors
-/// The record is damaged, or a socket cannot be opened. The unit of Samba ends with this one.
+/// The record is damaged, a socket cannot be opened, or Samba left what only systemd removes. The unit of Samba ends with this one.
 pub fn serve() -> Result<()> {
     // Before anything else, so that the ports are closed also when the record is damaged.
     Linux.load_gate(&gate::rules(None))?;
@@ -61,6 +61,7 @@ pub fn serve() -> Result<()> {
         if let Err(error) = sharing.follow() {
             eprintln!("anima-os-sharing: {error}");
         }
+        sharing.require_clean()?;
         let mut ends = [
             PollFd::new(&listener, PollFlags::IN),
             PollFd::new(&events, PollFlags::IN),

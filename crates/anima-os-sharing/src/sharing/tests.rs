@@ -1,6 +1,7 @@
 mod access;
 mod folders;
 mod hostile;
+mod left;
 mod network;
 mod stops;
 
@@ -247,6 +248,29 @@ fn the_list_shows_people_and_folders_and_no_secret() {
             ],
         })
     );
+}
+
+#[test]
+fn a_suggested_password_is_new_and_good() {
+    let mut house = House::new();
+    house.choose_network();
+    let ask = json!({"action": "suggest-password"});
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..200 {
+        let answer = house.ask(&ask).unwrap();
+        let password = answer["password"].as_str().unwrap().to_owned();
+        let groups: Vec<_> = password.split('-').collect();
+        assert!(groups.len() == 4 && groups.iter().all(|group| group.len() == 4));
+        assert!(!password.contains(['i', 'l', 'o', '0', '1']), "{password}");
+        seen.insert(password);
+    }
+    assert_eq!(seen.len(), 200);
+    // Each sign comes: 3200 of them, and 31 are possible.
+    let signs: std::collections::HashSet<_> = seen.iter().flat_map(|one| one.chars()).collect();
+    assert_eq!(signs.len(), 32);
+    let password = seen.iter().next().unwrap();
+    house.add(("Anna", password), &[(house.films, "read")]);
+    assert_eq!(house.right(("Anna", password), "Films"), Some(Right::Read));
 }
 
 #[test]

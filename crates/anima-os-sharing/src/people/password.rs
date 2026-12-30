@@ -3,6 +3,7 @@
 //! SMB proves a password with its NT key, the MD4 sum of its UTF-16 text (MS-NLMP 3.3.1), so the
 //! server must keep that key. It opens the shares like the password itself: it stays in files
 //! that only root can read, and `Debug` hides it.
+mod suggest;
 mod weak;
 
 use std::fmt;
@@ -12,6 +13,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error as _};
 use zeroize::Zeroizing;
 
 use crate::{Error, Result};
+pub use suggest::suggest;
 
 const LENGTH: std::ops::RangeInclusive<usize> = 12..=128;
 
