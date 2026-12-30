@@ -45,3 +45,16 @@ it('THR-277: Planned lists the next times, and Starts on lists each trigger', ()
   expect(home.startsOn).toHaveLength(3);
   expect(home.startsOn.slice(1)).toEqual(['A comment that names @anima-triage', 'The label anima-triage on an issue or a pull request']);
 });
+
+it('THR-297, THR-338: a bot that the hub paused needs the person, with the last reason; a pause of the person does not', () => {
+  const paused = aBot({ state: 'PAUSED', nextAt: null, pauseCause: 'FAILURES', pauseReason: 'PROGRAM_FAILED' });
+  expect(homeOf(paused, [], FACTS).needsYou).toEqual([{ id: 'paused', title: 'Paused after 5 failures', detail: 'Last reason: the program ended with an error · studio-mac', thread: null }]);
+  const off = aBot({ state: 'PAUSED', nextAt: null, pauseCause: 'COMPUTER_OFF' });
+  expect(homeOf(off, [], FACTS).needsYou.map((line) => line.title)).toEqual(['Paused: its computer was off for 7 days']);
+  expect(homeOf(aBot({ state: 'PAUSED', nextAt: null }), [], FACTS).needsYou).toEqual([]);
+});
+
+it('THR-298: a time that the hub missed shows under Closed as missed', () => {
+  const home = homeOf(aBot(), [aTrigger({ id: 'gone', kind: 'SCHEDULE', outcome: 'MISSED', reason: 'NOT_HANDLED', thread: null })], FACTS);
+  expect(home.closed.map((line) => line.detail)).toEqual(['07:30 · studio-mac · Missed: the hub did not start it on time']);
+});

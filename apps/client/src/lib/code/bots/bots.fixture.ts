@@ -10,7 +10,7 @@ export function aBot(change: Partial<Bot> = {}): Bot {
     id: 'bot-1', name: 'triage', handle: '@anima-triage', program: 'claude_code', localModel: null, projectId: 'p1', repositoryId: 'r1',
     instructions: 'Read the new issues and label them.', events: ['MENTION'], workers: 2, workerCaution: 16,
     state: 'ACTIVE', reason: null, reasonUntil: null, nextAt: '2026-12-08T09:00:00Z', upcoming: ['2026-12-08T09:00:00Z', '2026-12-09T09:00:00Z'],
-    activeRun: null, activeWorkers: 0, skippedWhilePaused: 0, hubLoadWarning: false, revision: 3,
+    activeRun: null, activeWorkers: 0, skippedWhilePaused: 0, pauseCause: null, pauseReason: null, hubLoadWarning: false, revision: 3,
     createdAt: '2026-12-01T08:00:00Z', changedAt: '2026-12-01T08:00:00Z',
     place: { anyDevice: false, deviceId: 'dev-1', folder: '/w/anima' },
     schedule: { time: '09:00', days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'], everyHours: null, timeZone: 'UTC' },

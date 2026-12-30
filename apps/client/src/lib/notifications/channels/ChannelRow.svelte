@@ -95,7 +95,7 @@
   }
 
   .kind {
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     font-size: var(--text-sm);
   }
 
@@ -105,7 +105,7 @@
     flex-wrap: wrap;
     gap: 0 var(--space-2);
     margin: 0;
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     font-size: var(--text-sm);
     line-height: var(--leading-normal);
   }

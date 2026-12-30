@@ -15,7 +15,7 @@ const input: BotInput = {
   repositoryId: 'r1', projectId: 'p1', anyDevice: false, place: fixed.place,
 };
 const older = {
-  CodeBots: UNSERVED, CodeAnyBots: UNSERVED, CodeFixedBots: { bots: [fixed], devices },
+  CodeBots: UNSERVED, CodeUnpausedBots: UNSERVED, CodeAnyBots: UNSERVED, CodeFixedBots: { bots: [fixed], devices },
   CodeBotChoices: { devices: { edges: [] }, projects: { edges: [] }, agentThreadStartTargets: [] },
 };
 
@@ -28,7 +28,7 @@ it('reads pre-TH221 destinations and confirmed terms, and remembers the working 
   }] } });
   expect(result.ok && result.value.nodes.get('dev-1')).toBe('Studio');
   await api.bots();
-  expect(fake.requests.map((r) => r.operation)).toEqual(['CodeBots', 'CodeAnyBots', 'CodeFixedBots', 'CodeFixedBots']);
+  expect(fake.requests.map((r) => r.operation)).toEqual(['CodeBots', 'CodeUnpausedBots', 'CodeAnyBots', 'CodeFixedBots', 'CodeFixedBots']);
   const choices = await api.choices();
   expect(choices.ok && formPlaces(choices.value, true, 'claude_code', undefined).entries.some((e) => e.kind === 'any')).toBe(false);
 });
@@ -47,7 +47,7 @@ it('keeps access errors and genuine unsupported hubs visible', async () => {
   const fake = fakeHub({ CodeBots: refused });
   expect(await botsApi(fake.hub).bots()).toEqual({ ok: false, error: refused });
   expect(fake.requests).toHaveLength(1);
-  const missing = fakeHub({ CodeBots: UNSERVED, CodeAnyBots: UNSERVED, CodeFixedBots: UNSERVED });
+  const missing = fakeHub({ CodeBots: UNSERVED, CodeUnpausedBots: UNSERVED, CodeAnyBots: UNSERVED, CodeFixedBots: UNSERVED });
   expect(await botsApi(missing.hub).bots()).toEqual({ ok: false, error: UNSERVED });
 });
 
@@ -57,19 +57,29 @@ it('never redirects an automatic run to the hub and only omits an explicit false
   await api.bots();
   expect((await api.make({ ...input, anyDevice: true, place: null })).ok).toBe(false);
   expect((await api.change('bot', 2, { ...input, anyDevice: true, place: null })).ok).toBe(false);
-  expect(fake.requests).toHaveLength(3);
+  expect(fake.requests).toHaveLength(4);
   expect(await api.make(input)).toMatchObject({ ok: true, value: { place: { anyDevice: false }, terms: null } });
-  expect(fake.requests[3]?.variables.input).toMatchObject({ place: fixed.place });
-  expect(fake.requests[3]?.variables.input).not.toHaveProperty('anyDevice');
+  expect(fake.requests[4]?.variables.input).toMatchObject({ place: fixed.place });
+  expect(fake.requests[4]?.variables.input).not.toHaveProperty('anyDevice');
   expect(input.anyDevice).toBe(false);
 });
 
 it('keeps automatic placement on hubs predating local models and never drops requested model IDs', async () => {
   const bot = aBot({ place: { anyDevice: true, deviceId: null, folder: null } });
-  const fake = fakeHub({ CodeBots: UNSERVED, CodeAnyBots: { bots: [bot], devices }, CodeBotMake: UNSERVED });
+  const fake = fakeHub({ CodeBots: UNSERVED, CodeUnpausedBots: UNSERVED, CodeAnyBots: { bots: [bot], devices }, CodeBotMake: UNSERVED });
   const api = botsApi(fake.hub);
   expect(await api.bots()).toMatchObject({ ok: true, value: { bots: [bot] } });
   const localModel = '@ollama/demo';
   expect((await api.make({ ...input, localModel })).ok).toBe(false);
   expect(fake.requests.at(-1)?.variables.input).toMatchObject({ localModel });
+});
+
+it('THR-297: a hub that does not say why it paused a bot keeps its local models and its changes', async () => {
+  const bot = aBot({ localModel: '@ollama/demo' });
+  const fake = fakeHub({ CodeBots: UNSERVED, CodeUnpausedBots: { bots: [bot], devices }, CodeBotPause: { pauseBot: bot } });
+  const api = botsApi(fake.hub);
+  expect(await api.bots()).toMatchObject({ ok: true, value: { bots: [{ localModel: '@ollama/demo' }] } });
+  expect((await api.pause('bot-1')).ok).toBe(true);
+  await api.bots();
+  expect(fake.requests.map((r) => r.operation)).toEqual(['CodeBots', 'CodeUnpausedBots', 'CodeBotPause', 'CodeUnpausedBots']);
 });

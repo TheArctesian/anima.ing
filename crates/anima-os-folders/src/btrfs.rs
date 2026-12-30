@@ -2,14 +2,14 @@
 use crate::{
     Error, FILES_ID, Result,
     reserve::Space,
-    volumes::{Place, Snapshot, Volumes},
+    volumes::{Names, Place, Snapshot, Volumes, path_of},
 };
-use rustix::fs::{Stat, renameat};
+use rustix::fs::{Dir, Stat, renameat};
 use std::{
-    ffi::OsStr,
+    ffi::{CStr, OsStr},
     fs::Permissions,
     io,
-    os::fd::{AsRawFd as _, BorrowedFd},
+    os::fd::BorrowedFd,
     os::unix::fs::{PermissionsExt as _, chown},
     path::Path,
     process::{Command, Output, Stdio},
@@ -51,16 +51,21 @@ impl Volumes for Btrfs<'_> {
         directory.st_ino == VOLUME_TOP
     }
 
+    fn names(&self, directory: BorrowedFd<'_>) -> Result<Names> {
+        let entries = Dir::read_from(directory).map_err(io::Error::from)?;
+        let names = entries.map(|entry| Ok(entry?.file_name().to_owned()));
+        Ok(Box::new(names.filter(|name| {
+            !matches!(name.as_deref().map(CStr::to_bytes), Ok(b"." | b".."))
+        })))
+    }
+
     fn unlock(&self, volume: BorrowedFd<'_>) -> Result<()> {
-        // The open directory names the volume for the program, and not a path that its owner
-        // can change.
-        let path = format!("/proc/{}/fd/{}", std::process::id(), volume.as_raw_fd());
-        let words = ["property", "set", "-f", "-t", "subvol", &path, "ro"];
-        let output = run(
-            "btrfs",
-            words.map(OsStr::new).iter().copied(),
-            Path::new("false"),
-        )?;
+        let volume = path_of(volume);
+        let words = ["property", "set", "-f", "-t", "subvol"].map(OsStr::new);
+        let words = words
+            .into_iter()
+            .chain([volume.as_os_str(), OsStr::new("ro")]);
+        let output = run("btrfs", words, Path::new("false"))?;
         succeeded(&output, "property set")
     }
 
@@ -91,13 +96,13 @@ impl Volumes for Btrfs<'_> {
         Ok(!inconsistent(&output))
     }
 
-    fn share(&self, volume: &Path) -> Result<()> {
-        chown(volume, Some(FILES_ID), Some(FILES_ID))?;
-        std::fs::set_permissions(volume, Permissions::from_mode(0o2770))?;
+    fn share(&self, directory: &Path) -> Result<()> {
+        chown(directory, Some(FILES_ID), Some(FILES_ID))?;
+        std::fs::set_permissions(directory, Permissions::from_mode(0o2770))?;
         // Without the default list, a file that a person puts here would be read-only for
         // applications.
         let words = ["--default", "--modify", "u::rwx,g::rwx,o::---"];
-        let output = run("setfacl", words.map(OsStr::new).iter().copied(), volume)?;
+        let output = run("setfacl", words.map(OsStr::new).iter().copied(), directory)?;
         succeeded(&output, "setfacl")
     }
 

@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use super::events::{Event, Verdict};
 use super::model::{
-    Bot, Definition, Place, Reason, Schedule, Terms, TriggerKind, TriggerOutcome, When,
+    Bot, Definition, PauseCause, Place, Reason, Schedule, Terms, TriggerKind, TriggerOutcome, When,
 };
 use crate::fleet::events::{AuditAction, AuditTarget, ClientAddr, Severity, Source, TrailEntry};
 use crate::ids::RepositoryId;
@@ -130,6 +130,18 @@ pub fn changed(before: &Bot, after: &Bot) -> TrailEntry {
 pub fn paused(bot: &Bot) -> TrailEntry {
     let message = format!("Bot {} paused.", bot.definition.name);
     entry(bot, (AuditAction::Pause, "bot.pause"), message, json!({}))
+}
+
+/// `bot.pause` by the hub itself, with its cause (THR-297, THR-338).
+#[must_use]
+pub fn paused_by_hub(bot: &Bot, cause: PauseCause) -> TrailEntry {
+    let why = match cause {
+        PauseCause::Failures => "its last runs failed",
+        PauseCause::ComputerOff => "its computer was off for days",
+    };
+    let message = format!("Bot {} paused by the hub: {why}.", bot.definition.name);
+    let change = json!({ "cause": cause.as_str() });
+    entry(bot, (AuditAction::Pause, "bot.pause"), message, change)
 }
 
 /// `bot.resume`, with the count of the triggers that came during the pause (THR-279).
@@ -269,6 +281,7 @@ const fn outcome_words(outcome: TriggerOutcome) -> &'static str {
         TriggerOutcome::Waiting => "waits",
         TriggerOutcome::Skipped => "was skipped",
         TriggerOutcome::Refused => "was refused",
+        TriggerOutcome::Missed => "was missed",
     }
 }
 

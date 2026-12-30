@@ -54,21 +54,26 @@ pub fn upcoming(schedule: &Schedule, now: DateTime<Utc>, count: usize) -> Vec<Da
     times
 }
 
-/// The last time of `schedule` after `since` and not after `now`: one time, however many the hub
-/// missed (THR-266). `None` when no time came.
+/// The times of `schedule` after `since` and not after `now`, in order. The last one gives the one
+/// run, however many the hub missed (THR-266); the others are the missed ones (THR-298).
 #[must_use]
-pub fn latest_due(
-    schedule: &Schedule,
-    since: DateTime<Utc>,
-    now: DateTime<Utc>,
-) -> Option<DateTime<Utc>> {
+pub fn came(schedule: &Schedule, since: DateTime<Utc>, now: DateTime<Utc>) -> Vec<DateTime<Utc>> {
     let mut after = since.max(now - LOOK_BACK);
-    let mut due = None;
+    let mut times = Vec::new();
     while let Some(next) = next_after(schedule, after).filter(|next| *next <= now) {
-        due = Some(next);
+        times.push(next);
         after = next;
     }
-    due
+    times
+}
+
+/// The day of `at` in the time zone of `schedule`; the day in UTC when the zone cannot be read.
+#[must_use]
+pub fn day_of(schedule: &Schedule, at: DateTime<Utc>) -> NaiveDate {
+    schedule.time_zone.parse::<Tz>().map_or_else(
+        |_| at.date_naive(),
+        |zone| at.with_timezone(&zone).date_naive(),
+    )
 }
 
 const fn weekday(day: chrono::Weekday) -> Weekday {

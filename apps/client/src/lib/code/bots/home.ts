@@ -4,7 +4,7 @@
  * their own (THR-268). Pure: the triggers, the clock and the zone come in; the groups come out.
  */
 import type { Bot, BotTrigger } from './api';
-import { dayClock, KIND_WORDS, OUTCOME_WORDS, placeName, reasonWords, startsOn, STATE_WORDS } from './words';
+import { dayClock, failureWords, KIND_WORDS, OUTCOME_WORDS, pauseWords, placeName, reasonWords, startsOn, STATE_WORDS } from './words';
 
 /** Five rows show in a group, then "Show <n> more" (THR-277). */
 export const GROUP_ROWS = 5;
@@ -50,12 +50,14 @@ function triggerLine(trigger: BotTrigger, bot: Bot, facts: HomeFacts): HomeLine 
   return { id: trigger.id, title: what, detail: `${when} · ${place} · ${why}`, thread: trigger.thread };
 }
 
-/** What only the person can do now: confirm the terms, or fix what breaks the bot (THR-273, THR-284). */
+/** What only the person can do now: confirm the terms, fix what breaks the bot, or resume it (THR-273, THR-284, THR-297, THR-338). */
 function needs(bot: Bot, facts: HomeFacts): HomeLine[] {
   const place = placeName(bot, facts.nodes);
   const lines: HomeLine[] = [];
   if (bot.terms === null) lines.push({ id: 'terms', title: 'Confirm the terms before the first run', detail: `${bot.program === 'codex' ? 'Codex' : 'Claude Code'} on ${place}`, thread: null });
   if (bot.state === 'BROKEN' && bot.reason !== null) lines.push({ id: 'broken', title: reasonWords(bot.reason, place, null, facts.zone), detail: `Broken · ${place}`, thread: null });
+  const paused = pauseWords(bot);
+  if (paused !== null) lines.push({ id: 'paused', title: paused, detail: `${bot.pauseReason ? `Last reason: ${failureWords(bot.pauseReason)}` : 'Resume it when the computer is back'} · ${place}`, thread: null });
   return lines;
 }
 

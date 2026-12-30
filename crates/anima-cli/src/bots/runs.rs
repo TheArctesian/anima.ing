@@ -157,6 +157,8 @@ fn reason(reason: &Reason) -> &str {
         Reason::SIGN_IN_REMOVED => "the sign-in was removed",
         Reason::TURN_FAILED => "the last turn failed",
         Reason::START_FAILED => "the program did not start",
+        Reason::PROGRAM_FAILED => "the program ended with an error",
+        Reason::PROGRAM_KILLED => "something ended the program",
         Reason::OTHER_FAILURE => "a different failure",
         Reason::BOT_STOPPED => "the bot was stopped",
         Reason::OPERATOR => "the operator stopped it",

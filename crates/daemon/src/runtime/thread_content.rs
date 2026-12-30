@@ -1,10 +1,19 @@
 //! Shared transcript projection and redaction for local and managed runner uploads.
-use agent_threads::{control::Change, drive::DriveEvent};
+use agent_threads::{
+    control::{Change, RunState},
+    drive::DriveEvent,
+};
 use daemon_core::wire::MAX_THREAD_ENTRY;
 use serde_json::{Value, json};
 
 pub(crate) fn content(change: Change) -> Option<Value> {
     let value = match change {
+        Change::State {
+            state: RunState::Stopped,
+            row,
+        } if row.end.is_some() => {
+            json!({"change": "state", "state": RunState::Stopped, "end": row.end})
+        }
         Change::State { state, .. } => json!({"change": "state", "state": state}),
         Change::Said {
             event:

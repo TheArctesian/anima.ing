@@ -8,8 +8,8 @@ use super::super::{
     definition::{Draft, DraftSchedule},
     hub_load_warning,
     model::{
-        Bot as Record, EventKind, Place, Program, Reason, Schedule, State, Terms, Trigger,
-        TriggerKind, TriggerOutcome, WORKER_CAUTION, Weekday, When,
+        Bot as Record, EventKind, PauseCause, Place, Program, Reason, RunReason, Schedule, State,
+        Terms, Trigger, TriggerKind, TriggerOutcome, WORKER_CAUTION, Weekday, When,
     },
     schedule::planned,
 };
@@ -58,6 +58,8 @@ pub(super) struct Bot {
     active_run: Option<ID>,
     active_workers: i32,
     skipped_while_paused: i32,
+    pause_cause: Option<PauseCause>,
+    pause_reason: Option<RunReason>,
     terms: Option<BotTerms>,
     hub_load_warning: bool,
     revision: i32,
@@ -104,6 +106,8 @@ impl Bot {
             active_run: bot.active_run.map(|value| id(&value)),
             active_workers: 0,
             skipped_while_paused: bot.skipped_while_paused,
+            pause_cause: bot.hub_pause.map(|pause| pause.cause),
+            pause_reason: bot.hub_pause.and_then(|pause| pause.last),
             terms: bot.terms.map(Into::into),
             hub_load_warning,
             revision: bot.revision,

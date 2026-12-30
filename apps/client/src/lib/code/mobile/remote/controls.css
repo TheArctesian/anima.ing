@@ -170,6 +170,15 @@
   }
 }
 
+/* Keep Send above the returning navigation bar and landscape home indicator. */
+@media (orientation: landscape) and (height <= 30rem) {
+  .mobile-code > .conversation:not(.embedded):has(.conversation-actions .composer) {
+    container-type: size;
+    overflow-y: auto;
+    block-size: calc(100dvh - var(--safe-block-start) - var(--phone-bar-block-size, var(--safe-block-end)) - var(--phone-page-top, var(--space-8)) - var(--space-1));
+  }
+}
+
 /* The recovery message shares the thread's height with the scrollable transcript. */
 .mobile-code > .conversation:not(.embedded):has(.recovery):has(.conversation-actions .composer) {
   container-type: size;

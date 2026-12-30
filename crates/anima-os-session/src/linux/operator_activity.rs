@@ -1,4 +1,5 @@
 //! Recent changes made through the authenticated local management session.
+mod action;
 mod history;
 
 use std::{
@@ -11,111 +12,10 @@ use nix::unistd::{Uid, User};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub(super) use self::action::Action;
 use self::history::History;
 
 const ROOT: &str = "/persist/anima-console-activity";
-
-#[derive(Clone, Copy, Deserialize, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub(super) enum Action {
-    Connect,
-    WifiOn,
-    RemoteAccess,
-    DisconnectRemote,
-    HoldWork,
-    ResumeWork,
-    ReconcileMaintenance,
-    Restart,
-    Shutdown,
-    DownloadUpdate,
-    ScheduleUpdate,
-    CancelScheduledUpdate,
-    ActivateUpdate,
-    RollbackUpdate,
-    Enroll,
-    KeepOrientation,
-    AddBackupPlace,
-    ForgetBackupPlace,
-    CreateRecoveryKey,
-    CheckRecoveryKey,
-    BackUp,
-    BackUpAll,
-    CancelBackup,
-    RestoreBackup,
-    TestBackup,
-    OpenEarlierCopies,
-    TakeOverCopies,
-    AgreeBackupCleanup,
-}
-
-impl Action {
-    pub(super) fn for_operation(operation: &str) -> Option<Self> {
-        Some(match operation {
-            "connect" => Self::Connect,
-            "radio-on" => Self::WifiOn,
-            "remote-access-set" | "remote-access-retry-defaults" => Self::RemoteAccess,
-            "remote-disconnect" => Self::DisconnectRemote,
-            "maintenance-drain-begin" => Self::HoldWork,
-            "maintenance-drain-cancel" => Self::ResumeWork,
-            "maintenance-release" => Self::ReconcileMaintenance,
-            "restart" => Self::Restart,
-            "shutdown" => Self::Shutdown,
-            "update-download" => Self::DownloadUpdate,
-            "update-schedule-activation" => Self::ScheduleUpdate,
-            "update-cancel-activation" => Self::CancelScheduledUpdate,
-            "update-activate" => Self::ActivateUpdate,
-            "update-rollback" => Self::RollbackUpdate,
-            "enroll" | "enroll-selfhost" => Self::Enroll,
-            "keep-rotation" => Self::KeepOrientation,
-            "backup-place-add" => Self::AddBackupPlace,
-            "backup-place-forget" => Self::ForgetBackupPlace,
-            "backup-key-create" => Self::CreateRecoveryKey,
-            "backup-key-check" => Self::CheckRecoveryKey,
-            "backup-run" => Self::BackUp,
-            "backup-run-all" => Self::BackUpAll,
-            "backup-cancel" => Self::CancelBackup,
-            "backup-restore" => Self::RestoreBackup,
-            "backup-test" => Self::TestBackup,
-            "backup-adopt" => Self::OpenEarlierCopies,
-            "backup-take-over" => Self::TakeOverCopies,
-            "backup-cleanup-agree" => Self::AgreeBackupCleanup,
-            _ => return None,
-        })
-    }
-
-    const fn label(self) -> &'static str {
-        match self {
-            Self::Connect => "Connect to Wi-Fi",
-            Self::WifiOn => "Turn Wi-Fi on",
-            Self::RemoteAccess => "Change remote access",
-            Self::DisconnectRemote => "Disconnect a remote session",
-            Self::HoldWork => "Hold new work",
-            Self::ResumeWork => "Resume work",
-            Self::ReconcileMaintenance => "Reconcile maintenance",
-            Self::Restart => "Restart",
-            Self::Shutdown => "Shut down",
-            Self::DownloadUpdate => "Download OS update",
-            Self::ScheduleUpdate => "Schedule OS update",
-            Self::CancelScheduledUpdate => "Cancel scheduled OS update",
-            Self::ActivateUpdate => "Activate OS update",
-            Self::RollbackUpdate => "Roll back OS update",
-            Self::Enroll => "Enroll this computer",
-            Self::KeepOrientation => "Save display orientation",
-            Self::AddBackupPlace => "Add a backup drive",
-            Self::ForgetBackupPlace => "Forget a backup drive",
-            Self::CreateRecoveryKey => "Make a recovery key",
-            Self::CheckRecoveryKey => "Check the recovery key",
-            Self::BackUp => "Back up now",
-            Self::BackUpAll => "Back up everything now",
-            Self::CancelBackup => "Cancel backup work",
-            Self::RestoreBackup => "Restore from a backup",
-            Self::TestBackup => "Test the backups",
-            Self::OpenEarlierCopies => "Open the copies of an earlier server",
-            Self::TakeOverCopies => "Take over the copies of an earlier server",
-            Self::AgreeBackupCleanup => "Agree to the backup cleanup",
-        }
-    }
-}
 
 /// An action in the saved history. After a rollback the history can name one that only a later
 /// version knows; it stays in the history as it is.

@@ -1,7 +1,7 @@
 //! Requests in, one JSON result out.
 use crate::{
     Error, FILES_ID, Request, Result,
-    folders::{Folders, PointOf},
+    folders::{By, Folders, PointOf, Shown},
     record::{Folder, PointKind},
     volumes::Volumes,
 };
@@ -38,6 +38,10 @@ fn read<V: Volumes>(folders: &Folders<V>, request: &Request) -> Result<Value> {
             let points: Vec<_> = folders.record().folder(*id)?.kept_points().collect();
             Ok(json!({ "points": points }))
         }
+        Request::ListFiles { id, path, after } => {
+            let page = folders.list_files(*id, path, after.as_deref())?;
+            Ok(serde_json::to_value(page)?)
+        }
         Request::Check {} => Ok(json!({ "differences": folders.differences() })),
         _ => {
             let all = folders.record().folders.iter();
@@ -55,9 +59,13 @@ fn change<V: Volumes>(
     let made = |id: Uuid| Ok(json!({ "id": id }));
     let done = |()| json!({});
     match request {
-        Request::Create { name, limit_bytes } => {
-            folders.create(name, limit_bytes, now).and_then(made)
-        }
+        Request::Create {
+            name,
+            limit_bytes,
+            request_id,
+        } => folders
+            .create(name, limit_bytes, By { request_id, now })
+            .and_then(made),
         Request::Rename { id, name } => folders.rename(id, name).map(done),
         Request::SetLimit { id, limit_bytes } => folders.set_limit(id, limit_bytes).map(done),
         Request::SetAccess { id, who, right } => folders.set_access(id, who, right).map(done),
@@ -71,22 +79,49 @@ fn change<V: Volumes>(
         Request::RemovePoint { id, point, confirm } => {
             folders.remove_point(id, point, &confirm).map(done)
         }
-        Request::RestorePoint { id, point, name } => {
-            let from = PointOf { folder: id, point };
-            folders.restore_point(from, name, now).and_then(made)
-        }
+        Request::RestorePoint {
+            id,
+            point,
+            name,
+            request_id,
+        } => folders
+            .restore_point(PointOf { folder: id, point }, name, By { request_id, now })
+            .and_then(made),
         Request::Daily { id } => now
             .ok_or(Error::Clock)
             .and_then(|now| folders.daily(id, now))
             .map(done),
+        Request::MakeDirectory { id, path } => folders.make_directory(id, &path).map(done),
+        Request::MoveFile { id, from, to } => folders.move_file(id, &from, &to).map(done),
+        Request::RemoveFile {
+            id,
+            path,
+            kind,
+            confirm,
+        } => {
+            let shown = Shown {
+                kind,
+                name: &confirm,
+            };
+            folders.remove_file(id, &path, shown).map(done)
+        }
         Request::List {}
         | Request::Show { .. }
         | Request::Check {}
-        | Request::ListPoints { .. } => read(folders, &request),
+        | Request::ListPoints { .. }
+        | Request::ListFiles { .. } => read(folders, &request),
     }
 }
 
 fn view<V: Volumes>(folders: &Folders<V>, folder: &Folder) -> Value {
+    let removed = folder.removed.as_ref().map(|removed| {
+        json!({
+            "at": removed.at,
+            "lastDay": removed.last_day,
+            "days": removed.days,
+            "eraseBegan": removed.erase_began,
+        })
+    });
     json!({
         "id": folder.id,
         "name": folder.name,
@@ -95,8 +130,9 @@ fn view<V: Volumes>(folders: &Folders<V>, folder: &Folder) -> Value {
         "limitBytes": folder.limit_bytes,
         "usedBytes": folders.used(folder.id),
         "createdAt": folder.created_at,
-        "removed": folder.removed,
+        "removed": removed,
         "access": folder.access,
         "points": folder.kept_points().count(),
+        "lastPointAt": folder.kept_points().last().and_then(|point| point.created_at),
     })
 }

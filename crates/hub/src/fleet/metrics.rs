@@ -218,6 +218,15 @@ pub async fn stale_daemons(db: &PgPool, devices: &[DeviceId]) -> Result<HashSet<
     Ok(crate::fleet::devices::stale_reporters(db, devices).await?)
 }
 
+/// Since when the hub knows that the daemon of `device` does not report (MET-018); `None` while it
+/// reports. The hub marks it while it runs, so a time in which the hub was off is not in it.
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn stale_since(db: &PgPool, device: DeviceId) -> Result<Option<DateTime<Utc>>, Error> {
+    Ok(ingest::stale_since(db, device).await?)
+}
+
 /// The devices whose daemon token and its renewal both ended: their daemon must enrol again
 /// (MET-013, ROL-043).
 ///

@@ -6,7 +6,7 @@ use sqlx::{PgConnection, PgExecutor};
 use super::rows::{OUTBOX_COLUMNS, OutboxRow};
 use crate::fleet::notifications::{
     Error,
-    model::{NewOutbox, Outbox},
+    model::{NewOutbox, NotificationKind, Outbox},
 };
 
 pub(in crate::fleet::notifications) async fn insert_outbox(
@@ -43,12 +43,14 @@ pub(in crate::fleet::notifications) async fn claim_due(
          WHERE id IN ( \
              SELECT id FROM notifications.outbox \
              WHERE sent_at IS NULL AND given_up_at IS NULL AND next_attempt_at <= $1 \
+               AND kind = ANY($4) \
              ORDER BY next_attempt_at, id LIMIT $3 FOR UPDATE SKIP LOCKED) \
          RETURNING {OUTBOX_COLUMNS}"
     ))
     .bind(now)
     .bind(lease.as_seconds_f64())
     .bind(limit)
+    .bind(NotificationKind::ALL.map(NotificationKind::as_str))
     .fetch_all(db)
     .await?;
     let mut claimed = rows

@@ -9,6 +9,7 @@ use crate::ids::BotId;
 
 pub(in crate::fleet::bots) mod active_run;
 pub(in crate::fleet::bots) mod events;
+pub(in crate::fleet::bots) mod pauses;
 mod row;
 pub(in crate::fleet::bots) mod run_history;
 pub(in crate::fleet::bots) mod runs;
@@ -22,7 +23,7 @@ pub(in crate::fleet::bots) use triggers::triggers;
 
 const COLUMNS: &str = "id, name, program, local_model, project_id, repository_id, device_id, folder, \
     any_device, instructions, schedule_time, schedule_days, schedule_every_hours, \
-    schedule_time_zone, events, workers, paused, skipped_while_paused, active_run, \
+    schedule_time_zone, events, workers, paused, pause_cause, pause_reason, pause_at, skipped_while_paused, active_run, \
     active_device_id, terms_at, terms_revision, terms_program, terms_device_id, terms_folder, \
     terms_any_device, revision, created_at, changed_at, EXISTS (SELECT 1 FROM \
     bots.hub_sign_ins AS copy WHERE copy.program = bots.bots.program) AS hub_sign_in";
@@ -158,7 +159,8 @@ pub(super) async fn write_definition(
     }
 }
 
-/// Pauses or resumes; a resume sets the count of skipped triggers to 0 (THR-279).
+/// Pauses or resumes; a resume sets the count of skipped triggers (THR-279) and the count of runs that
+/// failed in a row (THR-297) to 0.
 pub(super) async fn set_paused(
     conn: &mut PgConnection,
     id: BotId,
@@ -167,6 +169,10 @@ pub(super) async fn set_paused(
 ) -> Result<(), Error> {
     sqlx::query(
         "UPDATE bots.bots SET paused = $2, \
+         pause_cause = CASE WHEN $2 THEN pause_cause END, \
+         pause_reason = CASE WHEN $2 THEN pause_reason END, \
+         pause_at = CASE WHEN $2 THEN pause_at END, \
+         failures_from = CASE WHEN $2 THEN failures_from ELSE $3 END, \
          skipped_while_paused = CASE WHEN $2 THEN skipped_while_paused ELSE 0 END, \
          revision = revision + 1, changed_at = $3 WHERE id = $1",
     )
