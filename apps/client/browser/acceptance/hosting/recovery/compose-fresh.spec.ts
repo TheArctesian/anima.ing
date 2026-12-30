@@ -72,7 +72,7 @@ async function reviewUpdate(dialog: Locator, phone: boolean) {
 
 async function checkIdentity(dialog: Locator, application: Locator) {
   // A single-line UUID can scroll inside its input. The field and its label must still fit.
-  const field = dialog.locator('label').filter({ has: application });
+  const field = dialog.locator('label').filter({ hasText: 'Application ID' });
   await expect(field).toHaveCount(1);
   for (const end of [false, true]) {
     await application.selectText();
