@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { contrastRatio } from '../../../../../../design/src/contrast';
 import { ANDROID, IPHONE, expectPhoneFrame } from '../../../gallery/code-phone/phone-frame';
 import { onOperations } from '../../../gallery/steps';
 import { expect, test } from '../../../test-hub';
@@ -22,6 +23,22 @@ async function reveal(control: Locator) {
   await reachable(control);
 }
 
+function opaqueHex(colour: string) {
+  const channels = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(colour);
+  if (!channels) throw new Error('Expected an opaque RGB colour, got ' + colour);
+  return '#' + channels.slice(1).map(value => Number(value).toString(16).padStart(2, '0')).join('');
+}
+
+async function readableError(dialog: Locator, message: string) {
+  const error = dialog.getByText(message, { exact: true });
+  await reachable(error);
+  // The modal paints its solid background on a sibling of the scrollable body.
+  const layer = dialog.locator('.glass-layer[data-solid]');
+  const ink = await error.evaluate(node => getComputedStyle(node).color);
+  const surface = await layer.evaluate(node => getComputedStyle(node).backgroundColor);
+  expect(contrastRatio(opaqueHex(ink), opaqueHex(surface))).toBeGreaterThanOrEqual(4.5);
+}
+
 async function capture(dialog: Locator, name: string) {
   const advanced = dialog.getByRole('button', { name: 'Advanced settings' });
   await expect(advanced).toHaveAttribute('aria-expanded', 'true');
@@ -29,8 +46,11 @@ async function capture(dialog: Locator, name: string) {
     const region = document.getElementById(button.getAttribute('aria-controls') ?? '');
     return region && !region.hidden && !region.inert && getComputedStyle(region).opacity === '1';
   })).toBe(true);
-  await reachable(dialog.getByRole('button', { name: 'Cancel' }));
-  await reachable(dialog.getByRole('button', { name: 'Add check' }));
+  for (const label of ['Cancel', 'Add check']) {
+    const button = dialog.getByRole('button', { name: label, exact: true });
+    await reachable(button);
+    expect(await button.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  }
   expect(await dialog.locator('form').evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
   await dialog.page().screenshot({ path: test.info().outputPath(name), animations: 'disabled', scale: 'css' });
 }
@@ -84,7 +104,7 @@ async function rejectAndCorrect(dialog: Locator) {
   await expect(domain).toHaveAttribute('aria-invalid', 'true');
   await expect(domain).toHaveAccessibleDescription(/^Enter a domain name/);
   await reveal(domain);
-  await reachable(dialog.getByText(reason, { exact: true }));
+  await readableError(dialog, reason);
   await capture(dialog, 'domain-invalid.png');
   await domain.tap();
   await domain.fill('example.net');
@@ -96,7 +116,7 @@ async function rejectAndCorrect(dialog: Locator) {
   const hourly = 'Domain expiry runs at most hourly: enter 3600 seconds or more.';
   await expect(interval).toHaveAccessibleDescription(hourly);
   await reveal(interval);
-  await reachable(dialog.getByText(hourly, { exact: true }));
+  await readableError(dialog, hourly);
   await capture(dialog, 'interval-invalid.png');
   await interval.tap();
   await interval.fill('3600');
