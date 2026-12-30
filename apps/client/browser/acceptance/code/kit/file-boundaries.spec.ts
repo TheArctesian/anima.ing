@@ -71,9 +71,16 @@ async function renderedMarkdown(panel: Locator) {
   ]);
   const code = rendered.getByRole('group', { name: 'Code', exact: true });
   await expect(code).toContainText("back('//evil.example'); // '/'");
-  await expect.poll(() => code.locator('code span[style]').evaluateAll(tokens =>
-    new Set(tokens.map(token => getComputedStyle(token).color)).size,
-  )).toBeGreaterThan(1);
+  const tokens = code.locator('code span[style]');
+  await expect.poll(async () => {
+    const colors = new Set<string>();
+    const count = await tokens.count();
+    for (let index = 0; index < count; index++) {
+      colors.add(await tokens.nth(index).evaluate(token => getComputedStyle(token).color));
+      if (colors.size > 1) break;
+    }
+    return colors.size;
+  }).toBeGreaterThan(1);
   const wrap = button(rendered, 'Wrap lines');
   await expect(wrap).toHaveAttribute('aria-pressed', 'false');
   await wrap.tap();
