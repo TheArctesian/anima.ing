@@ -6,8 +6,9 @@ import { EVERY_STATE, IDS } from '../../../gallery/threads/scenario';
 
 test.use({ signedIn: true, reducedMotion: 'reduce', locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
-async function openMenu(page: Page, heading: Locator) {
-  await heading.click({ button: 'right' });
+async function openMenu(page: Page, section: Locator) {
+  // WebKit can select a word on secondary click. The card leaves selected text to the native menu.
+  await section.click({ button: 'right', position: { x: 4, y: 4 } });
   await page.mouse.move(1, 1);
   const menu = page.getByRole('menu', { name: 'Choose what to show' });
   await expect(menu.getByRole('menuitemcheckbox', { name: 'Environment and worktree' })).toBeFocused();
@@ -46,7 +47,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(totals.getByText('76,500 tokens', { exact: true })).toBeVisible();
     await expect(totals.getByText('Cost estimate unavailable.')).toBeVisible();
     await expect(section).toHaveCount(0);
-    const menu = await openMenu(page, heading);
+    const menu = await openMenu(page, totals);
     const choice = menu.getByRole('menuitemcheckbox', { name: 'Context window' });
     const reset = menu.getByRole('menuitem', { name: 'Reset to default' });
     await expect(reset).toBeDisabled();
@@ -67,7 +68,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(meter).toBeFocused();
     await expect(meter).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath('context-dismissed.png'), animations: 'disabled' });
-    await openMenu(page, heading);
+    await openMenu(page, totals);
     await expect(choice).toBeChecked();
     await page.keyboard.press('End');
     await expect(reset).toBeFocused();
