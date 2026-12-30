@@ -16,6 +16,8 @@ const PAGE_HEIGHT = 768;
 export interface TunnelParts {
   readonly state: HubState;
   readonly recording: Recording;
+  /** How long the hub waits before it answers the `ping` of a tunnel. */
+  readonly pingDelayMs?: () => number;
 }
 
 /** One Guacamole instruction: each element length-prefixed in characters, as the protocol writes it. */
@@ -69,6 +71,6 @@ export function serveGuacamole(parts: TunnelParts, socket: WebSocketRoute, monit
   socket.onMessage((message) => {
     if (typeof message === 'string' && message.startsWith('3.key,')) onKey?.(message);
     // The hub answers the internal `ping` with the same instruction and forwards nothing else here.
-    if (typeof message === 'string' && message.startsWith('0.,4.ping')) socket.send(message);
+    if (typeof message === 'string' && message.startsWith('0.,4.ping')) setTimeout(() => { socket.send(message); }, parts.pingDelayMs?.() ?? 0);
   });
 }

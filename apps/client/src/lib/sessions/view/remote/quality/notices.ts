@@ -7,19 +7,23 @@ const VPN_RANGES = '100.64.0.0/10 or fd7a:115c:a1e0::/48';
 /** The device link gives its devices this range (link/devices/address.go). */
 const LINK_RANGE = 'fd41:4e49:4d41::/48';
 
-export const UNSTABLE = 'The connection is unstable. The session stays open.';
-export const UNSTABLE_AT_LOW = 'The connection is unstable. The session stays open and already uses Low. Check the network of this computer and of the device.';
-export const UNSTABLE_AT_LOW_RELAYED = 'The connection is unstable. The session stays open and already uses Low. It goes through a relay: see what to check.';
+const UNSTABLE_TITLE = 'The connection is unstable';
+export const UNSTABLE = 'The session stays open.';
+export const UNSTABLE_AT_LOW = 'The session stays open and already uses Low. Check the network of this computer and of the device.';
+export const UNSTABLE_AT_LOW_RELAYED = 'The session stays open and already uses Low. It goes through a relay: see what to check.';
+const RELAYED = 'It can be slow.';
 export const USE_LOW = 'Use Low';
 export const WHAT_TO_CHECK = 'What to check';
+export const HIDE_CHECKS = 'Hide what to check';
 
 export type QualityNotice =
-  | { readonly kind: 'unstable'; readonly text: string; readonly offerLow: boolean; readonly offerChecks: boolean }
-  | { readonly kind: 'relayed'; readonly text: string };
+  | { readonly kind: 'unstable'; readonly title: string; readonly line: string; readonly offerLow: boolean; readonly offerChecks: boolean }
+  | { readonly kind: 'relayed'; readonly title: string; readonly line: string };
 
-export function relayedText(route: SessionRoute | undefined): string {
+export function relayedNotice(route: SessionRoute | undefined): QualityNotice {
   const relay = route?.relay;
-  return relay === undefined || relay === '' ? 'This session goes through a relay and can be slow.' : `This session goes through the relay ${relay} and can be slow.`;
+  const title = relay === undefined || relay === '' ? 'This session goes through a relay' : `This session goes through the relay ${relay}`;
+  return { kind: 'relayed', title, line: RELAYED };
 }
 
 /** What to check on a relayed path, for the network that carries it; the ranges are those of that network. */
@@ -35,7 +39,7 @@ export function relayedChecks(route: SessionRoute | undefined): readonly string[
 
 /** At Low, the notice offers Low no more: it sends the person to the path (TailRemote overlay.js, an idea only). */
 export function unstableNotice(atLow: boolean, route: SessionRoute | undefined, lowOffered: boolean): QualityNotice {
-  if (!atLow) return { kind: 'unstable', text: UNSTABLE, offerLow: lowOffered, offerChecks: false };
+  if (!atLow) return { kind: 'unstable', title: UNSTABLE_TITLE, line: UNSTABLE, offerLow: lowOffered, offerChecks: false };
   const relayed = route?.path === 'RELAYED';
-  return { kind: 'unstable', text: relayed ? UNSTABLE_AT_LOW_RELAYED : UNSTABLE_AT_LOW, offerLow: false, offerChecks: relayed };
+  return { kind: 'unstable', title: UNSTABLE_TITLE, line: relayed ? UNSTABLE_AT_LOW_RELAYED : UNSTABLE_AT_LOW, offerLow: false, offerChecks: relayed };
 }

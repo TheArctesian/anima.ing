@@ -14100,7 +14100,7 @@ bytes, and sends one report each second to the hub (K4 Section 4). Anima's gatew
 drawing lag from the answers to `sync`. The hub gives the newest numbers and the path of a live session in
 `Session.quality`, and the mean of each number of an ended session. The desktop bar of a remote session has the
 button "Quality" with each number and its source, and one line that names the slow part. A relayed session shows
-the notice "This session goes through the relay <name> and can be slow." with "What to check".
+the toast "This session goes through the relay <name>" with "What to check".
 `anima session list` has the column QUALITY, and `anima session list --watch --json` gives one line each two
 seconds for each live session.
 
@@ -14122,7 +14122,7 @@ relayed (for example, a device behind a strict NAT, or with UDP blocked by its f
    seconds, each with `quality.hubRoundTripMs`.
 5. Close the session. Run `anima session list --all`. Expected: the ended session shows "mean:" and the mean of
    each number, with no path.
-6. Open a session to the relayed device. Expected: the bar shows the notice with the name of the relay, or "a
+6. Open a session to the relayed device. Expected: a toast at the bottom right names the relay, or says "a
    relay" when the link gives no name. "What to check" lists the range fd41:4e49:4d41::/48 for a device on the
    link, or 100.64.0.0/10 and fd7a:115c:a1e0::/48 for a device on the VPN. "Path" in "Quality" shows "Relayed
    through <name>". Compare the round trip with step 1: write both numbers in this entry.
@@ -14135,8 +14135,8 @@ relayed (for example, a device behind a strict NAT, or with UDP blocked by its f
 
 Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-070.
 
-What is built: after 5 s of warm-up, 4 bad seconds in a row show the notice "The connection is unstable. The
-session stays open." once in a session. A bad second has a round trip to the hub of 220 ms or more, or 5 or more
+What is built: after 5 s of warm-up, 4 bad seconds in a row show the toast "The connection is unstable"
+at the bottom right, once in a session. A bad second has a round trip to the hub of 220 ms or more, or 5 or more
 dropped frames. The session stays open.
 
 What the gates did not cover: a real slow network and the window of the client. The tests use fixed reports of
@@ -14146,7 +14146,8 @@ Use a Linux computer as the client, with `tc` of iproute2, and a hub with Anima'
 
 1. Open a remote desktop session. Wait 10 s. Expected: no notice.
 2. Add a delay on the client: `sudo tc qdisc add dev <interface> root netem delay 250ms` (the round trip grows by
-   about 250 ms). Expected: after about 4 s the bar shows the notice, and the session stays open.
+   about 250 ms). Expected: after about 4 s the toast shows, each control of the bar stays in use, and the
+   session stays open.
 3. Close the notice. Keep the delay for 30 s. Expected: the notice does not come back in this session.
 4. Remove the delay: `sudo tc qdisc del dev <interface> root`. Expected: the session continues with no notice.
 

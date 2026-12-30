@@ -17,6 +17,8 @@ export interface SyntheticHub {
   position(id: string, latitude: number, longitude: number): void;
   signIn(): Promise<void>;
   signOut(): Promise<void>;
+  /** Each later `ping` of a remote display is answered after `ms`, as on a slow network. */
+  slowPings(ms: number): void;
   /** `operation` is the document's operation name; returns how many subscriptions got the event. */
   endSubscription(operation: string, message?: string): number;
   push(operation: string, data: Record<string, unknown>): number;
@@ -77,6 +79,7 @@ export async function installSyntheticHub(context: BrowserContext, options: Opti
   const state = newHubState((options.fixtures ?? ((loaded) => loaded))(loadFixtures()), now);
   const recording = newRecording();
   const live = newLive();
+  let pingDelayMs = 0;
   const schema = loadSchema();
   const site = staticSite();
   const refuse = (url: string): void => recording.refuseForeign(url);
@@ -90,7 +93,7 @@ export async function installSyntheticHub(context: BrowserContext, options: Opti
       options.onTerminalOpen?.(() => socket.close({ code: 1006, reason: 'Disconnected' }));
     },
     '/tunnel': (socket) => {
-      serveGuacamole({ state, recording }, socket, options.monitors, options.onRemoteKey);
+      serveGuacamole({ state, recording, pingDelayMs: () => pingDelayMs }, socket, options.monitors, options.onRemoteKey);
     },
   };
   await context.routeWebSocket(/.*/, (socket) => untilClosed(() => serveSocket(socket, servers, refuse), context));
@@ -105,6 +108,9 @@ export async function installSyntheticHub(context: BrowserContext, options: Opti
       await context.addCookies([{ name: SESSION_COOKIE, value, url: HUB_ORIGIN, httpOnly: true, secure: true, sameSite: 'Strict', expires }]);
     },
     signOut: () => context.clearCookies({ name: SESSION_COOKIE }),
+    slowPings: (ms) => {
+      pingDelayMs = ms;
+    },
     endSubscription: (operation, message) => live.end(operation, message),
     push: (operation, data) => live.push(operation, data),
   };

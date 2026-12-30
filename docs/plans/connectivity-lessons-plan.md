@@ -75,7 +75,8 @@ own and is not in this plan: [direct-sessions-plan.md](direct-sessions-plan.md) 
   program that takes the addresses of the network that carries the path (the link: `fd41:4e49:4d41::/48`;
   the VPN: 100.64.0.0/10 and `fd7a:115c:a1e0::/48`; all three when the network is not known) or the UDP
   traffic of the link, a firewall that blocks UDP, a network with no IPv6, and two computers behind strict
-  NAT. The person can close the notice for that session.
+  NAT. The person can close the notice for that session. The notice is a toast at the bottom right (operator, in
+  chat, 2026-12-30), so it never covers the bar of the session.
 - **TRL-006.** While a remote session opens, the tab must say, after 4 s, which stage it waits for:
   connecting to the hub, waking the computer, reaching the computer, or waiting for the first picture.
   When no picture comes in 15 s after the gateway is ready, the tab must offer Reconnect and, on Anima's
@@ -130,7 +131,7 @@ is missing and to build it before the merge into `dev`.
   when the pane is smaller. A very small window then does not make a desktop that cannot be used.
 - **TRL-019.** When a second tab or window opens the same display session, the first one must stop,
   show "Open in a different window", and not connect again by itself (RA-060).
-- **TRL-020.** The notice "connection unstable" of RA-070 must show at most once in a session. When the
+- **TRL-020.** The notice "connection unstable" of RA-070 must show at most once in a session. It is a toast, as the notice of TRL-005. When the
   session already uses the Low preset of RA-069, the notice must not offer Low again: it tells the
   operator to check the path (and on a relayed path it points at the notice of TRL-005).
 - **TRL-021.** The test of RA-076 on a slow link must have these profiles, seeded so that each run is the

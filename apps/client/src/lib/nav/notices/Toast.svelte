@@ -17,7 +17,7 @@
     title: string | null;
     tone?: keyof typeof icons;
     children?: Snippet;
-    action?: { label: string; run: () => void | Promise<void> };
+    action?: { label: string; run: () => void | Promise<void> } | undefined;
     problem?: string | null;
     dismiss: () => void;
   }

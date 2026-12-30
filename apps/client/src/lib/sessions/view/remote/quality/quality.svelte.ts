@@ -2,7 +2,7 @@
 // (RA-070, TRL-005). Each notice comes at most once in a session; a new session (a reconnect) starts again.
 import { UNKNOWN_QUALITY, type QualityNumbers, type SecondReport } from '../../../tunnel/quality/meter';
 import type { QualityFeed } from '../../../tunnel/quality/watch';
-import { relayedText, unstableNotice, type QualityNotice } from './notices';
+import { relayedNotice, unstableNotice, type QualityNotice } from './notices';
 import type { QualityPort, SessionRoute } from '../../../quality/api';
 import { slowPart } from './slow';
 import { UnstableWatch } from './unstable';
@@ -62,7 +62,7 @@ export class SessionQuality {
   get notice(): QualityNotice | undefined {
     if (this.#unstable !== undefined) return this.#unstable;
     if (this.route?.path !== 'RELAYED' || this.#relayedClosed) return undefined;
-    return { kind: 'relayed', text: relayedText(this.route) };
+    return relayedNotice(this.route);
   }
 
   /** Closes the notice shown; it does not come again in this session. */

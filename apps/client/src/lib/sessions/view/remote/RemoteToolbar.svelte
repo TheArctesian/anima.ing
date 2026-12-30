@@ -9,7 +9,7 @@
   import Notice from '../pane/Notice.svelte';
   import { SessionQuality, type QualitySession } from './quality/quality.svelte';
   import QualityButton from './quality/QualityButton.svelte';
-  import QualityNotice from './quality/QualityNotice.svelte';
+  import { showQuality } from './quality/shown.svelte';
   import { useQualityPort } from '../../quality/api';
   import TouchText from './touch/TouchText.svelte';
 
@@ -22,6 +22,8 @@
     typing?: SessionTunnel['client'] | undefined;
     /** The session is connected, so the Keys menu may send. */
     ready: boolean;
+    /** The pane is on screen, so the notices of its quality may show as a toast. */
+    visible: boolean;
     /** The clipboard policy notice (RA-033), shown while connected. */
     policy: string | undefined;
     /** Why "Paste" is off, if it is. */
@@ -45,17 +47,18 @@
     onopenviewer?: ((button: HTMLElement) => void) | undefined;
     onpaste: () => void;
     ondismiss: () => void;
-    /** The open session, for its quality numbers (RA-067) and their notices (RA-070, TRL-005). */
+    /** The open session, for its quality numbers (RA-067) and the toast of their notices (RA-070, TRL-005). */
     session?: QualitySession | undefined;
   }
 
-  const { deviceName, onback, docked = false, typing, ready, policy, pasteOff, notice, noticeAction, fit, touchFit = false, vnc, displays, switching = false, selectDisplay, onkeys, onopenviewer, onpaste, ondismiss, session }: Props = $props();
+  const { deviceName, onback, docked = false, typing, ready, visible, policy, pasteOff, notice, noticeAction, fit, touchFit = false, vnc, displays, switching = false, selectDisplay, onkeys, onopenviewer, onpaste, ondismiss, session }: Props = $props();
   const quality = new SessionQuality();
   const port = useQualityPort();
   // The stage of a session changes often; the quality follows only a new session or a new tunnel.
   const sessionId = $derived(session?.sessionId);
   const feed = $derived(session?.tunnel.quality);
   $effect(() => (sessionId === undefined ? undefined : quality.follow({ sessionId, tunnel: { quality: feed } }, port)));
+  $effect(() => (visible && sessionId !== undefined ? showQuality(quality) : undefined));
 </script>
 
 {#snippet shortcuts()}
@@ -113,7 +116,7 @@
   {#if !docked && session !== undefined}<QualityButton {quality} />{/if}
   {#if !docked}<span class="device">{deviceName}</span>{/if}
   {#if !docked && ready && policy !== undefined}<span class="policy" data-policy title={policy}>{policy}</span>{/if}
-  <!-- Notices lie over the toolbar row, which has a fixed height, so the display never moves for them (MOT-007). -->
+  <!-- A clipboard notice lies over the toolbar row, which has a fixed height, so the display never moves for them (MOT-007). -->
   {#if notice !== undefined}
     <div class="cover">
       <Notice text={notice} {ondismiss}>
@@ -123,10 +126,6 @@
           {/if}
         {/snippet}
       </Notice>
-    </div>
-  {:else if session !== undefined && quality.notice !== undefined}
-    <div class="cover">
-      <QualityNotice {quality} />
     </div>
   {/if}
 </div>

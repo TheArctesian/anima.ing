@@ -239,6 +239,7 @@
     docked={onback !== undefined}
     typing={!viewOnly && mobile && ready && visible && ask.kind !== 'ask' ? client : undefined}
     {ready}
+    {visible}
     policy={viewOnly ? 'View only' : rules.notice}
     pasteOff={rules.pasteOff}
     {onopenviewer}

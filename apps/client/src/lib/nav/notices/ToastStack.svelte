@@ -4,6 +4,7 @@
   import SetupNotice from '$lib/desktop/applications/SetupNotice.svelte';
   import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
   import UpdateNotices from '$lib/updates/UpdateNotices.svelte';
+  import QualityNotice from '$lib/sessions/view/remote/quality/QualityNotice.svelte';
   import NetworkNotice from './NetworkNotice.svelte';
   import { stack } from './stack';
 
@@ -48,6 +49,7 @@
       <UpdateNotices />
       <InstalledLine />
       <SetupNotice />
+      <QualityNotice />
       <NetworkNotice {now} />
     </div>
   </div>
@@ -58,7 +60,7 @@
     --gutter: var(--space-6);
     position: fixed;
     z-index: var(--layer-toast);
-    inset-inline-start: calc(var(--safe-inline-start) + var(--nav-inline-size) + var(--gutter));
+    inset-inline-end: calc(var(--safe-inline-end) + var(--gutter));
     inset-block-end: calc(var(--safe-block-end) + var(--gutter));
     inline-size: min(calc(var(--space-16) * 6 + var(--space-6)), calc(100vw - var(--safe-inline-start) - var(--safe-inline-end) - var(--nav-inline-size) - var(--gutter) * 2));
     pointer-events: none;
@@ -67,6 +69,13 @@
     --room: 45dvh;
     opacity: 0;
     transition: opacity var(--duration-fast) var(--ease-exit);
+  }
+
+  /* A remote display on a touch screen has its bar at the bottom; a toast never covers it. */
+  @media (min-width: 768px) {
+    :global(:root:has([data-touch-remote])) .toasts {
+      inset-block-end: calc(var(--safe-block-end) + var(--space-12) + var(--gutter));
+    }
   }
 
   /* Svelte makes a leaving row inert when its fade begins. */

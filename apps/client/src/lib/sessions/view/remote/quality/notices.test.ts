@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, describe, expect, it } from 'vitest';
+import { installAnimations } from '$lib/forms/animations.fixture';
 import type { QualityNumbers, SecondReport } from '../../../tunnel/quality/meter';
 import type { QualityFeed } from '../../../tunnel/quality/watch';
 import { relayedChecks, UNSTABLE, UNSTABLE_AT_LOW, UNSTABLE_AT_LOW_RELAYED } from './notices';
 import { SessionQuality, type QualityTimer } from './quality.svelte';
+import QualityNotice from './QualityNotice.svelte';
+import { showQuality } from './shown.svelte';
 import type { QualityPreset } from '$lib/hub/generated/graphql';
 import type { QualityPort, SessionRoute } from '../../../quality/api';
 import { BAD_SECONDS_IN_A_ROW, UnstableWatch, WARM_UP_SECONDS } from './unstable';
@@ -86,7 +91,7 @@ describe('the notices of a session (RA-070, TRL-005)', () => {
   it('RA-070: the unstable notice offers Low, and once closed it does not come again in the session', async () => {
     const { quality, source } = await opened(DIRECT);
     unstable(source);
-    expect(quality.notice).toEqual({ kind: 'unstable', text: UNSTABLE, offerLow: true, offerChecks: false });
+    expect(quality.notice).toEqual({ kind: 'unstable', title: 'The connection is unstable', line: UNSTABLE, offerLow: true, offerChecks: false });
     quality.close();
     unstable(source);
     expect(quality.notice).toBeUndefined();
@@ -113,23 +118,23 @@ describe('the notices of a session (RA-070, TRL-005)', () => {
   it("RA-069: a device whose own preset is Low starts the session at Low", async () => {
     const { quality, source } = await opened(DIRECT, NUMBERS, 'LOW');
     unstable(source);
-    expect(quality.notice).toMatchObject({ text: UNSTABLE_AT_LOW, offerLow: false });
+    expect(quality.notice).toMatchObject({ line: UNSTABLE_AT_LOW, offerLow: false });
   });
 
   it('RA-070: at Low the notice offers Low no more and sends the person to the path', async () => {
     const direct = await opened({ ...RELAYED, path: 'DIRECT' });
     direct.quality.atLow = true;
     unstable(direct.source);
-    expect(direct.quality.notice).toMatchObject({ text: UNSTABLE_AT_LOW, offerLow: false, offerChecks: false });
+    expect(direct.quality.notice).toMatchObject({ line: UNSTABLE_AT_LOW, offerLow: false, offerChecks: false });
     const relayed = await opened(RELAYED);
     relayed.quality.atLow = true;
     unstable(relayed.source);
-    expect(relayed.quality.notice).toMatchObject({ text: UNSTABLE_AT_LOW_RELAYED, offerLow: false, offerChecks: true });
+    expect(relayed.quality.notice).toMatchObject({ line: UNSTABLE_AT_LOW_RELAYED, offerLow: false, offerChecks: true });
   });
 
   it('TRL-005: a relayed path shows its notice with the relay name until the person closes it for the session', async () => {
     const { quality } = await opened(RELAYED);
-    expect(quality.notice).toEqual({ kind: 'relayed', text: 'This session goes through the relay ams and can be slow.' });
+    expect(quality.notice).toEqual({ kind: 'relayed', title: 'This session goes through the relay ams', line: 'It can be slow.' });
     quality.close();
     expect(quality.notice).toBeUndefined();
   });
@@ -147,5 +152,72 @@ describe('the notices of a session (RA-070, TRL-005)', () => {
     expect(relayedChecks(RELAYED)[0]).toBe('A different VPN or proxy program that takes 100.64.0.0/10 or fd7a:115c:a1e0::/48.');
     expect(relayedChecks({ ...RELAYED, network: 'LINK' })[0]).toBe('A different VPN or proxy program that takes fd41:4e49:4d41::/48, or the UDP traffic of the link.');
     expect(relayedChecks(RELAYED).slice(1)).toEqual(['A firewall that blocks UDP.', 'A network with no IPv6.', 'Two computers that are both behind a strict NAT.']);
+  });
+});
+
+describe('the toast of a notice (RA-070, TRL-005)', () => {
+  let cleanups: (() => unknown)[] = [];
+
+  afterEach(async () => {
+    for (const cleanup of cleanups.reverse()) await cleanup();
+    cleanups = [];
+    document.body.replaceChildren();
+  });
+
+  function toast() {
+    installAnimations();
+    const app = mount(QualityNotice, { target: document.body });
+    cleanups.push(() => unmount(app));
+    flushSync();
+    return {
+      text: () => document.querySelector('.toast:not([inert])')?.textContent,
+      press: async (name: string) => {
+        const button = [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === name || each.ariaLabel === name);
+        if (button === undefined) throw new Error(`No button ${name}`);
+        button.click();
+        // The toast takes no second press until the first one settled.
+        await settled();
+        flushSync();
+      },
+    };
+  }
+
+  it('RA-070: Use Low switches the session on screen and closes the toast', async () => {
+    const { quality, source } = await opened(DIRECT);
+    cleanups.push(showQuality(quality));
+    const { text, press } = toast();
+    expect(text()).toBeUndefined();
+    unstable(source);
+    flushSync();
+    expect(text()).toContain('The connection is unstable');
+    await press('Use Low');
+    expect(source.presets).toEqual(['low']);
+    expect(quality.notice).toBeUndefined();
+  });
+
+  it('TRL-005: the relayed toast opens and hides what to check, and Close keeps it closed', async () => {
+    const { quality } = await opened(RELAYED);
+    cleanups.push(showQuality(quality));
+    const { text, press } = toast();
+    expect(text()).not.toContain('A firewall that blocks UDP.');
+    await press('What to check');
+    expect(text()).toContain('A firewall that blocks UDP.');
+    await press('Hide what to check');
+    expect(text()).not.toContain('A firewall that blocks UDP.');
+    await press('Close');
+    expect(quality.notice).toBeUndefined();
+  });
+
+  it('only the session on screen shows its notice, also when the old tab leaves after the new one came', async () => {
+    const hidden = await opened(RELAYED);
+    const calm = await opened(DIRECT);
+    const leave = showQuality(hidden.quality);
+    const { text } = toast();
+    expect(text()).toContain('the relay ams');
+    cleanups.push(showQuality(calm.quality));
+    leave();
+    unstable(calm.source);
+    flushSync();
+    expect(text()).toContain('The connection is unstable');
   });
 });
