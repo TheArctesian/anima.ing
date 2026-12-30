@@ -5,6 +5,7 @@ window.AnimaBringPage = (() => {
   const {button, told, top} = AnimaFolderPage;
   const MOVING = ['checking', 'copying'];
   const OPEN = [...MOVING, 'ready', 'paused'];
+  const ENDED = ['done', 'failed', 'cancelled'];
   const NAMED = 5;
   const LISTED = 100;
   const WHOLE = 'Everything on this drive';
@@ -19,6 +20,7 @@ window.AnimaBringPage = (() => {
     link: 'It is a link to another place.', special: 'It is not an ordinary file.', bad_path: 'Its name or its place cannot be used here.',
     name_taken: 'Something in the folder already has this name.', no_access: 'The old drive or server does not let this server read it.', other_drive: 'It is on another drive.',
     system: 'It belongs to the system of the old drive, such as its bin.', unreadable: 'The old drive could not read this file.', changing: 'This file kept changing while it was read.',
+    not_found: 'It is not there any more.',
   };
   const known = (map, key) => Object.hasOwn(map, key) ? map[key] : undefined;
   const warned = {not_closed_well: 'This drive was not switched off properly. Its newest files can be missing.'};
@@ -26,14 +28,26 @@ window.AnimaBringPage = (() => {
   const said = (map, code, words) => known(map, String(code).replace(/-/g, '_')) ?? known(words ?? {}, code) ?? (code ? AnimaJobs.words(code) : 'The reason is not known.');
   const count = value => Number.isFinite(value) ? value.toLocaleString() : 'Not known';
 
+  /** The program accepted a cancel and stops soon. An older one gives null. */
+  const cancelling = job => job.cancelling === true && !ENDED.includes(job.state);
+  /** What changes without a person, so it is read often. */
+  const moves = job => MOVING.includes(job.state) || cancelling(job);
+  /** Each chosen folder went away. A copy with no files can still have empty folders, so the number alone does not say it. */
+  function nothing({state, check, error, items, placed}) {
+    if (state !== 'ready' || check?.files !== 0 || placed?.length) return false;
+    const gone = (check.left ?? []).filter(({code}) => code === 'not_found').map(({path}) => path);
+    return error?.code === 'not_found' || !!items?.length && items.every(path => gone.includes(path));
+  }
+
   /** The actions of each state. The server refuses one that came too late. */
   function controls(job, can) {
+    if (cancelling(job)) return '';
     const named = {
       approve: [job.changed ? 'Copy the rest' : 'Start copying', 'primary'], pause: ['Pause'], resume: ['Go on', 'primary'],
       cancel: ['Cancel', 'danger'], dismiss: ['Remove from this list'],
     };
     const offered = {
-      checking: ['cancel'], ready: job.check?.fits === false ? ['cancel'] : ['approve', 'cancel'], copying: ['pause', 'cancel'], paused: ['resume', 'cancel'],
+      checking: ['cancel'], ready: job.check?.fits === false || nothing(job) ? ['cancel'] : ['approve', 'cancel'], copying: ['pause', 'cancel'], paused: ['resume', 'cancel'],
       interrupted: ['resume', 'cancel'], failed: ['dismiss'], done: ['dismiss'], cancelled: ['dismiss'],
     }[job.state] ?? [];
     return offered.filter(name => can(`bring-${name}`)).map(name => button(named[name][0], `bring-${name}`, job.id, named[name][1]));
@@ -73,11 +87,15 @@ window.AnimaBringPage = (() => {
     const taken = (check.left ?? []).some(({code}) => code === 'name_taken');
     const same = facts.every(([, before, now]) => before === now);
     const drive = from?.kind === 'drive';
-    const fewer = !(check.files + there.files < changed.files) ? '' : taken
+    // A file with a reason in the list is not missing. Only what stays behind now and did not before can explain the difference.
+    const reasoned = (check.left ?? []).filter(({code}) => ['unreadable', 'changing'].includes(code)).length;
+    const explained = Math.min(reasoned, Math.max(0, check.leftCount - changed.leftCount));
+    const missing = changed.files - check.files - there.files;
+    const fewer = !(missing > explained) ? '' : taken
       ? notice({tone: 'warning', title: `Fewer files come now. A name in the folder was taken meanwhile, or the old ${drive ? 'drive' : 'server'} shows fewer files.`, line: drive ? 'Check that it is the right drive and that it works.' : 'Check that all its drives are on.'})
       : notice({tone: 'warning', title: drive ? 'The old drive now shows fewer files. Check that it is the right drive and that it works.' : 'The old server now shows fewer files. Check that all its drives are on.', line: 'Files that it does not show are not copied.'});
     return html`${notice({tone: 'warning', title: taken || placed?.length ? 'What can come over now is not what you agreed to.' : 'What is on the old drive or server is not what you agreed to.',
-      line: same ? 'The numbers are the same, but the files are not.' : 'Look at the numbers before you go on.'})}${fewer}<table class="changed" data-bring-changed><thead><tr><td></td><th scope="col">Before</th><th scope="col">Now</th></tr></thead><tbody>${
+      line: same ? 'The numbers are the same, but the files are not.' : missing > 0 && !fewer ? 'Some files could not be read or kept changing, so they stay behind.' : 'Look at the numbers before you go on.'})}${fewer}<table class="changed" data-bring-changed><thead><tr><td></td><th scope="col">Before</th><th scope="col">Now</th></tr></thead><tbody>${
       facts.map(([label, before, now, words]) => html`<tr><th scope="row">${label}</th><td>${words(before)}</td><td>${words(now)}</td></tr>`)}</tbody></table>`;
   }
 
@@ -104,7 +122,7 @@ window.AnimaBringPage = (() => {
     if (!total) return check && state !== 'done' ? html`<p class="hint">Nothing was left out by the check.</p>` : '';
     const shown = check.left ?? [];
     return html`<details data-left-out${changed ? html` open` : ''}><summary>${several(total, 'thing stays behind', 'things stay behind')}</summary><ul class="left-out">${shown.map(({path, code}) =>
-      html`<li><strong>${visible(path)}</strong><small>${said(reasons, code, check.words)}</small></li>`)}</ul>${total > shown.length ? html`<p class="hint">${count(total - shown.length)} more are not listed.</p>` : ''}</details>`;
+      html`<li><strong>${visible(path) || WHOLE}</strong><small>${said(reasons, code, check.words)}</small></li>`)}</ul>${total > shown.length ? html`<p class="hint">${count(total - shown.length)} more are not listed.</p>` : ''}</details>`;
   }
 
   /** The parts that the person left out. The server names the first hundred at most, so its list can be a part of more. */
@@ -114,20 +132,34 @@ window.AnimaBringPage = (() => {
     return html`<small data-bring-skipped>Without ${skipped.slice(0, NAMED).map(visible).join(', ')}${rest > 0 ? ` and ${skipped.length < LISTED && !cut ? '' : 'at least '}${count(rest)} more` : ''}</small>`;
   }
 
+  function headline(entry) {
+    if (cancelling(entry)) return ['Cancelling', 'quiet'];
+    if (entry.state === 'done') return ended(entry);
+    if (nothing(entry)) return ['Nothing is left to bring over.', 'warning'];
+    if (entry.state === 'ready' && entry.changed) return ['This is not what you agreed to. The copy waits for you.', 'warning'];
+    return known(titles, entry.state) ?? [AnimaJobs.words(entry.state) || 'Not known', 'warning'];
+  }
+
+  /** What the person should know about this state, between the first line and the actions. */
+  function facts(entry, whole, sized) {
+    if (cancelling(entry)) return html`<p class="hint">This can take a moment. The old copy is not changed.</p>`;
+    if (nothing(entry)) return notice({tone: 'warning', title: 'What you chose is not there any more.', line: 'Check that the old drive or server is on and complete. Then cancel this and choose again.'});
+    return html`${entry.error ? notice({tone: 'warning', title: entry.error.message || 'The reason is not known.'}) : ''}${warnings(entry)}${agreed(entry, sized)}${whole ? figures(entry, sized) : ''}${room(entry)}${
+      MOVING.includes(entry.state) ? html`<p class="hint">This goes on when you leave this page.</p>` : ''}`;
+  }
+
   /** `brief` is for the list of folders, where the copy is one thing of several. */
   function job(entry, {can, folderName, listRead, sized, brief}) {
     const whole = !brief || ['ready', 'done'].includes(entry.state);
-    const again = entry.state === 'ready' && entry.changed;
-    const [title, tone] = entry.state === 'done' ? ended(entry) : again ? ['This is not what you agreed to. The copy waits for you.', 'warning'] : known(titles, entry.state) ?? [AnimaJobs.words(entry.state) || 'Not known', 'warning'];
-    const done = entry.state === 'copying' || entry.state === 'paused' ? percent(entry) : null;
+    const [title, tone] = headline(entry);
+    const done = ['copying', 'paused'].includes(entry.state) && !cancelling(entry) ? percent(entry) : null;
     const into = folderName(entry.folder);
     const from = visible(entry.from?.name) || (entry.from?.kind === 'server' ? 'an old server' : 'a drive');
     return html`<article class="card bring-job" data-bring-job="${entry.id}" data-bring-state="${entry.state}"><div class="job-line"><h3><span class="dot tone-${tone}" aria-hidden="true"></span>${title}</h3>${
       done === null ? '' : html`<strong class="job-percent">${done}%</strong>`}</div>${done === null ? '' : html`<progress max="100" value="${done}" aria-label="${title}"></progress>`}
       <p class="folder-path">From <strong>${from}</strong> into ${into !== undefined ? html`<strong>${visible(into)}</strong>` : listRead ? 'a folder that is not there any more' : 'a folder whose name could not be read'}${entry.items?.length ? html`<small>${entry.items.map(path => visible(path) || WHOLE).join(', ')}</small>` : ''}${without(entry)}</p>${
-      entry.error ? notice({tone: 'warning', title: entry.error.message || 'The reason is not known.'}) : ''}${parts(entry)}${warnings(entry)}${agreed(entry, sized)}${whole ? figures(entry, sized) : ''}${room(entry)}${
-      MOVING.includes(entry.state) ? html`<p class="hint">This goes on when you leave this page.</p>` : ''}<div class="actions">${controls(entry, can)}${
-      entry.state === 'done' && into !== undefined ? button('Open the folder', 'folder-open', entry.folder, 'primary') : ''}</div>${whole ? left(entry) : ''}</article>`;
+      parts(entry)}${facts(entry, whole, sized)}<div class="actions">${controls(entry, can)}${
+      entry.state === 'done' && into !== undefined ? button('Open the folder', 'folder-open', entry.folder, 'primary') : ''}</div>${whole && !cancelling(entry) ? left(entry) : ''}</article>`;
   }
 
   const rank = entry => [...OPEN, 'interrupted', 'failed', 'done', 'cancelled'].indexOf(entry.state);
@@ -145,7 +177,7 @@ window.AnimaBringPage = (() => {
   function driveRow(drive, sized) {
     const name = visible(drive.name || drive.model) || 'A drive with no name';
     const about = [visible(drive.model) !== name && visible(drive.model), Number.isFinite(drive.bytes) ? sized(drive.bytes) : 'Size not known', drive.filesystem].filter(Boolean).join(' · ');
-    return row({title: name, attributes: {'data-source': drive.id}, details: [about, drive.usable ? '' : drive.reason || 'It cannot be used.'],
+    return row({title: name, attributes: {'data-source': drive.id ?? ''}, details: [about, drive.usable ? '' : drive.reason || 'It cannot be used.'],
       actions: drive.usable ? button('Choose', 'bring-drive', drive.id, 'default', {}, `Choose ${name}`) : undefined});
   }
 
@@ -211,5 +243,5 @@ window.AnimaBringPage = (() => {
     return html`${top({title: 'Bring over', back: true, detail: SAFE, actions})}${told(view.told)}${pick ? '' : jobs(view)}${next}`;
   }
 
-  return {render, jobs, MOVING};
+  return {render, jobs, moves};
 })();

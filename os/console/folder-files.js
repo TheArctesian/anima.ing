@@ -2,8 +2,8 @@
 window.AnimaFolderFiles = {
   create({call, supports, dialog, forms, sized, changed, done}) {
     const {action, html, icon, notice} = AnimaParts;
-    const {above, at: timeOf, join, last, several, visible} = AnimaFolderWords;
-    /** Only the sentence of a refusal reaches the page, so this is the one of the session (folders.rs), letter for letter. */
+    const {above, since, join, last, several, visible} = AnimaFolderWords;
+    /** Only the sentence of a refusal reaches the page, so this is the one of the session (folders/words.rs), letter for letter. */
     const CHANGED = 'This changed since you looked. Look at it again before you remove it.';
     let shown = null;
     let picked = null;
@@ -58,7 +58,7 @@ window.AnimaFolderFiles = {
 
     const entryOf = key => shown?.entries?.find(entry => join(shown.path, entry.name) === key);
     const about = entry => [entry.kind === 'folder' ? 'Folder' : entry.kind === 'file' ? sized(entry.bytes) : 'A link or a special file',
-      Number.isFinite(entry.changedAt) ? `Changed ${timeOf(entry.changedAt)}` : ''].filter(Boolean).join(' · ');
+      since('Changed', entry.changedAt)].filter(Boolean).join(' · ');
 
     function row(entry) {
       const key = join(shown.path, entry.name);

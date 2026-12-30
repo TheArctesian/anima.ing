@@ -1,7 +1,7 @@
 /* The Folders page and the page of one folder as markup. It gets the readings and holds no state. */
 window.AnimaFolderPage = (() => {
   const {action, html, icon, linkRow, notice, row, section, trusted} = AnimaParts;
-  const {at, filled, lastPoint, several, visible} = AnimaFolderWords;
+  const {at, filled, lastPoint, several, since, visible} = AnimaFolderWords;
   const SHOWN = 6;
   const UNSUPPORTED = 'This version of Anima OS does not have shared folders.';
   const button = (label, name, key, tone, data = {}, ariaLabel) => action({label, action: name, glyph: null, data: {key, ...data}, tone, ariaLabel});
@@ -29,9 +29,9 @@ window.AnimaFolderPage = (() => {
   function removed(folders, {can, size}) {
     if (!folders.length) return '';
     const rows = folders.map(folder => row({title: visible(folder.name), attributes: {'data-removed': folder.id}, details: [
-      Number.isFinite(folder.removed.at) ? `Removed ${at(folder.removed.at)}` : '',
+      since('Removed', folder.removed.at), folder.removed.eraseBegan ? 'Part of it is erased already, so it cannot come back.' : '',
       Number.isFinite(folder.usedBytes) ? `Uses ${AnimaBackupWords.amount(folder.usedBytes, size)}` : 'Used space not known'],
-    actions: html`${can('folder-undelete') ? button('Put back', 'folder-undelete', folder.id, 'default', {}, `Put back ${visible(folder.name)}`) : ''}${
+    actions: html`${can('folder-undelete') && !folder.removed.eraseBegan ? button('Put back', 'folder-undelete', folder.id, 'default', {}, `Put back ${visible(folder.name)}`) : ''}${
       can('folder-purge') ? button('Erase now', 'folder-purge', folder.id, 'danger', {}, `Erase ${visible(folder.name)} now`) : ''}`}));
     return section({title: 'Removed', attributes: {'data-removed-folders': true}, children: html`<div class="card">${rows}<p class="hint">Files in Removed still use space until you erase them.</p></div>`});
   }
@@ -69,7 +69,7 @@ window.AnimaFolderPage = (() => {
 
   function space(folder, {size}) {
     const used = filled(folder, size);
-    return section({title: 'Space', children: html`<div class="card" data-space>${bar(used)}<strong>${used.text}</strong>${Number.isFinite(folder.createdAt) ? html`<small>Made ${at(folder.createdAt)}</small>` : ''}</div>`});
+    return section({title: 'Space', children: html`<div class="card" data-space>${bar(used)}<strong>${used.text}</strong>${since('Made', folder.createdAt) ? html`<small>${since('Made', folder.createdAt)}</small>` : ''}</div>`});
   }
 
   function folder(view) {

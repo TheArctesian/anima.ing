@@ -1,11 +1,25 @@
 /* Folders: which of its pages is open, its readings, and the way of each click to the part that does it. */
 window.AnimaFolders = {
-  create({call, supports, dialog, unlocked, onPage, space, size, changed}) {
+  create({call: request, supports, dialog, unlocked, onPage, space, size, changed}) {
     let view = {name: 'list'};
     let detail = null;
     let problem = '';
     let told = '';
     let every = false;
+
+    /** These sentences of the session (owner.rs and folders/words.rs, letter for letter) say that a change can be made, whole or in part. */
+    const PERHAPS = ['This takes longer than expected and may still finish. Look at the list before you try again.',
+      'Part of it is erased. Remove it again to go on.', 'Part of it is erased. Choose Erase now again to go on.'];
+    const READS = ['folders', 'folder-details', 'folder-files', 'bring-status', 'bring-sources', 'bring-probe', 'bring-browse'];
+    const call = (op, args) => request(op, args).catch(error => {
+      if (PERHAPS.includes(error.message) && !READS.includes(op)) void readAgain();
+      throw error;
+    });
+    /** A read that started before the change could still show the old state. */
+    async function readAgain() {
+      if (list.loading) await list.refresh();
+      if (unlocked()) await Promise.all([bring.settled(), refresh({visit: view.name === 'folder'})]);
+    }
 
     const sized = bytes => Number.isFinite(bytes) ? AnimaBackupWords.amount(bytes, size) : 'Size not known';
     const watching = asked => (op, args) => call(op, args).catch(error => { asked(error.message); throw error; });

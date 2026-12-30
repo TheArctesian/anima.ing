@@ -912,14 +912,14 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
 })();
 /*
  * Synthetic shared folders and copies from old drives and servers. The names of the members come from
- * crates/anima-os-folders and crates/anima-os-session. An argument that the session does not know is refused.
+ * crates/anima-os-folders and crates/anima-os-session, and folder-answers.mjs compares them with real answers. An argument that the session does not know is refused.
  */
 (() => {
   const GIB = 1024 ** 3;
   const operations = {
-    folders: [], 'folder-details': ['folder'], 'folder-files': ['folder', 'path', 'after'], 'folder-create': ['name', 'limitBytes'],
+    folders: [], 'folder-details': ['folder'], 'folder-files': ['folder', 'path', 'after'], 'folder-create': ['name', 'limitBytes', 'requestId'],
     'folder-rename': ['folder', 'name'], 'folder-set-limit': ['folder', 'limitBytes'], 'folder-undelete': ['folder'], 'folder-point-add': ['folder'],
-    'folder-point-restore': ['folder', 'point', 'name'], 'folder-make-directory': ['folder', 'path'], 'folder-move-file': ['folder', 'from', 'to'],
+    'folder-point-restore': ['folder', 'point', 'name', 'requestId'], 'folder-make-directory': ['folder', 'path'], 'folder-move-file': ['folder', 'from', 'to'],
     'folder-remove': ['folder', 'confirm', 'confirmed'], 'folder-purge': ['folder', 'confirm', 'confirmed'],
     'folder-point-remove': ['folder', 'point', 'confirm', 'confirmed'], 'folder-file-remove': ['folder', 'path', 'kind', 'confirm', 'confirmed'],
     'bring-status': [], 'bring-sources': [], 'bring-probe': ['address'], 'bring-browse': ['source', 'path', 'after'],
@@ -942,16 +942,18 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
     directory('2024', tree([file('beach.jpg', 4_200_000)])), directory('2025', tree([directory('Summer', tree([file('lake.jpg', 3_900_000)]))])), directory('Scans'),
     file('Album list.txt', 2_048), file('Grandma at the lake.jpg', 5_812_331), file('Wedding film.mp4', 3_812_331_520), {name: 'old link', kind: 'other', bytes: null, changedAt: null}]))});
 
-  const job = (state, rest = {}) => ({id: identity(), state, from: {kind: 'server', name: '192.168.1.20'}, folder: null, items: ['photos', 'films'], skipped: ['photos/cache'],
-    check: null, done: null, error: null, createdAt: now() - 600, endedAt: null, ...rest});
+  const job = (state, rest = {}) => ({id: identity(), state, from: {kind: 'server', name: '192.168.1.20'}, folder: null, items: ['photos', 'films'], skipped: ['photos/cache'], placed: [],
+    check: null, changed: null, cut: false, cancelling: false, done: null, error: null, createdAt: now() - 600, endedAt: null, ...rest});
   const checked = rest => ({files: 48_210, bytes: Math.round(182.6 * GIB), freeBytes: Math.round(287.6 * GIB), fits: true, leftCount: 3,
-    left: [{path: 'photos/old.sock', code: 'special'}, {path: 'photos/Desktop link', code: 'link'}, {path: 'photos/a:b.txt', code: 'bad_path'}], ...rest});
+    left: [{path: 'photos/old.sock', code: 'special'}, {path: 'photos/Desktop link', code: 'link'}, {path: 'photos/a:b.txt', code: 'bad_path'}],
+    warnings: [], words: {special: 'It is not an ordinary file.', link: 'It is a link to another place.', bad_path: 'Its name or its place cannot be used here.'}, ...rest});
 
   fixture.useFolders = (name = 'few') => {
     const few = [photos(), folder('Films', 2000, 1912.5, {list: [point(4)]}), folder('Papers', 50, 1.2)];
-    const old = folder('Old scans', 100, 14.2, {removed: {at: today(-200), lastDay: null, days: 0}});
+    const old = folder('Old scans', 100, 14.2, {removed: {at: today(-200), lastDay: null, days: 0, eraseBegan: false}});
     const lists = {few: [...few, old], none: [], busy: [...few, folder('Music', 200, 61.9, {list: [point(-30)]}), old],
       many: Array.from({length: 100}, (_, at) => folder(`Folder ${String(at + 1).padStart(3, '0')}`, 100, at % 7 ? at : null))};
+    delete fixture.lateFolders;
     fixture.folders = {all: lists[name], calls: [], jobs: [], signIns: [], page: 200, signIn: true, goes: 0, passwordCodes: [],
       drives: [{id: 'usb-1', name: 'Red drive', filesystem: 'ntfs', bytes: 2000 * GIB, model: 'WD Elements', usable: true, reason: null},
         {id: 'usb-2', name: '', filesystem: 'exfat', bytes: 64 * GIB, model: null, usable: true, reason: null},
@@ -969,17 +971,19 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
 
   const folderOf = id => fixture.folders.all.find(entry => entry.id === id) ?? refuse('This is no longer there. Refresh the page.');
   const jobOf = id => fixture.folders.jobs.find(entry => entry.id === id) ?? refuse('This is no longer there. Refresh the page.');
-  const view = ({list, top, ...entry}) => ({...entry, path: `/persist/folders/${entry.id}/data`, filesId: 60600, access: [], points: list.length,
+  const view = ({list, top, requestId, ...entry}) => ({...entry, path: `/persist/folders/${entry.id}/data`, filesId: 60600, access: [], points: list.length,
     ...fixture.folders.oldList ? {} : {lastPointAt: list.length ? Math.max(...list.map(entry => entry.createdAt ?? 0)) || null : null}});
   const confirmed = (args, name) => args.confirmed === true && args.confirm === name || refuse('The typed name is not the same. Type it again.');
   /** A large folder can need more than one go. */
-  const unfinished = () => { if (fixture.folders.goes-- > 0) refuse('Part of it is erased. Remove it again to go on.'); };
+  const unfinished = words => { if (fixture.folders.goes-- > 0) refuse(`Part of it is erased. ${words} again to go on.`); };
   const free = (name, own) => fixture.folders.all.some(entry => entry.id !== own && !entry.removed && entry.name.toLowerCase() === name.toLowerCase()) && refuse('Something else already has this name. Choose another name.');
   const enter = (top, path) => path.split('/').filter(Boolean).reduce((at, name) => at.entries?.[name] ?? refuse('This is no longer there. Refresh the page.'), top);
   const split = path => [path.slice(0, Math.max(0, path.lastIndexOf('/'))), path.slice(path.lastIndexOf('/') + 1)];
-  const add = (name, limitBytes, rest = {}) => {
+  const add = (requestId, name, limitBytes, rest = {}) => {
+    const before = requestId && fixture.folders.all.find(entry => entry.requestId === requestId);
+    if (before) return {id: before.id};
     free(name);
-    const next = {...folder(name, 1, 0, rest), limitBytes, createdAt: now()};
+    const next = {...folder(name, 1, 0, rest), limitBytes, createdAt: now(), requestId};
     fixture.folders.all.push(next);
     return {id: next.id};
   };
@@ -993,7 +997,8 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
     fixture.folders.signIns.push({name: source.name, password: source.password === null ? null : source.password === typed()});
     if (source.name !== 'sam' || source.password !== typed()) refuse('The old server did not accept this name and password.');
   }
-  const move = (state, rest = {}) => args => { Object.assign(jobOf(args.job), {state, ...rest}); return {}; };
+  const notNow = () => refuse('This work cannot do that now. Refresh the page.');
+  const move = (state, rest = {}) => args => { if (jobOf(args.job).cancelling) notNow(); Object.assign(jobOf(args.job), {state, ...rest}); return {}; };
 
   const answers = {
     folders: () => ({folders: fixture.folders.all.map(view)}),
@@ -1005,7 +1010,7 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
       const part = all.slice(start, start + fixture.folders.page);
       return {entries: part.map(listed), next: start + part.length < all.length ? `at/${part.at(-1).name}` : null, unreadable: at.unreadable ?? 0, hidden: at.hidden === undefined ? 0 : at.hidden};
     },
-    'folder-create': args => add(args.name, args.limitBytes),
+    'folder-create': args => add(args.requestId, args.name, args.limitBytes),
     'folder-rename'(args) { free(args.name, args.folder); folderOf(args.folder).name = args.name; return {}; },
     'folder-set-limit'(args) {
       const entry = folderOf(args.folder);
@@ -1013,9 +1018,9 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
       entry.limitBytes = args.limitBytes;
       return {};
     },
-    'folder-undelete'(args) { free(folderOf(args.folder).name, args.folder); folderOf(args.folder).removed = null; return {}; },
+    'folder-undelete'(args) { if (folderOf(args.folder).removed.eraseBegan) refuse('Part of this folder is erased already, so it cannot be put back.'); free(folderOf(args.folder).name, args.folder); folderOf(args.folder).removed = null; return {}; },
     'folder-point-add'(args) { const next = {...point(0), createdAt: now()}; folderOf(args.folder).list.push(next); return {id: next.id}; },
-    'folder-point-restore': args => add(args.name, folderOf(args.folder).limitBytes, {usedBytes: folderOf(args.folder).usedBytes}),
+    'folder-point-restore': args => add(args.requestId, args.name, folderOf(args.folder).limitBytes, {usedBytes: folderOf(args.folder).usedBytes}),
     'folder-make-directory'(args) {
       const [above, name] = split(args.path);
       const at = enter(folderOf(args.folder).top, above);
@@ -1031,37 +1036,41 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
       delete enter(top, from).entries[old];
       return {};
     },
-    'folder-remove'(args) { confirmed(args, folderOf(args.folder).name); folderOf(args.folder).removed = {at: now(), lastDay: null, days: 0}; return {}; },
-    'folder-purge'(args) { confirmed(args, folderOf(args.folder).name); unfinished(); fixture.folders.all = fixture.folders.all.filter(entry => entry.id !== args.folder); return {}; },
+    'folder-remove'(args) { confirmed(args, folderOf(args.folder).name); folderOf(args.folder).removed = {at: now(), lastDay: null, days: 0, eraseBegan: false}; return {}; },
+    'folder-purge'(args) { confirmed(args, folderOf(args.folder).name); folderOf(args.folder).removed.eraseBegan = true; unfinished('Choose Erase now'); fixture.folders.all = fixture.folders.all.filter(entry => entry.id !== args.folder); return {}; },
     'folder-point-remove'(args) { const entry = folderOf(args.folder); confirmed(args, entry.name); entry.list = entry.list.filter(other => other.id !== args.point); return {}; },
     'folder-file-remove'(args) {
       const [above, name] = split(args.path);
       confirmed(args, name);
       const {entries} = enter(folderOf(args.folder).top, above);
       if (args.kind !== entries[name]?.kind) refuse('This changed since you looked. Look at it again before you remove it.');
-      unfinished();
+      unfinished('Remove it');
       delete entries[name];
       return {};
     },
-    'bring-status': () => ({jobs: fixture.folders.jobs, ...fixture.folders.lost === undefined ? {} : {unreadable: fixture.folders.lost}}),
+    'bring-status'() {
+      // The program accepts a cancel at once and stops later, so the first reading after it still has the job.
+      for (const entry of fixture.folders.jobs) if (entry.cancelling && entry.stopping-- <= 0) Object.assign(entry, {state: 'cancelled', cancelling: false, endedAt: now(), done: entry.placed.length ? entry.done : null});
+      return {jobs: fixture.folders.jobs.map(({stopping, ...entry}) => entry), unreadable: fixture.folders.lost === undefined ? 0 : fixture.folders.lost};
+    },
     'bring-sources': () => ({drives: fixture.folders.drives}),
     'bring-probe': args => args.address.startsWith('192.168.') ? {address: args.address, services: ['smb']} : refuse('This address is not on your home network. Enter the address that the old server has at home.'),
     'bring-browse'(args) {
       signedIn(args.source);
       const rest = ordered(enter(fixture.folders.source, args.path)).filter(({name}) => !args.after || name > args.after);
       const part = rest.slice(0, fixture.folders.page);
-      return {entries: part.map(({name}) => ({name, kind: 'folder', bytes: null})), next: rest.length > part.length ? part.at(-1).name : null, unreadable: enter(fixture.folders.source, args.path).unreadable ?? null};
+      return {entries: part.map(({name}) => ({name, kind: 'folder', bytes: null})), next: rest.length > part.length ? part.at(-1).name : null, unreadable: enter(fixture.folders.source, args.path).unreadable ?? 0};
     },
     'bring-start'(args) {
       signedIn(args.source);
       if (!args.items.length || args.items.some(({path, skip}) => path === '' && (args.source.kind !== 'drive' || args.items.length > 1) || skip.some(part => !part || path && !part.startsWith(`${path}/`)))) refuse('This name or place cannot be used.');
       const drive = fixture.folders.drives.find(entry => entry.id === args.source.id);
-      const next = job('checking', {folder: args.folder, items: args.items.map(({path}) => path), skipped: args.items.flatMap(({skip}) => skip), from: {kind: args.source.kind, name: drive ? drive.name : args.source.address}, createdAt: now()});
+      const next = job('checking', {id: args.requestId, folder: args.folder, items: args.items.map(({path}) => path), skipped: args.items.flatMap(({skip}) => skip), from: {kind: args.source.kind, name: drive ? drive.name : args.source.address}, createdAt: now()});
       fixture.folders.jobs.push(next);
       return {job: next.id};
     },
-    'bring-approve': move('copying', {done: {files: 0, bytes: 0}}), 'bring-pause': move('paused'), 'bring-resume'(args) { if (!['paused', 'interrupted'].includes(jobOf(args.job).state)) refuse('This work cannot do that now. Refresh the page.'); return move('copying')(args); },
-    'bring-cancel': args => move('cancelled', {endedAt: now()})(args),
+    'bring-approve': move('copying', {changed: null, error: null, done: null}), 'bring-pause': move('paused'), 'bring-resume'(args) { if (!['paused', 'interrupted'].includes(jobOf(args.job).state)) notNow(); return move('copying')(args); },
+    'bring-cancel'(args) { const entry = jobOf(args.job); if (['done', 'failed', 'cancelled'].includes(entry.state)) notNow(); Object.assign(entry, {cancelling: true, stopping: 1}); return {}; },
     'bring-dismiss'(args) { fixture.folders.jobs = fixture.folders.jobs.filter(entry => entry !== jobOf(args.job)); return {}; },
   };
 
@@ -1075,7 +1084,9 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
       if (fixture.failFolders?.[op]) refuse(fixture.failFolders[op]);
       const extra = Object.keys(args).filter(name => !operations[op].includes(name));
       if (extra.length) refuse(`Unknown argument: ${extra.join(', ')}`);
-      return {delay, value: structuredClone(answers[op](args))};
+      const value = structuredClone(answers[op](args));
+      if (fixture.lateFolders?.[op]) refuse(fixture.lateFolders[op]); // The change is made, and its answer came too late.
+      return {delay, value};
     } catch (error) {
       return {delay, error: error.message};
     }
@@ -2543,7 +2554,7 @@ window.AnimaJobs = (() => {
   };
   const states = {
     running: 'Running', waiting: 'Waiting for you', queued: 'Waiting to start',
-    failed: 'Failed', interrupted: 'Stopped by a restart',
+    failed: 'Failed', interrupted: 'Stopped before the end',
   };
   const order = Object.keys(states);
 
@@ -3405,8 +3416,12 @@ window.AnimaBackupWords = (() => {
   const known = (map, key) => Object.hasOwn(map, key);
   const now = () => Date.now() / 1000;
 
+  /** A clock that was wrong can give a number that no calendar has. */
+  const dated = seconds => Number.isFinite(seconds) && Number.isFinite(new Date(seconds * 1000).getTime());
+
   /** "today, 03:15", with the day as a person says it. */
   function when(seconds) {
+    if (!dated(seconds)) return 'time not known';
     const date = new Date(seconds * 1000);
     const today = new Date();
     const days = Math.round((new Date(date).setHours(12, 0, 0, 0) - new Date(today).setHours(12, 0, 0, 0)) / 86_400_000);
@@ -3473,7 +3488,7 @@ window.AnimaBackupWords = (() => {
   const reason = code => code == null ? '' : known(reasons, code) ? reasons[code] : 'The reason is not known.';
   const title = code => states[code][0];
 
-  return {nameOf, verdict, times, next, gaps, missing, listed, amount, reason, title, when, now,
+  return {dated, nameOf, verdict, times, next, gaps, missing, listed, amount, reason, title, when, now,
     // The words of the operations when the backup program is not installed.
     ABSENT: 'This version of Anima OS does not make backups.',
     UNSUPPORTED: ['Not set up', 'Anima OS cannot make copies of your data yet. Keep another copy of anything you need.']};
@@ -4203,7 +4218,7 @@ window.AnimaBackups = {
 </script><script>
 /* The words of the shared folders and of the copies from an old drive or server. */
 window.AnimaFolderWords = (() => {
-  const {when} = AnimaBackupWords;
+  const {dated, when} = AnimaBackupWords;
   const NEARLY = 0.9;
   /** Where a path has its last part, and what is above it. Paths are relative and "" is the top. */
   const join = (path, name) => path ? `${path}/${name}` : name;
@@ -4223,7 +4238,9 @@ window.AnimaFolderWords = (() => {
     joins(name, index) ? mark : written[mark] ?? `\\u{${mark.codePointAt(0).toString(16)}}`)).join('/');
 
   const several = (count, one, many) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
-  const at = (seconds, missing = 'time not known') => Number.isFinite(seconds) ? when(seconds) : missing;
+  const at = (seconds, missing = 'time not known') => dated(seconds) ? when(seconds) : missing;
+  /** "Made today, 03:15". A server that gives no time says nothing here. */
+  const since = (word, seconds) => !Number.isFinite(seconds) ? '' : dated(seconds) ? `${word} ${when(seconds)}` : 'Time not known';
 
   /** The size of a folder: how much of its limit is used, as text and as a part of one. */
   function filled({usedBytes, limitBytes}, size) {
@@ -4240,7 +4257,7 @@ window.AnimaFolderWords = (() => {
     return lastPointAt === undefined ? several(points, 'restore point', 'restore points') : `Last restore point: ${at(lastPointAt)}`;
   }
 
-  return {join, above, last, inside, visible, several, at, filled, lastPoint};
+  return {join, above, last, inside, visible, several, at, since, filled, lastPoint};
 })();
 </script><script>
 /* The dialogs of the folders: a form that keeps what was typed when it is refused, and the typed name. */
@@ -4290,8 +4307,8 @@ window.AnimaFolderForms = {
 window.AnimaFolderFiles = {
   create({call, supports, dialog, forms, sized, changed, done}) {
     const {action, html, icon, notice} = AnimaParts;
-    const {above, at: timeOf, join, last, several, visible} = AnimaFolderWords;
-    /** Only the sentence of a refusal reaches the page, so this is the one of the session (folders.rs), letter for letter. */
+    const {above, since, join, last, several, visible} = AnimaFolderWords;
+    /** Only the sentence of a refusal reaches the page, so this is the one of the session (folders/words.rs), letter for letter. */
     const CHANGED = 'This changed since you looked. Look at it again before you remove it.';
     let shown = null;
     let picked = null;
@@ -4346,7 +4363,7 @@ window.AnimaFolderFiles = {
 
     const entryOf = key => shown?.entries?.find(entry => join(shown.path, entry.name) === key);
     const about = entry => [entry.kind === 'folder' ? 'Folder' : entry.kind === 'file' ? sized(entry.bytes) : 'A link or a special file',
-      Number.isFinite(entry.changedAt) ? `Changed ${timeOf(entry.changedAt)}` : ''].filter(Boolean).join(' · ');
+      since('Changed', entry.changedAt)].filter(Boolean).join(' · ');
 
     function row(entry) {
       const key = join(shown.path, entry.name);
@@ -4518,6 +4535,14 @@ window.AnimaFolderChanges = {
       throw Error('Type a limit of at least 1 GiB.');
     }
 
+    const requests = new WeakMap();
+    /** Each try from one dialog is the same request, so a lost answer never makes a second folder. Another name or limit is another request. */
+    function repeatable(form, wanted) {
+      const key = JSON.stringify(wanted);
+      if (requests.get(form)?.key !== key) requests.set(form, {key, id: crypto.randomUUID()});
+      return {...wanted, requestId: requests.get(form).id};
+    }
+
     async function change(form, op, args, told, after) {
       const answer = await forms.send(form, call(op, args));
       if (answer === dialog.superseded) return;
@@ -4553,7 +4578,13 @@ window.AnimaFolderChanges = {
     async function direct(op, folder, told) {
       if (await forms.ask(call(op, {folder})) !== dialog.superseded) await done(told);
     }
-    const confirmed = form => ({folder: form.dataset.folder, confirm: forms.confirmed(form, folderOf(form.dataset.folder).name), confirmed: true});
+    /** After an answer that came too late the folder can be gone behind the open dialog. */
+    function confirmed(form) {
+      const {folder} = form.dataset;
+      const known = folderOf(folder);
+      if (!known) throw Error('This folder is not there any more. Close this and look at the list.');
+      return {folder, confirm: forms.confirmed(form, known.name), confirmed: true};
+    }
 
     return {
       clicks: {
@@ -4564,12 +4595,12 @@ window.AnimaFolderChanges = {
         'folder-point-restore': restore, 'folder-point-remove': forget,
       },
       submits: {
-        'folder-create-form': form => { const name = nameOf(form); return change(form, 'folder-create', {name, limitBytes: limitOf(form)}, `“${name}” is ready.`, 'made'); },
+        'folder-create-form': form => { const name = nameOf(form); return change(form, 'folder-create', repeatable(form, {name, limitBytes: limitOf(form)}), `“${name}” is ready.`, 'made'); },
         'folder-rename-form': form => { const name = nameOf(form); return change(form, 'folder-rename', {folder: form.dataset.folder, name}, `The folder is now called “${name}”.`); },
         'folder-limit-form': form => change(form, 'folder-set-limit', {folder: form.dataset.folder, limitBytes: limitOf(form)}, 'The limit is changed.'),
         'folder-remove-form': form => change(form, 'folder-remove', confirmed(form), `“${visible(folderOf(form.dataset.folder).name)}” is in Removed.`, 'gone'),
         'folder-purge-form': form => change(form, 'folder-purge', confirmed(form), `“${visible(folderOf(form.dataset.folder).name)}” is erased.`),
-        'folder-restore-form': form => { const name = nameOf(form); return change(form, 'folder-point-restore', {folder: form.dataset.folder, point: form.dataset.point, name}, `The files are in the new folder “${name}”.`); },
+        'folder-restore-form': form => { const name = nameOf(form); return change(form, 'folder-point-restore', repeatable(form, {folder: form.dataset.folder, point: form.dataset.point, name}), `The files are in the new folder “${name}”.`); },
         'folder-point-remove-form': form => change(form, 'folder-point-remove', {...confirmed(form), point: form.dataset.point}, 'The restore point is removed.'),
       },
     };
@@ -4579,7 +4610,7 @@ window.AnimaFolderChanges = {
 /* The Folders page and the page of one folder as markup. It gets the readings and holds no state. */
 window.AnimaFolderPage = (() => {
   const {action, html, icon, linkRow, notice, row, section, trusted} = AnimaParts;
-  const {at, filled, lastPoint, several, visible} = AnimaFolderWords;
+  const {at, filled, lastPoint, several, since, visible} = AnimaFolderWords;
   const SHOWN = 6;
   const UNSUPPORTED = 'This version of Anima OS does not have shared folders.';
   const button = (label, name, key, tone, data = {}, ariaLabel) => action({label, action: name, glyph: null, data: {key, ...data}, tone, ariaLabel});
@@ -4607,9 +4638,9 @@ window.AnimaFolderPage = (() => {
   function removed(folders, {can, size}) {
     if (!folders.length) return '';
     const rows = folders.map(folder => row({title: visible(folder.name), attributes: {'data-removed': folder.id}, details: [
-      Number.isFinite(folder.removed.at) ? `Removed ${at(folder.removed.at)}` : '',
+      since('Removed', folder.removed.at), folder.removed.eraseBegan ? 'Part of it is erased already, so it cannot come back.' : '',
       Number.isFinite(folder.usedBytes) ? `Uses ${AnimaBackupWords.amount(folder.usedBytes, size)}` : 'Used space not known'],
-    actions: html`${can('folder-undelete') ? button('Put back', 'folder-undelete', folder.id, 'default', {}, `Put back ${visible(folder.name)}`) : ''}${
+    actions: html`${can('folder-undelete') && !folder.removed.eraseBegan ? button('Put back', 'folder-undelete', folder.id, 'default', {}, `Put back ${visible(folder.name)}`) : ''}${
       can('folder-purge') ? button('Erase now', 'folder-purge', folder.id, 'danger', {}, `Erase ${visible(folder.name)} now`) : ''}`}));
     return section({title: 'Removed', attributes: {'data-removed-folders': true}, children: html`<div class="card">${rows}<p class="hint">Files in Removed still use space until you erase them.</p></div>`});
   }
@@ -4647,7 +4678,7 @@ window.AnimaFolderPage = (() => {
 
   function space(folder, {size}) {
     const used = filled(folder, size);
-    return section({title: 'Space', children: html`<div class="card" data-space>${bar(used)}<strong>${used.text}</strong>${Number.isFinite(folder.createdAt) ? html`<small>Made ${at(folder.createdAt)}</small>` : ''}</div>`});
+    return section({title: 'Space', children: html`<div class="card" data-space>${bar(used)}<strong>${used.text}</strong>${since('Made', folder.createdAt) ? html`<small>${since('Made', folder.createdAt)}</small>` : ''}</div>`});
   }
 
   function folder(view) {
@@ -4747,6 +4778,7 @@ window.AnimaBringPage = (() => {
   const {button, told, top} = AnimaFolderPage;
   const MOVING = ['checking', 'copying'];
   const OPEN = [...MOVING, 'ready', 'paused'];
+  const ENDED = ['done', 'failed', 'cancelled'];
   const NAMED = 5;
   const LISTED = 100;
   const WHOLE = 'Everything on this drive';
@@ -4761,6 +4793,7 @@ window.AnimaBringPage = (() => {
     link: 'It is a link to another place.', special: 'It is not an ordinary file.', bad_path: 'Its name or its place cannot be used here.',
     name_taken: 'Something in the folder already has this name.', no_access: 'The old drive or server does not let this server read it.', other_drive: 'It is on another drive.',
     system: 'It belongs to the system of the old drive, such as its bin.', unreadable: 'The old drive could not read this file.', changing: 'This file kept changing while it was read.',
+    not_found: 'It is not there any more.',
   };
   const known = (map, key) => Object.hasOwn(map, key) ? map[key] : undefined;
   const warned = {not_closed_well: 'This drive was not switched off properly. Its newest files can be missing.'};
@@ -4768,14 +4801,26 @@ window.AnimaBringPage = (() => {
   const said = (map, code, words) => known(map, String(code).replace(/-/g, '_')) ?? known(words ?? {}, code) ?? (code ? AnimaJobs.words(code) : 'The reason is not known.');
   const count = value => Number.isFinite(value) ? value.toLocaleString() : 'Not known';
 
+  /** The program accepted a cancel and stops soon. An older one gives null. */
+  const cancelling = job => job.cancelling === true && !ENDED.includes(job.state);
+  /** What changes without a person, so it is read often. */
+  const moves = job => MOVING.includes(job.state) || cancelling(job);
+  /** Each chosen folder went away. A copy with no files can still have empty folders, so the number alone does not say it. */
+  function nothing({state, check, error, items, placed}) {
+    if (state !== 'ready' || check?.files !== 0 || placed?.length) return false;
+    const gone = (check.left ?? []).filter(({code}) => code === 'not_found').map(({path}) => path);
+    return error?.code === 'not_found' || !!items?.length && items.every(path => gone.includes(path));
+  }
+
   /** The actions of each state. The server refuses one that came too late. */
   function controls(job, can) {
+    if (cancelling(job)) return '';
     const named = {
       approve: [job.changed ? 'Copy the rest' : 'Start copying', 'primary'], pause: ['Pause'], resume: ['Go on', 'primary'],
       cancel: ['Cancel', 'danger'], dismiss: ['Remove from this list'],
     };
     const offered = {
-      checking: ['cancel'], ready: job.check?.fits === false ? ['cancel'] : ['approve', 'cancel'], copying: ['pause', 'cancel'], paused: ['resume', 'cancel'],
+      checking: ['cancel'], ready: job.check?.fits === false || nothing(job) ? ['cancel'] : ['approve', 'cancel'], copying: ['pause', 'cancel'], paused: ['resume', 'cancel'],
       interrupted: ['resume', 'cancel'], failed: ['dismiss'], done: ['dismiss'], cancelled: ['dismiss'],
     }[job.state] ?? [];
     return offered.filter(name => can(`bring-${name}`)).map(name => button(named[name][0], `bring-${name}`, job.id, named[name][1]));
@@ -4815,11 +4860,15 @@ window.AnimaBringPage = (() => {
     const taken = (check.left ?? []).some(({code}) => code === 'name_taken');
     const same = facts.every(([, before, now]) => before === now);
     const drive = from?.kind === 'drive';
-    const fewer = !(check.files + there.files < changed.files) ? '' : taken
+    // A file with a reason in the list is not missing. Only what stays behind now and did not before can explain the difference.
+    const reasoned = (check.left ?? []).filter(({code}) => ['unreadable', 'changing'].includes(code)).length;
+    const explained = Math.min(reasoned, Math.max(0, check.leftCount - changed.leftCount));
+    const missing = changed.files - check.files - there.files;
+    const fewer = !(missing > explained) ? '' : taken
       ? notice({tone: 'warning', title: `Fewer files come now. A name in the folder was taken meanwhile, or the old ${drive ? 'drive' : 'server'} shows fewer files.`, line: drive ? 'Check that it is the right drive and that it works.' : 'Check that all its drives are on.'})
       : notice({tone: 'warning', title: drive ? 'The old drive now shows fewer files. Check that it is the right drive and that it works.' : 'The old server now shows fewer files. Check that all its drives are on.', line: 'Files that it does not show are not copied.'});
     return html`${notice({tone: 'warning', title: taken || placed?.length ? 'What can come over now is not what you agreed to.' : 'What is on the old drive or server is not what you agreed to.',
-      line: same ? 'The numbers are the same, but the files are not.' : 'Look at the numbers before you go on.'})}${fewer}<table class="changed" data-bring-changed><thead><tr><td></td><th scope="col">Before</th><th scope="col">Now</th></tr></thead><tbody>${
+      line: same ? 'The numbers are the same, but the files are not.' : missing > 0 && !fewer ? 'Some files could not be read or kept changing, so they stay behind.' : 'Look at the numbers before you go on.'})}${fewer}<table class="changed" data-bring-changed><thead><tr><td></td><th scope="col">Before</th><th scope="col">Now</th></tr></thead><tbody>${
       facts.map(([label, before, now, words]) => html`<tr><th scope="row">${label}</th><td>${words(before)}</td><td>${words(now)}</td></tr>`)}</tbody></table>`;
   }
 
@@ -4846,7 +4895,7 @@ window.AnimaBringPage = (() => {
     if (!total) return check && state !== 'done' ? html`<p class="hint">Nothing was left out by the check.</p>` : '';
     const shown = check.left ?? [];
     return html`<details data-left-out${changed ? html` open` : ''}><summary>${several(total, 'thing stays behind', 'things stay behind')}</summary><ul class="left-out">${shown.map(({path, code}) =>
-      html`<li><strong>${visible(path)}</strong><small>${said(reasons, code, check.words)}</small></li>`)}</ul>${total > shown.length ? html`<p class="hint">${count(total - shown.length)} more are not listed.</p>` : ''}</details>`;
+      html`<li><strong>${visible(path) || WHOLE}</strong><small>${said(reasons, code, check.words)}</small></li>`)}</ul>${total > shown.length ? html`<p class="hint">${count(total - shown.length)} more are not listed.</p>` : ''}</details>`;
   }
 
   /** The parts that the person left out. The server names the first hundred at most, so its list can be a part of more. */
@@ -4856,20 +4905,34 @@ window.AnimaBringPage = (() => {
     return html`<small data-bring-skipped>Without ${skipped.slice(0, NAMED).map(visible).join(', ')}${rest > 0 ? ` and ${skipped.length < LISTED && !cut ? '' : 'at least '}${count(rest)} more` : ''}</small>`;
   }
 
+  function headline(entry) {
+    if (cancelling(entry)) return ['Cancelling', 'quiet'];
+    if (entry.state === 'done') return ended(entry);
+    if (nothing(entry)) return ['Nothing is left to bring over.', 'warning'];
+    if (entry.state === 'ready' && entry.changed) return ['This is not what you agreed to. The copy waits for you.', 'warning'];
+    return known(titles, entry.state) ?? [AnimaJobs.words(entry.state) || 'Not known', 'warning'];
+  }
+
+  /** What the person should know about this state, between the first line and the actions. */
+  function facts(entry, whole, sized) {
+    if (cancelling(entry)) return html`<p class="hint">This can take a moment. The old copy is not changed.</p>`;
+    if (nothing(entry)) return notice({tone: 'warning', title: 'What you chose is not there any more.', line: 'Check that the old drive or server is on and complete. Then cancel this and choose again.'});
+    return html`${entry.error ? notice({tone: 'warning', title: entry.error.message || 'The reason is not known.'}) : ''}${warnings(entry)}${agreed(entry, sized)}${whole ? figures(entry, sized) : ''}${room(entry)}${
+      MOVING.includes(entry.state) ? html`<p class="hint">This goes on when you leave this page.</p>` : ''}`;
+  }
+
   /** `brief` is for the list of folders, where the copy is one thing of several. */
   function job(entry, {can, folderName, listRead, sized, brief}) {
     const whole = !brief || ['ready', 'done'].includes(entry.state);
-    const again = entry.state === 'ready' && entry.changed;
-    const [title, tone] = entry.state === 'done' ? ended(entry) : again ? ['This is not what you agreed to. The copy waits for you.', 'warning'] : known(titles, entry.state) ?? [AnimaJobs.words(entry.state) || 'Not known', 'warning'];
-    const done = entry.state === 'copying' || entry.state === 'paused' ? percent(entry) : null;
+    const [title, tone] = headline(entry);
+    const done = ['copying', 'paused'].includes(entry.state) && !cancelling(entry) ? percent(entry) : null;
     const into = folderName(entry.folder);
     const from = visible(entry.from?.name) || (entry.from?.kind === 'server' ? 'an old server' : 'a drive');
     return html`<article class="card bring-job" data-bring-job="${entry.id}" data-bring-state="${entry.state}"><div class="job-line"><h3><span class="dot tone-${tone}" aria-hidden="true"></span>${title}</h3>${
       done === null ? '' : html`<strong class="job-percent">${done}%</strong>`}</div>${done === null ? '' : html`<progress max="100" value="${done}" aria-label="${title}"></progress>`}
       <p class="folder-path">From <strong>${from}</strong> into ${into !== undefined ? html`<strong>${visible(into)}</strong>` : listRead ? 'a folder that is not there any more' : 'a folder whose name could not be read'}${entry.items?.length ? html`<small>${entry.items.map(path => visible(path) || WHOLE).join(', ')}</small>` : ''}${without(entry)}</p>${
-      entry.error ? notice({tone: 'warning', title: entry.error.message || 'The reason is not known.'}) : ''}${parts(entry)}${warnings(entry)}${agreed(entry, sized)}${whole ? figures(entry, sized) : ''}${room(entry)}${
-      MOVING.includes(entry.state) ? html`<p class="hint">This goes on when you leave this page.</p>` : ''}<div class="actions">${controls(entry, can)}${
-      entry.state === 'done' && into !== undefined ? button('Open the folder', 'folder-open', entry.folder, 'primary') : ''}</div>${whole ? left(entry) : ''}</article>`;
+      parts(entry)}${facts(entry, whole, sized)}<div class="actions">${controls(entry, can)}${
+      entry.state === 'done' && into !== undefined ? button('Open the folder', 'folder-open', entry.folder, 'primary') : ''}</div>${whole && !cancelling(entry) ? left(entry) : ''}</article>`;
   }
 
   const rank = entry => [...OPEN, 'interrupted', 'failed', 'done', 'cancelled'].indexOf(entry.state);
@@ -4887,7 +4950,7 @@ window.AnimaBringPage = (() => {
   function driveRow(drive, sized) {
     const name = visible(drive.name || drive.model) || 'A drive with no name';
     const about = [visible(drive.model) !== name && visible(drive.model), Number.isFinite(drive.bytes) ? sized(drive.bytes) : 'Size not known', drive.filesystem].filter(Boolean).join(' · ');
-    return row({title: name, attributes: {'data-source': drive.id}, details: [about, drive.usable ? '' : drive.reason || 'It cannot be used.'],
+    return row({title: name, attributes: {'data-source': drive.id ?? ''}, details: [about, drive.usable ? '' : drive.reason || 'It cannot be used.'],
       actions: drive.usable ? button('Choose', 'bring-drive', drive.id, 'default', {}, `Choose ${name}`) : undefined});
   }
 
@@ -4953,7 +5016,7 @@ window.AnimaBringPage = (() => {
     return html`${top({title: 'Bring over', back: true, detail: SAFE, actions})}${told(view.told)}${pick ? '' : jobs(view)}${next}`;
   }
 
-  return {render, jobs, MOVING};
+  return {render, jobs, moves};
 })();
 </script><script>
 /*
@@ -4964,7 +5027,7 @@ window.AnimaBringPage = (() => {
 window.AnimaBringOver = {
   create({call, supports, dialog, forms, unlocked, shows, changed, tell, opened}) {
     const {action, html} = AnimaParts;
-    /** Only the sentence of a refusal reaches the page, so this is the one of `sign_in_refused` in the session (bring_over.rs), letter for letter. */
+    /** Only the sentence of a refusal reaches the page, so this is the one of `sign_in_refused` in the session (bring_over/words.rs), letter for letter. */
     const SIGN_IN = 'The old server did not accept this name and password.';
     const ABSENT = 'This version of Anima OS cannot bring files over.';
     const PASSWORD_BYTES = 256;
@@ -4993,7 +5056,7 @@ window.AnimaBringOver = {
     /** A check or a copy that moves is read more often, while the page shows it. */
     function poll() {
       clearTimeout(timer);
-      if (status.value?.jobs.some(job => AnimaBringPage.MOVING.includes(job.state))) timer = setTimeout(() => { if (unlocked() && shows()) void status.refresh(); }, SOON);
+      if (status.value?.jobs.some(AnimaBringPage.moves)) timer = setTimeout(() => { if (unlocked() && shows()) void status.refresh(); }, SOON);
     }
     const refresh = async () => { if (supports('bring-status')) await status.refresh(); };
     /** A read that started before a change could still show the old state. */
@@ -5118,12 +5181,17 @@ window.AnimaBringOver = {
       focusPlace();
     }
 
-    /** The same choice sent twice has the same identity, so a lost answer never makes a second copy. */
+    /** The same choice sent twice has the same identity, so a lost answer never makes a second copy. The copy has this identity too. */
     async function check() {
       const {source, items, folder} = pick;
       pick.request ??= crypto.randomUUID();
       const mine = turn;
-      const answer = await call('bring-start', {requestId: pick.request, source, items, folder});
+      const mark = pick.request;
+      const answer = await call('bring-start', {requestId: mark, source, items, folder}).catch(async error => {
+        await settled();
+        if (mine !== turn || status.value?.jobs.some(job => job.id === mark)) return {job: mark};
+        throw error;
+      });
       if (mine !== turn || !answer) return;
       forget();
       another = false;
@@ -5161,7 +5229,7 @@ window.AnimaBringOver = {
     }
 
     return {
-      refresh, look, forget, choose,
+      refresh, settled, look, forget, choose,
       /** An older system names the operation, and its program is not there. */
       absent: () => status.failed && status.problem === ABSENT,
       busy: () => status.loading || drives.loading,
@@ -5186,12 +5254,26 @@ window.AnimaBringOver = {
 </script><script>
 /* Folders: which of its pages is open, its readings, and the way of each click to the part that does it. */
 window.AnimaFolders = {
-  create({call, supports, dialog, unlocked, onPage, space, size, changed}) {
+  create({call: request, supports, dialog, unlocked, onPage, space, size, changed}) {
     let view = {name: 'list'};
     let detail = null;
     let problem = '';
     let told = '';
     let every = false;
+
+    /** These sentences of the session (owner.rs and folders/words.rs, letter for letter) say that a change can be made, whole or in part. */
+    const PERHAPS = ['This takes longer than expected and may still finish. Look at the list before you try again.',
+      'Part of it is erased. Remove it again to go on.', 'Part of it is erased. Choose Erase now again to go on.'];
+    const READS = ['folders', 'folder-details', 'folder-files', 'bring-status', 'bring-sources', 'bring-probe', 'bring-browse'];
+    const call = (op, args) => request(op, args).catch(error => {
+      if (PERHAPS.includes(error.message) && !READS.includes(op)) void readAgain();
+      throw error;
+    });
+    /** A read that started before the change could still show the old state. */
+    async function readAgain() {
+      if (list.loading) await list.refresh();
+      if (unlocked()) await Promise.all([bring.settled(), refresh({visit: view.name === 'folder'})]);
+    }
 
     const sized = bytes => Number.isFinite(bytes) ? AnimaBackupWords.amount(bytes, size) : 'Size not known';
     const watching = asked => (op, args) => call(op, args).catch(error => { asked(error.message); throw error; });
@@ -5415,7 +5497,7 @@ window.AnimaHome = (() => {
   }
   /** Compose names a managed app after its application ID. */
   const appName = name => /^anima-[0-9a-f]{32}$/.test(name) ? `App ${name.slice(6, 14)}` : name;
-  const clock = seconds => new Date(seconds * 1000).toLocaleTimeString([], {timeStyle: 'short'});
+  const clock = seconds => AnimaBackupWords.dated(seconds) ? new Date(seconds * 1000).toLocaleTimeString([], {timeStyle: 'short'}) : 'an unknown time';
   const aged = part => part.state === 'stale' ? html`<p class="hint">Last read at ${clock(part.at)}</p>` : '';
 
   /** One list part: its value, or one plain line when there is none. */

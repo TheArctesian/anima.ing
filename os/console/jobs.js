@@ -8,7 +8,7 @@ window.AnimaJobs = (() => {
   };
   const states = {
     running: 'Running', waiting: 'Waiting for you', queued: 'Waiting to start',
-    failed: 'Failed', interrupted: 'Stopped by a restart',
+    failed: 'Failed', interrupted: 'Stopped before the end',
   };
   const order = Object.keys(states);
 

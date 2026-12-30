@@ -29,6 +29,14 @@ window.AnimaFolderChanges = {
       throw Error('Type a limit of at least 1 GiB.');
     }
 
+    const requests = new WeakMap();
+    /** Each try from one dialog is the same request, so a lost answer never makes a second folder. Another name or limit is another request. */
+    function repeatable(form, wanted) {
+      const key = JSON.stringify(wanted);
+      if (requests.get(form)?.key !== key) requests.set(form, {key, id: crypto.randomUUID()});
+      return {...wanted, requestId: requests.get(form).id};
+    }
+
     async function change(form, op, args, told, after) {
       const answer = await forms.send(form, call(op, args));
       if (answer === dialog.superseded) return;
@@ -64,7 +72,13 @@ window.AnimaFolderChanges = {
     async function direct(op, folder, told) {
       if (await forms.ask(call(op, {folder})) !== dialog.superseded) await done(told);
     }
-    const confirmed = form => ({folder: form.dataset.folder, confirm: forms.confirmed(form, folderOf(form.dataset.folder).name), confirmed: true});
+    /** After an answer that came too late the folder can be gone behind the open dialog. */
+    function confirmed(form) {
+      const {folder} = form.dataset;
+      const known = folderOf(folder);
+      if (!known) throw Error('This folder is not there any more. Close this and look at the list.');
+      return {folder, confirm: forms.confirmed(form, known.name), confirmed: true};
+    }
 
     return {
       clicks: {
@@ -75,12 +89,12 @@ window.AnimaFolderChanges = {
         'folder-point-restore': restore, 'folder-point-remove': forget,
       },
       submits: {
-        'folder-create-form': form => { const name = nameOf(form); return change(form, 'folder-create', {name, limitBytes: limitOf(form)}, `“${name}” is ready.`, 'made'); },
+        'folder-create-form': form => { const name = nameOf(form); return change(form, 'folder-create', repeatable(form, {name, limitBytes: limitOf(form)}), `“${name}” is ready.`, 'made'); },
         'folder-rename-form': form => { const name = nameOf(form); return change(form, 'folder-rename', {folder: form.dataset.folder, name}, `The folder is now called “${name}”.`); },
         'folder-limit-form': form => change(form, 'folder-set-limit', {folder: form.dataset.folder, limitBytes: limitOf(form)}, 'The limit is changed.'),
         'folder-remove-form': form => change(form, 'folder-remove', confirmed(form), `“${visible(folderOf(form.dataset.folder).name)}” is in Removed.`, 'gone'),
         'folder-purge-form': form => change(form, 'folder-purge', confirmed(form), `“${visible(folderOf(form.dataset.folder).name)}” is erased.`),
-        'folder-restore-form': form => { const name = nameOf(form); return change(form, 'folder-point-restore', {folder: form.dataset.folder, point: form.dataset.point, name}, `The files are in the new folder “${name}”.`); },
+        'folder-restore-form': form => { const name = nameOf(form); return change(form, 'folder-point-restore', repeatable(form, {folder: form.dataset.folder, point: form.dataset.point, name}), `The files are in the new folder “${name}”.`); },
         'folder-point-remove-form': form => change(form, 'folder-point-remove', {...confirmed(form), point: form.dataset.point}, 'The restore point is removed.'),
       },
     };

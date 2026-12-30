@@ -246,7 +246,8 @@ async function checkJobs(tools) {
   await click('[data-action=bring-cancel]');
   await assert(`${dialog}.includes('The old copy is not changed.') && !${calls('bring-cancel')}.length`, 'Cancel asks first');
   await click('.dialog [data-action=bring-stop]');
-  await assert(`${closed} && !!document.querySelector('[data-bring-state=cancelled]') && ${calls('bring-cancel')}.length === 1`, 'Then it stops');
+  await assert(`${closed} && ${text('[data-bring-job] h3')} === 'Cancelling' && !document.querySelector('[data-bring-job] .actions button')`, 'The program needs a moment to stop');
+  await assert(`!!document.querySelector('[data-bring-state=cancelled]') && ${calls('bring-cancel')}.length === 1`, 'Then it stops');
   await click('[data-action=bring-dismiss]');
   await assert(`!document.querySelector('[data-bring-job]')`, 'It can go from the list');
 

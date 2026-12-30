@@ -6,7 +6,7 @@
 window.AnimaBringOver = {
   create({call, supports, dialog, forms, unlocked, shows, changed, tell, opened}) {
     const {action, html} = AnimaParts;
-    /** Only the sentence of a refusal reaches the page, so this is the one of `sign_in_refused` in the session (bring_over.rs), letter for letter. */
+    /** Only the sentence of a refusal reaches the page, so this is the one of `sign_in_refused` in the session (bring_over/words.rs), letter for letter. */
     const SIGN_IN = 'The old server did not accept this name and password.';
     const ABSENT = 'This version of Anima OS cannot bring files over.';
     const PASSWORD_BYTES = 256;
@@ -35,7 +35,7 @@ window.AnimaBringOver = {
     /** A check or a copy that moves is read more often, while the page shows it. */
     function poll() {
       clearTimeout(timer);
-      if (status.value?.jobs.some(job => AnimaBringPage.MOVING.includes(job.state))) timer = setTimeout(() => { if (unlocked() && shows()) void status.refresh(); }, SOON);
+      if (status.value?.jobs.some(AnimaBringPage.moves)) timer = setTimeout(() => { if (unlocked() && shows()) void status.refresh(); }, SOON);
     }
     const refresh = async () => { if (supports('bring-status')) await status.refresh(); };
     /** A read that started before a change could still show the old state. */
@@ -160,12 +160,17 @@ window.AnimaBringOver = {
       focusPlace();
     }
 
-    /** The same choice sent twice has the same identity, so a lost answer never makes a second copy. */
+    /** The same choice sent twice has the same identity, so a lost answer never makes a second copy. The copy has this identity too. */
     async function check() {
       const {source, items, folder} = pick;
       pick.request ??= crypto.randomUUID();
       const mine = turn;
-      const answer = await call('bring-start', {requestId: pick.request, source, items, folder});
+      const mark = pick.request;
+      const answer = await call('bring-start', {requestId: mark, source, items, folder}).catch(async error => {
+        await settled();
+        if (mine !== turn || status.value?.jobs.some(job => job.id === mark)) return {job: mark};
+        throw error;
+      });
       if (mine !== turn || !answer) return;
       forget();
       another = false;
@@ -203,7 +208,7 @@ window.AnimaBringOver = {
     }
 
     return {
-      refresh, look, forget, choose,
+      refresh, settled, look, forget, choose,
       /** An older system names the operation, and its program is not there. */
       absent: () => status.failed && status.problem === ABSENT,
       busy: () => status.loading || drives.loading,

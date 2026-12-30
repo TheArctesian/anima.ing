@@ -328,7 +328,7 @@ async function checkSentWork(tools) {
   const {js, click, assert} = tools;
   await visit(tools, 'healthy', 'fixture.sampleWork()');
   const work = text('main [data-jobs]');
-  await assert(`document.querySelectorAll('main [data-jobs] .job').length === 3 && ['62%', '1 of 3 done', 'Stopped by a restart'].every(part => ${work}.includes(part)) && !${work}.includes('Testing a backup')`, 'Running work has its progress, and a restore that stopped is told');
+  await assert(`document.querySelectorAll('main [data-jobs] .job').length === 3 && ['62%', '1 of 3 done', 'Stopped before the end'].every(part => ${work}.includes(part)) && !${work}.includes('Testing a backup')`, 'Running work has its progress, and a restore that stopped is told');
   await assert(`!!document.querySelector('[data-brought-back]') && ${state}.querySelector('button').dataset.action === 'backup-cancel'`, 'A restore of this week is told, and the copy can be cancelled');
   await click('[data-backup-state] [data-action=backup-cancel]');
   await assert(`${calls('backup-cancel')}[0]?.args.job === fixture.sessionSamples['backup-jobs'].jobs.find(row => row.kind === 'backup').id`, 'Cancel names the job of the copy between two things');

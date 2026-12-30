@@ -17,6 +17,7 @@ import {checkFolders} from './folders.mjs';
 import {checkBringOver} from './bring-over.mjs';
 import {checkFolderEdges} from './folder-edges.mjs';
 import {checkBringEnd} from './bring-end.mjs';
+import {checkFolderAnswers} from './folder-answers.mjs';
 import {checkMachine} from './machine-check.mjs';
 import {checkUpdateProgress,checkUpdateWindow} from './updates.mjs';
 import {checkApplicationTerminal,checkBuildProgress,checkWorkAdmission,checkWorkloadRefresh,checkWorkloadViews} from './workloads.mjs';
@@ -185,6 +186,7 @@ try{
  await checkBringOver({js,click,assert,cmd,shot,until,listen,consoleText});
  await checkFolderEdges({js,click,assert,cmd,shot,until});
  await checkBringEnd({js,click,assert,cmd,shot,until});
+ await checkFolderAnswers({js,click,assert,cmd,shot,until});
  await checkMachine({js,click,assert,shot});
  await checkMigration({js,click,assert,shot});
  await checkComponents({js,assert});

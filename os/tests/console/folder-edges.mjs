@@ -107,7 +107,7 @@ async function checkUnfinished(tools) {
   await click('[data-action=folder-purge]');
   await type(tools, 'confirm', 'Old scans');
   await click('#folder-purge-form [type=submit]');
-  await assert(`${text('.dialog .message')}.startsWith('Part of it is erased.') && document.querySelector('.dialog [name=confirm]').value === 'Old scans'`, 'Erase now keeps its dialog too');
+  await assert(`${text('.dialog .message')}.startsWith('Part of it is erased. Choose Erase now again') && document.querySelector('.dialog [name=confirm]').value === 'Old scans'`, 'Erase now keeps its dialog too');
   await click('#folder-purge-form [type=submit]');
   await assert(`${closed} && !document.querySelector('[data-removed-folders]')`, 'Until all of it is erased');
   await js('fixture.folders.goes = 0');

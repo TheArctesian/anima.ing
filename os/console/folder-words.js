@@ -1,6 +1,6 @@
 /* The words of the shared folders and of the copies from an old drive or server. */
 window.AnimaFolderWords = (() => {
-  const {when} = AnimaBackupWords;
+  const {dated, when} = AnimaBackupWords;
   const NEARLY = 0.9;
   /** Where a path has its last part, and what is above it. Paths are relative and "" is the top. */
   const join = (path, name) => path ? `${path}/${name}` : name;
@@ -20,7 +20,9 @@ window.AnimaFolderWords = (() => {
     joins(name, index) ? mark : written[mark] ?? `\\u{${mark.codePointAt(0).toString(16)}}`)).join('/');
 
   const several = (count, one, many) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
-  const at = (seconds, missing = 'time not known') => Number.isFinite(seconds) ? when(seconds) : missing;
+  const at = (seconds, missing = 'time not known') => dated(seconds) ? when(seconds) : missing;
+  /** "Made today, 03:15". A server that gives no time says nothing here. */
+  const since = (word, seconds) => !Number.isFinite(seconds) ? '' : dated(seconds) ? `${word} ${when(seconds)}` : 'Time not known';
 
   /** The size of a folder: how much of its limit is used, as text and as a part of one. */
   function filled({usedBytes, limitBytes}, size) {
@@ -37,5 +39,5 @@ window.AnimaFolderWords = (() => {
     return lastPointAt === undefined ? several(points, 'restore point', 'restore points') : `Last restore point: ${at(lastPointAt)}`;
   }
 
-  return {join, above, last, inside, visible, several, at, filled, lastPoint};
+  return {join, above, last, inside, visible, several, at, since, filled, lastPoint};
 })();
