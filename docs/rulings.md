@@ -10936,6 +10936,20 @@ replacement server they sign in with the same passwords.
 
 It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
 choose on that server, a deployment, or a stable release.
+
+## R-NEW-serversharing — Sharing on the home network of Anima OS lands
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R38 on the branch
+`os/server-sharing`, had said that every test on GitHub and every local check passed, that only test computers with Linux had connected and
+that a rule against outgoing connections of the sharing program is not built, and had asked: "May I merge home network sharing into dev?"
+The operator chose: "Yes, merge it"
+
+It decides: OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work and lands in `dev`: people, sharing over SMB 3
+on the chosen home network, the page Sharing, and the people in the encrypted backup.
+
+It does not decide: that daily restore points (OS3-R39) land, sharing away from home, a deployment, or a stable release. The tests by hand
+of HT-NEW-homesharing stay open.
+
 ## R-993 — Folders and Bring over of Anima OS land
 
 Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R36 and OS3-R37 on the branch
