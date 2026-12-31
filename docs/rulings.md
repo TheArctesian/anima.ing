@@ -10953,6 +10953,19 @@ replacement server they sign in with the same passwords.
 It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
 choose on that server, a deployment, or a stable release.
 
+## R-1004 — Daily restore points of Anima OS land
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R39 on the branch
+`os/server-daily`, had said that every local check passed, that GitHub had tested the branch before it was joined with the newest `dev`, that
+the speed was measured on simulated drives only and that a restore point is not a backup, and had asked: "May I merge daily restore points
+into dev?" The operator chose: "Yes, merge it"
+
+It decides: OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md) lands in `dev`, with full quotas (R-992): the daily run, the
+space that the server makes by itself, and what the pages Folders and one folder say about both.
+
+It does not decide: simple quotas (OS3-R40), restore points of applications, a deployment, or a stable release. The tests by hand of
+HT-555 stay open.
+
 ## R-996 — Sharing on the home network of Anima OS lands
 
 Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R38 on the branch

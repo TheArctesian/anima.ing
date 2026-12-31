@@ -35,6 +35,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
 | HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
+| HT-555 | Daily restore points on a real hard drive (OS3-R39) | An Anima OS computer whose system drive is a hard drive, with an image that holds OS3-R39, and about 100,000 files | Open |
 | HT-550 | Sharing on the home network with real computers (OS3-R38) | An Anima OS computer with a screen and an image that holds OS3-R38, a Mac, a Windows computer and a phone on the home network, a second Wi-Fi with another router, and a backup drive | Open |
 | HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
@@ -15399,6 +15400,23 @@ What the gates do not cover: a real USB drive, a real old server and the package
 7. Compare the drive and the old server with their state before. Expected: nothing changed on them.
 8. Take the drive of a real Windows computer (NTFS), once pulled out while Windows ran and once after a normal shutdown with fast start on. Expected: each time the check warns that the newest files can be missing. After a full shutdown (hold Shift) there is no warning.
 9. Pull a Linux drive (ext4) out of a running computer. Expected: the server refuses it and says to eject it on that or another Linux computer. After that the copy works.
+
+## HT-555 — Daily restore points on a real hard drive (OS3-R39)
+
+Status: Open. Task OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real hard drive with many files. The VM test `dailyPoints` limits a fast drive to the speed of a hard drive, with 60,000 small files.
+It answered NO in run 52891379907 (commit `876bbbe848`), because the list of the folders took up to 5.5 s and the limit is 5. After the correction it
+answered YES three times, the last time in run 52900970498 (commit `a5fb048302`), with at most 1.7 s. Do this test only with an image that holds that commit.
+
+1. Make a folder and copy about 100,000 files into it. Leave the server on for eight days, and use the folder each day. Expected:
+   `sudo anima-os-folders list` shows a time of the last night in `daily.lastAt`, and `missed` is null.
+2. Run `sudo systemctl start anima-folders-daily.service` with `time` in front, and play a film from the server at the same time. Expected:
+   the film does not stop, and the run ends within 15 minutes. During the run, `sudo anima-os-folders list` answers within 5 seconds each time.
+3. Run `sudo anima-os-folders check`. Expected: no `wrong-counts`.
+4. Run `sudo fallocate -l SIZE /persist/other-files`, with a size that leaves 4 GiB free, and wait 20 minutes. Expected: only the oldest
+   daily points are gone, or `room.state` says `other_files`, `kept_points` or `no_more_points`. The newest point of each folder and each point that you
+   made are still there. Then run `sudo rm /persist/other-files`. Expected: after 20 minutes `room.state` is `enough`.
 
 ## HT-550 — Sharing on the home network with real computers (OS3-R38)
 

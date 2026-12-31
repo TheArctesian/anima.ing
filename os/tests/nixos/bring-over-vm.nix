@@ -54,6 +54,8 @@ in pkgs.testers.runNixOSTest {
       ];
       # The test makes the drive of the system first.
       systemd.services.anima-folders-broker.wantedBy = lib.mkForce [ ];
+      # The daily run at night would start the broker while a part keeps it stopped.
+      services.anima-folders.dailyRestorePoints = false;
       systemd.services.anima-bring-over-recover.wantedBy = lib.mkForce [ ];
       systemd.services.anima-workspace-storage = {
         serviceConfig = { Type = "oneshot"; RemainAfterExit = true; };
@@ -96,9 +98,9 @@ in pkgs.testers.runNixOSTest {
         return {"kind": "server", "address": address, "name": "ann", "password": password}
 
     def job(name):
-        jobs = ask("status")["jobs"]
-        found = [job for job in jobs if job["id"] == name]
-        assert len(found) == 1, jobs
+        answer = ask("status")
+        found = [job for job in answer["jobs"] if job["id"] == name]
+        assert len(found) == 1 and answer["unreadable"] == 0, answer
         return found[0]
 
     def wait(name, state, seconds=180):

@@ -100,6 +100,25 @@ async fn what_there_is_too_much_of_is_named() {
     }
 }
 
+#[tokio::test]
+async fn too_little_space_has_a_next_step_and_costs_no_old_restore_point() {
+    for (operation, args, kept) in [
+        ("folder-create", json!({"name":"a","limitBytes":5}), true),
+        ("folder-point-add", of(json!({})), true),
+        (
+            "folder-point-restore",
+            of(json!({"point":POINT,"name":"a"})),
+            true,
+        ),
+        ("folder-set-limit", of(json!({"limitBytes":7})), false),
+        ("folder-undelete", of(json!({})), false),
+    ] {
+        let told = words(operation, args, "no_space").await;
+        assert!(told.contains("erase "), "{operation}: {told}");
+        assert_eq!(told.contains("The server removes no "), kept, "{operation}");
+    }
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_change_that_is_late_may_still_finish_and_a_read_may_wait_for_one() {
     let fake = Fake::new("exec sleep 5");
@@ -133,9 +152,13 @@ async fn a_removed_folder_says_if_its_erase_began() {
 
 #[tokio::test]
 async fn the_list_is_complete_or_says_why_it_is_not_there() {
-    let rows = json!([{"id":"a","lastPointAt":7,"removed":null},{"id":"b","removed":{"at":1}}]);
-    let fake = Fake::done(&json!({"folders":rows}));
+    let daily = json!({"lastAt":7,"missed":{"code":"a later one","at":null},"removedForSpace":2,"removedForSpaceAt":7});
+    let room = json!({"state":"a later one","since":null,"freeBytes":null,"lowBelowBytes":5,"enoughAboveBytes":6});
+    let rows = json!([{"id":"a","lastPointAt":7,"removed":null,"daily":daily},{"id":"b","removed":{"at":1}}]);
+    let fake = Fake::done(&json!({"folders":rows,"room":room,"changeSeconds":0}));
     let all = list(&fake.owner(&INSTALLED)).await.expect("list");
+    assert_eq!(all["room"], room);
+    assert_eq!(all["changeSeconds"], json!(0));
     let removed = json!({"at":1,"eraseBegan":null});
     assert_eq!(
         all["folders"],
