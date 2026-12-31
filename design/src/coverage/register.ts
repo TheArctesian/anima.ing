@@ -54,6 +54,7 @@ export interface Coverage {
   scenarios: Map<string, string>;
   records: Review[];
   artifacts?: ArtifactReader;
+  componentTargets?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 function unique(values: string[]): boolean {
@@ -67,23 +68,24 @@ function eligible(review: Review, inventory: Coverage, surface: Signature): bool
   return Boolean(check && check.sha === inventory.sha && check.reviewer.trim() && check.evidence.trim());
 }
 
-function bound(review: Review, item: Case, known: Map<string, string>) {
+function bound(review: Review, item: Case, inventory: Coverage) {
   const binding = review.bindings.find(link => link.scenario === item.scenario);
   const component = item.scenario.startsWith('component:');
+  if (component && !inventory.componentTargets?.get(item.scenario)?.has(review.path)) return false;
   return !browserForNative(item) && component === (item.configuration === COMPONENT_FIXTURE) && !(component && 'engine' in item) &&
-    Boolean(binding && binding.steps.trim() && binding.blob && known.get(item.scenario) === binding.blob && item.expected.trim());
+    Boolean(binding && binding.steps.trim() && binding.blob && inventory.scenarios.get(item.scenario) === binding.blob && item.expected.trim());
 }
 
-function boundPairs(review: Review, known: Map<string, string>) {
+function boundPairs(review: Review, inventory: Coverage) {
   const covered = new Set<string>();
   for (const item of review.cases) {
-    if (bound(review, item, known)) covered.add(JSON.stringify([item.state, item.configuration]));
+    if (bound(review, item, inventory)) covered.add(JSON.stringify([item.state, item.configuration]));
   }
   return covered;
 }
 
 function missingCases(history: Review[], review: Review | undefined, inventory: Coverage): string[] {
-  const covered = review && boundPairs(review, inventory.scenarios);
+  const covered = review && boundPairs(review, inventory);
   // Carry forward each observed matrix independently. Combining unrelated configurations
   // and states across revisions would invent requirements that were never recorded.
   const missing = new Map<string, string>();
@@ -112,7 +114,7 @@ function hasCases(record: Review, gaps: string[], history: Review[], inventory: 
   if (!record.cases.some(item => item.configuration === COMPONENT_FIXTURE) &&
       record.cases.length !== record.states.length * record.configurations.length) return false;
   const observations = record.cases.map(observation);
-  if (!unique(observations) || !record.cases.every(item => bound(record, item, inventory.scenarios) &&
+  if (!unique(observations) || !record.cases.every(item => bound(record, item, inventory) &&
       history.some(row => row.states.includes(item.state) && row.configurations.includes(item.configuration)))) return false;
   // Several fixtures can assert different obligations for the same pair. Keep every one.
   return history.every(row => row.cases.every(item => item.configuration !== COMPONENT_FIXTURE ||

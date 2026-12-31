@@ -1,3 +1,4 @@
+import { componentTargets } from '../../src/coverage/component/targets.ts';
 import { expect, test } from 'bun:test';
 import { impact } from '../../src/coverage/impact.ts';
 import { assess } from '../../src/coverage/register.ts';
@@ -67,4 +68,17 @@ test('a current record cannot reuse a component binding after an imported fixtur
   expect(check('current', 'changed')).toMatchObject({
     discovery: true, scenarios: false, gaps: ['ready / ' + configuration],
   });
+});
+
+test('fixture reachability follows runtime view imports without authorizing unrelated views or test setup', () => {
+  const view = 'apps/client/src/lib/View.svelte';
+  const child = 'apps/client/src/lib/sub/Child.svelte';
+  const other = 'apps/client/src/lib/Other.svelte';
+  const source = header + "import type Other from './Other.svelte'; it('ready', () => {});";
+  const blobs = new Map([[path, source], [view, 'view'], [child, 'child'], [other, 'other']]);
+  const tree = { blobs, sha: 'revision', read: (name: string) => blobs.get(name) ?? '' };
+  const catalogue = namedScenarios([path], tree.read);
+  const targets = componentTargets(tree, catalogue, { [path]: [view, other], [view]: [child] });
+  expect(targets.get(catalogue[0].id)).toEqual(new Set([view, child]));
+  expect(componentTargets(tree, [{ ...catalogue[0], dynamic: true }], {}).size).toBe(0);
 });

@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { artifact, COMPONENT_FIXTURE, manifest, type ArtifactReader } from '../artifacts.ts';
+import { artifact, COMPONENT_FIXTURE, fixturePinned, manifest, type ArtifactReader } from '../artifacts.ts';
 import type { Case, Review } from '../register.ts';
 
 interface Assertion {
@@ -32,7 +32,7 @@ function identity(path: string, row: Assertion) {
 function matches(bytes: Buffer, cwd: string, scenario: string) {
   try {
     const data: Report = JSON.parse(bytes.toString('utf8'));
-    if (!complete(data)) return false;
+    if (!complete(data) || data.testResults.length !== 1) return false;
     const ids = new Set<string>();
     for (const suite of data.testResults) {
       if (suite.status !== 'passed' || !suite.name.startsWith(cwd + '/') || !Array.isArray(suite.assertionResults)) return false;
@@ -55,9 +55,23 @@ function exactTarget(record: Review, item: Case, sha: string) {
     item.configuration === COMPONENT_FIXTURE && !('engine' in item) && !item.review;
 }
 
-function vitest(command: string) {
-  return !/[;&|<>$`\\\n\r]/.test(command) && /^(?:nice -n \d+ )?(?:node_modules\/\.bin\/)?vitest run /.test(command) &&
-    / --reporter(?:=| )json(?: |$)/.test(command);
+// Support a narrow, unambiguous invocation. No shell, implicit suite or alternative filter.
+function vitest(command: string, scenario: string) {
+  const path = /^component:apps\/client\/([a-zA-Z0-9._/-]+\.test\.ts):/.exec(scenario)?.[1];
+  return Boolean(path && posix.normalize(path) === path && path.startsWith('src/lib/') &&
+    command === 'node_modules/.bin/vitest run ' + path + ' --reporter=json');
+}
+
+function attested(read: ArtifactReader, receipt: Record<string, unknown>, fields: Record<string, string | number>) {
+  const { execution, log, cwd } = receipt;
+  if (typeof execution !== 'string' || !fixturePinned(read, execution) ||
+      typeof log !== 'string' || typeof cwd !== 'string') return false;
+  // An authoritative runner records checkout and process metadata independently.
+  // Its content hash comes from outside the ledger. Never trust the review's own digest alone.
+  const proof = manifest(read, execution, {
+    ...fields, kind: 'vitest-execution', shaBefore: fields.commit, shaAfter: fields.commit, log, cwd,
+  });
+  return proof?.cleanBefore === true && proof.cleanAfter === true;
 }
 
 // Supplemental proof has a distinct manifest and always needs a fresh run on this revision.
@@ -65,14 +79,16 @@ export function fixturePassed(read: ArtifactReader, record: Review, item: Case, 
   if (!exactTarget(record, item, sha)) return false;
   const binding = record.bindings.find(row => row.scenario === item.scenario);
   const run = item.regression;
-  if (!binding || run?.result !== 'pass' || !run.environment.trim() || !vitest(run.command)) return false;
-  const receipt = manifest(read, run.evidence, {
-    ...binding, kind: 'fixture', commit: sha, fingerprint: record.fingerprint, path: record.path,
+  if (!binding || run?.result !== 'pass' || !run.environment.trim() || !vitest(run.command, item.scenario)) return false;
+  const fields = {
+    scenario: item.scenario, steps: binding.steps, blob: binding.blob, commit: sha, fingerprint: record.fingerprint, path: record.path,
     platform: record.platform, state: item.state, configuration: item.configuration, expected: item.expected,
     command: run.command, environment: run.environment, result: 'pass', exitCode: 0,
-  });
-  const cwd = receipt?.cwd;
-  const bytes = receipt && artifact(read, receipt.log);
+  };
+  const receipt = manifest(read, run.evidence, { ...fields, kind: 'fixture' });
+  if (!receipt || !attested(read, receipt, fields)) return false;
+  const cwd = receipt.cwd;
+  const bytes = artifact(read, receipt.log);
   return Boolean(bytes && typeof cwd === 'string' && cwd.startsWith('/') && cwd.endsWith('/apps/client') &&
     matches(bytes, cwd, item.scenario));
 }

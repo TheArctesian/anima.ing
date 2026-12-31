@@ -3,6 +3,18 @@ import type { Case, Review } from './register.ts';
 
 /** Resolve a digest in the trusted evidence ledger. Never accept a path supplied by a review. */
 export type ArtifactReader = (sha256: string) => Uint8Array | undefined;
+const pinned = new WeakMap<ArtifactReader, ReadonlySet<string>>();
+
+/** Only a trusted caller can supply pins obtained independently of the scanned tree and evidence ledger. */
+export function withFixturePins(read: ArtifactReader, trusted: readonly string[]): ArtifactReader {
+  const reader = (id: string) => read(id);
+  pinned.set(reader, new Set(trusted));
+  return reader;
+}
+
+export function fixturePinned(read: ArtifactReader, id: string): boolean {
+  return pinned.get(read)?.has(id) === true;
+}
 
 export function artifact(read: ArtifactReader, id: unknown) {
   if (typeof id !== 'string' || !/^[a-f0-9]{64}$/.test(id)) return;

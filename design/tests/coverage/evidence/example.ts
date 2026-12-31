@@ -1,3 +1,4 @@
+import { withFixturePins } from '../../../src/coverage/artifacts.ts';
 import { createHash } from 'node:crypto';
 import { assess, type Case, type Review } from '../../../src/coverage/register.ts';
 
@@ -32,7 +33,7 @@ export function example(configuration = 'dark', id = 'sidebar') {
   const targets = new Map<string, Set<string>>();
   const inventory = { componentTargets: targets, sha: commit, scenarios: new Map([[binding.scenario, binding.blob]]), records: [record] };
   const pins = new Set<string>();
-  const artifacts = Object.assign((id: string) => files.get(id), { fixturePinned: (id: string) => pins.has(id) });
-  const check = () => assess(source, { ...inventory, artifacts });
+  const read = (id: string) => files.get(id);
+  const check = () => assess(source, { ...inventory, artifacts: withFixturePins(read, [...pins]) });
   return { check, targets, pins, inventory, put, files, image, log, capture, report, item, record, before, after, decision, run };
 }

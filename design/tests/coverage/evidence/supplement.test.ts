@@ -1,6 +1,7 @@
+import { withFixturePins } from '../../../src/coverage/artifacts.ts';
 import { expect, test } from 'bun:test';
-import { example, commit } from './example.ts';
-import type { Case } from '../../../src/coverage/register.ts';
+import { example, commit, source } from './example.ts';
+import { assess, type Case } from '../../../src/coverage/register.ts';
 
 const configuration = 'Vitest component fixture';
 const path = 'apps/client/src/lib/nav/nav.test.ts';
@@ -19,7 +20,7 @@ function mixed(changes = {}, report = raw, runner = {}, command = 'node_modules/
   const binding = { scenario, blob: 'test-closure', steps: 'Mount menu' };
   const target = { state: item.state, expected: item.expected, scenario, configuration };
   const execution = put({
-    kind: 'vitest-execution', shaBefore: commit, shaAfter: commit, cleanBefore: true, cleanAfter: true,
+    kind: 'vitest-execution', commit, result: 'pass', platform: record.platform, shaBefore: commit, shaAfter: commit, cleanBefore: true, cleanAfter: true,
     command, cwd: '/work/apps/client', exitCode: 0, log: put(report), environment: 'jsdom',
     ...binding, ...target, path: record.path, fingerprint: record.fingerprint, ...runner,
   });
@@ -167,4 +168,15 @@ test('an editable wrapper cannot establish runner authority, revision, command o
   }
   const other = 'node_modules/.bin/vitest run never.test.ts --reporter=json';
   expect(mixed({}, raw, {}, other).check().regression).toBe(false);
+});
+
+test('the ledger cannot pin itself and late alterations cannot extend an independent pin set', () => {
+  const { files, inventory, pins } = mixed();
+  const read = Object.assign((id: string) => files.get(id), { fixturePinned: () => true });
+  expect(assess(source, { ...inventory, artifacts: read }).regression).toBe(false);
+  const supplied: string[] = [];
+  const artifacts = withFixturePins(read, supplied);
+  supplied.push(...pins);
+  expect(assess(source, { ...inventory, artifacts }).regression).toBe(false);
+  expect(assess(source, { ...inventory, artifacts: withFixturePins(read, supplied) }).regression).toBe(true);
 });
