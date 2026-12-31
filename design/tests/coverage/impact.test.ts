@@ -141,3 +141,17 @@ test('isolated client tests include local config, replacement components and nes
   }
   expect(affected(root, dir + 'unrelated.ts')).toBe(false);
 });
+
+test('commented setup imports and JS-to-TS redirects affect component signatures transitively', () => {
+  const dir = 'apps/client/src/lib/widget/';
+  const root = dir + 'test.svelte.test.ts';
+  const setup = dir + 'setup.ts';
+  const helper = dir + 'helper.ts';
+  const files = { [setup]: "export * from /* helper */ './helper.js';", [helper]: 'export const changed = true;' };
+  const { before, affected } = fixture({ ...files, [root]: "import /* setup */ './setup';" });
+  expect(before.graph[root]).toContain(setup);
+  expect(before.graph[setup]).toContain(helper);
+  expect(affected(root, setup)).toBe(true);
+  expect(affected(root, helper)).toBe(true);
+  expect(before.fingerprint(setup)).toBe(fixture(files).before.fingerprint(setup));
+});

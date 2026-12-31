@@ -57,7 +57,7 @@ test('screen spies cannot hide behind type assertions, aliases or unknown keys',
   expect(eligible("const key = 'reset' as const; vi.spyOn(runtime, key);" + mount)).toEqual([[view]]);
 });
 
-function withSetup(setup: string, helper = '', specifier = '$lib/code/screen.fixture') {
+function withSetup(setup: string, helper = '', specifier = '$lib/code/screen.fixture', via = "import './helper';") {
   const code = `import { it, vi } from 'vitest';
     import { useScreen } from '${specifier}';
     import * as runtime from '$lib/code/screen.fixture';
@@ -69,7 +69,7 @@ function withSetup(setup: string, helper = '', specifier = '$lib/code/screen.fix
   const base = lib + 'code/mobile/bots/';
   const blobs = new Map([[path, code], [view, 'component'], [wrapper, actual],
     [base + 'screen.fixture.ts', 'export const useScreen = () => () => {};'],
-    [base + 'setup.ts', "import './helper';"], [base + 'helper.ts', helper]]);
+    [base + 'setup.ts', via], [base + 'helper.ts', helper]]);
   const tree = { blobs, sha: 'demo', read: (p: string) => blobs.get(p) ?? '' };
   const catalogue = namedScenarios([path], tree.read);
   const targets = componentTargets(tree, catalogue, impact(tree).graph);
@@ -100,4 +100,22 @@ test('transitive setup mocks invalidate a factory without poisoning unrelated se
   expect(withSetup('', imports + "Object.defineProperty(Element.prototype, key, descriptor);")).toEqual([[view]]);
   expect(withSetup('', imports + "Object.defineProperty(runtime, key, descriptor);")).toEqual([[]]);
   expect(withSetup('', "const grammars = {svelte: () => import('shiki/langs/svelte.mjs')}; grammars[lang]();")).toEqual([[view]]);
+});
+
+test('commented and JS-spelled transitive setup imports cannot conceal a wrapper spy', () => {
+  const patch = "import {vi} from 'vitest'; import * as runtime from '$lib/code/screen.fixture';" +
+    "vi.spyOn(runtime, 'useScreen').mockReturnValue(()=>{});";
+  for (const via of ["import /* setup */ './helper';", "import './helper.js';", "export * from /* setup */ './helper.js';"])
+    expect(withSetup('', patch, undefined, via)).toEqual([[]]);
+  expect(withSetup("vi.mock('../../screen.fixture.js');")).toEqual([[]]);
+});
+
+test('unknown namespace mutation keys remain blocked through assertions and aliases', () => {
+  for (const setup of [
+    'Object.defineProperty(runtime as any, key, descriptor);',
+    'const alias = runtime; Object.defineProperty(alias, key, descriptor);',
+    'const alias = (runtime as any)!; const next = alias; next[key] = () => {};',
+    'const alias = runtime; Object.assign(alias, patch);',
+  ]) expect(withSetup(setup)).toEqual([[]]);
+  expect(withSetup('const alias = Element.prototype; Object.defineProperty(alias, key, descriptor);')).toEqual([[view]]);
 });
