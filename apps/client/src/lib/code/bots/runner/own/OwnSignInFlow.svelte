@@ -15,15 +15,17 @@
     name: string;
     /** The hub has a sign-in now: this one takes its place when it works. */
     replaces: boolean;
+    /** The hub's way for one account of the program (IT-10). Without it, the one sign-in of the program. */
+    api?: ReturnType<typeof hubSignInApi> | undefined;
     /** The click that led here already started the visit, so the sign-in starts with no second one. */
     begun?: Visit | undefined;
     opener?: (() => LinkOpening) | undefined;
     onSignedIn: () => Promise<void>;
   }
 
-  const { program, name, replaces, begun, opener, onSignedIn }: Props = $props();
+  const { program, name, replaces, api, begun, opener, onSignedIn }: Props = $props();
   // The owner makes this again for each program.
-  const flow = untrack(() => new OwnSignIn(hubSignInApi(useHub()), program, () => void onSignedIn()));
+  const flow = untrack(() => new OwnSignIn(api ?? hubSignInApi(useHub()), program, () => void onSignedIn()));
   const vendor = $derived(VENDORS[program].name);
   const words = $derived({
     idle: '',
