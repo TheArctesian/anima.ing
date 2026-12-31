@@ -134,6 +134,16 @@ Docker Desktop paths on a Mac. When the read fails because the socket is restric
 with an OS image from before H348, the result of the check says so. The rights of the account do
 not change.
 
+H352 lets the Docker check know a container that finished its work. Some Compose services do one
+task and stop, for example `migrate` of Onyx and `minio-bucket` of Langfuse. Before H352 the check of
+such a container was always Down. The check is now Up when the container has exit code 0 and a
+different service of the same Compose project waits for it with `service_completed_successfully`.
+Compose writes these conditions in a label of the container that waits, and the list that the check
+already gets holds that label. On Anima OS the fixed inventory gives the label from the first image
+with H352. The exit code alone is not sufficient, because a server that a person stops can also have
+exit code 0. A container that no service waits for stays Down when it stops, also with `restart: "no"`:
+the list does not hold the restart policy.
+
 H349 uses the most recent hosting offer for the 30-second Compose target window.
 A separate model or runner claim neither withdraws that offer nor makes it fresh again.
 The operator can queue a direct apply or removal from the CLI linked to the sign-in.
