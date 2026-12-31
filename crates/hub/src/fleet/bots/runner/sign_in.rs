@@ -3,21 +3,26 @@
 //! The plain bytes are readable only inside the runner of the hub: [`SignIn::expose`] is visible
 //! to `runner` alone, so no GraphQL type, MCP tool, log line, error or event can reach them. The
 //! type implements no `Debug`, `Display`, `Clone`, `Serialize` or `PartialEq`. The sealed form
-//! is made with the credential key of the hub ([`Vault`]), bound to the program and to the node
-//! that the copy came from (or to the hub, for a sign-in that the hub made itself, IT-3), so a sealed value moved to a different row does not open.
+//! is made with the credential key of the hub ([`Vault`]), bound to the account, its program and its
+//! kind (THR-341), so a sealed value moved to a different row does not open.
 
 use crate::{
     fleet::{
-        bots::model::Program,
+        bots::{accounts::Kind, model::Program},
         credentials::{self, Sealed, Secret, Vault},
     },
-    ids::DeviceId,
+    ids::{AgentAccountId, DeviceId},
 };
 
 /// The largest sign-in that the hub keeps: a login file of a program is a few kilobytes.
 pub const LARGEST: usize = 64 * 1024;
 
-const CONTEXT: &str = "bots.hub_sign_ins";
+const CONTEXT: &str = "bots.agent_account_values";
+/// The table of a hub of before the accounts (THR-343).
+const EARLIER_CONTEXT: &str = "bots.hub_sign_ins";
+
+/// The account whose row holds a sealed value.
+type Holder = (AgentAccountId, Program, Kind);
 
 /// Why a sign-in was refused before it was sealed. Fixed words: never a byte of it.
 #[derive(Debug, thiserror::Error)]
@@ -50,34 +55,48 @@ impl SignIn {
         self.0.expose()
     }
 
-    /// Seals the sign-in for the row of `program`, copied from `device`, or made on the hub.
+    /// Seals the sign-in for the row of its account.
     ///
     /// # Errors
     /// [`credentials::Error::Random`] when the OS random source gives no nonce.
     pub(in crate::fleet::bots) fn seal(
         &self,
         vault: &Vault,
-        (program, device): (Program, Option<DeviceId>),
+        holder: Holder,
     ) -> Result<Sealed, credentials::Error> {
-        vault.seal(&self.0, &context(program, device))
+        vault.seal(&self.0, &context(holder))
+    }
+
+    /// Opens a sign-in that a hub of before the accounts sealed for `program`, copied from `device`
+    /// or made on the hub, so that it can be sealed for an account.
+    ///
+    /// # Errors
+    /// As [`open`].
+    pub(in crate::fleet::bots) fn open_earlier(
+        vault: &Vault,
+        sealed: &Sealed,
+        (program, device): (Program, Option<DeviceId>),
+    ) -> Result<Self, credentials::Error> {
+        let from = device.map_or_else(|| "hub".to_owned(), |device| device.to_string());
+        let context = format!("{EARLIER_CONTEXT}:{}:{from}", program.as_str());
+        vault.open(sealed, context.as_bytes()).map(Self)
     }
 }
 
-/// Opens the sealed sign-in of the row of `program` and `device`.
+/// Opens the sealed sign-in of the row of `holder`.
 ///
 /// # Errors
 /// [`credentials::Error::WrongKey`] or [`credentials::Error::Decrypt`] for a value that a different
-/// key sealed, that was changed, or that belongs to a different program or node.
+/// key sealed, that was changed, or that belongs to a different account, program or kind.
 pub(in crate::fleet::bots::runner) fn open(
     vault: &Vault,
     sealed: &Sealed,
-    (program, device): (Program, Option<DeviceId>),
+    holder: Holder,
 ) -> Result<SignIn, credentials::Error> {
-    vault.open(sealed, &context(program, device)).map(SignIn)
+    vault.open(sealed, &context(holder)).map(SignIn)
 }
 
-/// `bots.hub_sign_ins:<program>:<device>`, or `:hub` for a sign-in that the hub made itself.
-fn context(program: Program, device: Option<DeviceId>) -> Vec<u8> {
-    let from = device.map_or_else(|| "hub".to_owned(), |device| device.to_string());
-    format!("{CONTEXT}:{}:{from}", program.as_str()).into_bytes()
+/// `bots.agent_account_values:<account>:<program>:<kind>`.
+fn context((account, program, kind): Holder) -> Vec<u8> {
+    format!("{CONTEXT}:{account}:{}:{}", program.as_str(), kind.as_str()).into_bytes()
 }

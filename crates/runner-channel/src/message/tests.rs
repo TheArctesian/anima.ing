@@ -3,27 +3,28 @@ use serde_json::{Value, json};
 
 use super::{FromHub, FromRunner, Malformed, decode_from_hub, decode_from_runner};
 
-const RUN: &str = "0193d1d8-0000-7000-8000-000000000001";
+const ACCOUNT: &str = "0190a000-0000-7000-8000-00000000acc0";
+pub(super) const RUN: &str = "0193d1d8-0000-7000-8000-000000000001";
 const SIGN_IN: &[u8] = br#"{"tokens":{"refresh":"very-secret-refresh"}}"#;
 
-fn bytes(value: &Value) -> Vec<u8> {
+pub(super) fn bytes(value: &Value) -> Vec<u8> {
     serde_json::to_vec(value).expect("json")
 }
 
-fn start() -> Value {
+pub(super) fn start() -> Value {
     json!({
         "type": "start", "run": RUN, "program": "codex", "kind": "bot_run", "parent": null,
         "access": "full", "prompt": "the instructions of the bot",
         "workspace": {"repository": "https://github.com/o/r.git", "base": "main", "branch": "bot/triage/1"},
         "git": {"token": "ghs_secretgittoken", "expiresAt": "2026-12-08T13:00:00Z"},
-        "signIn": {"copy": 7, "bytes": STANDARD.encode(SIGN_IN)},
+        "signIn": {"account": ACCOUNT, "copy": 7, "bytes": STANDARD.encode(SIGN_IN)},
         "limits": {"seconds": 14400}
     })
 }
 
 fn ready() -> Value {
     json!({
-        "type": "ready", "protocol": 2, "runnerVersion": "0.9.3",
+        "type": "ready", "protocol": 3, "runnerVersion": "0.9.3",
         "catalogue": [{"program": "claude_code", "version": "2.3.1"}],
         "installed": [], "slots": 2,
         "limits": {"memoryMib": 2048, "processors": 1.0, "hostMemoryMib": 7820, "hostProcessors": 4, "freeDiskMib": 18000},
@@ -32,7 +33,7 @@ fn ready() -> Value {
     })
 }
 
-fn with(mut value: Value, member: &str, new: Value) -> Value {
+pub(super) fn with(mut value: Value, member: &str, new: Value) -> Value {
     value[member] = new;
     value
 }
@@ -138,12 +139,16 @@ fn k12_4_3_a_wrong_base64_is_refused() {
         decode_from_hub(&bytes(&frame)).err(),
         Some(Malformed::Value)
     );
-    let short = json!({"type": "hello", "protocol": 2, "challenge": STANDARD.encode([1; 31])});
+    let short = json!({"type": "hello", "protocol": 3, "challenge": STANDARD.encode([1; 31])});
     assert_eq!(
         decode_from_hub(&bytes(&short)).err(),
         Some(Malformed::Value)
     );
-    let empty = with(start(), "signIn", json!({"copy": 1, "bytes": ""}));
+    let empty = with(
+        start(),
+        "signIn",
+        json!({"account": ACCOUNT, "copy": 1, "bytes": ""}),
+    );
     assert_eq!(
         decode_from_hub(&bytes(&empty)).err(),
         Some(Malformed::Value)
@@ -183,7 +188,7 @@ fn k12_4_3_a_value_out_of_range_is_refused() {
     let zero_copy = with(
         start(),
         "signIn",
-        json!({"copy": 0, "bytes": STANDARD.encode(SIGN_IN)}),
+        json!({"account": ACCOUNT, "copy": 0, "bytes": STANDARD.encode(SIGN_IN)}),
     );
     assert_eq!(
         decode_from_hub(&bytes(&zero_copy)).err(),

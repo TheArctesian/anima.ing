@@ -7,16 +7,22 @@ use std::path::PathBuf;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
-use super::documents::{BotChange, BotMake, bot_change, bot_make};
+use super::change::send_change;
+use super::documents::{BotMake, bot_change, bot_make};
 use super::read::full;
 use super::render;
 use crate::failure::{Failure, Hint};
 use crate::input;
 use crate::invocation::Invocation;
 
+mod account;
 pub(super) mod choices;
+mod schedule;
 
-use choices::{DayArg, EventArg, ProgramArg};
+use account::AccountFlags;
+pub use account::outdated;
+use choices::{EventArg, ProgramArg};
+use schedule::ScheduleFlags;
 
 /// The instructions hold at most 20,000 characters; a file may hold 4 bytes for each.
 const INSTRUCTIONS_BYTES: usize = 80_000;
@@ -58,27 +64,16 @@ pub struct DefinitionFlags {
     /// The folder that the node offered for this program and project.
     #[arg(long, requires = "device")]
     folder: Option<String>,
+    #[command(flatten)]
+    account: AccountFlags,
     /// The instructions: not a secret. Or use --instructions-file.
     #[arg(long, conflicts_with = "instructions_file")]
     instructions: Option<String>,
     /// A file that holds the instructions; - reads standard input.
     #[arg(long)]
     instructions_file: Option<PathBuf>,
-    /// A time of day, HH:MM, with --days.
-    #[arg(long, conflicts_with = "every_hours")]
-    at: Option<String>,
-    /// The days of --at, such as mon,fri (or repeat the flag).
-    #[arg(long, value_enum, value_delimiter = ',')]
-    days: Vec<DayArg>,
-    /// An interval of 1 to 168 hours, in place of --at.
-    #[arg(long)]
-    every_hours: Option<i64>,
-    /// The IANA time zone of the schedule, such as Europe/Berlin.
-    #[arg(long)]
-    time_zone: Option<String>,
-    /// Take the schedule away.
-    #[arg(long, conflicts_with_all = ["at", "days", "every_hours", "time_zone"])]
-    no_schedule: bool,
+    #[command(flatten)]
+    schedule: ScheduleFlags,
     /// The events of GitHub that start a run, comma separated; replaces the list.
     #[arg(long, value_enum, value_delimiter = ',')]
     events: Vec<EventArg>,
@@ -106,13 +101,10 @@ impl DefinitionFlags {
             && !self.provider_default
             && !self.on_hub
             && !self.any_device
+            && self.account.is_empty()
             && self.instructions.is_none()
             && self.instructions_file.is_none()
-            && self.at.is_none()
-            && self.days.is_empty()
-            && self.every_hours.is_none()
-            && self.time_zone.is_none()
-            && !self.no_schedule
+            && self.schedule.is_empty()
             && self.events.is_empty()
             && !self.no_events
             && self.workers.is_none()
@@ -172,7 +164,7 @@ impl DefinitionFlags {
                 json!({ "deviceId": device, "folder": folder }),
             );
         }
-        self.apply_schedule(&mut base);
+        self.schedule.lay(&mut base);
         if self.no_events || !self.events.is_empty() {
             let events: Vec<&str> = self.events.iter().map(|event| event.k1()).collect();
             base.insert("events".to_owned(), json!(events));
@@ -181,41 +173,6 @@ impl DefinitionFlags {
             base.insert("workers".to_owned(), json!(workers));
         }
         Value::Object(base)
-    }
-
-    fn apply_schedule(&self, base: &mut Map<String, Value>) {
-        if self.no_schedule {
-            base.insert("schedule".to_owned(), Value::Null);
-            return;
-        }
-        let touched = self.at.is_some()
-            || !self.days.is_empty()
-            || self.every_hours.is_some()
-            || self.time_zone.is_some();
-        if !touched {
-            return;
-        }
-        let mut schedule = match base.remove("schedule") {
-            Some(Value::Object(schedule)) => schedule,
-            _ => Map::new(),
-        };
-        if let Some(time) = &self.at {
-            schedule.insert("time".to_owned(), json!(time));
-            schedule.remove("everyHours");
-        }
-        if let Some(hours) = self.every_hours {
-            schedule.insert("everyHours".to_owned(), json!(hours));
-            schedule.remove("time");
-            schedule.remove("days");
-        }
-        if !self.days.is_empty() {
-            let days: Vec<&str> = self.days.iter().map(|day| day.k1()).collect();
-            schedule.insert("days".to_owned(), json!(days));
-        }
-        if let Some(zone) = &self.time_zone {
-            schedule.insert("timeZone".to_owned(), json!(zone));
-        }
-        base.insert("schedule".to_owned(), Value::Object(schedule));
     }
 }
 
@@ -264,7 +221,11 @@ impl MakeArgs {
             ("events".to_owned(), json!([])),
             ("anyDevice".to_owned(), json!(false)),
         ]);
-        let input = typed(self.flags.apply(base, instructions), help)?;
+        let mut input = self.flags.apply(base, instructions);
+        let program = input["program"].clone();
+        let account = &self.flags.account;
+        account.lay(invocation, &program, &mut input).await?;
+        let input = typed(input, help)?;
         let hub = invocation.hub()?;
         let answer = hub.run::<BotMake>(bot_make::Variables { input }).await?;
         invocation
@@ -296,13 +257,18 @@ impl ChangeArgs {
         let instructions = self.flags.instructions(invocation)?;
         let hub = invocation.hub()?;
         let bot = full(&hub, &self.bot).await?;
-        let input = typed(self.flags.apply(base(&bot), instructions), help)?;
+        let base = base(&bot);
+        let program = base["program"].clone();
+        let mut input = self.flags.apply(base, instructions);
+        let account = &self.flags.account;
+        account.lay(invocation, &program, &mut input).await?;
+        let input = typed(input, help)?;
         let variables = bot_change::Variables {
             id: bot.id.clone(),
             revision: bot.revision,
             input,
         };
-        let answer = hub.run::<BotChange>(variables).await?;
+        let answer = send_change(&hub, variables).await?;
         invocation
             .output
             .note("The terms need a new confirmation: anima code bot confirm.");
@@ -321,6 +287,7 @@ pub fn base(bot: &super::read::Full) -> Map<String, Value> {
         "localModel",
         "projectId",
         "repositoryId",
+        "account",
         "instructions",
         "events",
         "workers",

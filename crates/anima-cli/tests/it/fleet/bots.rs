@@ -12,7 +12,7 @@ const REPOSITORY: &str = "0190a000-0000-7000-b000-000000000003";
 fn bot(state: &str, revision: i64) -> Value {
     json!({
         "id": BOT, "name": "nightly", "handle": "@anima-nightly", "program": "claude_code",
-        "projectId": PROJECT, "repositoryId": REPOSITORY,
+        "projectId": PROJECT, "repositoryId": REPOSITORY, "account": null,
         "place": { "anyDevice": false, "deviceId": null, "folder": null },
         "instructions": "Fix the failing tests.\nOpen a pull request.",
         "schedule": { "time": "03:00", "days": ["MONDAY", "FRIDAY"], "everyHours": null,
@@ -42,6 +42,7 @@ fn page(nodes: &[Value], more: bool) -> Value {
         "pageInfo": { "hasNextPage": more, "endCursor": "next-1" } } }))
 }
 
+mod accounts;
 mod any_device;
 mod changes;
 mod import;

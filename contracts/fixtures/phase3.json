@@ -271,6 +271,26 @@
       "ok": false,
       "reason": "TIMED_OUT",
       "code": null
+    },
+    {
+      "id": "0190a000-0000-7000-8018-000000000015",
+      "channelId": "0190a000-0000-7000-8017-000000000002",
+      "channelName": "phone-ntfy",
+      "kind": "AGENT_ACCOUNT",
+      "at": "2026-11-06T12:40:00Z",
+      "ok": true,
+      "reason": null,
+      "code": null
+    },
+    {
+      "id": "0190a000-0000-7000-8018-000000000016",
+      "channelId": "0190a000-0000-7000-8017-000000000002",
+      "channelName": "phone-ntfy",
+      "kind": "AGENT_ACCOUNT",
+      "at": "2026-11-06T12:45:00Z",
+      "ok": false,
+      "reason": "CONNECTION_FAILED",
+      "code": null
     }
   ],
   "checkNotifications": [

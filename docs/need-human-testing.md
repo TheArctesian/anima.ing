@@ -418,6 +418,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-551 | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) | A hub and daemons of this work, HT-549 done, and two computers | Open |
 | HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
+| HT-558 | A real refusal and a real test of an account of the hub (TH256) | A hub with a runner, an account of Claude Code or Codex that you can end at the vendor, and one notification channel | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -15678,6 +15679,27 @@ Use a hub and an `anima` command of this change, signed in with `anima login`, a
    `anima domain account list` shows the same under "FAULT".
 9. Run `anima domain account disconnect NAME`. Expected: the account is gone from the list, and your records at Cloudflare are the same.
 
+## HT-558 — A real refusal and a real test of an account of the hub (TH256)
+
+Status: Open. Related: TH256 of [agent-threads.md](proposals/agent-threads.md), THR-345 to THR-347 and Section 7.7 of
+[contracts/hub-runner.md](../contracts/hub-runner.md).
+
+Built on the branch `int-agents-accounts`: the runner tells the hub that the vendor refused a sign-in, the account then
+says "needs a new sign-in", one notification goes out, and a test shows if an account works. The tests used the reply of Claude Code
+2.1.311 with no sign-in, and lines of Codex made from its schema. They did not prove: a real sign-in that the vendor ended, the exact
+words of Codex for it, and a test that a real vendor answers.
+
+Use a hub with a runner, one account of Claude Code or Codex that you can end at the vendor, and one notification channel that is
+on by default. A test uses a little of the account.
+
+1. Run `anima code account test "Account 1"`. Expected: within 90 seconds the state is WORKING, with no thread in Code.
+2. At the page of the vendor, end the sessions of that account. Then run a bot that uses it with "Run now".
+   Expected: the run fails with "the vendor refused the account".
+3. Run `anima code account list`. Expected: NEEDS_SIGN_IN (REFUSED), and the name of the bot in the row.
+4. Look at the notification channel. Expected: one message, "Claude Code needs a new sign-in" or "Codex needs a new sign-in",
+   with the label and the bot. Run the bot again: no second message, and the bot waits.
+5. Sign in again to the same account in the Anima app. Expected: the state is NOT_USED, and the bot that waits starts by itself.
+6. Do steps 1 to 5 with the other program.
 ## HT-553 — One click connects Claude Code, Codex and GitHub
 
 Status: Open. Task IT-9 of [extensions-plan.md](plans/extensions-plan.md) (ITG-001, ITG-009, ITG-012).

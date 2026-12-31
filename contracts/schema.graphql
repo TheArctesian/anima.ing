@@ -17,6 +17,9 @@
 # into this file; R-771 keeps the command-line token for copyAgentSignInToHub.
 # R-772 (operator, 2026-12-08; CON-001) approves K12 (contracts/hub-runner.md). TH215 moves hubRunner and its
 # types from Section 12 of K12 into this file.
+# R-1007 (operator, 2026-12-31; CON-001) approves the accounts of agent programs on the hub
+# (contracts/proposed/agent-accounts-k1.graphql). TH255 moves HubAgentAccount, its reads and its changes into this file, and
+# TH256 the test, NotificationKind.AGENT_ACCOUNT and BotRunReason.SIGN_IN_REFUSED; the API key (TH257) stays there until its task serves it.
 # R-786 (operator, 2026-12-09; CON-001) adds hardwareProfiles and HardwareProfile (OD-AOS17 A of
 # docs/proposals/spare-computer-os.md, AOS-051). There is no mutation.
 # R-911 (operator, 2026-12-18; CON-001; task TRL-T3) adds MacAddressSource and Device.macAddressSource (RA-075),
@@ -56,6 +59,7 @@ scalar Cidr # "10.10.0.0/24"
 scalar JSON # audit change records, and the trigger and unless of a reminder rule (K-E6 Section 2)
 
 directive @oneOf on INPUT_OBJECT
+directive @deprecated(reason: String = "No longer supported") on FIELD_DEFINITION | ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION | ENUM_VALUE
 
 "A K1 addition that the hub does not serve yet (P2-002, P3-002). CON-002 ignores it only while the hub lacks it."
 directive @pending on OBJECT | FIELD_DEFINITION | ARGUMENT_DEFINITION | ENUM | ENUM_VALUE | UNION | INPUT_OBJECT | INPUT_FIELD_DEFINITION
@@ -4318,6 +4322,8 @@ enum NotificationKind {
   BOT_PAUSED
   "The planned runs that bots missed on one day (THR-298): one notification for each day. It names the bots and the count, and goes to each channel that is on by default."
   BOT_MISSED
+  "An account of an agent program needs a new sign-in (THR-346). It names the program, the label and the bots that wait, and goes to each channel that is on by default."
+  AGENT_ACCOUNT
 }
 
 enum WebhookMethod {
@@ -6374,6 +6380,8 @@ type Bot {
   "The repository of the project in which a run works and from which events come (OD-THR143)."
   repositoryId: ID!
   place: BotPlace!
+  "The account of the hub that the bot names (THR-342); null for the default of the program."
+  account: ID
   "The text that the agent gets at the start of each run, before the text of the trigger (THR-263). Not a secret, and the form says so. 1 to 20,000 characters, with no control character except a line end and a tab. No audit entry and no log holds it (THR-280)."
   instructions: String!
   "Null when the bot has no schedule."
@@ -6523,6 +6531,64 @@ enum BotReason {
   LEAD_NEEDS_COMPUTER
   "WAITING: the Anima.ing of the computer is too old for a run that leads a workstream (WKS-049)."
   COMPUTER_OUTDATED
+}
+
+"How the hub holds an account."
+enum HubAgentAccountKind {
+  "The hub signed in itself, with the program of the vendor (K12 Section 8.4)."
+  HUB_SIGN_IN
+  "A copy of the sign-in of one computer (K8 Section 14)."
+  COMPUTER_COPY
+  "A key that the person gave. The vendor bills its use."
+  API_KEY
+}
+
+"What the last use of an account showed. Only a run, a session, a test or a sign-out changes it; time alone does not."
+enum HubAgentAccountState {
+  "No run used it since it was added or signed in again."
+  NOT_USED
+  "The last use that reached the vendor worked."
+  WORKING
+  "The vendor refused the sign-in or the key, the computer signed out, or a restored hub holds no value. A run does not start with it."
+  NEEDS_SIGN_IN
+}
+
+"Why an account needs a new sign-in."
+enum HubAgentAccountFailure {
+  "The vendor refused the sign-in or the key."
+  REFUSED
+  "The computer that the copy came from signed out, was removed, or lost its daemon token."
+  COMPUTER_SIGNED_OUT
+  "The hub holds the account but no value for it, for example after a restore of a backup (THR-264)."
+  VALUE_MISSING
+}
+
+"One account of one program that the hub holds for the bots and sessions that run on the hub."
+type HubAgentAccount {
+  id: ID!
+  "The identifier of the program in the catalogue, for example claude_code. Text, not an enum: a new program changes no type."
+  program: String!
+  "1 to 40 characters, unique for the program. The person writes it; the hub proposes 'Account 1'. It is data, never an instruction (MCP-008)."
+  label: String!
+  kind: HubAgentAccountKind!
+  "With COMPUTER_COPY only. Null for a caller that is not a person (THR-281)."
+  deviceId: ID
+  "A bot or a session that names no account uses the default of its program. At most one for each program."
+  isDefault: Boolean!
+  state: HubAgentAccountState!
+  "Set exactly when state is NEEDS_SIGN_IN."
+  failure: HubAgentAccountFailure
+  "The last time that the vendor took it. It stays when the account fails later."
+  lastWorkedAt: DateTime
+  "The last time that the vendor refused it."
+  lastFailedAt: DateTime
+  "A test runs now."
+  testing: Boolean!
+  addedAt: DateTime!
+  "The last new value from the person: a sign-in, a copy or a key. A refresh by the program does not change it."
+  signedInAt: DateTime!
+  "The bots that use it now, by name, also through the default."
+  bots: [String!]!
 }
 
 "The sign-in of one program that the hub holds (THR-264). It holds no value, no path and no account name (MCP-004)."
@@ -6703,6 +6769,8 @@ enum BotRunReason {
   LIMIT_DISK
   BUFFER_FULL
   SIGN_IN_REMOVED
+  "The vendor refused the account of the run (THR-345)."
+  SIGN_IN_REFUSED
   TURN_FAILED
   START_FAILED
   PROGRAM_FAILED
@@ -6749,6 +6817,8 @@ input BotInput {
   place: BotPlaceInput
   "NEW (R-800). True: any device (THR-291). With a place, VALIDATION."
   anyDevice: Boolean! = false
+  "An account of the hub (THR-342). Null: the default account of the program. Left out in changeBot: the bot keeps its account while its program and its place can use it. With anyDevice each run stays on the hub, because the hub holds the account. VALIDATION with a place that is a computer: the profile of that computer applies there (R-784)."
+  account: ID
   instructions: String!
   schedule: BotScheduleInput
   events: [BotEventKind!]! = []
@@ -7365,8 +7435,10 @@ type Query {
   workstreams: [Workstream!]!
   "Null when no workstream has this ID. Any token."
   workstream(id: ID!): Workstream
-  "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
-  hubAgentSignIns: [HubAgentSignIn!]!
+  "The accounts of the hub, by program and then by label, the default first. Any token; deviceId is for a person only."
+  hubAgentAccounts(program: String): [HubAgentAccount!]!
+  "The sign-in of the default account of each program, with no value and no API_KEY (THR-264). Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
+  hubAgentSignIns: [HubAgentSignIn!]! @deprecated(reason: "Use hubAgentAccounts: a program can have several accounts.")
   "For each node, and each program that the node reports: its sign-in state and whether the hub can copy its sign-in (K8 Section 14.2, R-770). Person only: a login, browser or command-line token; never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281). Command: `anima code bot sign-in-sources`."
   agentSignInSources(program: AgentThreadLaunchProgram): [AgentSignInSource!]!
   "The state of the runner of this hub (K12, TH215). Any token. It holds no sign-in, path or token. Command: `anima code runner`. MCP read tool: `anima_code_runner`."
@@ -7808,10 +7880,18 @@ type Mutation {
   setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
   "The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-768)."
   confirmBotTerms(id: ID!, revision: Int!, hubLoad: Boolean! = false): Bot!
-  "Copy the sign-in of a program from a node to the hub, for the bots that run on the hub (THR-264, BOT-020 exception; K8 Section 14, R-770). The node must be up and its switch must permit the program, or UNAVAILABLE; the hub waits at most 20 seconds. A refusal of the node is VALIDATION on the field device; NOT_FOUND for an unknown device. Replaces an earlier copy of that program. Tier confirm. Person only: a login, browser or command-line token (R-771); never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). Command: `anima code bot copy-sign-in`."
-  copyAgentSignInToHub(program: AgentThreadLaunchProgram!, device: ID!): HubAgentSignIn!
-  "Delete the copy of the sign-in of a program on the hub. Each bot on the hub with that program becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). False when the hub held no copy."
-  removeHubAgentSignIn(program: AgentThreadLaunchProgram!): Boolean!
+  "Copy the sign-in of a program from a node to the hub, for the bots that run on the hub (THR-264, BOT-020 exception; K8 Section 14, R-770). The node must be up and its switch must permit the program, or UNAVAILABLE; the hub waits at most 20 seconds. A refusal of the node is VALIDATION on the field device; NOT_FOUND for an unknown device. With account: a new value for that account, of the same program and not an API_KEY, or VALIDATION. With label: a new account. With neither: the default account, or the first one when the program has none (THR-348). Tier confirm. Person only: a login, browser or command-line token (R-771); never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). Command: `anima code bot copy-sign-in`."
+  copyAgentSignInToHub(program: AgentThreadLaunchProgram!, device: ID!, account: ID, label: String): HubAgentSignIn!
+  "Person only."
+  renameHubAgentAccount(id: ID!, label: String!): HubAgentAccount!
+  "Start one short run with a fixed prompt and no project, to see if the vendor takes the account (THR-347). It uses a little of the account. It answers at once with testing true; read hubAgentAccounts for the result. An account that the vendor refused can be tested again. CONFLICT while a test of it runs or within one minute of the last. UNAVAILABLE when the hub has no runner that is ready, and while the runner installs the program. Write: also an API key and an MCP tool."
+  testHubAgentAccount(id: ID!): HubAgentAccount!
+  "Each bot that names no account uses this one from its next run, so the answer lists them in bots. A run that lives keeps its account. Tier confirm. Person only."
+  setDefaultHubAgentAccount(id: ID!): HubAgentAccount!
+  "Stops each run that uses the account, then deletes it and its value. A bot that used it is BROKEN with HUB_SIGN_IN_MISSING. The hub never moves a bot to a different account (THR-342). False when it was gone. Tier confirm. Person only, in the app or a browser."
+  removeHubAgentAccount(id: ID!): Boolean!
+  "Delete the default account of a program when it holds a sign-in and not an API_KEY. Each bot on the hub that used it becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). False when there is none."
+  removeHubAgentSignIn(program: AgentThreadLaunchProgram!): Boolean! @deprecated(reason: "Use removeHubAgentAccount: a program can have several accounts.")
   "Give the code that the page of the vendor showed. Only the session that opened the sign-in. False when the sign-in ended. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771). No MCP tool (MCP-004)."
   replyHubAgentSignIn(session: ID!, code: String!): Boolean!
   hostedCommandLineClaim(cloudKey: String!, computer: String!): HostedDeviceInvite!
@@ -8310,8 +8390,8 @@ type Mutation {
 type Subscription {
   managedCodeProviderLogin(device: ID!, input: ManagedCodeProviderLoginInput!): JSON!
   agentThreadEntries(id: ID!, afterSequence: String!): AgentThreadEntry!
-  "Sign the hub in to a program. Ends the sign-in when the client ends the subscription. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771). CONFLICT while a different sign-in of that program is open. UNAVAILABLE when the hub has no runner that is ready. No MCP tool (MCP-004)."
-  hubAgentSignIn(program: AgentThreadLaunchProgram!): HubAgentSignInStep!
+  "Sign the hub in to a program. Ends the sign-in when the client ends the subscription. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771). With account: a new value for that account, of the same program and not an API_KEY, or VALIDATION. With label: a new account. With neither: the default account, or the first one when the program has none (THR-348). CONFLICT while a different sign-in of that program is open. UNAVAILABLE when the hub has no runner that is ready. No MCP tool (MCP-004)."
+  hubAgentSignIn(program: AgentThreadLaunchProgram!, account: ID, label: String): HubAgentSignInStep!
 
   deviceStatusChanged(deviceId: ID): DeviceStatusChange!
   heartbeatAdded(checkId: ID, deviceId: ID): HeartbeatAdded!
@@ -8723,6 +8803,8 @@ input AgentSessionStartInput {
   hubLoad: Boolean! = false
   "Keep the checkout for this account and repository between supervised sessions on the hub. Requires access ask and an explicit hub destination."
   persistWorkspace: Boolean = false
+  "As BotInput.account: an account of the hub (THR-342). With anyDevice the session starts on the hub."
+  account: ID
 }
 
 input AgentThreadPartInput { batch: ID!, part: Int!, total: Int!, name: String!, mime: String!, size: Int!, offset: Int!, bytes: String! }

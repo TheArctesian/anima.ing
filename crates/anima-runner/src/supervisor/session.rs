@@ -133,7 +133,7 @@ fn react(
             None
         }
         FromHub::ForgetSignIn(forget) => {
-            record().forget(forget.program, forget.copy);
+            record().forget(forget.account, forget.copy);
             None
         }
         FromHub::Install(install) => {

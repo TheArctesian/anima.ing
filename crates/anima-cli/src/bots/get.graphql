@@ -9,6 +9,7 @@ query BotGet($id: ID!) {
     projectId
     repositoryId
     place { anyDevice deviceId folder }
+    account
     instructions
     schedule { time days everyHours timeZone }
     events

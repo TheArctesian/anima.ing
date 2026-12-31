@@ -58,6 +58,10 @@ struct StartInput {
     /// `full_access` (the default), `accept_edits`, `ask` or `plan`.
     #[serde(default)]
     access: Option<String>,
+    /// The ID of an account of `anima_code_accounts`, for a session that runs on the hub; left out,
+    /// the default of the program. Only with `any_device`.
+    #[serde(default)]
+    account: Option<String>,
     /// A UUID for this start. Give the `launch` of an earlier answer to retry it without a
     /// second session; left out, the tool makes a new one.
     #[serde(default)]
@@ -201,6 +205,7 @@ async fn start(hub: &Hub, input: StartInput) -> Result<Value, ToolError> {
         ));
     }
     let ask = StartAsk {
+        account: input.account,
         launch: input.launch.unwrap_or_else(new_id),
         node: input.node,
         any_device: input.any_device,

@@ -99,3 +99,19 @@ async fn thr_291_with_no_machine_the_start_is_unavailable(pool: PgPool) {
         "{refused}"
     );
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn thr_342_a_start_with_an_account_never_goes_to_the_sign_in_of_a_node(pool: PgPool) {
+    let (daemons, _) = ready(&pool, "on").await;
+    let account = json!({ "account": "0190a000-0000-7000-8000-00000000acc9" });
+    let launch = "00000000-0000-4000-8000-000000000e21";
+    let refused = daemons.operate(START, anywhere(launch, &account)).await;
+    assert_eq!(
+        code(&refused),
+        "UNAVAILABLE",
+        "the hub has no runner: {refused}"
+    );
+}

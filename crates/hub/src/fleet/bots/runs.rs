@@ -18,6 +18,7 @@
 
 mod anywhere;
 mod by_hand;
+pub mod check;
 mod choice;
 mod compose;
 mod ending;
@@ -34,8 +35,8 @@ mod tests;
 mod thread;
 
 use std::{
-    collections::{HashMap, HashSet},
-    sync::{Arc, Mutex, PoisonError},
+    collections::HashSet,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
 
@@ -107,12 +108,15 @@ pub struct Round {
 pub struct Starter {
     running: Arc<Running>,
     followed: Arc<Mutex<HashSet<Uuid>>>,
-    installs: Arc<Installs>,
     pace: MutationPace,
 }
 
-/// When the hub last asked the runner to install each program.
-type Installs = Mutex<HashMap<anima_runner_channel::message::Program, DateTime<Utc>>>;
+impl Starter {
+    /// The runs on the hub that this process follows.
+    fn held_runs(&self) -> MutexGuard<'_, HashSet<Uuid>> {
+        self.followed.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
 /// Whether the account that `device` uses for `program` is Limited at `now`; `None` when its limits
 /// cannot be read.
@@ -138,7 +142,6 @@ impl Starter {
         Self {
             running: Arc::new(running),
             followed: Arc::default(),
-            installs: Arc::default(),
             pace: MutationPace::default(),
         }
     }
@@ -148,15 +151,12 @@ impl Starter {
     /// is taken for an orphan (security read of TH210).
     pub async fn take_sessions(&self) {
         sessions::end_orphans(&self.running).await;
-        let sessions = sessions::HubSessions::new(&self.running, &self.installs);
+        let sessions = sessions::HubSessions::new(&self.running);
         self.running.link.hub_place().serve(Arc::new(sessions));
     }
 
     fn follows(&self, run: Uuid) -> bool {
-        self.followed
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .contains(&run)
+        self.held_runs().contains(&run)
     }
 
     /// One round at `now`.
@@ -215,7 +215,7 @@ impl Starter {
         node: Option<DeviceId>,
         now: DateTime<Utc>,
     ) -> Result<bool, Error> {
-        let Some(limited) = self.limited(bot.definition.program, node, now).await? else {
+        let Some(limited) = self.limited(bot, node, now).await? else {
             return Ok(true);
         };
         let change = if limited {
@@ -227,23 +227,24 @@ impl Starter {
         Ok(limited)
     }
 
-    /// Whether the account of `program` on `node` is Limited at `now`. The account is the one of
-    /// the node, or, on the hub (`None`), of the node that the copy of the hub came from; no node reports
+    /// Whether the account that `bot` uses on `node` is Limited at `now`. The account is the one of
+    /// the node, or, on the hub (`None`), of the node that the account of the bot was copied from; no node reports
     /// the limits of a sign-in that the hub made itself, so it is never Limited here. `None`
     /// when the facts cannot be read: the trigger waits for the next round.
     async fn limited(
         &self,
-        program: Program,
+        bot: &Bot,
         node: Option<DeviceId>,
         now: DateTime<Utc>,
     ) -> Result<Option<bool>, Error> {
+        let program = bot.definition.program;
         let device = if node.is_some() {
             node
         } else {
-            let mut tx = self.running.pool.begin().await?;
-            store::sign_ins::current(&mut tx, program)
+            let account = (program, bot.definition.account);
+            store::sign_ins::usable(&self.running.pool, account)
                 .await?
-                .and_then(|(device, _)| device)
+                .and_then(|(_, device)| device)
         };
         let Some(device) = device else {
             return Ok(Some(false));

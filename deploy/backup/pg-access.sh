@@ -24,6 +24,7 @@ superuser_sql() { pg_run psql -X -q -v ON_ERROR_STOP=1 -U "$ANIMA_DB_SUPERUSER" 
 # Sealed sign-in copies (THR-264) and disposable threshold authority and observations
 # (H125) stay local to the source Hub. The dump keeps schemas and omits these rows.
 NEVER_BACKED_UP=(
+    bots.agent_account_values
     bots.hub_sign_ins
     access.device_threshold_grants
     checks.threshold_fixture_requests

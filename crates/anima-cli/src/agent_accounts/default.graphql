@@ -1,0 +1,19 @@
+# `anima code account default`. Person only, tier confirm.
+mutation AgentAccountDefault($id: ID!) {
+  setDefaultHubAgentAccount(id: $id) {
+    id
+    program
+    label
+    kind
+    deviceId
+    isDefault
+    state
+    failure
+    lastWorkedAt
+    lastFailedAt
+    testing
+    addedAt
+    signedInAt
+    bots
+  }
+}

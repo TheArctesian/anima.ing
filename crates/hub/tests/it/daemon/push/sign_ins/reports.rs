@@ -35,7 +35,7 @@ async fn reported(
 }
 
 async fn copies(pool: &PgPool) -> i64 {
-    sqlx::query_scalar("SELECT count(*) FROM bots.hub_sign_ins")
+    sqlx::query_scalar("SELECT count(*) FROM bots.agent_account_values")
         .fetch_one(pool)
         .await
         .unwrap()

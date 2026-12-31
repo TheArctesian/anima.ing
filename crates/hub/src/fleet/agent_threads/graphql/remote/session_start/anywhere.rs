@@ -56,6 +56,9 @@ pub(super) async fn placed(
             device: device.into(),
             folder,
         },
+        // The hub holds the account, so the start waits for the hub and never moves to the sign-in of a
+        // node (THR-342).
+        None if input.account.is_some() => Machine::Hub,
         None => pick(ctx, account, &input)
             .await?
             .ok_or_else(|| coded(NO_MACHINE, ErrorCode::Unavailable))?,

@@ -31,8 +31,9 @@ use anima_hub::{
     engine::{files, locations, reminders},
     fleet::{
         access::{self, listen},
-        bots::{runner::channel::Link, sign_ins::requests::CopyRequests},
+        bots::{accounts, runner::channel::Link, sign_ins::requests::CopyRequests},
         builds, cloud_servers,
+        credentials::Vault,
         events::{self, Bus, process_log},
         link, metrics, sessions,
         targets::AddressPolicy,
@@ -119,12 +120,13 @@ fn warn_without_probe_deny(config: &Config) {
     }
 }
 
-async fn database(config: &Config) -> Result<PgPool, StartError> {
+async fn database(config: &Config, vault: &Vault) -> Result<PgPool, StartError> {
     let pool = connect(config).await?;
     events::check_runtime_role(&pool).await?;
     history::require_schema(&mut *pool.acquire().await?).await?;
     link_audit_entries(&pool).await?;
     permit_networks(&pool, config).await?;
+    move_sign_ins(&pool, vault).await?;
     Ok(pool)
 }
 
@@ -199,7 +201,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let bucket = release_bucket(&config)?;
     #[cfg(unix)]
     let artifacts = artifact_store(config.artifact_storage.clone(), clock.clone()).await?;
-    let pool = database(&config).await?;
+    let pool = database(&config, &vault).await?;
     let policy = address_policy(&config);
     let live = open_sessions(&pool, clock.now(), &policy).await?;
     tracing::info!(listen = %listening.local_addr()?, "hub started");
@@ -274,6 +276,18 @@ async fn open_sessions(
     let (live, ended) = sessions::open(pool, now).await?;
     tracing::info!(ended, "stale sessions ended");
     Ok(live.denying(policy.clone()))
+}
+
+/// Makes an account of each sign-in that a hub of before the accounts kept (THR-343), before a run can
+/// start.
+async fn move_sign_ins(pool: &PgPool, vault: &Vault) -> Result<(), StartError> {
+    let moved = accounts::move_earlier(pool, vault)
+        .await
+        .map_err(StartError::AgentAccounts)?;
+    if moved > 0 {
+        tracing::info!(moved, "sign-ins of agent programs are accounts now");
+    }
+    Ok(())
 }
 
 fn source_reach(

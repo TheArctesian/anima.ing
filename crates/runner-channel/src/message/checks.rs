@@ -16,6 +16,8 @@ const ENTRIES: usize = 12;
 const ENTRY_LARGEST: usize = 32 * 1024;
 /// The longest run that a `start` may ask: one day. The hub's default is 4 hours.
 const LONGEST_RUN: u32 = 24 * 60 * 60;
+/// The longest test of an account (THR-347).
+const LONGEST_CHECK: u32 = 90;
 /// The largest revision of a copy: the column is a `bigint`.
 const LARGEST_COPY: u64 = u64::MAX >> 1;
 
@@ -89,6 +91,7 @@ const fn copy_holds(copy: u64) -> bool {
 fn start_holds(start: &Start) -> bool {
     let parent_holds = (start.kind == RunKind::Worker) == start.parent.is_some();
     parent_holds
+        && (start.kind != RunKind::Check || check_holds(start))
         && copy_holds(start.sign_in.copy)
         && (1..=LONGEST_RUN).contains(&start.limits.seconds)
         && start.workspace.as_ref().is_none_or(workspace_holds)
@@ -103,6 +106,14 @@ fn start_holds(start: &Start) -> bool {
                     && !key.account.is_nil()
                     && !key.repository.is_nil()
             })
+}
+
+/// A test of an account gets no project, no git token and no more than the access `ask`.
+fn check_holds(start: &Start) -> bool {
+    start.workspace.is_none()
+        && start.git.is_none()
+        && start.access.as_str() == "ask"
+        && start.limits.seconds <= LONGEST_CHECK
 }
 
 fn workspace_holds(workspace: &Workspace) -> bool {

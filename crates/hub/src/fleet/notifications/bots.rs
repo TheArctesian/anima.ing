@@ -74,14 +74,24 @@ pub async fn queue_bot_notice(
     conn: &mut PgConnection,
     (notice, now): (&BotNotice, DateTime<Utc>),
 ) -> Result<u32, Error> {
+    let words = (notice.title(), notice.body());
+    queue(conn, (notice.kind(), words), now).await
+}
+
+/// Queues one row of `kind` with the words of the hub for each channel that is on by default.
+pub(super) async fn queue(
+    conn: &mut PgConnection,
+    (kind, (title, body)): (NotificationKind, (String, String)),
+    now: DateTime<Utc>,
+) -> Result<u32, Error> {
     let mut rows = 0;
     for channel in store::on_by_default(&mut *conn).await? {
         let row = NewOutbox {
             id: OutboxId::from(Uuid::now_v7()),
             channel,
             check: None,
-            kind: notice.kind(),
-            payload: json!({ "title": notice.title(), "body": notice.body() }),
+            kind,
+            payload: json!({ "title": title, "body": body }),
         };
         store::insert_outbox(conn, &row, now).await?;
         rows += 1;
