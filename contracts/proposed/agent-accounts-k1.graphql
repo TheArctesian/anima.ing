@@ -1,9 +1,8 @@
 # K1 text for the accounts of agent programs on the hub (THR-341 to THR-350). Approved under CON-001 (R-NEW-agentaccounts).
 # HubAgentAccount is not AgentAccount, which is an account that a computer reports, with its limits.
 # TH255 moved HubAgentAccount, hubAgentAccounts, the label, the default, the removal and the new arguments into schema.graphql,
-# and TH256 testHubAgentAccount, the notification and the reason of a run.
-# This file holds what the hub does not serve yet. The K12 part is in agent-accounts.md beside this file.
-# The task that serves a definition moves it into schema.graphql in the same commit.
+# TH256 testHubAgentAccount, the notification and the reason of a run, and TH257 addHubAgentAccountKey.
+# So this file holds no definition now, only the rules that they share. The K12 part is in hub-runner.md.
 #
 # "Person only": a login, browser or command-line token. Never an API key. FORBIDDEN also for a request that declares an AI agent
 # (LOG-016), so that no MCP tool can call it. "In the app or a browser": as person only, and never a command-line token (R-771).
@@ -17,8 +16,3 @@
 #   from an argument. No MCP tool (MCP-004).
 # - renameHubAgentAccount, setDefaultHubAgentAccount: `anima code account rename|default`. No MCP tool (a trust decision, MCP-005).
 # - removeHubAgentAccount: no command that removes (R-771); `anima code account remove` prints where to do it, as `sign-in` does today.
-
-extend type Mutation {
-  "Keep a key as an account. With account, it replaces the key of that account, which must be an API_KEY. VALIDATION for a program that takes no key on the hub, a taken label, or a key that is empty, over 4 KiB or not printable ASCII. The hub does not test it: call testHubAgentAccount. The first account of a program becomes its default. Tier confirm. Person only."
-  addHubAgentAccountKey(program: String!, key: String!, label: String, account: ID): HubAgentAccount!
-}

@@ -7,10 +7,18 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::{
-    super::{Error, model::Program, store::accounts as store},
-    Account, Kind, State, free, label, of_program,
+    super::{
+        Error,
+        model::Program,
+        runner::SignIn,
+        store::{accounts as store, sign_ins as values},
+    },
+    Account, Change, Kind, State, entry, free, label, of_program,
 };
-use crate::ids::{AgentAccountId, DeviceId};
+use crate::{
+    fleet::{credentials::Vault, events::TrailEntry},
+    ids::{AgentAccountId, DeviceId},
+};
 
 /// What the person asked for.
 #[derive(Clone, Copy, Debug, Default)]
@@ -99,6 +107,58 @@ pub async fn destination(
     }
 }
 
+/// Finds the account of `target` for an API key: one that holds a key, or a new one, because a key never
+/// replaces a sign-in (THR-344).
+///
+/// # Errors
+/// `Invalid` for an account that is not one of `program` or that holds a sign-in, and for a label that
+/// is taken or does not fit; `Database` or `Unreadable`.
+pub async fn key_destination(
+    conn: &mut PgConnection,
+    program: Program,
+    target: Target<'_>,
+) -> Result<Destination, Error> {
+    match target {
+        Target::Default => Ok(Destination::first(program)),
+        Target::New(_) => destination(conn, program, target).await,
+        Target::Account(id) => {
+            let account = of_program(conn, (program, id)).await?;
+            if account.kind != Kind::ApiKey {
+                return Err(Error::invalid(
+                    "account",
+                    "This account holds a sign-in. Add a new account for an API key.",
+                ));
+            }
+            Ok(Destination {
+                id,
+                program,
+                new: None,
+            })
+        }
+    }
+}
+
+/// Seals `value` as the value of `kind` of the account `to`, in place of an earlier one. Returns its
+/// revision and the audit entry; write that in the same transaction.
+///
+/// # Errors
+/// As [`place`], and `Sealing` when the OS random source fails.
+pub(in crate::fleet::bots) async fn keep(
+    conn: &mut PgConnection,
+    (vault, value): (&Vault, &SignIn),
+    (to, (kind, device)): (&Destination, (Kind, Option<DeviceId>)),
+    now: DateTime<Utc>,
+) -> Result<(u64, TrailEntry), Error> {
+    let new = place(&mut *conn, to, (kind, device), now).await?;
+    let sealed = value
+        .seal(vault, (to.id, to.program, kind))
+        .map_err(Error::Sealing)?;
+    let copy = values::keep(conn, to.id, &sealed).await?;
+    let change = if new { Change::Added } else { Change::SignedIn };
+    let entry = entry(change, (to.id, to.program), (kind, device), Some(copy));
+    Ok((copy, entry))
+}
+
 impl Destination {
     fn made(program: Program, new: New) -> Self {
         Self {
@@ -129,7 +189,7 @@ fn next_label(accounts: &[Account]) -> String {
 /// # Errors
 /// `NoAccount` when the account was removed since; `Invalid` when its label was taken since;
 /// `Database` or `Unreadable`.
-pub(in crate::fleet::bots) async fn place(
+async fn place(
     conn: &mut PgConnection,
     to: &Destination,
     (kind, device): (Kind, Option<DeviceId>),

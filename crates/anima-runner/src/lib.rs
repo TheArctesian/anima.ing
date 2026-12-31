@@ -2,6 +2,7 @@
 //! each run of an agent program as a user of its own, with its home in memory, and the helpers
 //! that it starts as those users.
 
+pub mod api_key;
 #[cfg(target_os = "linux")]
 pub mod children;
 pub mod config;

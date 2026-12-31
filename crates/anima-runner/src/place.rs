@@ -1,6 +1,6 @@
 //! The place of a run (K12 Sections 7.1 and 7.6): a home in the memory file system `/runs` and a
 //! workspace in `work/`, each named by 128 random bits, mode `0700`, made and deleted by a child
-//! as the run user. The names go to no log. The sign-in and the git token reach the child through
+//! as the run user. The names go to no log. The login file and the git token reach the child through
 //! a pipe, never an argument or the environment, and the child writes them with `O_NOFOLLOW` and
 //! `O_EXCL`, mode `0600`.
 //!
@@ -23,6 +23,8 @@ use rustix::{
     fs::{FileType, Mode, OFlags, fstat, openat},
 };
 use zeroize::Zeroizing;
+
+use crate::api_key;
 
 /// The file in the home that holds the git token for `anima-runner credential`.
 pub const GIT_TOKEN_FILE: &str = ".anima-git-token";
@@ -81,8 +83,8 @@ fn part(input: &mut impl Read, largest: usize) -> io::Result<Zeroizing<Vec<u8>>>
     Ok(bytes)
 }
 
-/// The bytes that the supervisor writes into the pipe: the sign-in, then the git token or
-/// nothing.
+/// The bytes that the supervisor writes into the pipe: the login file, or nothing for a program that
+/// reads an API key elsewhere ([`crate::api_key`]), then the git token or nothing.
 #[must_use]
 pub fn pipe_bytes(sign_in: &[u8], git_token: Option<&str>) -> Zeroizing<Vec<u8>> {
     let token = git_token.map_or(&[][..], str::as_bytes);
@@ -117,7 +119,7 @@ pub struct Names {
 }
 
 /// The helper `prepare`, as the run user: makes the home and the workspace, writes the login
-/// file and the git token from `input`, and gives the two names.
+/// file and the git token that `input` holds, and gives the two names.
 ///
 /// # Errors
 /// An I/O error; what it made stays for [`clean`].
@@ -129,7 +131,7 @@ pub fn prepare(
 ) -> io::Result<Names> {
     let sign_in = part(input, SIGN_IN_LARGEST)?;
     let token = part(input, GIT_TOKEN_LARGEST)?;
-    if sign_in.is_empty() {
+    if sign_in.is_empty() && !api_key::in_environment(program) {
         return Err(io::ErrorKind::InvalidData.into());
     }
     let names = Names {
@@ -142,7 +144,9 @@ pub fn prepare(
     if let Some(parent) = login.parent().filter(|parent| *parent != home) {
         private_folder(parent)?;
     }
-    private_file(&login, &sign_in)?;
+    if !sign_in.is_empty() {
+        private_file(&login, &sign_in)?;
+    }
     if !token.is_empty() {
         private_file(&home.join(GIT_TOKEN_FILE), &token)?;
     }

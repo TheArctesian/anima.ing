@@ -138,7 +138,7 @@ pub fn start_frame(run: &str) -> anima_runner_channel::message::from_hub::Start 
         "prompt": PROMPT,
         "workspace": {"repository": "https://github.com/o/r.git", "base": "main", "branch": "bot/x"},
         "git": {"token": GIT_TOKEN, "expiresAt": "2027-01-01T00:00:00Z"},
-        "signIn": {"account": ACCOUNT, "copy": 7, "bytes": STANDARD.encode(SIGN_IN)},
+        "signIn": {"account": ACCOUNT, "copy": 7, "form": "login_file", "bytes": STANDARD.encode(SIGN_IN)},
         "limits": {"seconds": 14400}
     });
     let Ok(FromHub::Start(start)) =
