@@ -1,11 +1,20 @@
 import { needsNewerHub, type HubError, type HubResult } from '$lib/hub/hub';
 import type { DnsAccount, DnsCalls, DnsChange, DnsProvider, DnsRecord, NewConnection, WantedChange } from './api';
-import { domainOf, type Domain } from './grouping';
+import { domainOf, holderOf, type Domain } from './grouping';
+import { draftFor, type RecordDraft } from './dialogs/draft';
+import type { ApplicationRoute } from '../api';
 
 export type RecordsRead =
   | { readonly status: 'loading' }
   | { readonly status: 'ready'; readonly records: readonly DnsRecord[] }
   | { readonly status: 'failed'; readonly problem: string };
+
+export type DnsDialog =
+  | { readonly kind: 'choose' }
+  | { readonly kind: 'connect'; readonly provider: DnsProvider; readonly replaces: string | null }
+  | { readonly kind: 'manage'; readonly account: string }
+  | { readonly kind: 'record'; readonly domain: Domain; readonly draft: RecordDraft; readonly problem?: string }
+  | { readonly kind: 'review'; readonly change: DnsChange };
 
 /** The connected DNS accounts with their domains, and the DNS changes that wait for the person (HOST-076). It never holds a token. */
 export class DomainsStore {
@@ -20,6 +29,11 @@ export class DomainsStore {
   faults = $state.raw<Readonly<Record<string, string>>>({});
   records = $state.raw<Readonly<Record<string, RecordsRead>>>({});
   changes = $state.raw<readonly DnsChange[]>([]);
+  dialog = $state.raw<DnsDialog | null>(null);
+  /** The key of the domain whose records show. */
+  zone = $state<string | null>(null);
+  /** What the last action did. */
+  note = $state('');
   private readonly calls: DnsCalls;
   private turn = 0;
 
@@ -46,6 +60,62 @@ export class DomainsStore {
     this.records = {};
     this.problem = '';
     this.status = 'ready';
+  }
+
+  /** A provider does not answer for an account, so its domains are not here. */
+  get stopped(): boolean {
+    return Object.keys(this.faults).length > 0;
+  }
+
+  holder(name: string): Domain | undefined {
+    return holderOf(name, this.domains);
+  }
+
+  recordsFor(name: string): readonly DnsRecord[] | undefined {
+    const domain = this.holder(name);
+    return domain && this.recordsOf(domain);
+  }
+
+  enter(domain: Domain): void {
+    this.zone = domain.key;
+    void this.readRecords(domain);
+  }
+
+  /** The record that lets the route start: straight to its review when the hub knows each part of it. */
+  async propose(route: ApplicationRoute, routes: readonly ApplicationRoute[]): Promise<void> {
+    const domain = this.holder(route.name);
+    if (domain === undefined || route.proof === 'PROVEN') return;
+    await this.readRecords(domain);
+    const draft = draftFor(route, routes, this.recordsOf(domain) ?? []);
+    if (draft.value === '') this.dialog = { kind: 'record', domain, draft };
+    else await this.review(domain, draft);
+  }
+
+  /** Prepares the change and shows it. A refusal goes back to the form in the words of the hub. */
+  async review(domain: Domain, draft: RecordDraft): Promise<void> {
+    const { kind, name, value, replaces } = draft;
+    const wanted = replaces === null
+      ? { action: 'CREATE' as const, kind, name, value }
+      : { action: 'REPLACE' as const, record: replaces.id, value, ttl: replaces.content.ttl, proxied: replaces.content.proxied };
+    const answer = await this.prepare({ account: domain.account, domain: domain.id, ...wanted });
+    this.dialog = answer.ok ? { kind: 'review', change: answer.value } : { kind: 'record', domain, draft, problem: answer.error.message };
+  }
+
+  async remove(domain: Domain, record: DnsRecord): Promise<void> {
+    const answer = await this.prepare({ account: domain.account, domain: domain.id, action: 'REMOVE', record: record.id });
+    if (answer.ok) this.dialog = { kind: 'review', change: answer.value };
+    else this.note = answer.error.message;
+  }
+
+  /** Opens a change that a link names. */
+  async openChange(id: string): Promise<void> {
+    const answer = await this.calls.change(id);
+    if (answer.ok) this.dialog = { kind: 'review', change: answer.value };
+    else this.note = answer.error.message;
+  }
+
+  look(id: string): Promise<HubResult<DnsChange>> {
+    return this.calls.change(id);
   }
 
   private refused(error: HubError): void {

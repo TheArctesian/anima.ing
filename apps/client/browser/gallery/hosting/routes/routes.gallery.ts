@@ -67,12 +67,12 @@ for (const mode of MODES) {
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ scale: 'css', path: `${FOLDER}${mode.folder}-inventory.png` });
-    await page.getByRole('radio', { name: 'Certificates', exact: true }).click();
-    const expired = page.getByRole('list', { name: 'Expired certificates' });
-    const lost = expired.getByRole('button', { name: /photos\.example\.test/ });
-    await expect(lost).toContainText('Name lost');
-    await expect(lost).toContainText('Certificate ended');
-    await expect(page.getByRole('list', { name: 'Not issued certificates' })).toContainText('go.example.test');
+    await page.getByRole('group', { name: 'Lists of Routes' }).getByRole('button', { name: /^Certificates/u }).click();
+    const rows = page.getByRole('table', { name: 'Certificates' }).getByRole('row');
+    const lost = page.getByRole('button', { name: 'photos.example.test', exact: true });
+    await expect(rows.filter({ has: lost })).toContainText('Name lost');
+    await expect(rows.filter({ has: lost })).toContainText('Certificate ended');
+    await expect(rows.filter({ hasText: 'go.example.test' })).toHaveCount(1);
     await expect(page.getByText('stream.example.test', { exact: true })).toBeHidden();
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(FOLDER, { recursive: true });
@@ -115,7 +115,7 @@ for (const mode of MODES) {
     const rows = inventory.routes.map((each) => each.id === redirect.id && each.redirectTo !== null ? { ...each, redirectTo: `https://${target.name}/library` } : each);
     const mutations = await injectInventory(page, rows, target.id);
     await page.goto(`${HUB_ORIGIN}/hosting/routes`);
-    const targetRow = page.getByRole('button').filter({ has: page.getByText(target.name, { exact: true }) });
+    const targetRow = page.getByRole('button', { name: target.name, exact: true });
     await targetRow.press('Enter');
     await page.getByRole('button', { name: 'Remove route', exact: true }).press('Enter');
     const dialog = page.getByRole('dialog', { name: `Remove ${target.name}?` });
@@ -130,7 +130,6 @@ for (const mode of MODES) {
     await page.screenshot({ scale: 'css', path: `${REMOVAL}${mode.folder}-review.png`, animations: 'disabled' });
     await dialog.getByRole('button', { name: 'Remove route' }).press('Enter');
     await expect(page.getByText(`Removed the route for ${target.name} (${target.id}).`, { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: new RegExp(redirect.name) })).toBeVisible();
     await expect(targetRow).toHaveCount(0);
     expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual(['RemoveApplicationRoute']);
     await expect(dialog).toBeHidden();

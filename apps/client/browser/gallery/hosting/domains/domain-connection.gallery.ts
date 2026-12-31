@@ -50,7 +50,8 @@ for (const mode of MODES.filter((each) => !each.dyslexic && each.width === 1280)
       }, storedSettings(mode));
       await domainFixture(page.context());
       await page.goto(`${HUB_ORIGIN}/hosting/routes`);
-      await page.getByRole('link', { name: 'Connect a domain' }).click();
+      await page.getByRole('group', { name: 'Lists of Routes' }).getByRole('button', { name: 'Domains', exact: true }).click();
+      await page.getByRole('link', { name: 'Another DNS provider' }).click();
       await expect(page.getByRole('heading', { name: 'Connect a domain' })).toBeVisible();
       await page.getByRole('textbox', { name: 'DNS zone (optional)' }).fill('example.test');
       await page.getByRole('button', { name: 'Prepare manual connection' }).click();

@@ -22,6 +22,11 @@ function proofRecords(route: Pick<ApplicationRoute, 'name' | 'proofRecordName'>,
       : content.kind === 'TXT' && same(content.name, proofRecordName));
 }
 
+/** The records of the domain are known, and the one that proves the route is not among them. */
+export function lacksRecord(route: ApplicationRoute, records: readonly DnsRecord[] | undefined): boolean {
+  return records !== undefined && route.proof !== 'PROVEN' && proofRecords(route, records).length === 0;
+}
+
 /** `records` is undefined until the hub read them: then only the hub's own word on the proof is known. */
 function whyNotProven(route: ApplicationRoute, records: readonly DnsRecord[] | undefined): string {
   if (records === undefined) return proofStatus(route).label;

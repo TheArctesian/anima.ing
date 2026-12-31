@@ -35,29 +35,82 @@ async function settle(): Promise<void> {
 
 const text = () => document.body.textContent;
 const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((each) => (each.getAttribute('aria-label') ?? each.textContent.trim()) === label);
-const row = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('ul[aria-label="Routes"] button')].find((each) => each.textContent.includes(name));
+const row = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('table button[data-route-id]')].find((each) => each.textContent === name);
+const cells = (name: string) => row(name)?.closest('tr')?.textContent ?? '';
+function list(title: string): void {
+  [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Lists of Routes"] button')].find((each) => each.textContent.includes(title))?.click();
+  flushSync();
+}
+function show(value: string): void {
+  const choice = [...document.querySelectorAll<HTMLSelectElement>('select')].find((each) => each.querySelector(`option[value="${value}"]`));
+  if (choice === undefined) throw new Error('no choice of what the list shows');
+  choice.value = value;
+  choice.dispatchEvent(new Event('change', { bubbles: true }));
+  flushSync();
+}
 const reasonOf = (control: Element | undefined) => document.getElementById(control?.getAttribute('aria-describedby') ?? '')?.textContent ?? '';
 
-async function open(hosted = true, now = NOW): Promise<RoutesStore> {
+/** Embedded, the section draws its own choice of the list; on the page the frame draws it. */
+async function open(hosted = true, now = NOW, embedded = false): Promise<RoutesStore> {
   const store = new RoutesStore(calls, hosted, () => now);
-  app = mount(RoutesSection, { target: document.body, props: { store, adder: fakeAdd(), now: () => now } });
+  app = mount(RoutesSection, { target: document.body, props: { store, adder: fakeAdd(), now: () => now, embedded } });
   flushSync();
   await settle();
   return store;
 }
 
-it('H21: the list has a row for each route with its kind, access, target, proof, certificate and traffic', async () => {
-  await open();
+it('H21: each host has a row with its destination, certificate, access and status', async () => {
+  const store = await open();
   expect(calls.listAsked).toBe(1);
-  expect(text()).toContain('0 serving, 5 waiting');
-  expect(row('vault.example.com')?.textContent).toContain('Web · Private');
-  expect(row('vault.example.com')?.textContent).toContain('On atlas');
-  expect(row('tracks.example.com')?.textContent).toContain('Certificate ends in 9 days');
-  expect(row('wiki.example.com')?.textContent).toContain('Waits for TXT record');
-  expect(row('media.example.org')?.textContent).toContain('Name lost');
-  expect(row('media.example.org')?.textContent).toContain('12 refused');
-  expect(row('code.example.com')?.textContent).toContain('Redirect to');
+  expect(text()).toContain('0 serving, 4 waiting');
+  expect(cells('vault.example.com')).toContain('http://atlas:80');
+  expect(cells('vault.example.com')).toContain('Private');
+  expect(cells('tracks.example.com')).toContain('Certificate ends in 9 days');
+  expect(cells('wiki.example.com')).toContain('Waits for TXT record');
+  expect(cells('wiki.example.com')).toContain('Not issued yet');
+  expect(cells('media.example.org')).toContain('Offline');
+  expect(cells('media.example.org')).toContain('Name lost');
+  expect(row('code.example.com')).toBeUndefined();
   expect(text()).toContain('Streams of TCP and UDP need a hub that you host');
+  store.show('redirects');
+  flushSync();
+  expect(cells('code.example.com')).toContain('https://git.example.com');
+  expect(row('vault.example.com')).toBeUndefined();
+});
+
+it('HOST-076: the menu of a row holds only what the hub can do, and works from the keys', async () => {
+  const store = await open();
+  const trigger = button('Actions for vault.example.com');
+  trigger?.click();
+  await settle();
+  const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  expect(items().map((item) => item.textContent.trim())).toEqual(['Details', 'Check now', 'Open machine', 'Remove']);
+  expect(document.activeElement).toBe(items()[0]);
+  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+  expect(document.activeElement?.textContent.trim()).toBe('Remove');
+  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  await settle();
+  expect(document.activeElement).toBe(trigger);
+  trigger?.click();
+  await settle();
+  items().find((item) => item.textContent.includes('Remove'))?.click();
+  await settle();
+  expect(calls.removed).toEqual([]);
+  [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((each) => each.textContent.trim() === 'Remove route')?.click();
+  await settle();
+  expect(calls.removed).toEqual(['route-vault']);
+  expect(store.routes.some((each) => each.id === 'route-vault')).toBe(false);
+});
+
+it('HSE-019: a link to the routes that need the person opens a list that holds one', async () => {
+  calls.routes = calls.routes.filter((each) => each.id === 'route-vault' || each.kind === 'REDIRECT')
+    .map((each) => each.kind === 'REDIRECT' ? { ...each, proof: 'LOST', waitsFor: 'PROOF' } : each);
+  const store = new RoutesStore(calls, true, () => NOW);
+  store.arrive('NEEDS_YOU', null);
+  await store.open();
+  expect(store.view).toBe('redirects');
+  store.arrive('ALL', 'route-vault');
+  expect(store.view).toBe('hosts');
 });
 
 it('H21: a hub that a person hosts has no note about streams', async () => {
@@ -67,8 +120,7 @@ it('H21: a hub that a person hosts has no note about streams', async () => {
 
 it('H21: Needs you keeps only the routes that need the operator', async () => {
   await open();
-  [...document.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((each) => each.textContent.startsWith('Needs you'))?.click();
-  flushSync();
+  show('NEEDS_YOU');
   expect(row('vault.example.com')).toBeUndefined();
   expect(row('wiki.example.com')).toBeDefined();
 });
@@ -101,7 +153,7 @@ it('R-366: a hub that is not on Linux shows its sentence in place of the list af
   button('Check all')?.click();
   await settle();
   expect(text()).toContain('Routing needs a hub on Linux.');
-  expect(document.querySelector('ul[aria-label="Routes"]')).toBeNull();
+  expect(document.querySelector('table')).toBeNull();
 });
 
 it('H21: the page of a route gives its state, its checks, its traffic and Make public off with the reason of OD-HOST-43', async () => {
@@ -192,14 +244,13 @@ it('H108 groups observed expiry without treating a stream or an unissued route a
   calls.routes = inventory.routes as ApplicationRoute[];
   const first = inventory.routes[0];
   if (first === undefined) throw new Error('The synthetic lost route is required.');
-  const store = await open(false, new Date(inventory.now));
-  button('Certificates')?.click();
-  flushSync();
-  const expired = document.querySelector<HTMLButtonElement>('ul[aria-label="Expired certificates"] button');
-  expect(expired?.textContent).toContain(first.name);
-  expect(expired?.textContent).toContain('Certificate ended');
-  expect(expired?.textContent).toContain('Name lost');
-  expect(document.querySelector('ul[aria-label="Not issued certificates"]')?.textContent).toContain('go.example.test');
+  const store = await open(false, new Date(inventory.now), true);
+  list('Certificates');
+  const expired = document.querySelector<HTMLButtonElement>('tbody tr button[data-route-id]');
+  expect(expired?.textContent).toBe(first.name);
+  expect(cells(first.name)).toContain('Certificate ended');
+  expect(cells(first.name)).toContain('Name lost');
+  expect(cells('go.example.test')).toContain('Not issued yet');
   expect(text()).not.toContain('stream.example.test');
   expired?.click();
   flushSync();
@@ -212,9 +263,9 @@ it('H108 groups observed expiry without treating a stream or an unissued route a
   expect(traffic?.textContent).toContain('Refused9');
   expect(calls.checked).toEqual([]);
   expect(calls.removed).toEqual([]);
-  button('Close inspector')?.click();
+  button('Routes')?.click();
   flushSync();
-  expect(document.querySelector('ul[aria-label="Expired certificates"]')).not.toBeNull();
+  expect(document.querySelector('table[aria-label="Certificates"]')).not.toBeNull();
   expect(text()).toContain('0 serving, 2 waiting');
 });
 
