@@ -418,6 +418,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-551 | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) | A hub and daemons of this work, HT-549 done, and two computers | Open |
 | HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
+| HT-NEW-secondaccount | Two real accounts of one coding agent on the page Integrations (IT-10) | A hub of this work with a runner, and two accounts of Claude Code or of Codex | Open |
 | HT-558 | A real refusal and a real test of an account of the hub (TH256) | A hub with a runner, an account of Claude Code or Codex that you can end at the vendor, and one notification channel | Open |
 
 ### HT-231: Linux MCP startup and connection health
@@ -15713,15 +15714,17 @@ sample pages. They did not prove: a real code of Anthropic, the clipboard and th
 
 Use a hub with the runner and with no sign-in of Claude Code and Codex. A sign-in that works replaces the sign-in that the hub has.
 
-1. In Safari, open Settings, then Integrations, then Add, and click Codex. Expect the page of OpenAI in a new tab with no second click. Paste in its
+1. In Safari, open Settings, then Integrations, then Add, and click Codex. Expect the page of OpenAI in a new tab with no second click. If the hub
+   must install Codex first, wait, then click "Open the OpenAI page" when that button shows. Paste in its
    field. Expect the code that Anima shows. Approve. Expect "The hub is signed in to Codex" and the button "Start a session".
 2. Select Add and click Claude Code. Expect the page of Anthropic in a new tab. Approve, copy the code, go back and paste. Expect that the sign-in
    finishes with no button. If "Finish sign-in" shows, write it here: the real code then has a different shape. The button also works.
-3. Do step 1 again in Chrome and in the desktop application on a Mac. Expect the same. If a button "Open the OpenAI page" shows, the browser refused
+3. In Chrome, and then in the desktop application on a Mac, open Codex on the page Integrations and choose "Sign in again" (it can be in the menu of
+   the account). Expect the same as in step 1. If a button "Open the OpenAI page" shows, the browser refused
    the copy. Click it. Expect the page, and the code on the clipboard.
 4. Select Add, then Code, then GitHub. Expect the page of the hub that leads to GitHub in a new tab, with no second click. Close it and select Cancel.
 5. After a sign-in, select "Make a bot". Expect Code with the form "New bot" open. Close it.
-6. On a phone, do step 1. Expect the dialog over the whole screen, and no text cut at the side.
+6. On a phone, do step 3. Then select Add and click Claude Code. Expect the dialog over the whole screen, and no text cut at the side. Close it.
 ## HT-556 — The talk key starts a speech model that stopped
 
 Status: Open. VOC-045, RTC-006 and R-1005.
@@ -15742,3 +15745,23 @@ voice control on. Its application and its daemon must both be of this work.
 5. Look at `~/Library/Logs/Anima/anima-daemon.log`. Expected: "a voice model did not load" with its cause for each try.
 
 Result: Open.
+
+## HT-NEW-secondaccount — Two real accounts of one coding agent on the page Integrations (IT-10)
+
+Status: Open. Task IT-10 of [extensions-plan.md](plans/extensions-plan.md), THR-341 to THR-348 of [agent-threads.md](proposals/agent-threads.md).
+Related: HT-553 (the first sign-in) and HT-558 (the refusal, with the command).
+
+Built on the branch `integrations/accounts-on-hub`: Settings, Integrations shows each account of a coding agent with its state, and adds, tests, renames
+and removes one (`apps/client/src/lib/integrations/agents/`). The tests used a hub with sample answers. They did not prove: that a second sign-in at the
+vendor gives a different account when the browser still has the first one, and a test that a real vendor answers.
+
+Use a hub of this work with a runner, and two accounts at one vendor. A test uses a little of the account.
+
+1. Open Settings, then Integrations, then Codex or Claude Code, with one account connected. Expect its state, the button "Test", and no name and no
+   word "Default".
+2. Select Test. Expect "Testing now", and in 90 seconds or less "Working" with the time.
+3. Select "Add account". On the page of the vendor, sign in with the second account. If the page takes the first account with no question, write it here.
+   Expect two rows, "Default" on the first one, and the second one with the name "Account 2" and "Not used yet".
+4. In the menu of the second account, choose Rename, then "Make default". Expect the new name, and "Default" on that row. Reload the page. Expect the same.
+5. In the menu of the first account, choose Remove. Expect that the question says how many bots use it. Confirm. Expect one row with no name.
+6. On a phone, open the same page. Expect each button of the row in reach, and no text cut at the side.

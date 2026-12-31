@@ -26,7 +26,7 @@
 {:else}
   <div class="title">
     <h4>{held.length === 1 ? 'Account' : 'Accounts'}</h4>
-    {#if accounts.can('test', program)}<p>Test uses a little of the account.</p>{/if}
+    <p>Test uses a little of the account.</p>
   </div>
   {#if !held.some((account) => account.isDefault)}
     <p role="status">No account is the default, so a bot with no account of its own cannot run. Open the menu of an account and choose "Make default".</p>

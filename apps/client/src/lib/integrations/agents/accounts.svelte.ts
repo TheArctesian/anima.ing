@@ -1,25 +1,12 @@
-import type { AgentThreadLaunchProgram, hubSignInApi } from '$lib/code/bots/api';
 import type { HubResult } from '$lib/hub/hub';
+import { needsNewerHub } from '$lib/hub/error';
 import type { Action, AgentAccount } from './account';
+import type { accountsApi, Target } from './api';
 
-/** Where a new value goes: an account that exists, or a new one with this name. With neither, the first account of the program. */
-export interface Target {
-  readonly account?: string;
-  readonly label?: string;
-}
-
-/** What the hub does with accounts. It gets the parts one after the other, so a part that it does not have is null and does not show. */
-export interface AccountsApi {
-  readonly list: () => Promise<HubResult<readonly AgentAccount[]>>;
-  readonly rename: (id: string, label: string) => Promise<HubResult<AgentAccount>>;
-  readonly setDefault: (id: string) => Promise<HubResult<AgentAccount>>;
-  readonly remove: (id: string) => Promise<HubResult<boolean>>;
-  readonly copy: (program: AgentThreadLaunchProgram, device: string, target: Target) => Promise<HubResult<AgentAccount>>;
-  readonly signIn: (target: Target) => ReturnType<typeof hubSignInApi>;
-  /** TH256. */
-  readonly test: ((id: string) => Promise<HubResult<AgentAccount>>) | null;
-  /** TH257. It names the programs that take a key on the hub. */
-  readonly key: { readonly programs: readonly string[]; readonly save: (program: string, key: string, target: Target) => Promise<HubResult<AgentAccount>> } | null;
+/** What the hub does with accounts. */
+export interface AccountsApi extends ReturnType<typeof accountsApi> {
+  /** Null, and not shown, until the hub takes a key (TH257). It names the programs that take one. */
+  readonly key: { readonly programs: readonly string[]; readonly save: (program: string, key: string, target: Target) => Promise<HubResult<unknown>> } | null;
 }
 
 const EVERY = 2000;
@@ -27,7 +14,7 @@ const later = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 
 /** The accounts of the agent programs that the hub holds (IT-10). It holds names and states, never a sign-in or a key. */
 export class AgentAccounts {
-  /** Null until the first read. */
+  /** Null until the first read, and for a hub that is older than accounts. */
   list = $state.raw<readonly AgentAccount[] | null>(null);
   problem = $state<string | null>(null);
   /** What the last test of an account said when its state does not say it, by the account. */
@@ -42,14 +29,15 @@ export class AgentAccounts {
   }
 
   can(action: Action, program: string): boolean {
-    if (action === 'test') return this.api.test !== null;
     return action !== 'key' || this.api.key?.programs.includes(program) === true;
   }
 
-  async load(): Promise<void> {
+  /** False when the hub is older than accounts: it holds one sign-in for each program (THR-264). */
+  async load(): Promise<boolean> {
     this.#stopped = false;
-    await this.#read();
+    const served = await this.#read();
     void this.#follow();
+    return served;
   }
 
   /** Ends the reads of a test. The test itself goes on at the hub. */
@@ -59,14 +47,14 @@ export class AgentAccounts {
 
   /** One short run at the vendor. Only a person starts it (THR-347). */
   async test(account: AgentAccount): Promise<void> {
-    if (this.api.test === null || account.testing) return;
+    if (account.testing) return;
     this.#note(account.id, null);
     const answer = await this.api.test(account.id);
     if (!answer.ok) {
       this.#note(account.id, answer.error.message);
       return;
     }
-    this.list = this.list?.map((each) => (each.id === account.id ? answer.value : each)) ?? null;
+    this.list = this.list?.map((each) => (each.id === account.id ? { ...each, testing: true } : each)) ?? null;
     await this.#follow();
   }
 
@@ -74,10 +62,13 @@ export class AgentAccounts {
     this.notes = Object.fromEntries([...Object.entries(this.notes).filter(([each]) => each !== id), ...(words === null ? [] : [[id, words]])]) as Record<string, string>;
   }
 
-  async #read(): Promise<void> {
+  async #read(): Promise<boolean> {
     const read = await this.api.list();
+    const served = read.ok || !needsNewerHub(read.error);
     if (read.ok) this.list = read.value;
-    this.problem = read.ok ? null : read.error.message;
+    else if (!served) this.list = null;
+    this.problem = read.ok || !served ? null : read.error.message;
+    return served;
   }
 
   /** Reads until no test runs. A test that ended with no answer changed nothing (THR-345), so a note says it. */
