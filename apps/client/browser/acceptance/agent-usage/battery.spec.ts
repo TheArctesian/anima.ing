@@ -97,6 +97,11 @@ for (const width of [390, 800, 1280]) {
             return bounds.left >= 0 && bounds.right <= innerWidth && element.scrollWidth <= element.clientWidth;
           })).toBe(true);
           await page.screenshot({ path: test.info().outputPath('phone-sessions.png'), animations: 'disabled', scale: 'css' });
+          const lastSession = panel.getByRole('listitem').last();
+          await expect(lastSession).toBeAttached();
+          await panel.evaluate(element => { element.scrollTop = element.scrollHeight; });
+          await expect(lastSession).toBeInViewport({ ratio: 1 });
+          await page.screenshot({ path: test.info().outputPath('phone-sessions-end.png'), animations: 'disabled', scale: 'css' });
         }
         const other = table.getByRole('rowheader').filter({ hasText: 'gpu-box' });
         await expect(other).toBeVisible();
