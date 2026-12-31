@@ -1,0 +1,2 @@
+2026-12-31T01:48:58.099Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/client-workspaces.md: screen-changed-after-mockup apps/client/src/lib/projects has 3 layout file(s) that changed after ccecb39276ab76d55a09e5e8ba0d7aff747cdbf3; compare [client-workspaces/index.html](client-workspaces/index.html) again
