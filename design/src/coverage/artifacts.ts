@@ -25,9 +25,11 @@ function commit(value: unknown): boolean {
   return typeof value === 'string' && /^[0-9a-f]{40}$/.test(value);
 }
 
+export const COMPONENT_FIXTURE = 'Vitest component fixture';
+
 function subject(record: Review, item: Case) {
   const binding = record.bindings.find(row => row.scenario === item.scenario);
-  if (item.scenario.startsWith('component:')) return;
+  if (item.scenario.startsWith('component:') || item.configuration === COMPONENT_FIXTURE) return;
   if (!binding || !commit(record.commit)) return;
   return {
     path: record.path, commit: record.commit, fingerprint: record.fingerprint, platform: record.platform,

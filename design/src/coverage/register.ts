@@ -1,4 +1,4 @@
-import { approved, passed, verifiedTransfer, type ArtifactReader } from './artifacts.ts';
+import { approved, COMPONENT_FIXTURE, passed, verifiedTransfer, type ArtifactReader } from './artifacts.ts';
 import type { Signature } from './impact.ts';
 
 const ownership: [string, RegExp][] = [
@@ -70,8 +70,9 @@ function boundPairs(review: Review, known: Map<string, string>) {
   const covered = new Set<string>();
   for (const item of review.cases) {
     const binding = review.bindings.find(link => link.scenario === item.scenario);
-    if (item.scenario.startsWith('component:') &&
-        (item.configuration !== 'Vitest component fixture' || 'engine' in item)) continue;
+    const component = item.scenario.startsWith('component:');
+    if (component !== (item.configuration === COMPONENT_FIXTURE)) continue;
+    if (component && 'engine' in item) continue;
     if (!binding || !binding.steps.trim() || !binding.blob || known.get(item.scenario) !== binding.blob) continue;
     if (item.expected.trim()) covered.add(JSON.stringify([item.state, item.configuration]));
   }
