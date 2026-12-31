@@ -1,7 +1,10 @@
 //! One new server: the hub writes it down, makes its place on the link and orders it once.
 
+use std::slice::from_ref;
+
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::json;
+use sqlx::PgConnection;
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
@@ -11,7 +14,9 @@ use super::{
     first_boot, limits,
     model::{Account, CloudServer, Stage, is_name},
     providers::{FirstBoot, Order, ProviderError},
-    releases, store,
+    releases,
+    several::MOST,
+    store,
 };
 use crate::fleet::{
     events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
@@ -27,7 +32,6 @@ const AT_PROVIDER: &str =
 pub(super) const MADE_HERE: &str =
     "Anima has a cloud server with this name already. Use a different name.";
 const TOO_MANY: &str = "The hub makes at most 10 servers in a minute. Try again in a minute.";
-const MOST_A_MINUTE: i64 = 10;
 
 impl CloudServers {
     /// Orders the server and gives it as it is written down. An order with no answer is no error:
@@ -40,56 +44,76 @@ impl CloudServers {
         by: Record,
     ) -> Result<CloudServer, Error> {
         let ending = ending.checked()?;
-        self.check_name_and_pace(&order.name, by.now).await?;
+        checked_name(&order.name)?;
+        self.check_pace(1, by.now).await?;
         let desk = self.desk(by.who.clone())?;
-        self.check_free(account, &desk, &order.name).await?;
+        self.check_free(account, &desk, from_ref(&order.name))
+            .await?;
         let programs = releases::newest(&*self.caller, &self.releases).await?;
         let monthly = self.month(account, &order).await?;
-        let server = planned(account, &order, (monthly, ending), &by);
-        let mut server = self.written_down(account, server, &by).await?;
-        let boot = match self.boot(account, &desk, (&server, &programs)).await {
-            Ok(user_data) => FirstBoot { user_data },
-            Err(error) => return Err(self.not_ordered(&server, error).await),
-        };
-        let opened = self.opened(account).await?;
-        let started = opened.create(&order, &boot).await;
-        match self.noted(account, started).await {
-            Ok(started) => {
-                let made = (started.id.as_str(), started.follow.as_str());
-                store::set_made(&self.db, server.id, made).await?;
-                server.provider_id = Some(started.id);
+        let mut server = planned(account, &order, (monthly, ending), &by);
+        self.written_down(account, &server, &by).await?;
+        match self
+            .sent(account, &desk, (&server, &order, &programs))
+            .await
+        {
+            Ok(provider_id) => {
+                server.provider_id = provider_id;
                 Ok(server)
             }
-            Err(Error::Provider(ProviderError::Unavailable)) => Ok(server),
-            Err(error) => {
-                let _ = desk.cancel_invites(&order.name).await;
-                Err(self.not_ordered(&server, error).await)
-            }
+            Err(error) => Err(self.not_ordered(&server, error).await),
         }
     }
 
-    async fn check_name_and_pace(&self, name: &str, now: DateTime<Utc>) -> Result<(), Error> {
-        if !is_name(name) {
-            return Err(Error::Input {
-                field: "name",
-                message: NAME_RULE,
-            });
-        }
+    /// Sends the order of a server that is written down, and gives its ID at the provider. `None`
+    /// when the hub does not know it: the server can exist. An error means that there is none.
+    pub(super) async fn sent(
+        &self,
+        account: &Account,
+        desk: &Desk,
+        (server, order, programs): (&CloudServer, &Order, &releases::Programs),
+    ) -> Result<Option<String>, Error> {
+        let user_data = self.boot(account, desk, (server, programs)).await?;
+        let opened = self.opened(account).await?;
+        let refused = match opened.create(order, &FirstBoot { user_data }).await {
+            Ok(started) => {
+                let made = (started.id.as_str(), started.follow.as_str());
+                // With no ID in the database the worker finds the server by its name.
+                let kept = store::set_made(&self.db, server.id, made).await;
+                return Ok(kept.is_ok().then_some(started.id));
+            }
+            // The provider can have made it before its answer was lost or not readable.
+            Err(ProviderError::Unavailable | ProviderError::Unexpected) => return Ok(None),
+            Err(refused) => refused,
+        };
+        let _ = desk.cancel_invites(&order.name).await;
+        self.noted(account, Err(refused)).await
+    }
+
+    /// Refuses `count` more servers when the hub made too many in the last minute.
+    pub(super) async fn check_pace(&self, count: usize, now: DateTime<Utc>) -> Result<(), Error> {
         let recent = store::ordered_since(&self.db, now - TimeDelta::minutes(1)).await?;
-        if recent >= MOST_A_MINUTE {
+        let recent = usize::try_from(recent).unwrap_or(usize::MAX);
+        if recent.saturating_add(count) > MOST {
             return Err(Error::Unavailable(TOO_MANY));
         }
         Ok(())
     }
 
     /// A name that is in use would make it unclear which server is the one of Anima.
-    async fn check_free(&self, account: &Account, desk: &Desk, name: &str) -> Result<(), Error> {
-        if !desk.addresses(name).await.map_err(Error::Link)?.is_empty() {
+    pub(super) async fn check_free(
+        &self,
+        account: &Account,
+        desk: &Desk,
+        names: &[String],
+    ) -> Result<(), Error> {
+        let on_link = desk.names().await.map_err(Error::Link)?;
+        if names.iter().any(|name| on_link.contains(name)) {
             return Err(Error::Conflict(ON_LINK));
         }
         let servers = self.opened(account).await?.servers().await;
         let servers = self.noted(account, servers).await?;
-        if servers.iter().any(|server| server.name == name) {
+        if servers.iter().any(|server| names.contains(&server.name)) {
             return Err(Error::Conflict(AT_PROVIDER));
         }
         Ok(())
@@ -123,21 +147,13 @@ impl CloudServers {
     async fn written_down(
         &self,
         account: &Account,
-        server: CloudServer,
+        server: &CloudServer,
         by: &Record,
-    ) -> Result<CloudServer, Error> {
+    ) -> Result<(), Error> {
         let mut tx = self.db.begin().await?;
-        limits::admit(&mut tx, &server, by.now).await?;
-        store::add_server(&mut tx, &server).await.map_err(|error| {
-            match error.as_database_error() {
-                Some(cause) if cause.is_unique_violation() => Error::Conflict(MADE_HERE),
-                _ => Error::Database(error),
-            }
-        })?;
-        let entry = made_entry(account, &server);
-        by.trail().write(&mut tx, entry).await?;
-        tx.commit().await?;
-        Ok(server)
+        limits::admit(&mut tx, account.id, (from_ref(server), by.now)).await?;
+        kept(&mut tx, account, (server, by)).await?;
+        Ok(tx.commit().await?)
     }
 
     /// The hub forgets a server that was not ordered or not imported, and gives `error` back.
@@ -153,8 +169,34 @@ impl CloudServers {
     }
 }
 
+/// Writes the server down before its order, with its audit entry.
+pub(super) async fn kept(
+    conn: &mut PgConnection,
+    account: &Account,
+    (server, by): (&CloudServer, &Record),
+) -> Result<(), Error> {
+    store::add_server(&mut *conn, server)
+        .await
+        .map_err(|error| match error.as_database_error() {
+            Some(cause) if cause.is_unique_violation() => Error::Conflict(MADE_HERE),
+            _ => Error::Database(error),
+        })?;
+    let entry = made_entry(account, server);
+    Ok(by.trail().write(conn, entry).await?)
+}
+
+pub(super) fn checked_name(name: &str) -> Result<(), Error> {
+    if is_name(name) {
+        return Ok(());
+    }
+    Err(Error::Input {
+        field: "name",
+        message: NAME_RULE,
+    })
+}
+
 /// The server as it is written down before the order.
-fn planned(
+pub(super) fn planned(
     account: &Account,
     order: &Order,
     (monthly, ending): (Option<f64>, Ending),

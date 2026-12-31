@@ -3,6 +3,7 @@
 //! No answer holds a credential (LOG-007, MCP-004).
 
 mod imports;
+mod several;
 mod types;
 
 use async_graphql::{Context, ID, InputObject, Object, Result};
@@ -25,6 +26,7 @@ use crate::{
     ids::CloudAccountId,
 };
 pub use imports::{ImportMutation, ImportQuery};
+pub use several::{SeveralMutation, SeveralQuery};
 pub use types::{CloudAccount, CloudAccountOptions, CloudProvider, CloudServer};
 
 /// One value of the form of a provider.
@@ -284,14 +286,28 @@ fn connecting(input: ConnectCloudAccountInput) -> Result<Connecting, Error> {
 }
 
 fn ordered(input: CreateCloudServerInput, provider: Provider) -> Result<Order, Error> {
+    let kind = (input.location, input.server_type, input.size);
+    Ok(Order {
+        name: input.name,
+        image: input.image,
+        ssh_keys: input.ssh_keys,
+        ..kind_of(provider, kind)?
+    })
+}
+
+/// An order with a place and a size, and no name, image or key.
+fn kind_of(
+    provider: Provider,
+    (location, server_type, size): (String, Option<String>, Option<CloudServerSizeInput>),
+) -> Result<Order, Error> {
     let by_hand = provider.sized_by_hand();
-    if by_hand && input.size.is_none() {
+    if by_hand && size.is_none() {
         return Err(Error::Input {
             field: "size",
             message: "Give the cores, the memory and the disk.",
         });
     }
-    let server_type = input.server_type.unwrap_or_default();
+    let server_type = server_type.unwrap_or_default();
     if by_hand != server_type.is_empty() {
         return Err(Error::Input {
             field: "type",
@@ -299,12 +315,12 @@ fn ordered(input: CreateCloudServerInput, provider: Provider) -> Result<Order, E
         });
     }
     Ok(Order {
-        name: input.name,
-        location: input.location,
+        name: String::new(),
+        location,
         server_type,
-        image: input.image,
-        ssh_keys: input.ssh_keys,
-        size: input.size.filter(|_| by_hand).map(|size| Size {
+        image: String::new(),
+        ssh_keys: Vec::new(),
+        size: size.filter(|_| by_hand).map(|size| Size {
             cores: size.cores,
             memory_mb: size.memory_mb,
             disk_gb: size.disk_gb,

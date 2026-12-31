@@ -108,6 +108,10 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
     ("cloudFoundServers", Permission::CloudServers),
     ("createCloudServer", Permission::CloudServers),
     ("deleteCloudServer", Permission::CloudServers),
+    ("cloudServersPlan", Permission::CloudServers),
+    ("cloudServersOrder", Permission::CloudServers),
+    ("createCloudServers", Permission::CloudServers),
+    ("retryCloudServers", Permission::CloudServers),
 ];
 
 impl Permission {

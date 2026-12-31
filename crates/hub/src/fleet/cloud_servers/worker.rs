@@ -1,4 +1,4 @@
-//! Follows each new server until it is a device of the hub. All that it needs is in the database,
+//! Sends the orders that wait (CVM-034) and follows each new server until it is a device of the hub. All that it needs is in the database,
 //! so a hub that restarts goes on where it was.
 
 use std::{collections::HashMap, net::IpAddr, time::Duration};
@@ -66,6 +66,7 @@ impl CloudServers {
     /// # Errors
     /// The database or the link of the hub cannot be read.
     pub async fn follow_all(&self) -> Result<(), Error> {
+        self.send_waiting(&hub()).await?;
         let servers = store::unfinished(&self.db).await?;
         if servers.is_empty() {
             return Ok(());

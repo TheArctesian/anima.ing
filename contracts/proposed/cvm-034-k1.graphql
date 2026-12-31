@@ -1,0 +1,131 @@
+# K1 text PROPOSED for CVM-034 (task CVM-T6 of docs/proposals/cloud-machines.md, 2026-12-31): several servers in one
+# order. The operator has not accepted it (CON-001, OD-CVM4). The branch feat/own-cloud-several builds it, and the branch
+# does not merge before the operator accepts this text. After that, delete this file: schema.graphql holds the text.
+# It only adds. createCloudServer stays as it is, for one server and for older clients.
+#
+# The rules that SDL cannot hold:
+# - The hub writes the whole order down in one transaction, after it checked the limits of the account (CVM-031) for all
+#   servers together. When the order does not fit, it writes nothing and makes nothing.
+# - The hub then orders the servers at the provider one after the other, by itself. The answer of the mutation does not
+#   wait for it, because a client waits only 10 seconds. The client follows the order in cloudServersOrder.
+# - The hub marks a line before it sends it, and sends a marked line never again. A hub that stops in the middle goes on
+#   with the lines that have no mark.
+# - The ID of the order comes from the plan. createCloudServers with an ID that the hub knows gives that order and makes
+#   nothing, so a client that lost the answer can send the same input again. The ID is a UUID of version 7, and the hub
+#   refuses a new order whose ID is older than one hour, so that nobody confirms an old price.
+# - The hub refuses the order when its total is not the one that the person confirmed.
+#
+# Database (K2, range 1200 to 1219): migration 1205 adds the tables orders and order_lines of the schema cloud_servers.
+#
+# Permission: CLOUD_SERVERS for each of the four root fields, as for createCloudServer.
+#
+# Commands and tools (CMD-030, CMD-031):
+# - cloudServersPlan, createCloudServers, cloudServersOrder: `anima cloud server create NAME --count N`; the tools
+#   anima_cloud_servers_plan, anima_cloud_servers_create and anima_cloud_servers_order.
+# - retryCloudServers: `anima cloud server retry ORDER`; the tool anima_cloud_servers_retry.
+
+"""Several servers of one kind, before a person confirms them."""
+input CloudServersPlanInput {
+  account: ID!
+  """
+  The base of the names: `web` gives `web-1`, `web-2` and so on, the lowest numbers that are free.
+  One server gets the base itself when that is free.
+  """
+  name: String!
+  """1 to 10."""
+  count: Int!
+  location: String!
+  """The ID of a type; leave it out for a provider that is sized by hand."""
+  type: String
+  """The size, only for a provider that is sized by hand."""
+  size: CloudServerSizeInput
+}
+
+"""What an order of several servers makes and costs. Nothing is written or ordered."""
+type CloudServersPlan {
+  """The ID that `createCloudServers` takes. It can be used for one hour."""
+  order: ID!
+  account: CloudAccount!
+  names: [String!]!
+  """The price of a month of each server, before tax; null when the provider does not say it."""
+  monthlyEach: Float
+  """The price of a month of all these servers, before tax; null when the provider does not say it."""
+  monthly: Float
+  """Why the hub refuses the order now, for example a limit of the account; null when it takes it."""
+  refusal: String
+}
+
+input CreateCloudServersInput {
+  """The `order` of a `CloudServersPlan`. The same ID a second time gives the order that is there and makes nothing."""
+  order: ID!
+  account: ID!
+  """The names of the plan, 1 to 10. Each device gets its name too."""
+  names: [String!]!
+  location: String!
+  image: String!
+  """The ID of a type; leave it out for a provider that is sized by hand."""
+  type: String
+  """The size, only for a provider that is sized by hand."""
+  size: CloudServerSizeInput
+  """IDs of SSH keys of the account."""
+  sshKeys: [String!]! = []
+  """When the hub deletes each server by itself; leave it out to keep them."""
+  end: CloudServerEndInput
+  """
+  The price of a month of all servers that the person confirmed: the `monthly` of the plan. The hub
+  refuses the order when its own total is different. Null only when the plan has no price.
+  """
+  monthly: Float
+}
+
+"""Several servers that were ordered together."""
+type CloudServersOrder {
+  id: ID!
+  account: CloudAccount!
+  """The price of a month of all its servers that the person confirmed; null when it was not known."""
+  monthly: Float
+  """One line for each name, in the order of the names."""
+  lines: [CloudServersOrderLine!]!
+}
+
+type CloudServersOrderLine {
+  name: String!
+  state: CloudServersOrderLineState!
+  """The server; null when it was not made, or when it was deleted after that."""
+  server: CloudServer
+  """Why it is `REFUSED`."""
+  fault: String
+}
+
+enum CloudServersOrderLineState {
+  """The hub did not send it to the provider yet."""
+  WAITING
+  """
+  The hub sent it to the provider one time, or it was deleted before that. `server` says how far
+  it is.
+  """
+  ORDERED
+  """It was not made and costs nothing. `retryCloudServers` orders it again."""
+  REFUSED
+}
+
+extend type Query {
+  """What several servers of one kind are called and cost, and whether the account may have them."""
+  cloudServersPlan(input: CloudServersPlanInput!): CloudServersPlan!
+  """An order of several servers of the last 30 days, with what became of each."""
+  cloudServersOrder(id: ID!): CloudServersOrder!
+}
+
+extend type Mutation {
+  """
+  Orders several servers that install Anima and join this hub as devices. The provider bills each
+  one to the account until it is deleted. All of them pass the limits of the account, or none is
+  made. Follow it in `cloudServersOrder`.
+  """
+  createCloudServers(input: CreateCloudServersInput!): CloudServersOrder!
+  """
+  Orders the `REFUSED` servers of an order again, at the price that the person confirmed. It never
+  orders a server that was sent to the provider before.
+  """
+  retryCloudServers(order: ID!): CloudServersOrder!
+}
