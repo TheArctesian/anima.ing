@@ -11,7 +11,8 @@
     description?: string | undefined;
     /** The content draws its own panels, so the section draws none around it. */
     open?: boolean;
-    children: Snippet;
+    /** None while the content is not made yet: the title stays for the list of sections. */
+    children?: Snippet;
   }
 
   const { id, title, icon, description, open = false, children }: Props = $props();
@@ -20,7 +21,7 @@
 <section aria-labelledby={id} aria-describedby={description === undefined ? undefined : `${id}-about`} data-section={id}>
   <SectionLabel text={title} {icon} level={2} {id} />
   {#if description !== undefined}<p id="{id}-about">{description}</p>{/if}
-  <div class="rows" class:open>{@render children()}</div>
+  <div class="rows" class:open>{@render children?.()}</div>
 </section>
 
 <style>

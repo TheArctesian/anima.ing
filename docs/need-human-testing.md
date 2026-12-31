@@ -9284,7 +9284,7 @@ hub. They do not prove that the entry starts on a real machine, or the screen wi
 State: Open.
 
 Phase J of the [site-language plan](plans/ui-site-language-plan.md) (UI-014, UI-016). The client draws each brand
-mark in the colours of the brand, from the table `apps/client/src/lib/icons/shapes.ts` that `design/bin/icons.ts`
+mark in the colours of the brand, from the table `apps/client/src/lib/icons/brand-shapes.ts` that `design/bin/icons.ts`
 writes. A mark that is only black or only white is drawn in the text colour. The tests prove the table and the
 SVG that the client writes. A colour mark under 3:1 on a surface of an appearance sits on a light or dark tile in
 that appearance (UI-014); the tests prove which marks get a tile and where. They do not prove how the marks and the
@@ -15258,10 +15258,10 @@ Built: Settings, Integrations lists the coding agents, GitHub, each cloud, the r
 also go into the keychain of the computer, for VPN exits. The tests
 use a hub with sample answers, so no real account was connected, copied or removed. Use a hub that has your accounts.
 
-1. Open Settings, then Integrations. Expect a row for each account that you have, "Connected", and the other rows with "Connect".
+1. Open Settings, then Integrations. Expect a row for each account that you have. Select All. Expect the other rows with "Connect".
 2. Open GitHub and select "Sync now" on one account. Expect the time of the sync to change.
 3. Open a cloud that you use. Expect its account, its cost of the month and its servers. Do not disconnect it.
-4. Open Codex. If the hub has no sign-in, copy the sign-in from a computer. Expect "Connected" in the row.
+4. Open Codex. If the hub has no sign-in, open "Copy from a computer" and copy the sign-in. Expect "Connected" in the detail.
 5. Open Devices, Add device, then "Server in your own cloud". Expect your servers, and "Manage accounts", which opens Integrations.
 6. In Code, open a bot that runs on the hub. Expect one line about the sign-in, with a link that opens its agent in Integrations.
 7. Open Integrations on a phone. Expect the list; a row opens its detail in place of the list, and Back returns to the list.
@@ -15278,10 +15278,10 @@ Built: Settings, Integrations has the button "Sign in" for Claude Code and for C
 to the app (Section 8.4 of [hub-runner.md](../contracts/hub-runner.md)). The tests use programs that imitate the vendor. No real account and no real page was used.
 Use a hub in Docker with the runner of the same version. A sign-in that works replaces the sign-in that the hub has.
 
-1. Open Settings, Integrations, Codex, and select "Sign in". Expect a link to the page of OpenAI and a one-time code. The first time, expect that the hub
+1. Open Settings, Integrations, Codex, and select "Sign in with OpenAI". Expect the page of OpenAI and a one-time code. The first time, expect that the hub
    installs Codex first.
-2. Open the page. Check that its address starts with `https://auth.openai.com/` and that it names Codex. Enter the code and approve. Expect "Signed in on the hub" in the app.
-3. Open Claude Code and select "Sign in". Open the page of Anthropic, approve, and paste the code that the page shows. Expect "Signed in on the hub".
+2. Check that the address of the page starts with `https://auth.openai.com/` and that it names Codex. Enter the code and approve. Expect "Signed in on the hub" in the app.
+3. Open Claude Code and select "Sign in with Anthropic". On the page of Anthropic, approve, and paste the code that the page shows. Expect "Signed in on the hub".
 4. In Code, start a session on the hub with each program. Expect an answer.
 5. Select "Sign in again", then "Cancel sign-in". Expect that the hub keeps its sign-in, and that a new session still answers.
 6. On a computer that is signed in to the same account, start each program. Expect that it is still signed in.
@@ -15610,5 +15610,27 @@ card.
    digits, and no month.
 5. In an agent with `anima mcp`, ask for the plan. Expected: it says that a card is saved, and gives no digit of the card.
 6. Open the hosted hub in the iPhone application, then "Plan and billing". Expected: no row "Payment method".
+
+Result: Open.
+
+## HT-553 — One click connects Claude Code, Codex and GitHub
+
+Status: Open. Task IT-9 of [extensions-plan.md](plans/extensions-plan.md) (ITG-001, ITG-009, ITG-012).
+
+Built on the branch `integrations/page-redesign`: Settings, Integrations starts the sign-in from the click on a tile, opens the page of the vendor and puts
+the code on the clipboard (`apps/client/src/lib/integrations/`, `apps/client/src/lib/code/bots/runner/own/`). The tests used a hub with sample answers and
+sample pages. They did not prove: a real code of Anthropic, the clipboard and the new tab in Safari, and the browser that the desktop application opens.
+
+Use a hub with the runner and with no sign-in of Claude Code and Codex. A sign-in that works replaces the sign-in that the hub has.
+
+1. In Safari, open Settings, then Integrations, then Add, and click Codex. Expect the page of OpenAI in a new tab with no second click. Paste in its
+   field. Expect the code that Anima shows. Approve. Expect "The hub is signed in to Codex" and the button "Start a session".
+2. Select Add and click Claude Code. Expect the page of Anthropic in a new tab. Approve, copy the code, go back and paste. Expect that the sign-in
+   finishes with no button. If "Finish sign-in" shows, write it here: the real code then has a different shape. The button also works.
+3. Do step 1 again in Chrome and in the desktop application on a Mac. Expect the same. If a button "Open the OpenAI page" shows, the browser refused
+   the copy. Click it. Expect the page, and the code on the clipboard.
+4. Select Add, then Code, then GitHub. Expect the page of the hub that leads to GitHub in a new tab, with no second click. Close it and select Cancel.
+5. After a sign-in, select "Make a bot". Expect Code with the form "New bot" open. Close it.
+6. On a phone, do step 1. Expect the dialog over the whole screen, and no text cut at the side.
 
 Result: Open.

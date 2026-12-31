@@ -1,0 +1,196 @@
+import type { BrowserContext, Page } from '@playwright/test';
+import { onOperations, openSettings, section } from '../../../gallery/steps';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import type { SyntheticHub } from '../../../synthetic/synthetic-hub';
+import { expect, test } from '../../../test-hub';
+
+// IT-9: from the open page with nothing connected to a working connection, with the clicks that a person makes.
+test.use({ signedIn: true, reducedMotion: 'reduce' });
+
+const ANTHROPIC = 'https://claude.com/cai/oauth/authorize?redirect_uri=https://platform.claude.com/oauth/code/callback';
+const OPENAI = 'https://auth.openai.com/codex/device';
+const CODE = 'AB12-CD34E';
+const GITHUB = `${HUB_ORIGIN}/connect/github`;
+const ATTEMPT = { id: 'g1', phase: 'AT_GITHUB', startedBy: 'USER', expiresAt: '2030-01-01T00:00:00Z', pageUrl: GITHUB, appSlug: null, ownerLogin: null, installUrl: null, appSettingsUrl: null, failure: null, message: null, account: null };
+const TOKEN = { key: 'token', label: 'API token', secret: true, file: false, required: true, help: 'Make a token with Read & Write.', link: 'https://example.com/', choices: [] };
+const HETZNER = { key: 'hetzner', name: 'Hetzner Cloud', sizedByHand: false };
+const WIDTHS = [{ width: 1440, height: 900 }, { width: 390, height: 844 }] as const;
+
+interface Held {
+  signIns: object[];
+  clouds: object[];
+  replies: unknown[];
+  attempt: object | null;
+  attemptReads: number;
+}
+
+async function openEmpty(page: Page, context: BrowserContext): Promise<Held> {
+  const held: Held = { signIns: [], clouds: [], replies: [], attempt: null, attemptReads: 0 };
+  const answers: Record<string, () => object> = {
+    Sources: () => ({ sources: [{ key: 'github', name: 'GitHub', accounts: [] }, { key: 'dawarich', name: 'Dawarich', accounts: [] }] }),
+    CloudProviders: () => ({ cloudProviders: [{ key: 'hetzner', name: 'Hetzner Cloud', fields: [TOKEN] }] }),
+    CloudAccounts: () => ({ cloudAccounts: held.clouds }),
+    CloudServers: () => ({ cloudServers: [] }),
+    CodeHubSignIns: () => ({ hubAgentSignIns: held.signIns }),
+    CodeSignInSources: () => ({ agentSignInSources: [] }),
+    CodeHubRunner: () => ({ hubRunner: null }),
+    GithubBrowserFlow: () => ({ sources: [{ key: 'github', connectPageUrl: GITHUB }] }),
+    GithubConnect: () => ({ githubConnect: held.attempt }),
+    StartGithubConnect: () => ({ startGithubConnect: ATTEMPT }),
+    OpenGithubConnect: () => ({ openGithubConnect: { url: `${GITHUB}?once=sample` } }),
+    CodeHubSignInReply: () => ({ replyHubAgentSignIn: true }),
+    ConnectCloudAccount: () => ({ connectCloudAccount: { id: 'c1' } }),
+  };
+  // The pages of the vendors, so that nothing leaves the test. The clipboard is a stand-in: the engine would use the one of the computer.
+  for (const pages of [`${new URL(ANTHROPIC).origin}/**`, `${new URL(OPENAI).origin}/**`, `${GITHUB}**`]) await context.route(pages, (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Vendor</h1>' }));
+  await page.addInitScript(() => {
+    const seen = { clicks: 0, copied: [] as string[] };
+    Object.assign(window, { seen });
+    const clipboard = {
+      write: async ([first]: ClipboardItem[]) => { seen.copied.push(await (await (first as ClipboardItem).getType('text/plain')).text()); },
+      writeText: (text: string) => { seen.copied.push(text); return Promise.resolve(); },
+    };
+    Object.defineProperty(navigator, 'clipboard', { value: clipboard });
+    document.addEventListener('click', (event) => { if (event.isTrusted) seen.clicks += 1; }, true);
+  });
+  await onOperations(page, Object.keys(answers), async (route) => {
+    const { query, variables } = route.request().postDataJSON() as { query: string; variables: unknown };
+    const name = /^\s*(?:query|mutation)\s+(\w+)/.exec(query)?.[1] ?? '';
+    if (name === 'StartGithubConnect') held.attempt = ATTEMPT;
+    if (name === 'GithubConnect') held.attemptReads += 1;
+    if (name === 'CodeHubSignInReply') held.replies.push(variables);
+    if (name === 'ConnectCloudAccount') held.clouds = [{ id: 'c1', label: 'Hetzner Cloud', state: 'CONNECTED', fault: null, currency: 'EUR', monthlyLimit: null, mostServers: null, monthlyCost: 0, unpricedServers: 0, provider: HETZNER }];
+    await route.fulfill({ json: { data: answers[name]?.() } });
+  });
+  await openSettings(page, 'Integrations');
+  await expect(page.getByRole('heading', { name: 'Connect the services that you use' })).toBeVisible();
+  await page.evaluate(() => { (window as unknown as { seen: { clicks: number } }).seen.clicks = 0; });
+  return held;
+}
+
+const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: { clicks: number; copied: string[] } }).seen);
+const tile = (page: Page, name: string) => section(page, 'Integrations').getByRole('button', { name });
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** The value of a paste, with no use of the clipboard of the computer. It goes where the focus is. */
+const paste = (page: Page, value: string) => page.evaluate((text) => {
+  const field = document.activeElement;
+  if (!(field instanceof HTMLInputElement)) throw new Error('The focus is not in a field.');
+  field.value = text;
+  field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+}, value);
+
+const push = (hub: SyntheticHub, state: string, at: { url?: string; code?: string } = {}) =>
+  hub.push('CodeHubSignIn', { hubAgentSignIn: { session: 's1', state, url: at.url ?? null, code: at.code ?? null, expiresAt: null } });
+
+async function picture(page: Page, name: string): Promise<void> {
+  const folder = process.env['INTEGRATIONS_SHOTS'];
+  if (folder !== undefined) await page.screenshot({ path: `${folder}/${name}.png`, animations: 'disabled' });
+}
+
+for (const size of WIDTHS) {
+  test.describe(`at ${String(size.width)} px`, () => {
+    test.use({ viewport: size });
+
+    test('IT-9: Claude Code takes one click and one paste', async ({ page, context, hub }) => {
+      const held = await openEmpty(page, context);
+      const vendor = page.waitForEvent('popup');
+      await tile(page, 'Claude Code').click();
+      await expect.poll(() => push(hub, 'CHALLENGE', { url: ANTHROPIC })).toBe(1);
+      await expect((await vendor).getByRole('heading', { name: 'Vendor' })).toBeVisible();
+      const dialog = page.getByRole('dialog', { name: 'Connect Claude Code' });
+      await expect(dialog.getByText('Check that the page is from Anthropic and names Claude Code.')).toBeVisible();
+      await expect(dialog.getByLabel('Approve it at Anthropic, then paste the code here')).toBeFocused();
+      await picture(page, `connect-claude-${String(size.width)}`);
+      await paste(page, `${'a'.repeat(40)}#${'b'.repeat(40)}`);
+      await expect.poll(() => held.replies).toEqual([{ session: 's1', code: `${'a'.repeat(40)}#${'b'.repeat(40)}` }]);
+      held.signIns = [{ program: 'claude_code', deviceId: null, copiedAt: '2026-12-31T10:00:00Z' }];
+      push(hub, 'SUCCEEDED');
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText('The hub is signed in to Claude Code')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Start a session' })).toBeFocused();
+      expect((await seen(page)).clicks).toBe(1);
+      await picture(page, `connected-claude-${String(size.width)}`);
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
+    });
+
+    test('IT-9: Codex takes one click, and its code is on the clipboard before its page opens', async ({ page, context, hub }) => {
+      const held = await openEmpty(page, context);
+      const vendor = page.waitForEvent('popup');
+      await tile(page, 'Codex').click();
+      await expect.poll(() => push(hub, 'CHALLENGE', { url: OPENAI, code: CODE })).toBe(1);
+      await expect((await vendor).getByRole('heading', { name: 'Vendor' })).toBeVisible();
+      await expect(page.getByRole('dialog').getByText(CODE)).toBeVisible();
+      await picture(page, `connect-codex-${String(size.width)}`);
+      held.signIns = [{ program: 'codex', deviceId: null, copiedAt: '2026-12-31T10:00:00Z' }];
+      push(hub, 'SUCCEEDED');
+      await expect(page.getByText('The hub is signed in to Codex')).toBeVisible();
+      expect(await seen(page)).toEqual({ clicks: 1, copied: [CODE] });
+    });
+
+    test('IT-9: a cloud opens its own form with the focus in the key', async ({ page, context }) => {
+      await openEmpty(page, context);
+      await tile(page, 'Hetzner Cloud').click();
+      const dialog = page.getByRole('dialog', { name: 'Connect Hetzner Cloud' });
+      await expect(dialog.getByLabel('API token')).toBeFocused();
+      await picture(page, `connect-hetzner-${String(size.width)}`);
+      await page.keyboard.type('fake-token');
+      await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText('Hetzner Cloud is connected')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'New server' })).toBeVisible();
+      expect((await seen(page)).clicks).toBe(2);
+      await picture(page, `connected-hetzner-${String(size.width)}`);
+    });
+
+  });
+}
+
+test('IT-9: GitHub takes one click to its page', async ({ page, context }) => {
+  const held = await openEmpty(page, context);
+  const vendor = page.waitForEvent('popup');
+  await tile(page, 'GitHub').click();
+  const tab = await vendor;
+  await expect(tab.getByRole('heading', { name: 'Vendor' })).toBeVisible();
+  expect(tab.url()).toBe(`${GITHUB}?once=sample`);
+  await expect(page.getByRole('dialog', { name: 'Connect GitHub' }).getByRole('button', { name: 'Continue in browser' })).toBeVisible();
+  expect((await seen(page)).clicks).toBe(1);
+  await picture(page, 'connect-github');
+  const reads = held.attemptReads;
+  await page.waitForTimeout(500);
+  expect(held.attemptReads - reads, 'an open connection is not read again and again').toBe(0);
+});
+
+test('IT-9: Make a bot opens the form of a new bot', async ({ page, context, hub }) => {
+  const held = await openEmpty(page, context);
+  await tile(page, 'Codex').click();
+  await expect.poll(() => push(hub, 'CHALLENGE', { url: OPENAI, code: CODE })).toBe(1);
+  held.signIns = [{ program: 'codex', deviceId: null, copiedAt: '2026-12-31T10:00:00Z' }];
+  push(hub, 'SUCCEEDED');
+  await page.getByRole('link', { name: 'Make a bot' }).click();
+  await expect(page).toHaveURL(/\/code$/);
+  await expect(page.getByRole('dialog', { name: 'New bot' })).toBeVisible();
+  await picture(page, 'new-bot');
+});
+
+for (const size of WIDTHS) {
+  test.describe(`the choice at ${String(size.width)} px`, () => {
+    test.use({ viewport: size });
+
+    test('ITG-009: Add searches each kind, and Back returns to the choice', async ({ page, context }) => {
+      await openEmpty(page, context);
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      await picture(page, `first-use-${String(size.width)}`);
+      await section(page, 'Integrations').getByRole('button', { name: 'Add', exact: true }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByRole('button', { name: /^Codex/ })).toBeVisible();
+      await picture(page, `add-${String(size.width)}`);
+      await dialog.getByRole('searchbox').fill('dawa');
+      await dialog.getByRole('button', { name: /^Dawarich/ }).click();
+      await expect(dialog.getByLabel('Address')).toBeFocused();
+      await dialog.getByRole('button', { name: 'All integrations' }).click();
+      await expect(page.getByRole('dialog', { name: 'Add an integration' })).toBeVisible();
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
+    });
+  });
+}
