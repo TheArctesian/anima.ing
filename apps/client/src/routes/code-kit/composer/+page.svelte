@@ -5,7 +5,7 @@
   import Card from '$lib/code/composer/Card.svelte';
   import Composer from '$lib/code/composer/Composer.svelte';
   import Attachments from '$lib/code/composer/attachments/Attachments.svelte';
-  import { CAN } from '$lib/code/composer/draft';
+  import { CAN, cannot } from '$lib/code/composer/draft';
   import MentionMenu from '$lib/code/composer/mentions/MentionMenu.svelte';
   import { triggerAt } from '$lib/code/composer/mentions/trigger';
   import ModelPicker from '$lib/code/composer/picker/ModelPicker.svelte';
@@ -29,6 +29,7 @@
     { name: 'empty', prompt: 'Read @no-such-file-anywhere' },
   ].map((menu) => ({ ...menu, trigger: triggerAt(menu.prompt, menu.prompt.length) }));
   let choice = $state(pickerChoice);
+  let barChoice = $state(pickerChoice);
   let pickerOpen = $state(false);
   const stands = $state<Record<string, HTMLElement | undefined>>({});
 </script>
@@ -74,6 +75,13 @@
   <Section title="Model, effort and permissions">
     <div class="picker" data-kit="picker">
       <ModelPicker catalogue={pickerCatalogue} value={choice} onChange={(next) => (choice = next)} can={CAN} bind:open={pickerOpen} />
+    </div>
+  </Section>
+
+  <Section title="Reasoning bars and read-only preview">
+    <div class="pills" data-kit="effort-bars">
+      <ModelPicker catalogue={pickerCatalogue} value={barChoice} onChange={(next) => (barChoice = next)} effortDisplay="bars" can={CAN} />
+      <ModelPicker catalogue={pickerCatalogue} value={barChoice} onChange={() => undefined} effortDisplay="bars" size="xs" can={cannot('This preview is read-only.')} />
     </div>
   </Section>
 
