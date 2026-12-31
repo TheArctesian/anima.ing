@@ -15677,6 +15677,7 @@ Use a hub and an `anima` command of this change, signed in with `anima login`, a
 8. Delete the token at Cloudflare, then run `anima domain list`. Expected: it says that Cloudflare refused the token, and
    `anima domain account list` shows the same under "FAULT".
 9. Run `anima domain account disconnect NAME`. Expected: the account is gone from the list, and your records at Cloudflare are the same.
+
 ## HT-553 — One click connects Claude Code, Codex and GitHub
 
 Status: Open. Task IT-9 of [extensions-plan.md](plans/extensions-plan.md) (ITG-001, ITG-009, ITG-012).
