@@ -10,6 +10,11 @@ async function desktop(page: Page, theme: string, nightly: boolean) {
     localStorage.setItem('anima.hubAddress', origin);
     localStorage.setItem('anima.theme', theme);
     const calls = { opened: [] as string[], downloads: [] as number[], writes: [] as string[], restarts: 0 };
+    const replies: Record<string, unknown> = {
+      access_token_read: token, command_line_adopt: null, link_status: { joined: false }, agent_threads_list: [],
+      'plugin:app|version': '1.0.0',
+      'plugin:app|identifier': nightly ? 'ing.anima.desktop.nightly' : 'ing.anima.desktop',
+    };
     Reflect.set(window, 'updateCalls', calls);
     Reflect.set(window, 'isTauri', true);
     Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: () => undefined });
@@ -19,12 +24,7 @@ async function desktop(page: Page, theme: string, nightly: boolean) {
       unregisterCallback: () => undefined,
       convertFileSrc: (path: string) => path,
       invoke: async (name: string, args: { url: string; rid: number }) => {
-        if (name === 'access_token_read') return token;
-        if (name === 'command_line_adopt') return null;
-        if (name === 'link_status') return { joined: false };
-        if (name === 'agent_threads_list') return [];
-        if (name === 'plugin:app|version') return '1.0.0';
-        if (name === 'plugin:app|identifier') return nightly ? 'ing.anima.desktop.nightly' : 'ing.anima.desktop';
+        if (Object.hasOwn(replies, name)) return replies[name];
         if (name === 'plugin:updater|check') return { rid: 11 + calls.downloads.length, version: '1.1.0', currentVersion: '1.0.0' };
         if (name === 'update_download') {
           calls.downloads.push(args.rid);

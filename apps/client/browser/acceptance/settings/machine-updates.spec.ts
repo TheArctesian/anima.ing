@@ -85,6 +85,41 @@ async function validateWindow(page: Page) {
   await expect(save).toBeDisabled();
 }
 
+async function reviewOffer(page: Page) {
+  const writes = await prepare(page, false);
+  const choices: (string | null)[] = [];
+  await onOperations(page, ['RolloutPlan'], route => {
+    const { variables } = route.request().postDataJSON() as { variables: { firstDeviceId: string | null } };
+    choices.push(variables.firstDeviceId);
+    const order = variables.firstDeviceId === 'bravo' ? ['bravo', 'alpha'] : ['alpha', 'bravo'];
+    const steps = order.map(name => ({ machines: [{ deviceName: name, deviceId: name, connected: true, hubComputer: false }] }));
+    return route.fulfill({ json: { data: { rolloutPlan: { version: '1.2.0', refusal: null, steps } } } });
+  });
+  await page.goto('/devices');
+  const notice = page.getByRole('status').filter({ hasText: 'Anima 1.2.0 is available for 2 machines' });
+  const review = notice.getByRole('button', { name: 'Review update' });
+  await expect(page.getByRole('button', { name: 'VNC to mac-mini' })).toBeVisible();
+  await capture(review, 'review-offer');
+  await review.press('Enter');
+  await expect(page).toHaveURL(/\/settings#settings-machine-updates$/);
+  await notice.getByRole('button', { name: 'Close' }).click();
+  await expect(review).toHaveCount(0);
+  const open = section(page, 'Machine updates').getByRole('button', { name: 'Update machines' });
+  await open.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Update machines to 1.2.0' });
+  await expect(dialog).toContainText('alpha updates first.');
+  const first = dialog.getByRole('combobox', { name: 'First machine' });
+  await first.selectOption('bravo');
+  await expect(dialog).toContainText('bravo updates first.');
+  await expect(dialog.getByRole('list', { name: 'Remaining steps' })).toContainText('Step 2 alpha');
+  await capture(first, 'replanned');
+  await dialog.getByRole('button', { name: 'Cancel' }).press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(open).toBeFocused();
+  expect(choices).toEqual([null, 'bravo']);
+  expect(writes).toEqual([]);
+}
+
 for (const theme of ['light', 'dark'] as const) {
   test.describe('Machine updates ' + theme, () => {
     test.use({ signedIn: true, viewport: { width: 1280, height: 900 }, timezoneId: 'UTC', reducedMotion: 'reduce' });
@@ -112,38 +147,7 @@ for (const theme of ['light', 'dark'] as const) {
     });
 
     test('ROL-025: review a machine offer and replan the first step without starting', async ({ page, hub, watch }) => {
-      const writes = await prepare(page, false);
-      const choices: (string | null)[] = [];
-      await onOperations(page, ['RolloutPlan'], route => {
-        const { variables } = route.request().postDataJSON() as { variables: { firstDeviceId: string | null } };
-        choices.push(variables.firstDeviceId);
-        const order = variables.firstDeviceId === 'bravo' ? ['bravo', 'alpha'] : ['alpha', 'bravo'];
-        const steps = order.map(name => ({ machines: [{ deviceName: name, deviceId: name, connected: true, hubComputer: false }] }));
-        return route.fulfill({ json: { data: { rolloutPlan: { version: '1.2.0', refusal: null, steps } } } });
-      });
-      await page.goto('/devices');
-      const notice = page.getByRole('status').filter({ hasText: 'Anima 1.2.0 is available for 2 machines' });
-      const review = notice.getByRole('button', { name: 'Review update' });
-      await expect(page.getByRole('button', { name: 'VNC to mac-mini' })).toBeVisible();
-      await capture(review, 'review-offer');
-      await review.press('Enter');
-      await expect(page).toHaveURL(/\/settings#settings-machine-updates$/);
-      await notice.getByRole('button', { name: 'Close' }).click();
-      await expect(review).toHaveCount(0);
-      const open = section(page, 'Machine updates').getByRole('button', { name: 'Update machines' });
-      await open.press('Enter');
-      const dialog = page.getByRole('dialog', { name: 'Update machines to 1.2.0' });
-      await expect(dialog).toContainText('alpha updates first.');
-      const first = dialog.getByRole('combobox', { name: 'First machine' });
-      await first.selectOption('bravo');
-      await expect(dialog).toContainText('bravo updates first.');
-      await expect(dialog.getByRole('list', { name: 'Remaining steps' })).toContainText('Step 2 alpha');
-      await capture(first, 'replanned');
-      await dialog.getByRole('button', { name: 'Cancel' }).press('Enter');
-      await expect(dialog).toBeHidden();
-      await expect(open).toBeFocused();
-      expect(choices).toEqual([null, 'bravo']);
-      expect(writes).toEqual([]);
+      await reviewOffer(page);
       expect(hub.recording.foreignRequests).toBe(0);
       expect(watch.pageErrors).toEqual([]);
     });
