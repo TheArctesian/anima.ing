@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TERMINALS, NO_TERMINALS, activated, added, ended, titleOf, type TerminalGroup } from './group';
+import { MAX_TERMINALS, NO_TERMINALS, activated, added, ended, type TerminalGroup } from './group';
 import { actionLabel, closeLabel, closeQuestion, failureWords, groupWords } from './words';
 
 const pane = (id: string) => ({ id, label: `zsh ${id}` });
@@ -30,9 +30,7 @@ describe('the terminals of a tab', () => {
     expect(ended(of('a', 'b'), 'b').direction).toBeUndefined();
   });
 
-  it('names the tab after the active terminal', () => {
-    expect(titleOf(activated(of('a', 'b'), 'a'))).toBe('zsh a');
-    expect(titleOf(NO_TERMINALS)).toBe('Terminal');
+  it('keeps the active terminal when the chosen one is not in the group', () => {
     expect(activated(of('a'), 'zz').active).toBe('a');
   });
 });

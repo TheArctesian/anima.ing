@@ -49,11 +49,11 @@ export interface FileFacts {
 /** The kind and the MIME type a file is attached with, or `unsupported` for an image nothing can show or send. */
 export type Classified = { readonly kind: AttachmentKind; readonly mime: string } | { readonly kind: 'unsupported' };
 
-/** 03 "Limits". `fileBytes` is null while the server takes no files that are not images. */
+/** 03 "Limits". */
 export interface Limits {
   readonly count: number;
   readonly imageBytes: number;
-  readonly fileBytes: number | null;
+  readonly fileBytes: number;
   /** The most bytes of the images of one message together. */
   readonly imagesBytes: number;
   readonly promptChars: number;
@@ -162,16 +162,13 @@ export function sizeWords(bytes: number): string {
 }
 
 function limitWords(bytes: number): string {
-  if (bytes >= MB && bytes % MB === 0) return `${String(bytes / MB)} MB`;
-  if (bytes >= 1024 && bytes % 1024 === 0) return `${String(bytes / 1024)} KB`;
-  return bytes === 1 ? '1 byte' : `${String(bytes)} bytes`;
+  return `${String(bytes / MB)} MB`;
 }
 
 /** 03 "Error and toast strings": the words of each refusal, as T3 writes them. */
 export const REFUSAL = {
   full: (max: number) => `You can attach up to ${String(max)} files per message.`,
   unsupported: (name: string) => `'${name}' is not a supported image type. Attach GIF, HEIC, HEIF, JPEG, PNG, or WebP images.`,
-  noFiles: () => 'This server does not support file attachments.',
   empty: (name: string) => `'${name}' is empty or could not be read.`,
   tooLarge: (name: string, limit: number) => `'${name}' exceeds the ${limitWords(limit)} attachment limit.`,
   notAnImage: (name: string) => `'${name}' could not be read as an image.`,
@@ -196,10 +193,8 @@ function refusal(file: FileFacts, sort: { readonly kind: AttachmentKind; readonl
   if (sort.kind === 'image' && file.size <= 0) return REFUSAL.empty(file.name);
   if (sentAsImage(sort.mime)) return file.size > limits.imageBytes ? REFUSAL.imageTooLarge(file.name) : null;
   // An image that the runner takes as a file has the limit of a file.
-  const most = sort.kind === 'image' ? (limits.fileBytes ?? limits.imageBytes) : limits.fileBytes;
-  if (most === null) return REFUSAL.noFiles();
   if (file.size <= 0) return REFUSAL.empty(file.name);
-  return file.size > most ? REFUSAL.tooLarge(file.name, most) : null;
+  return file.size > limits.fileBytes ? REFUSAL.tooLarge(file.name, limits.fileBytes) : null;
 }
 
 /**
@@ -255,18 +250,6 @@ export function fileIcon(attachment: Pick<Attachment, 'kind' | 'name'>): CodeIco
   return attachment.kind === 'text' ? 'file-text' : 'file';
 }
 
-/** What a paste holds, read from the clipboard event by the composer. */
-export interface ClipboardFacts {
-  readonly files: readonly FileFacts[];
-  /** How many of the clipboard's entries are folders. */
-  readonly folders: number;
-  readonly plainText: string;
-  /** The paste was made with "paste as text" (Cmd+Shift+V, Ctrl+Shift+V). */
-  readonly asText: boolean;
-  /** The clipboard holds chips copied from a composer: the editor pastes those itself. */
-  readonly chips: boolean;
-}
-
 /** What a paste meets in the draft. */
 export interface DraftFacts {
   readonly promptLength: number;
@@ -278,7 +261,6 @@ export interface DraftFacts {
 }
 
 export type PasteDecision =
-  | { readonly act: 'attach'; readonly folders: boolean }
   | { readonly act: 'fold'; readonly name: string; readonly mime: string }
   | { readonly act: 'refuse'; readonly title: string; readonly description: string }
   | { readonly act: 'editor' };
@@ -300,28 +282,17 @@ export function foldedWords(name: string, bytes: number, mac: boolean): { title:
   return { title: `Large paste attached as ${name}`, description: `${sizeWords(bytes)} · Use ${mac ? '⌘⇧V' : 'Ctrl+Shift+V'} to keep a large paste inline.` };
 }
 
-/** T3's `shouldHandleComposerAttachmentPaste`: an image of any sort always attaches; a plain file only when no text came with it. */
-function filesAttach(clip: ClipboardFacts): boolean {
-  if (clip.files.length === 0 || clip.chips) return false;
-  if (clip.asText && clip.plainText.length > 0) return false;
-  const picture = (file: FileFacts): boolean => isDng(file) || isSvg(file) || ['image', 'unsupported'].includes(classify(file).kind);
-  return clip.files.some(picture) || clip.plainText.length === 0;
-}
-
 /**
- * 03 "Paste decision": attach the clipboard's files, fold a long text into a text file, refuse, or let the editor
- * paste. The length is counted in characters and in UTF-8 bytes, as T3 does (`pastedTextDisposition`).
+ * 03 "Paste decision": fold a long text into a text file, refuse, or let the editor paste. The length is counted in characters and in UTF-8 bytes, as T3 does (`pastedTextDisposition`).
  */
-export function pasteDecision(clip: ClipboardFacts, draft: DraftFacts, limits: Limits = LIMITS): PasteDecision {
-  if (clip.folders > 0 || filesAttach(clip)) return { act: 'attach', folders: clip.folders > 0 };
-  const text = clip.plainText;
-  if (clip.chips || clip.asText || text.length === 0) return TO_EDITOR;
+export function pasteDecision(text: string, draft: DraftFacts, limits: Limits = LIMITS): PasteDecision {
+  if (text.length === 0) return TO_EDITOR;
   const start = Math.max(0, Math.min(draft.promptLength, draft.selection.start));
   const end = Math.max(start, Math.min(draft.promptLength, draft.selection.end));
   const breaksPrompt = draft.promptLength - (end - start) + text.length > limits.promptChars;
   const bytes = new TextEncoder().encode(text).byteLength;
   if (!breaksPrompt && text.length < limits.foldBytes && bytes < limits.foldBytes) return TO_EDITOR;
-  if (!draft.room || limits.fileBytes === null) {
+  if (!draft.room) {
     return breaksPrompt ? { act: 'refuse', title: 'Pasted text is too large for this message', description: 'Remove some text or an attachment, then paste again.' } : TO_EDITOR;
   }
   if (bytes > limits.fileBytes) {

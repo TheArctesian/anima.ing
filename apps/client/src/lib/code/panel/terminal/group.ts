@@ -43,8 +43,3 @@ export function ended(group: TerminalGroup, id: string): TerminalGroup {
   const active = group.active === id ? ((terminals[at] ?? terminals[at - 1])?.id ?? null) : group.active;
   return { terminals, active, direction: terminals.length > 1 ? group.direction : undefined };
 }
-
-/** The title of the tab: the words of the active terminal. */
-export function titleOf(group: TerminalGroup): string {
-  return group.terminals.find((each) => each.id === group.active)?.label ?? 'Terminal';
-}
