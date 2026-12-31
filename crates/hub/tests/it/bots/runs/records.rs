@@ -57,6 +57,7 @@ pub(super) fn restarted(scene: &Scene, pool: &PgPool) -> Starter {
         vault: test_vault(),
         forge: Arc::clone(&scene.github) as Arc<dyn Forge>,
         nodes: Arc::new(Facts(READY, Vec::new())),
+        leads: Arc::new(super::nodes::NoLeads),
         clock: Arc::new(anima_hub::clock::FixedClock(crate::hub::start())),
         random: || Some([9; 16]),
     })

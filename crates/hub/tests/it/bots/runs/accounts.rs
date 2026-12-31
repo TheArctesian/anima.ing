@@ -52,6 +52,10 @@ impl Nodes for Accounts {
             .into_iter()
             .collect())
     }
+
+    async fn gives_lead_tools(&self, _: DeviceId) -> Result<bool, NodeUnreadable> {
+        Ok(true)
+    }
 }
 
 async fn copied_from(pool: &PgPool) -> Vec<(String, Uuid)> {

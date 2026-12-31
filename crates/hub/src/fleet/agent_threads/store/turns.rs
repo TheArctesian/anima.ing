@@ -68,3 +68,18 @@ pub(in crate::fleet::agent_threads) async fn last_turn(
     .fetch_optional(db)
     .await
 }
+
+/// Whether the thread had a turn, or is not idle: a new one is idle before its first prompt.
+pub(in crate::fleet::agent_threads) async fn began(
+    db: &PgPool,
+    id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        r"SELECT EXISTS (SELECT 1 FROM agent_threads.summaries WHERE id = $1 AND state <> 'idle')
+              OR EXISTS (SELECT 1 FROM agent_threads.entries WHERE thread_id = $1
+                  AND content #>> '{event,kind}' IN ('turn_started', 'turn_ended'))",
+    )
+    .bind(id)
+    .fetch_one(db)
+    .await
+}

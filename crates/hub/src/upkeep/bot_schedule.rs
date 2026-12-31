@@ -106,4 +106,10 @@ impl Nodes for NodeFacts {
             })
             .collect())
     }
+
+    async fn gives_lead_tools(&self, device: DeviceId) -> Result<bool, NodeUnreadable> {
+        agent_threads::gives_lead_tools(&self.db, device)
+            .await
+            .map_err(unreadable)
+    }
 }

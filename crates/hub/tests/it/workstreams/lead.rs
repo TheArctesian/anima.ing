@@ -7,6 +7,7 @@ mod claim;
 mod proposals;
 mod reading;
 mod secrecy;
+mod starts;
 mod unknown;
 mod waiting;
 
@@ -30,6 +31,7 @@ const PROPOSE: &str = "anima_workstream_piece_propose";
 const MOVE: &str = "anima_workstream_piece_move";
 const PROPOSE_DROP: &str = "anima_workstream_piece_propose_drop";
 const ASK: &str = "anima_workstream_question_ask";
+const START: &str = "anima_workstream_start_piece";
 const SUMMARISE: &str = "anima_workstream_summary_write";
 
 /// The person's side of the hub, and the daemon of `pve-01`.
@@ -85,15 +87,19 @@ impl Desk {
         (status, serde_json::from_str(&text).unwrap_or(Value::Null))
     }
 
-    async fn claim(&self) -> (StatusCode, Value) {
-        let offer = json!({
+    /// What the daemon of the device says when it asks for work.
+    fn offer() -> Value {
+        json!({
             "device": PVE_01, "switch": "on", "threads": "on",
             "types": ["agent_thread"], "kinds": ["person"], "os": "linux",
             "architecture": "x86_64",
             "free": {"slots": 1, "memoryBytes": 0, "diskBytes": 0},
             "threadTargets": [{"project": PROJECT, "folder": FOLDER, "program": "codex"}]
-        });
-        self.post("/work/v1/claim", offer).await
+        })
+    }
+
+    async fn claim(&self) -> (StatusCode, Value) {
+        self.post("/work/v1/claim", Self::offer()).await
     }
 
     /// A new launch that waits for the device.

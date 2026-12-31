@@ -205,6 +205,7 @@ const fn kind_words(kind: TriggerKind) -> &'static str {
         TriggerKind::PullRequestOpened => "an opened pull request",
         TriggerKind::Schedule => "a time of the schedule",
         TriggerKind::Manual => "a run by hand",
+        TriggerKind::Workstream => "a workstream",
     }
 }
 
