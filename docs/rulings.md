@@ -11107,3 +11107,21 @@ link to the page of the account where a card is added or changed. The card numbe
 application, `anima billing` and the MCP tool never take card data.
 
 It does not decide: a different layout of the account panel, the history of charges, or a release.
+
+## R-NEW-sshconfigdefault — The devices of a person are in their SSH programs by default
+
+Operator, 2026-12-31, first-hand in the session that records it. They asked if Anima.ing can give its machines to Claude Code
+and other multiplexers, "so we provide value as a machine connection hub even if people don't want" to use the application.
+The session proposed entries in the SSH configuration of the person. The operator: "Going beyond claude code or anything else
+this should be on by default" (spelling corrected). The session gave the limits below and asked if it should write this into the
+plan with that ruling. The answer: "Sure how can we ensure this is as smooth as possible".
+
+It decides the direction of Section 19 of [cli-mcp-plan.md](plans/cli-mcp-plan.md):
+
+1. A sign-in to Anima.ing writes an entry for each device that can open SSH, with no question first. It tells the person one
+   time, and one command turns it off. For these entries this replaces the yes-first rule of REP-025.
+2. The entries are for each program that uses SSH, not for one vendor.
+3. The default does not turn on SSH on a device, and an API key still opens no session (INT-003).
+
+It does not decide: how a program signs in to a device (OD-CMD12), what keeps the list current (OD-CMD13), a requirement of
+Section 19 or a change of a contract (PLN-007, CON-001).

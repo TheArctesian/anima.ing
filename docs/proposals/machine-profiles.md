@@ -110,7 +110,9 @@ A step that fails does not stop the rest.
   marked-block rule as [shell-prompt.md](shell-prompt.md) (INS-009).
 - **REP-025.** The profile may include an `ssh` host entry for each device, so that plain
   `ssh studio` goes through Anima.ing in the same way as `anima ssh studio`. Writing that entry
-  is a marked block in `~/.ssh/config`, with the same yes-first rule as the prompt (CMD-038).
+  is a marked block in `~/.ssh/config`. Section 19 of [cli-mcp-plan.md](../plans/cli-mcp-plan.md)
+  (CMD-046 to CMD-054) owns this function. It is on by default and does not ask first
+  (R-NEW-sshconfigdefault).
 
 ## First version and later
 
