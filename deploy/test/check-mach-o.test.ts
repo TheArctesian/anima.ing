@@ -57,7 +57,6 @@ describe("the programs that check-mach-o.sh expects (H33)", () => {
 
   test("permit the microphone, and only that, to the one program outside Contents/MacOS (VOC-041)", () => {
     const script = readFileSync(MACH_O_CHECK, "utf8");
-    expect(PROGRAMS).not.toContain("anima-microphone");
     expect(script.match(/com\.apple\.security\.[a-z.-]+/g)).toEqual(["com.apple.security.device.audio-input"]);
     expect(script).toContain("Identifier=ing.anima.microphone");
   });

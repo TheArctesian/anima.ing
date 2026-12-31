@@ -13,7 +13,6 @@ const EXPECTED: &str = "RESULT: 8";
 enum ResultKind {
     Pass,
     RubricMismatch,
-    ProviderUnavailable,
     Incomplete,
 }
 
@@ -29,25 +28,11 @@ struct Report<'a> {
     result: ResultKind,
 }
 
-#[derive(Clone, Copy)]
-enum FixtureOutput<'a> {
-    Exchange(&'a str),
-    ProviderUnavailable,
-}
-
-fn evaluate<'a>(
-    fixture: &'a str,
-    program: Program,
-    model: &'a str,
-    output: FixtureOutput<'_>,
-) -> Report<'a> {
-    let events = match output {
-        FixtureOutput::Exchange(lines) => match program {
-            Program::Codex => codex(lines),
-            Program::ClaudeCode => claude(lines),
-            Program::Grok => panic!("no Grok fixture for this rubric"),
-        },
-        FixtureOutput::ProviderUnavailable => Vec::new(),
+fn evaluate<'a>(fixture: &'a str, program: Program, model: &'a str, lines: &str) -> Report<'a> {
+    let events = match program {
+        Program::Codex => codex(lines),
+        Program::ClaudeCode => claude(lines),
+        Program::Grok => panic!("no Grok fixture for this rubric"),
     };
     let observed = events
         .iter()
@@ -56,9 +41,7 @@ fn evaluate<'a>(
             _ => None,
         })
         .collect::<Vec<_>>();
-    let result = if matches!(output, FixtureOutput::ProviderUnavailable) {
-        ResultKind::ProviderUnavailable
-    } else if ends(&events) != [TurnOutcome::Completed] {
+    let result = if ends(&events) != [TurnOutcome::Completed] {
         ResultKind::Incomplete
     } else if observed == [EXPECTED] {
         ResultKind::Pass
@@ -78,7 +61,7 @@ fn evaluate<'a>(
 }
 
 #[test]
-fn code_output_evaluations_record_results_separately_from_provider_availability() {
+fn code_output_evaluations_grade_the_final_message() {
     let codex_pass = r#"{"method":"item/agentMessage/delta","params":{"delta":"RESULT: "}}
 {"method":"item/agentMessage/delta","params":{"delta":"8"}}
 {"method":"item/completed","params":{"item":{"type":"agentMessage","id":"fixture-answer","text":"RESULT: 8"}}}
@@ -88,44 +71,37 @@ fn code_output_evaluations_record_results_separately_from_provider_availability(
     let streamed_only = r#"{"method":"item/agentMessage/delta","params":{"delta":"RESULT: 8"}}"#;
     let wrong_final = codex_pass.replace("\"text\":\"RESULT: 8\"", "\"text\":\"RESULT: 9\"");
 
-    for (fixture, program, model, output, expected) in [
+    for (fixture, program, model, lines, expected) in [
         (
             "codex-final",
             Program::Codex,
             "synthetic-codex",
-            FixtureOutput::Exchange(codex_pass),
+            codex_pass,
             ResultKind::Pass,
         ),
         (
             "claude-final",
             Program::ClaudeCode,
             "synthetic-claude",
-            FixtureOutput::Exchange(claude_pass),
+            claude_pass,
             ResultKind::Pass,
         ),
         (
             "wrong-final",
             Program::Codex,
             "synthetic-codex",
-            FixtureOutput::Exchange(&wrong_final),
+            &wrong_final,
             ResultKind::RubricMismatch,
         ),
         (
             "interrupted",
             Program::Codex,
             "synthetic-codex",
-            FixtureOutput::Exchange(streamed_only),
+            streamed_only,
             ResultKind::Incomplete,
         ),
-        (
-            "provider-unavailable",
-            Program::ClaudeCode,
-            "synthetic-claude",
-            FixtureOutput::ProviderUnavailable,
-            ResultKind::ProviderUnavailable,
-        ),
     ] {
-        let report = evaluate(fixture, program, model, output);
+        let report = evaluate(fixture, program, model, lines);
         assert_eq!(report.result, expected, "{report:?}");
         println!(
             "{}",

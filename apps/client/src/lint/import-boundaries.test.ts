@@ -100,7 +100,7 @@ describe('ESLint updater boundary (UPD-001)', () => {
 
   it('UPD-001: the lazy dynamic import is allowed, and tests may import the updater', async () => {
     const lazy = "export const load = () => import('$lib/desktop/updater');\n";
-    expect(await rulesFired(lazy, updatesFile)).not.toContain(tsRule);
+    expect(await rulesFired(lazy, updatesFile)).toEqual([]);
     const value = "import { desktopUpdater } from '$lib/desktop/updater';\nexport const u = desktopUpdater;\n";
     expect(await rulesFired(value, 'apps/client/src/lib/updates/sample.test.ts')).not.toContain(tsRule);
   });

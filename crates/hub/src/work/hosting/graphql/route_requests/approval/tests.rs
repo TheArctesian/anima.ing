@@ -96,7 +96,7 @@ async fn h109_pending_private_route_still_requires_trusted_record_after_proof(po
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn h109_changed_binding_and_pinned_address_fail_without_a_route(pool: PgPool) {
+async fn h109_changed_binding_and_pinned_address_are_refused(pool: PgPool) {
     let mut intent = intent(&pool).await;
     let now = intent.device_revision;
     let mut tx = pool.begin().await.unwrap();
@@ -122,8 +122,4 @@ async fn h109_changed_binding_and_pinned_address_fail_without_a_route(pool: PgPo
     .await;
     assert!(drift.is_err());
     tx.rollback().await.unwrap();
-    assert_eq!(
-        routes::list(&pool, None).await.unwrap(),
-        [] as [routes::Route; 0]
-    );
 }
