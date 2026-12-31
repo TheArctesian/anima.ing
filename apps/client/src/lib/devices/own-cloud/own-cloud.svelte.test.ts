@@ -80,9 +80,17 @@ async function press(target: HTMLElement, text: string): Promise<void> {
 
 function control(target: HTMLElement, label: string): HTMLInputElement | HTMLSelectElement {
   const name = [...target.querySelectorAll('label')].find((one) => one.textContent.trim().startsWith(label));
-  const found = name === undefined ? null : document.getElementById(name.htmlFor);
+  const found = name === undefined ? target.querySelector(`input[aria-label="${label}"]`) : document.getElementById(name.htmlFor);
   if (found instanceof HTMLInputElement || found instanceof HTMLSelectElement) return found;
   throw new Error(`no field ${label}: ${target.textContent}`);
+}
+
+/** Chooses a tile by its value. */
+function pick(target: HTMLElement, value: string): void {
+  const tile = target.querySelector<HTMLInputElement>(`input[type="radio"][value="${value}"]`);
+  if (tile === null) throw new Error(`no tile ${value}: ${target.textContent}`);
+  tile.click();
+  flushSync();
 }
 
 function fill(target: HTMLElement, label: string, value: string): void {
@@ -134,22 +142,12 @@ describe('servers in the person’s own cloud (CVM-030)', () => {
     await press(target, 'Make server');
     expect(api.create, 'not a host name').not.toHaveBeenCalled();
     fill(target, 'Name', 'web-1');
-    fill(target, 'Location', 'ash');
+    pick(target, 'ash');
     expect(target.textContent).toContain('does not say the price');
-    fill(target, 'System', 'debian');
+    pick(target, 'debian');
     await press(target, 'Make server');
     expect(api.create).toHaveBeenCalledOnce();
     expect(api.create).toHaveBeenCalledWith({ account: 'a1', name: 'web-1', location: 'ash', image: 'debian', type: 'cx23', sshKeys: [], end: KEPT });
-  });
-
-  it('sends a size by hand for a provider that has no types', async () => {
-    const api = fakeApi([HOME], [[]]);
-    const target = await open(api);
-    await press(target, 'New server');
-    fill(target, 'Name', 'lab');
-    fill(target, 'CPU cores', '4');
-    await press(target, 'Make server');
-    expect(api.create).toHaveBeenCalledWith({ account: 'a2', name: 'lab', location: 'fsn1', image: 'ubuntu', size: { cores: 4, memoryMb: 2048, diskGb: 20 }, sshKeys: [], end: KEPT });
   });
 });
 
@@ -191,7 +189,8 @@ describe('limits and automatic delete (CVM-031, CVM-032)', () => {
     const target = await open(api);
     await press(target, 'New server');
     expect(target.textContent).not.toContain('without asking again');
-    fill(target, 'Delete it automatically', 'after-24');
+    await press(target, 'Keep it');
+    pick(target, 'after-24');
     expect(target.textContent).toContain('without asking again');
     fill(target, 'Name', 'web-1');
     await press(target, 'Make server');
@@ -204,7 +203,7 @@ describe('limits and automatic delete (CVM-031, CVM-032)', () => {
     expect(target.textContent).toContain('when idle for 90 minutes');
     expect(target.textContent).toContain('tries again: Hetzner says: protected');
     await press(target, 'Automatic delete');
-    fill(target, 'Delete it automatically', 'idle-8');
+    pick(target, 'idle-8');
     expect(target.textContent).toContain('waits for visitors');
     await press(target, 'Save');
     expect(api.end).toHaveBeenCalledWith('s1', { deleteAfterHours: null, idleMinutes: 480 });

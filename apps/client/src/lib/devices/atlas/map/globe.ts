@@ -109,7 +109,7 @@ export class Globe {
       if (fit && Math.abs(map.getZoom() - home) > 0.01) map.setZoom(home);
       map.setPadding(this.#padding());
       // A resize stops a turn that is under way, so the world view goes to its side at once.
-      if (!centered && this.#resting) map.jumpTo({ center: [this.#home.longitude, this.#home.latitude], zoom: home });
+      if (this.#resting && (!centered || this.#home !== UNPLACED)) map.jumpTo({ center: [this.#home.longitude, this.#home.latitude], zoom: home });
     });
     this.#size.observe(container);
     this.#palette = new MutationObserver(() => {

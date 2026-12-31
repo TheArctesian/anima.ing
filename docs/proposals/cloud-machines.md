@@ -472,6 +472,11 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
      stay on the computer. The number of servers and the automatic delete always start at one and at "Never": the first costs money
      and the second deletes a disk, so a person chooses them each time. No value is ordered before the person sees the price and presses
      the one button.
+  5. A person chooses with pictures and not in a column of fields (operator, 2026-12-31, in chat: "Icons and buttons please"). The
+     place is a pin on the globe of Devices, or one of the three nearest places. The size is one of three cards with the processor, the
+     memory, the disk and the price. The system is its mark. The name and the number are in one line. The automatic delete and the SSH
+     key are buttons that open their choices. "All" gives each other place, size and system. The price of the whole order and its button
+     stay in view. A way to a different page looks like a button.
 - **CVM-036.** Asked by the operator (2026-12-31, in chat); the API text waits for OD-CVM4. To connect an account takes as few steps as
   the provider permits.
   1. For each provider the hub gives the exact page, the exact names of the rights and, where the provider has a shell, one command

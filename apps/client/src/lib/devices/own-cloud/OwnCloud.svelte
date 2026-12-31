@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import ActionLink from './ActionLink.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import AccountRow from './accounts/AccountRow.svelte';
   import { onMount, type ComponentProps } from 'svelte';
@@ -86,12 +87,11 @@
   <div class="able">
     <p>{start}</p>
     <ul>
-      <li>Make one server, or up to {MOST_AT_ONCE} at once. Each joins this hub by itself.</li>
-      <li>See the price before you order, and set a limit for a month.</li>
-      <li>Let Anima delete a server after a time, or when it is idle.</li>
-      <li>Add the servers that the account has already.</li>
+      <li><Icon name="carbon:bare-metal-server" size="sm" />Make one server, or up to {MOST_AT_ONCE} at once</li>
+      <li><Icon name="carbon:chart-line" size="sm" />See the price first, and set a limit</li>
+      <li><Icon name="carbon:timer" size="sm" />Delete it after a time, or when idle</li>
+      <li><Icon name="carbon:download" size="sm" />Add the servers that you have</li>
     </ul>
-    <p>Your provider bills you.</p>
   </div>
 {/snippet}
 
@@ -105,15 +105,15 @@
   <div class="cloud">
     {#if cloud.problem !== null}
       <p role="alert">{cloud.problem.message}</p>
-      <FormButton reflow onclick={() => void load()}>Try again</FormButton>
+      <FormButton reflow icon="carbon:renew" onclick={() => void load()}>Try again</FormButton>
     {:else if accounts === null}
       <p role="status">Reading your cloud accounts…</p>
     {/if}
     {#if accounts?.length === 0 && provider !== undefined}
-      {@render able(`Connect your account at ${provider.name}, and you can:`)}
+      {@render able(`Your account at ${provider.name}, which bills you:`)}
       <ConnectAccount {api} {provider} {also} replaces={null} ondone={(account) => void connected(account)} />
     {:else if accounts?.length === 0}
-      {@render able('Connect your own account at Hetzner, DigitalOcean, Vultr, AWS, Azure, Google Cloud, OVHcloud or Proxmox, and you can:')}
+      {@render able('Your own account at Hetzner, DigitalOcean, Vultr, AWS, Azure, Google Cloud, OVHcloud or Proxmox, which bills you:')}
     {/if}
     {#if accounts !== null && accounts.length > 0 && provider !== undefined}
       <h3>{accounts.length === 1 ? 'Account' : 'Accounts'}</h3>
@@ -133,12 +133,12 @@
     {/if}
     {#if accounts !== null}
       <div class="actions">
-        {#if accounts.length > 0}<FormButton reflow tone="primary" onclick={() => { show('order'); }}>New server</FormButton>
-          <FormButton reflow onclick={() => { show('import'); }}>Import server</FormButton>{/if}
+        {#if accounts.length > 0}<FormButton reflow icon="carbon:add" tone="primary" onclick={() => { show('order'); }}>New server</FormButton>
+          <FormButton reflow icon="carbon:download" onclick={() => { show('import'); }}>Import server</FormButton>{/if}
         {#if provider === undefined}
-          <a href={resolve('/settings#settings-integrations')} onclick={() => onleave?.()}>{accounts.length > 0 ? 'Manage accounts' : 'Connect account'}<Icon name="carbon:arrow-right" size="sm" /></a>
+          <ActionLink icon={accounts.length > 0 ? 'carbon:settings-adjust' : 'carbon:connect'} primary={accounts.length === 0} href={resolve('/settings#settings-integrations')} onclick={() => onleave?.()}>{accounts.length > 0 ? 'Manage accounts' : 'Connect account'}</ActionLink>
         {:else if accounts.length > 0}
-          <FormButton reflow onclick={() => { show('connect'); }}>Connect another account</FormButton>
+          <FormButton reflow icon="carbon:connect" onclick={() => { show('connect'); }}>Connect another account</FormButton>
         {/if}
       </div>
     {/if}
@@ -160,15 +160,25 @@
 
   .able {
     display: grid;
-    gap: var(--space-1);
+    gap: var(--space-2);
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
 
   .able ul {
-    gap: var(--space-1);
-    padding-inline-start: var(--space-4);
-    list-style: disc;
+    grid-template-columns: repeat(auto-fit, minmax(min(calc(var(--space-16) * 3.5), 100%), 1fr));
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .able li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .able li :global(svg) {
+    color: var(--accent);
   }
 
   h3,
@@ -185,24 +195,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-  }
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-block-size: var(--control-md);
-    padding-inline: var(--space-2);
-    color: var(--accent);
-    text-decoration: none;
-  }
-
-  a:hover {
-    text-decoration: underline;
-  }
-
-  @media (pointer: coarse) {
-    a { min-block-size: var(--target-min-touch); }
   }
 
   [role='alert'] {

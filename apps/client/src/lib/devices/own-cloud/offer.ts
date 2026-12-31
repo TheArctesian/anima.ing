@@ -4,14 +4,17 @@ import type { Account, FoundServer, Options, Server } from './api';
 export interface Size {
   readonly id: string;
   readonly words: string;
+  readonly cores: number;
   readonly memoryMb: number;
+  readonly diskGb: number;
   readonly hourly: number | null;
   readonly monthly: number | null;
 }
 
+export const memoryOf = (memoryMb: number): string => (memoryMb >= 1024 ? `${String(Math.round(memoryMb / 102.4) / 10)} GB` : `${String(memoryMb)} MB`);
+
 function capacity(cores: number, memoryMb: number, diskGb: number): string {
-  const memory = memoryMb >= 1024 ? `${String(Math.round(memoryMb / 102.4) / 10)} GB` : `${String(memoryMb)} MB`;
-  return `${String(cores)} CPU, ${memory} memory${diskGb === 0 ? '' : `, ${String(diskGb)} GB disk`}`;
+  return `${String(cores)} CPU, ${memoryOf(memoryMb)} memory${diskGb === 0 ? '' : `, ${String(diskGb)} GB disk`}`;
 }
 
 /** The types of a place, the cheapest first; one with no known price is last, the smallest of them first. */
@@ -19,7 +22,7 @@ export function sizesIn(options: Options, place: string): readonly Size[] {
   const sizes = options.types.flatMap((type): Size[] => {
     const price = type.prices.find((one) => one.location === place);
     if (price === undefined) return [];
-    return [{ id: type.id, words: `${type.name}: ${capacity(type.cores, type.memoryMb, type.diskGb)}`, memoryMb: type.memoryMb, hourly: price.hourly ?? null, monthly: price.monthly ?? null }];
+    return [{ id: type.id, words: `${type.name}: ${capacity(type.cores, type.memoryMb, type.diskGb)}`, cores: type.cores, memoryMb: type.memoryMb, diskGb: type.diskGb, hourly: price.hourly ?? null, monthly: price.monthly ?? null }];
   });
   const cost = (size: Size) => size.hourly ?? (size.monthly === null ? Infinity : size.monthly / 730);
   return sizes.sort((a, b) => {
@@ -42,11 +45,6 @@ export function priceOf(size: Size, currency: string): string | null {
 
 /** The most servers in one order (CVM-034). */
 export const MOST_AT_ONCE = 10;
-
-/** The price of all servers of an order; null for one server, or when the provider does not say it. */
-export function totalOf(size: Size, currency: string, count: number): string | null {
-  return count < 2 || size.monthly === null ? null : `${currency} ${(size.monthly * count).toFixed(2)} a month for all ${String(count)}`;
-}
 
 /** The rule of the hub, so a wrong name is said before anything is sent. */
 export function nameProblem(name: string): string | null {

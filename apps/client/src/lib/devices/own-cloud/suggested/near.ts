@@ -41,11 +41,14 @@ function apart([latitude, longitude]: Point, [other, far]: Point): number {
   return Math.sin(((other - latitude) * turn) / 2) ** 2 + Math.cos(latitude * turn) * Math.cos(other * turn) * across;
 }
 
-/** The place nearest to `from`; the first one when nothing says where they are. */
-export function nearest<T extends Place>(places: readonly T[], from: Point | null): T | undefined {
-  const known = places.flatMap((place) => {
-    const point = from === null || OFF_AT_FIRST.has(place.id) ? null : cityIn(place.name);
-    return from === null || point === null ? [] : [{ place, far: apart(from, point) }];
-  });
-  return known.sort((a, b) => a.far - b.far)[0]?.place ?? places[0];
+/** Where a place is, when its name has a city that is known. */
+export const pointOfPlace = (place: Place): Point | null => cityIn(place.name);
+
+/** The nearest place first. One that nobody can suggest, or whose city is not known, comes last in its own order. */
+export function byDistance<T extends Place>(places: readonly T[], from: Point | null): readonly T[] {
+  const far = (place: T): number => {
+    const point = from === null || OFF_AT_FIRST.has(place.id) ? null : pointOfPlace(place);
+    return from === null || point === null ? Infinity : apart(from, point);
+  };
+  return places.map((place) => ({ place, far: far(place) })).sort((a, b) => (a.far === b.far ? 0 : a.far - b.far)).map(({ place }) => place);
 }

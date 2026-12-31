@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Options } from '../api';
 import { sizesIn } from '../offer';
-import { firstImage, firstPlace, firstSize } from './first';
+import { firstImages, firstPlace, firstSize, firstSizes } from './first';
 import { keepChoice, lastAccount, lastChoice, START } from './last';
-import { nearest, pointOf } from './near';
+import { byDistance, pointOf } from './near';
 
 const place = (id: string, name: string) => ({ id, name });
 const HETZNER = [place('fsn1', 'Falkenstein'), place('hel1', 'Helsinki'), place('ash', 'Ashburn, VA'), place('hil', 'Hillsboro, OR'), place('sin', 'Singapore')];
@@ -17,14 +17,14 @@ describe('the values that a new server starts with (CVM-035)', () => {
     ['Europe/Paris', 1, 'fsn1'], ['America/New_York', -5, 'ash'], ['America/Los_Angeles', -8, 'hil'], ['Asia/Calcutta', 5.5, 'sin'],
     ['America/Boise', -7, 'hil'], ['Europe/Tallinn', 2, 'hel1'], ['UTC', 0, 'fsn1'],
   ])('is near a person in %s', (zone, hours, expected) => {
-    expect(nearest(HETZNER, pointOf(zone, hours))?.id).toBe(expected);
+    expect(byDistance(HETZNER, pointOf(zone, hours))[0]?.id).toBe(expected);
   });
 
   it('names no region that a new account must turn on first, and keeps the first of names that it does not know', () => {
-    expect(nearest(AWS, pointOf('Europe/Zurich', 1))?.id).toBe('eu-central-1');
-    expect(nearest(AWS, pointOf('America/Sao_Paulo', -3))?.id).toBe('sa-east-1');
-    expect(nearest(AWS, pointOf('America/Toronto', -5))?.id).toBe('ca-central-1');
-    expect(nearest([place('pve1', 'pve1'), place('pve2', 'pve2')], pointOf('Europe/Paris', 1))?.id).toBe('pve1');
+    expect(byDistance(AWS, pointOf('Europe/Zurich', 1))[0]?.id).toBe('eu-central-1');
+    expect(byDistance(AWS, pointOf('America/Sao_Paulo', -3))[0]?.id).toBe('sa-east-1');
+    expect(byDistance(AWS, pointOf('America/Toronto', -5))[0]?.id).toBe('ca-central-1');
+    expect(byDistance([place('pve1', 'pve1'), place('pve2', 'pve2')], pointOf('Europe/Paris', 1))[0]?.id).toBe('pve1');
   });
 
   it('takes a near place only when it sells a server now', () => {
@@ -40,11 +40,18 @@ describe('the values that a new server starts with (CVM-035)', () => {
     expect(first([type('nano', 512, 2)])).toBe('nano');
   });
 
+  it('shows three sizes of twice the memory each, and fewer when there are no larger ones', () => {
+    const first = (types: Options['types']) => firstSizes(sizesIn(offer({ types }), 'fsn1')).map((size) => size.id);
+    expect(first([type('nano', 512, 2), type('s', 2048, 4), type('s-more-cores', 2048, 5), type('m', 4096, 8), type('l', 8192, 16), type('xl', 16_384, 32)])).toEqual(['s', 'm', 'l']);
+    expect(first([type('s', 2048, 4), type('l', 16_384, 32)])).toEqual(['s', 'l']);
+    expect(first([])).toEqual([]);
+  });
+
   it('takes the newest Ubuntu with long support, then the newest Debian', () => {
     const names = ['Debian 12 x64', 'Ubuntu 25.04 x64', 'Ubuntu 24.04 (LTS) x64', 'Ubuntu 26.04 (LTS) x64', 'Ubuntu 25.10 x64', 'Debian 13 x64'];
-    expect(firstImage(names.map((name) => image(name)))?.name).toBe('Ubuntu 26.04 (LTS) x64');
-    expect(firstImage(names.filter((name) => name.startsWith('Debian')).map((name) => image(name)))?.name).toBe('Debian 13 x64');
-    expect(firstImage([image('my-template')])?.name).toBe('my-template');
+    expect(firstImages(names.map((name) => image(name)))[0]?.name).toBe('Ubuntu 26.04 (LTS) x64');
+    expect(firstImages(names.filter((name) => name.startsWith('Debian')).map((name) => image(name)))[0]?.name).toBe('Debian 13 x64');
+    expect(firstImages([image('my-template')])[0]?.name).toBe('my-template');
   });
 });
 

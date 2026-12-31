@@ -1,5 +1,6 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import type { HubError } from '$lib/hub/hub';
   import AccountLimits from '../accounts/AccountLimits.svelte';
   import type { Account, CloudApi, Plan } from '../api';
@@ -27,7 +28,7 @@
 <div class="confirm">
   <h3>{count} servers in {account.label}</h3>
   <ul aria-label="Names of the servers">
-    {#each plan.names as name (name)}<li><span>{name}</span>{#if !own && plan.monthlyEach != null}<span>{amount(plan.monthlyEach)}</span>{/if}</li>{/each}
+    {#each plan.names as name (name)}<li><span class="named"><Icon name="carbon:bare-metal-server" size="sm" />{name}</span>{#if !own && plan.monthlyEach != null}<span>{amount(plan.monthlyEach)}</span>{/if}</li>{/each}
     {#if total !== null}<li class="total"><span>Total for a month</span><span>{total}</span></li>{/if}
   </ul>
   {#if own}
@@ -42,15 +43,15 @@
   {:else if total !== null && plan.account.monthlyLimit == null}
     <div class="limit">
       <p>This account has no monthly limit. With a limit, no person or agent can order more than you want to pay.</p>
-      <FormButton size="sm" onclick={() => { limiting = true; }}>Set a limit</FormButton>
+      <FormButton icon="carbon:dashboard" size="sm" onclick={() => { limiting = true; }}>Set a limit</FormButton>
     </div>
   {/if}
   {#if problem !== null}<p role="alert">{problem.message}</p>{/if}
   {#if !limiting}
     <div class="actions">
-      <FormButton aria-disabled={busy} onclick={onback}>Back</FormButton>
+      <FormButton icon="carbon:arrow-left" label="Back" aria-disabled={busy} onclick={onback} />
       {#if plan.refusal == null}
-        <FormButton tone="primary" {busy} onclick={onconfirm}>{total === null ? `Make ${String(count)} servers` : `Make ${String(count)} servers for ${total} a month`}</FormButton>
+        <FormButton icon="carbon:add" tone="primary" {busy} onclick={onconfirm}>{total === null ? `Make ${String(count)} servers` : `Make ${String(count)} servers for ${total} a month`}</FormButton>
       {/if}
     </div>
   {/if}
@@ -81,6 +82,12 @@
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
+  }
+
+  .named {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 
   .total {

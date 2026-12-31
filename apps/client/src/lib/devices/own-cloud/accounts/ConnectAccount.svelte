@@ -4,9 +4,12 @@
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import type { HubError } from '$lib/hub/hub';
+  import Icon from '$lib/icons/Icon.svelte';
+  import ActionLink from '../ActionLink.svelte';
   import type { Account, CloudApi, Provider } from '../api';
-  import { here, nearest } from '../suggested/near';
-  import PastedKeys from './PastedKeys.svelte';
+  import Tile from '../order/Tile.svelte';
+  import { byDistance, here } from '../suggested/near';
+  import PasteBox from './PasteBox.svelte';
   import SetupSteps from './SetupSteps.svelte';
 
   /** A second place on this computer that can take the same credentials, when the person asks for it. */
@@ -33,9 +36,13 @@
   let busy = $state(false);
   let files = $state<Record<string, File | undefined>>({});
   let wanted = $state(false);
+  let naming = $state(false);
+  const group = $props.id();
+  /** More places than this are a list. */
+  const MOST_TILES = 4;
   type FormField = Provider['fields'][number];
   /** A region starts with the one nearest to the person. */
-  const firstOf = (field: FormField) => nearest(field.choices.map((one) => ({ id: one.value, name: one.label })), here())?.id ?? '';
+  const firstOf = (field: FormField) => byDistance(field.choices.map((one) => ({ id: one.value, name: one.label })), here())[0]?.id ?? '';
   const valueOf = (field: FormField) => values[field.key] ?? firstOf(field);
   const chosen = $derived(provider.fields.filter((field) => field.choices.length > 0).map(valueOf));
   const setup = $derived(provider.setups?.find((one) => one.choice == null || chosen.includes(one.choice)));
@@ -68,10 +75,14 @@
   }
 
   /** A pasted token is complete, so it is tested at once. */
-  function pastedInto(field: FormField): void {
-    if (setup === undefined || !field.secret) return;
-    setTimeout(() => void connect(), 0);
+  function takeInto(field: FormField, text: string): void {
+    values[field.key] = text.trim();
+    void connect();
   }
+
+  const isToken = (field: FormField): boolean => setup !== undefined && !pasting && !pastes && field.secret && !field.file && field.choices.length === 0;
+  /** The paste sends the form, so it needs no button until a value was typed or refused. */
+  const pastesOnly = $derived(pasting || fields.some(isToken));
 
   async function connect(event?: SubmitEvent): Promise<void> {
     event?.preventDefault();
@@ -91,17 +102,16 @@
   }
 </script>
 
-<form onsubmit={connect} novalidate autocomplete="off">
-  {#if replaces !== null}
-    <p>New credentials for {replaces.label}. The old ones are forgotten when {provider.name} takes these.</p>
-  {/if}
-  <Field label="Name (optional)">
-    {#snippet children(link)}<Input {...link} maxlength={100} placeholder={provider.name} bind:value={label} />{/snippet}
-  </Field>
-  <!-- Before the key, because a paste is tested at once. -->
-  {#if also !== undefined}<label><input type="checkbox" bind:checked={wanted} /> {also.label}</label>{/if}
-  {#if setup !== undefined && !pasting}<SetupSteps {provider} {setup} />{/if}
-  {#each fields as field (field.key)}
+{#snippet entry(field: FormField)}
+  {#if isToken(field)}
+    <PasteBox label={field.label} hint={field.help} {busy} failed={problem !== null} onpasted={(text) => { takeInto(field, text); }} ontyped={(text) => { values[field.key] = text; }} />
+  {:else if field.choices.length > 0 && field.choices.length <= MOST_TILES}
+    <div class="tiles" role="radiogroup" aria-label={field.label}>
+      {#each field.choices as choice (choice.value)}
+        <Tile group="{group}-{field.key}" value={choice.value} chosen={choice.value === valueOf(field)} onchoose={() => { values[field.key] = choice.value; }}><Icon name="carbon:earth" size="sm" />{choice.label}</Tile>
+      {/each}
+    </div>
+  {:else}
     <div class="field">
       <Field label={field.required ? field.label : `${field.label} (optional)`}>
         {#snippet children(link)}
@@ -111,31 +121,44 @@
             </Select>
           {:else if field.file}
             <div class="picker">
-              <span aria-hidden="true">{files[field.key] ? 'Change file' : 'Choose file'}</span>
+              <span aria-hidden="true"><Icon name="carbon:document" size="sm" />{files[field.key]?.name ?? 'Choose file'}</span>
               <input {...link} type="file" onchange={(event) => void read(field.key, event.currentTarget.files?.[0])} />
             </div>
-            {#if files[field.key]}<span class="filename">{files[field.key]?.name}</span>{/if}
           {:else}
-            <Input {...link} type={field.secret ? 'password' : 'text'} autocomplete="off" autocapitalize="off" spellcheck="false" value={valueOf(field)} oninput={(event) => { values[field.key] = event.currentTarget.value; }} onpaste={() => { pastedInto(field); }} />
+            <Input {...link} type={field.secret ? 'password' : 'text'} autocomplete="off" autocapitalize="off" spellcheck="false" value={valueOf(field)} oninput={(event) => { values[field.key] = event.currentTarget.value; }} />
           {/if}
         {/snippet}
       </Field>
-      {#if setup === undefined || field.pasted !== true || pastes}<p>{field.help}</p>{/if}
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a page of the provider, not a route of this app -->
-      {#if field.link != null && setup === undefined}<a href={field.link} target="_blank" rel="noopener noreferrer">Open the page of {provider.name}</a>{/if}
+      <p>{field.help}</p>
+      {#if field.link != null && setup === undefined}<ActionLink icon="carbon:login" href={field.link} target="_blank" rel="noopener noreferrer">Open {provider.name}</ActionLink>{/if}
     </div>
-  {/each}
-  {#if pasting && setup !== undefined}
-    <SetupSteps {provider} {setup} />
-    <PastedKeys label="What {provider.name} shows" constraint={setup.command == null ? 'Copy all the keys together. The hub finds each one and tests them at once.' : 'Copy all that the command prints. The hub finds the values and tests them at once.'} onpasted={take} />
   {/if}
-  {#if pastes}<div class="actions"><FormButton size="sm" onclick={() => { byHand = !byHand; pasted = null; }}>{byHand ? 'Use one paste' : 'Give each value by hand'}</FormButton></div>{/if}
-  {#if busy}<p role="status">Testing it with {provider.name}…</p>{/if}
-  <p>This hub keeps the credentials encrypted and never shows them again.</p>
+{/snippet}
+
+<form onsubmit={connect} novalidate autocomplete="off">
+  {#if replaces !== null}
+    <p>New credentials for {replaces.label}. The old ones are forgotten when {provider.name} takes these.</p>
+  {/if}
+  {#each fields.filter((field) => field.choices.length > 0) as field (field.key)}{@render entry(field)}{/each}
+  {#if setup !== undefined}<SetupSteps {provider} {setup} />{/if}
+  <!-- Before the key, because a paste is tested at once. -->
+  {#if also !== undefined}<label class="also"><input type="checkbox" bind:checked={wanted} />{also.label}</label>{/if}
+  {#each fields.filter((field) => field.choices.length === 0) as field (field.key)}{@render entry(field)}{/each}
+  {#if pasting && setup !== undefined}
+    <PasteBox label="What {provider.name} shows" hint={setup.command == null ? 'Copy all the keys together. The hub finds each one and tests them at once.' : 'Copy all that the command prints. The hub finds the values and tests them at once.'} {busy} failed={problem !== null} onpasted={take} />
+  {/if}
   {#if problem !== null}<p role="alert">{problem.message}</p>{/if}
+  {#if naming}
+    <Field label="Name (optional)">
+      {#snippet children(link)}<Input {...link} maxlength={100} placeholder={provider.name} bind:value={label} />{/snippet}
+    </Field>
+  {/if}
+  <p class="kept"><Icon name="carbon:locked" size="sm" />This hub keeps the credentials encrypted and never shows them again.</p>
   <div class="actions">
-    {#if oncancel !== undefined}<FormButton aria-disabled={busy} onclick={oncancel}>Back</FormButton>{/if}
-    <FormButton type="submit" tone="primary" {busy} aria-disabled={!complete}>{replaces === null ? 'Connect' : 'Save credentials'}</FormButton>
+    {#if oncancel !== undefined}<FormButton icon="carbon:arrow-left" label="Back" aria-disabled={busy} onclick={oncancel} />{/if}
+    {#if !pastesOnly || complete}<FormButton icon="carbon:connect" type="submit" tone="primary" {busy} aria-disabled={!complete}>{replaces === null ? 'Connect' : 'Save credentials'}</FormButton>{/if}
+    {#if !naming}<FormButton icon="carbon:tag" tone="ghost" onclick={() => { naming = true; }}>Name it</FormButton>{/if}
+    {#if pastes}<FormButton icon={byHand ? 'carbon:paste' : 'carbon:edit'} tone="ghost" onclick={() => { byHand = !byHand; pasted = null; }}>{byHand ? 'Use one paste' : 'Give each value by hand'}</FormButton>{/if}
   </div>
 </form>
 
@@ -177,9 +200,18 @@
     cursor: pointer;
   }
 
-  .filename {
-    font-size: var(--text-sm);
-    color: var(--text);
+  .picker span,
+  .kept,
+  .also {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 
   form {
@@ -199,14 +231,8 @@
     font-size: var(--text-sm);
   }
 
-  a {
-    justify-self: start;
-    font-size: var(--text-sm);
-    color: var(--accent);
-    text-underline-offset: var(--space-1);
-  }
-
-  label {
+  .also {
+    min-block-size: var(--target-min-desktop);
     font-size: var(--text-sm);
   }
 

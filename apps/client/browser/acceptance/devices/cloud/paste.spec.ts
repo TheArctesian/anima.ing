@@ -51,10 +51,10 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
       await expect(detail.getByRole('link', { name: 'Open Amazon Web Services' })).toHaveAttribute('href', 'https://console.aws.amazon.com/');
       await expect(detail.getByText('pricing:GetProducts')).toBeVisible();
       await expect(detail.getByLabel('Secret access key')).toHaveCount(0);
-      await expect(detail.getByRole('group', { name: 'Command' })).not.toContainText((PROVIDER.setups[0]?.command ?? '').trim());
-      await detail.getByRole('button', { name: 'Show whole command' }).click();
+      await expect(detail.getByRole('group', { name: 'Command' })).toHaveCount(0);
+      await detail.getByRole('button', { name: 'Show the command' }).click();
       await expect(detail.getByRole('group', { name: 'Command' })).toContainText((PROVIDER.setups[0]?.command ?? '').trim());
-      await detail.getByRole('button', { name: 'Shorten command' }).click();
+      await detail.getByRole('button', { name: 'Hide the command' }).click();
       const paste = detail.getByLabel('What Amazon Web Services shows');
       await paste.scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath('connect.png'), scale: 'css', animations: 'disabled' });

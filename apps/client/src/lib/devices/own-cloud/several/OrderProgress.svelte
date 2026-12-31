@@ -1,5 +1,6 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import type { HubError } from '$lib/hub/hub';
   import type { CloudApi, Ordered } from '../api';
   import { isPending, stateOf } from '../offer';
@@ -53,7 +54,7 @@
   {#if shown === null && problem === null}<p role="status">Reading the order…</p>{/if}
   <ul aria-label="Servers of this order">
     {#each lines as line (line.name)}
-      <li><b>{line.name}</b><p class:fault={line.state === 'REFUSED'}>{words(line)}</p></li>
+      <li><span class="mark" class:fault={line.state === 'REFUSED'}><Icon name={line.state === 'REFUSED' ? 'carbon:warning' : line.state === 'WAITING' ? 'carbon:time' : 'carbon:bare-metal-server'} size="md" /></span><b>{line.name}</b><p class:fault={line.state === 'REFUSED'}>{words(line)}</p></li>
     {/each}
   </ul>
   {#if refused > 0 && !waiting}
@@ -61,8 +62,8 @@
   {/if}
   {#if problem !== null}<p role="alert">{problem.message}</p>{/if}
   <div class="actions">
-    <FormButton onclick={ondone}>{moving ? 'Continue in the background' : 'Done'}</FormButton>
-    {#if refused > 0 && !waiting}<FormButton tone="primary" {busy} onclick={() => void again()}>Try again</FormButton>{/if}
+    <FormButton icon={moving ? 'carbon:arrow-right' : 'carbon:checkmark'} onclick={ondone}>{moving ? 'Continue in the background' : 'Done'}</FormButton>
+    {#if refused > 0 && !waiting}<FormButton icon="carbon:renew" tone="primary" {busy} onclick={() => void again()}>Try again</FormButton>{/if}
   </div>
 </div>
 
@@ -81,8 +82,17 @@
   }
 
   li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-3);
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
+  }
+
+  .mark {
+    grid-row: 1 / 3;
+    align-self: center;
+    color: var(--accent);
   }
 
   p {

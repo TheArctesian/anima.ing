@@ -64,7 +64,7 @@ async function press(target: HTMLElement, text: string): Promise<void> {
 
 function fill(target: HTMLElement, label: string, value: string): void {
   const name = [...target.querySelectorAll('label')].find((one) => one.textContent.trim().startsWith(label));
-  const field = name === undefined ? null : document.getElementById(name.htmlFor);
+  const field = name === undefined ? target.querySelector(`input[aria-label="${label}"]`) : document.getElementById(name.htmlFor);
   if (!(field instanceof HTMLInputElement)) throw new Error(`no field ${label}: ${target.textContent}`);
   field.value = value;
   field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -117,7 +117,7 @@ describe('several servers in one order (CVM-034)', () => {
     const target = await open(fakeApi({ ...PLAN, refusal: 'The limit is EUR 5.00 a month.' }));
     await planned(target);
     expect(target.textContent).toContain('The limit is EUR 5.00 a month.');
-    expect([...target.querySelectorAll('button')].map((one) => one.textContent.trim())).toEqual(['Back']);
+    expect([...target.querySelectorAll('button')].map((one) => one.textContent.trim() || one.getAttribute('aria-label'))).toEqual(['Back']);
   });
 
   it('offers a limit when there is none, and plans again with it', async () => {
@@ -182,18 +182,25 @@ describe('one server with the values that are filled in (CVM-035)', () => {
     expect(target.textContent, 'the price is on the screen before the press').toContain('EUR 4.00 a month');
     await press(target, 'Make server');
     expect(api.create).toHaveBeenLastCalledWith(ordered);
-    for (const [index, value] of [[1, 'big'], [3, 'after-24']] as const) {
-      const select = target.querySelectorAll('select')[index];
-      if (select === undefined) throw new Error('no choice');
-      select.value = value;
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-      flushSync();
-    }
+    target.querySelector<HTMLInputElement>('input[type="radio"][value="big"]')?.click();
+    await press(target, 'Keep it');
+    target.querySelector<HTMLInputElement>('input[type="radio"][value="after-24"]')?.click();
+    flushSync();
     await press(target, 'Make server');
     expect(api.create).toHaveBeenLastCalledWith({ ...ordered, type: 'big', end: { deleteAfterHours: 24, idleMinutes: null } });
     if (app !== undefined) void unmount(app);
     await press(await open(api), 'Make server');
     expect(api.create).toHaveBeenLastCalledWith({ ...ordered, type: 'big' });
+  });
+
+  it('sends a size by hand for a provider that has no types', async () => {
+    const api = fakeApi();
+    const target = await open(api, [HOME]);
+    fill(target, 'Name', 'lab');
+    await press(target, 'Exact size');
+    fill(target, 'CPU cores', '4');
+    await press(target, 'Make server');
+    expect(api.create).toHaveBeenCalledWith({ account: 'a2', name: 'lab', location: 'fsn1', image: 'ubuntu', size: { cores: 4, memoryMb: 2048, diskGb: 20 }, sshKeys: [], end: ordered.end });
   });
 
   it('keeps the name that the person typed when the free name comes later', async () => {

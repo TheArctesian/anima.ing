@@ -17,7 +17,7 @@ const type = (id: string, memoryMb: number, monthly: number) => ({
 });
 const OPTIONS = {
   currency: 'EUR', locations: [{ id: 'fsn1', name: 'Falkenstein' }, { id: 'ash', name: 'Ashburn, VA' }],
-  types: [type('nano', 512, 2), type('small', 4096, 5), type('large', 16_384, 20)],
+  types: [type('nano', 512, 2), type('small', 4096, 5), type('medium', 8192, 9), type('large', 16_384, 20)],
   images: ['Debian 13', 'Ubuntu 24.04', 'Ubuntu 26.04'].map(name => ({ id: name, name, location: null })), sshKeys: [],
 };
 const PLAN = { order: 'o1', names: ['server-2'], monthlyEach: 5, monthly: 5, refusal: null, account: { currency: 'EUR', monthlyLimit: null } };
@@ -48,18 +48,28 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
       await page.goto('/settings#settings-integrations');
       await page.getByRole('button', { name: /Hetzner Cloud/ }).click();
       const detail = page.getByRole('region', { name: 'Hetzner Cloud', exact: true });
+      await expect(detail.getByRole('link', { name: 'Open Hetzner Cloud' })).toBeVisible();
+      await page.screenshot({ path: info.outputPath('connect.png'), scale: 'css', animations: 'disabled' });
       await detail.getByLabel('API token').evaluate((node: HTMLInputElement) => {
-        node.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true }));
-        node.value = 'sample-token';
-        node.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+        const clipboardData = new DataTransfer();
+        clipboardData.setData('text/plain', 'sample-token');
+        node.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
       });
       await expect(detail.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('server-2');
       await expect(detail.getByText('EUR 5.00 a month')).toBeVisible();
-      await detail.getByLabel('How many').scrollIntoViewIfNeeded();
+      const make = detail.getByRole('button', { name: 'Make server' });
+      const onTop = await make.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        return [box.top + 2, box.bottom - 2].every(y => node.contains(document.elementFromPoint(box.left + box.width / 2, y)));
+      });
+      expect(onTop, 'the button needs no scroll, and no bar covers it').toBe(true);
       await page.screenshot({ path: info.outputPath('filled.png'), scale: 'css', animations: 'disabled' });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       expect(orders, 'nothing is ordered before the press').toEqual([]);
-      await detail.getByRole('button', { name: 'Make server' }).click();
+      await make.scrollIntoViewIfNeeded();
+      await detail.getByRole('radio', { name: /Ubuntu 26.04/ }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath('filled-end.png'), scale: 'css', animations: 'disabled' });
+      await make.click();
       await expect(detail.getByRole('button', { name: 'New server' })).toBeVisible();
       expect(orders).toEqual([{
         account: 'a1', name: 'server-2', location: 'ash', type: 'small', image: 'Ubuntu 26.04', sshKeys: [], end: { deleteAfterHours: null, idleMinutes: null },
