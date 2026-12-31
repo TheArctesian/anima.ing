@@ -207,6 +207,8 @@
 
   .groups {
     display: grid;
+    /* Leave the edge points clear of the scroller's pixel-rounded clip at fractional panel widths. */
+    padding-inline: var(--border-focus);
     grid-auto-flow: column;
     grid-auto-columns: minmax(calc(var(--space-8) * var(--series-count)), 1fr);
     gap: var(--space-2);

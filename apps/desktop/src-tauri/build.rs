@@ -70,6 +70,7 @@ const APP_COMMANDS: &[&str] = &[
     "daemon_applications_turn",
     "daemon_keychain_waits",
     "daemon_update_notice",
+    "daemon_update_state",
     "local_hub_carried",
     "local_hub_install",
     "local_hub_remove",

@@ -40,8 +40,12 @@ window.AnimaBackupWords = (() => {
   const known = (map, key) => Object.hasOwn(map, key);
   const now = () => Date.now() / 1000;
 
+  /** A clock that was wrong can give a number that no calendar has. */
+  const dated = seconds => Number.isFinite(seconds) && Number.isFinite(new Date(seconds * 1000).getTime());
+
   /** "today, 03:15", with the day as a person says it. */
   function when(seconds) {
+    if (!dated(seconds)) return 'time not known';
     const date = new Date(seconds * 1000);
     const today = new Date();
     const days = Math.round((new Date(date).setHours(12, 0, 0, 0) - new Date(today).setHours(12, 0, 0, 0)) / 86_400_000);
@@ -108,7 +112,7 @@ window.AnimaBackupWords = (() => {
   const reason = code => code == null ? '' : known(reasons, code) ? reasons[code] : 'The reason is not known.';
   const title = code => states[code][0];
 
-  return {nameOf, verdict, times, next, gaps, missing, listed, amount, reason, title, when, now,
+  return {dated, nameOf, verdict, times, next, gaps, missing, listed, amount, reason, title, when, now,
     // The words of the operations when the backup program is not installed.
     ABSENT: 'This version of Anima OS does not make backups.',
     UNSUPPORTED: ['Not set up', 'Anima OS cannot make copies of your data yet. Keep another copy of anything you need.']};

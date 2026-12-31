@@ -34,6 +34,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
+| HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) | An Anima OS computer with an image that holds OS3-R30, its owner password and a screen; one whose Docker check fails on the device page, if there is one | Open |
 | HT-539 | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
@@ -407,7 +408,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-530 | Hold a key on a Mac, speak, and see the words (VC4) | A Mac with Apple silicon, the application and the daemon of this work, and a hub that knows that Mac | Open |
 | HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
-| HT-NEW-pauses | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) | A hub and a daemon of this work, a bot whose runs start (HT-356), and a notification channel | Open |
+| HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) | A hub and a daemon of this work, a bot whose runs start (HT-356), and a notification channel | Open |
 | HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of WK5, which starts the lead | Open |
 | HT-NEW-stopall | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) | A hub and daemons of this work, HT-NEW-leads done, and two computers | Open |
 | HT-NEW-leads | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
@@ -2343,8 +2344,8 @@ On this Mac:
    `ing.anima.daemon.plist`.
 3. Run `ls -l "$HOME/Library/Application Support/anima-daemon/"`. Expected: `link.sock` (its line
    starts with `srw-------`) and `daemon.json`.
-4. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Metrics come from the daemon
-   on ...", with a time of the last report that is less than 2 minutes old.
+4. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Running", and Metrics
+   says "Current".
 5. Quit the application. Wait 5 minutes. Open it again. Expected: the chart of this Mac has no hole
    for those 5 minutes: the link and the daemon ran with the application closed.
 6. Open Agent usage after you used Claude Code or Codex on this Mac. Expected: the page shows counts
@@ -15313,6 +15314,22 @@ What the gates do not cover: a real drive. The tests use recorded and invented o
 
 Result: Open.
 
+## HT-547 — Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37)
+
+Status: Open. Tasks OS3-R36 and OS3-R37 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real USB drive, a real old server and the packaged console. The browser tests use sample answers.
+
+1. Open Folders and choose New folder. Give a name and a limit. Expected: the folder is in the list with its limit.
+2. Open the folder, make a folder in it, rename it and remove it. Expected: each change shows at once, and a removal asks for the name.
+3. Add a restore point, then restore it as a new folder. Expected: a new folder with the same files; the first folder did not change.
+4. Connect the USB drive. Choose Bring over, tick a folder and leave one part out. Expected: the check shows the files, the size and the free space, and nothing is copied yet.
+5. Start the copy, leave the page and restart the computer in the middle. Expected: the copy goes on and ends with "Done. The old copy is still there."
+6. Bring a folder over from the old server, first with a wrong password. Expected: a plain refusal; with the right password the copy ends as in step 5.
+7. Compare the drive and the old server with their state before. Expected: nothing changed on them.
+8. Take the drive of a real Windows computer (NTFS), once pulled out while Windows ran and once after a normal shutdown with fast start on. Expected: each time the check warns that the newest files can be missing. After a full shutdown (hold Shift) there is no warning.
+9. Pull a Linux drive (ext4) out of a running computer. Expected: the server refuses it and says to eject it on that or another Linux computer. After that the copy works.
+
 ## HT-544 — Home and Drives on an installed Anima OS (OS3-R35)
 
 Status: Open. Task OS3-R35 of [spare-computer-os.md](proposals/spare-computer-os.md).
@@ -15457,7 +15474,7 @@ What the gates do not cover: a real agent program, real pull requests and checks
 
 Result: Open.
 
-## HT-NEW-pauses — A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235)
+## HT-546 — A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235)
 
 Status: Open. Task TH235 of [agent-threads.md](proposals/agent-threads.md), THR-296 to THR-298 and THR-338.
 
@@ -15475,5 +15492,25 @@ What the gates do not cover: a real program that ends with an error, a real noti
 5. Give a bot a schedule of each hour. Stop the hub for three hours and start it again. Expected: one run starts. The Home of the bot shows two
    times as "Missed" under Closed. One notification names the bot and the count.
 6. Look at the bot on the phone. Expected: the same words fit in its row and in its Home.
+
+Result: Open.
+
+## HT-545-repair — A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113)
+
+Status: Open. Branch `fix/daemon-repair-panel`. Use a Mac with a signed Nightly application of this change.
+
+What the gates do not cover: a signed daemon with its item in the real Keychain, the real `launchctl`, and a holder of a real earlier enrolment. The
+tests use stand-in programs.
+
+1. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Running", Metrics "Current", the version of the application, and "Up to date".
+2. Open "Repair or set up by hand" and press "Repair daemon". Expected: "Waiting for the first readings…", then Metrics "Current" within one
+   minute, with no reload of the page.
+3. Press "Repair daemon" again, then start a Code session on this Mac from a different device. Expected: the session starts. The file
+   `~/Library/Application Support/anima-daemon/threads/runner-startup.json` is not there.
+4. Install the next Nightly while the daemon has no usable sign-in: quit the application, run `~/.local/bin/anima-daemon stop`, delete the item
+   `ing.anima.daemon` in Keychain Access, install the newer application and open it. Expected: within two minutes the panel shows "Running" and the new
+   version, and the log of the application has a line "the update left no daemon running, so this computer enrols again".
+5. Revoke the daemon of this Mac from a different computer, then quit and open the application here. Expected: it does not enrol again by itself; the
+   panel offers "Repair daemon".
 
 Result: Open.

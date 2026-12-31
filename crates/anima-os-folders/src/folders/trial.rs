@@ -2,14 +2,21 @@
 use crate::{
     Error, Result,
     reserve::Space,
-    volumes::{Place, Snapshot, Volumes},
+    volumes::{Names, Place, Snapshot, Volumes, path_of},
 };
 use rustix::fs::{AtFlags, Stat, renameat, statat};
 use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, HashSet},
+    ffi::CString,
     fs, io,
-    os::{fd::BorrowedFd, unix::fs::MetadataExt as _},
+    os::{
+        fd::BorrowedFd,
+        unix::{
+            ffi::OsStrExt as _,
+            fs::{MetadataExt as _, symlink},
+        },
+    },
     path::{Path, PathBuf},
     rc::Rc,
 };
@@ -25,6 +32,7 @@ pub struct State {
     pub counts_right: Cell<bool>,
     pub free: Cell<u64>,
     pub open: RefCell<HashMap<PathBuf, bool>>,
+    pub shared: RefCell<Vec<PathBuf>>,
     pub writable: RefCell<HashMap<PathBuf, bool>>,
     /// The inodes of the volumes that someone made inside a folder.
     tops: RefCell<HashSet<u64>>,
@@ -33,6 +41,10 @@ pub struct State {
     /// Deletes that a power loss undoes: the volume and where its files wait.
     uncommitted: RefCell<Vec<(PathBuf, PathBuf)>>,
     trash: tempfile::TempDir,
+    /// A name that comes after each look at its directory.
+    pub late: Cell<&'static str>,
+    /// No volume can be deleted.
+    pub keeps: Cell<bool>,
     /// The step that fails.
     pub fails: Cell<&'static str>,
 }
@@ -52,11 +64,14 @@ impl Trial {
             counts_right: Cell::new(true),
             free: Cell::new(100 * GIB),
             open: RefCell::default(),
+            shared: RefCell::default(),
             writable: RefCell::default(),
             tops: RefCell::default(),
             locked: RefCell::default(),
             uncommitted: RefCell::default(),
             trash: tempfile::tempdir().unwrap(),
+            late: Cell::new(""),
+            keeps: Cell::new(false),
             fails: Cell::new(""),
         }))
     }
@@ -85,7 +100,9 @@ impl Trial {
         for entry in fs::read_dir(from)? {
             let (path, to) = (entry.as_ref().unwrap().path(), to.join(entry?.file_name()));
             let meta = fs::symlink_metadata(&path)?;
-            if !meta.is_dir() {
+            if meta.is_symlink() {
+                symlink(fs::read_link(path)?, to)?;
+            } else if !meta.is_dir() {
                 fs::copy(path, to)?;
             } else if self.tops.borrow().contains(&meta.ino()) {
                 fs::create_dir(to)?;
@@ -116,10 +133,17 @@ impl Trial {
     }
 }
 
+fn path(place: Place<'_>) -> io::Result<PathBuf> {
+    let name = std::ffi::OsStr::from_bytes(place.name.to_bytes());
+    Ok(fs::read_link(path_of(place.directory))?.join(name))
+}
+
 impl Volumes for Trial {
     fn create(&self, volume: &Path) -> Result<()> {
         self.step("create")?;
-        Ok(fs::create_dir(volume)?)
+        fs::create_dir(volume)?;
+        self.tops.borrow_mut().insert(fs::metadata(volume)?.ino());
+        Ok(())
     }
 
     fn snapshot(&self, from: &Path, to: &Path, kind: Snapshot) -> Result<()> {
@@ -132,7 +156,7 @@ impl Volumes for Trial {
 
     fn delete(&self, volume: &Path) -> Result<()> {
         self.step("delete")?;
-        if self.holds_volume(volume)? {
+        if self.keeps.get() || self.holds_volume(volume)? {
             return Err(Error::Storage("delete"));
         }
         let mut uncommitted = self.uncommitted.borrow_mut();
@@ -149,6 +173,18 @@ impl Volumes for Trial {
 
     fn is_volume(&self, directory: &Stat) -> bool {
         self.tops.borrow().contains(&directory.st_ino)
+    }
+
+    /// All names are read at once, so that none that comes later is among them on any drive.
+    fn names(&self, directory: BorrowedFd<'_>) -> Result<Names> {
+        let mut names = Vec::new();
+        for entry in fs::read_dir(path_of(directory))? {
+            let name = entry?.file_name();
+            if name != self.late.get() {
+                names.push(Ok(CString::new(name.as_bytes()).unwrap()));
+            }
+        }
+        Ok(Box::new(names.into_iter()))
     }
 
     fn unlock(&self, volume: BorrowedFd<'_>) -> Result<()> {
@@ -169,7 +205,12 @@ impl Volumes for Trial {
             return Err(io::Error::from(io::ErrorKind::ReadOnlyFilesystem).into());
         }
         let moved = renameat(from.directory, from.name, to.directory, to.name);
-        Ok(moved.map_err(io::Error::from)?)
+        moved.map_err(io::Error::from)?;
+        let mut writable = self.writable.borrow_mut();
+        if let Some(kind) = writable.remove(&path(from)?) {
+            writable.insert(path(to)?, kind);
+        }
+        Ok(())
     }
 
     fn commit(&self) -> Result<()> {
@@ -192,8 +233,10 @@ impl Volumes for Trial {
         Ok(self.counts_right.get())
     }
 
-    fn share(&self, _volume: &Path) -> Result<()> {
-        self.step("share")
+    fn share(&self, directory: &Path) -> Result<()> {
+        self.step("share")?;
+        self.shared.borrow_mut().push(fs::canonicalize(directory)?);
+        Ok(())
     }
 
     fn enclose(&self, directory: &Path, open: bool) -> Result<()> {

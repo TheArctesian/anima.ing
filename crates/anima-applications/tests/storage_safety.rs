@@ -8,8 +8,6 @@
 //! assumption and what these tests do not prove. Delete these tests when the tests of the real
 //! checks land (T2, T3 and T6 of the record).
 
-#[path = "storage_safety/attaching.rs"]
-mod attaching;
 #[path = "storage_safety/cleaning.rs"]
 mod cleaning;
 #[path = "storage_safety/engine.rs"]

@@ -1,12 +1,21 @@
 //! Restore points: read-only copies on the same drive, so they are not a backup.
-use super::{FULL, Folders, Origin, PointOf, Wanted};
+use super::{
+    By, FULL, Folders, Origin, PointOf, Wanted,
+    files::{partial, tree::fresh_name},
+    nested::{self, NESTED},
+};
 use crate::{
     Error, Result,
     record::{Point, PointKind},
     retention,
-    volumes::{Snapshot, Volumes},
+    volumes::{Place, Snapshot, Volumes},
 };
-use std::{fs, path::PathBuf};
+use std::{
+    ffi::OsStr,
+    fs::{self, File},
+    os::{fd::AsFd as _, unix::ffi::OsStrExt as _},
+    path::{Path, PathBuf},
+};
 use uuid::Uuid;
 
 const MAX_MANUAL: usize = 20;
@@ -17,7 +26,7 @@ impl<V: Volumes> Folders<V> {
         self.require_files(id)?;
         let manual = |point: &&Point| point.kind == PointKind::Manual;
         if kind == PointKind::Manual && folder.points.iter().filter(manual).count() >= MAX_MANUAL {
-            return Err(Error::BadRequest(
+            return Err(Error::TooMany(
                 "The folder has 20 restore points of yours. Remove one first.",
             ));
         }
@@ -82,7 +91,16 @@ impl<V: Volumes> Folders<V> {
 
     /// Make a new folder from a point. No application or person may open it yet, and the present
     /// files do not change.
-    pub fn restore_point(&mut self, from: PointOf, name: String, now: Option<u64>) -> Result<Uuid> {
+    pub fn restore_point(
+        &mut self,
+        from: PointOf,
+        name: String,
+        by: impl Into<By>,
+    ) -> Result<Uuid> {
+        let by = by.into();
+        if let Some(made) = self.made_before(by) {
+            return made;
+        }
         let (id, point) = (from.folder, from.point);
         let folder = self.record.active(id)?;
         if folder.point(point)?.kind == PointKind::Temporary {
@@ -96,7 +114,7 @@ impl<V: Volumes> Folders<V> {
         let wanted = Wanted {
             name,
             limit_bytes: limit,
-            created_at: now,
+            by,
         };
         let new = self.build(wanted, &Origin::Point(&path))?;
         self.change(|record| {
@@ -104,6 +122,28 @@ impl<V: Volumes> Folders<V> {
             Ok(())
         })?;
         Ok(new)
+    }
+
+    /// Give a new folder the files of a point. They stay where only root can enter until the copies
+    /// that were not complete are out. After a stop before that the folder has no files, and its
+    /// erase finds the rest there.
+    pub(super) fn copy_point(&self, id: Uuid, point: &Path) -> Result<()> {
+        let apart = self.directory(id).join(NESTED);
+        nested::make_apart(&self.volumes, &apart)?;
+        let name = fresh_name()?;
+        let copy = apart.join(OsStr::from_bytes(name.as_bytes()));
+        self.volumes.snapshot(point, &copy, Snapshot::Writable)?;
+        partial::erase_copies(&self.volumes, &File::open(&copy)?.into())?;
+        let (from, to) = (File::open(&apart)?, File::open(self.directory(id))?);
+        let from = Place {
+            directory: from.as_fd(),
+            name: &name,
+        };
+        let to = Place {
+            directory: to.as_fd(),
+            name: c"data",
+        };
+        self.volumes.move_volume(from, to)
     }
 
     /// The daily work of one folder: its point of today and the outdated ones, or a day in

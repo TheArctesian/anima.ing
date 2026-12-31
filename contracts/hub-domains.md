@@ -937,7 +937,7 @@ Sub-folders of `projects/`, each with its face file: `forge/` (repository row to
 
 Folder `crates/hub/src/work/workstreams/`. The domain owns the tables of K2 range 1220–1239. It keeps
 the record of a workstream, and answers the tools of a run of its lead (WK4, R-985; K10 Section 6.5 E).
-`lead::waking::Waking` wakes a lead each 30 seconds when a fact is new (WK5, R-NEW-pauses). It is the port `bots::runs::Leads`, so `bots`
+`lead::waking::Waking` wakes a lead each 30 seconds when a fact is new (WK5, R-989). It is the port `bots::runs::Leads`, so `bots`
 never imports `workstreams`. `lead::starting` starts the agent of a piece. The hub merges nothing (WK10, WK11). `changes::stopping` stops everything (WK9, R-NEW-stopall): it pauses the workstream and gives its launches to `agent_threads::stop_launches`, which keeps each stop. `takeWorkstreamPieceBack` (WK10) stays in
 `contracts/proposed/workstreams-k1.graphql`. Each mutation is of the person only, locks its workstream
 and writes one audit entry in its transaction: `workstream.make`, `workstream.change`,

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { setAutomatic } from '$lib/devices/enrollment/automatic';
-  import { onDestroy, onMount, tick } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import type { ThisComputerShell } from '$lib/desktop/daemon/shell';
   import Field from '$lib/devices/form/form/Field.svelte';
   import { contextHubIsHosted } from '$lib/hosted/context';
@@ -18,6 +18,7 @@
   import { DAEMON_TARGETS, BUILT_RELEASE, targetOfPlatform, type DaemonRelease, type DaemonTarget } from './release';
   import { ThisComputerInstall } from './this-computer.svelte';
   import ThisComputerButton from './ThisComputerButton.svelte';
+  import InstalledDaemon from './installed/InstalledDaemon.svelte';
 
   interface Props {
     deviceId: string;
@@ -77,6 +78,7 @@
   /** The line with the label and the code: focused when the code opens, so both are read out. */
   let codeLine = $state<HTMLElement>();
   let remoteCode = $state(true);
+  let byHand = $state(false);
   const result = $derived(install.code === null ? null : installCommand({ release, target, remoteCode, code: install.code, origin }));
   const commandText = $derived(result?.ok === true ? result.command.text : null);
   // A read after Close or expiry can show that the code was used: the device is then an DAEMON device.
@@ -85,7 +87,7 @@
   const copyShown = $derived(install.copied !== null && install.copied.text === commandText ? install.copied : null);
   /** Everything that changes the panel's height; each change moves what lies below by FLIP (MOT-002, 5.7.3 Disclosure, MOT-006). */
   const layout = $derived(
-    [view, copyShown?.count ?? 'no-copy', install.error?.message ?? '', install.expired, install.revoked, install.status?.metricsStale ?? 'unread', install.statusError !== null, result?.ok ?? 'no-command', target ?? 'no-target', here.offered, here.installed, here.error ?? ''].join('|'),
+    [view, copyShown?.count ?? 'no-copy', install.error?.message ?? '', install.expired, install.revoked, install.status?.metricsStale ?? 'unread', install.waiting, install.status?.daemonVersion ?? 'no-version', here.older?.why ?? 'none', install.statusError !== null, result?.ok ?? 'no-command', target ?? 'no-target', here.offered, here.error ?? ''].join('|'),
   );
 
   // What lies below the panel moves by FLIP when the panel changes its height.
@@ -94,7 +96,8 @@
     void layout;
     below = measure([...followers()]);
   });
-  let previous = 'idle';
+  /** The view that the page opened with moved no focus, so it takes none. */
+  let previous = untrack(() => view);
   $effect(() => {
     void layout;
     const shown = view;
@@ -118,7 +121,19 @@
     const gone = document.activeElement === document.body || document.activeElement === null;
     if (from === to || !(gone || section?.contains(document.activeElement) === true)) return;
     if (to === 'code') codeLine?.focus();
-    else if (from === 'code' || gone) (section?.querySelector<HTMLElement>('[data-daemon-start]') ?? heading())?.focus();
+    else if (from === 'code' || gone) (start() ?? heading())?.focus();
+  }
+
+  function start(): HTMLElement | null {
+    const button = section?.querySelector<HTMLElement>('[data-daemon-start]') ?? null;
+    return button?.closest('[hidden]') ? null : button;
+  }
+
+  /** The repair button of a stopped daemon goes with the repair, so focus moves on when it was there (WCAG 2.4.3). */
+  async function repaired(): Promise<void> {
+    install.installedHere();
+    await tick();
+    if (document.activeElement === document.body || document.activeElement === null) heading()?.focus();
   }
 
   onMount(() => {
@@ -127,6 +142,14 @@
     if (reveal) heading()?.focus();
   });
   onDestroy(() => { here.dispose(); });
+  // The first readings after an install and each later silence change the state on the open page (MET-018, MET-024).
+  $effect(() => isDaemon ? install.follow() : undefined);
+  const stale = $derived(install.status?.metricsStale);
+  $effect(() => {
+    // Read again when the metrics stop or come back: the app can repair the daemon by itself meanwhile (HMD-055).
+    void stale;
+    if (here.offered && isDaemon) void here.readOlder();
+  });
   $effect(() => {
     if (install.code === null) return;
     const timer = setInterval(() => { install.tick(); }, 1000);
@@ -136,11 +159,12 @@
 
 {#snippet codeChoice()}
     <label><input type="checkbox" bind:checked={remoteCode} /> Allow supervised remote Code starts</label>
-    <p class="state">On a new personal installation, share conversations only in ~/Anima-Workspaces. Linux requires the protected Code service. Existing sharing choices stay unchanged.</p>
+    <p class="state">{here.offered && isDaemon
+      ? 'Only for a first install. Your sharing choices stay.'
+      : 'On a new personal installation, share conversations only in ~/Anima-Workspaces. Linux requires the protected Code service. Existing sharing choices stay unchanged.'}</p>
 {/snippet}
 
 {#snippet starter(label: string)}
-  <p>{isDaemon ? `Install the daemon again on ${deviceName}.` : `Install the daemon on ${deviceName} to send metrics.`}</p>
   {#if install.expired}
     <p role="status">Code expired. Make a new one.</p>
   {/if}
@@ -148,8 +172,12 @@
     <p role="alert">{install.error.message}</p>
   {/if}
   {@render codeChoice()}
-  {#if here.offered && remoteCode}
-    <ThisComputerButton install={here} onInstalled={() => void install.loadStatus()} />
+  {#if here.offered && !isDaemon}
+    {#if remoteCode}
+      <ThisComputerButton install={here} onInstalled={() => void repaired()} />
+    {:else}
+      <p class="state">Use the install command to leave remote Code starts off.</p>
+    {/if}
   {/if}
   <!-- On this computer the command stays as the way round a failed install, and for an install by hand. -->
   <FormButton data-daemon-start onclick={() => void install.makeCode()} aria-disabled={install.busy} aria-busy={install.busy}>
@@ -157,25 +185,8 @@
   </FormButton>
 {/snippet}
 
-{#snippet daemonState()}
-  <p>Metrics come from the daemon on {deviceName}.</p>
-  <p class="state" role={install.status === null ? undefined : 'status'}>
-    {#if install.status === null}
-      {install.statusError === null ? 'Reading daemon state.' : 'Could not read daemon state.'}
-    {:else if install.revoked}
-      Daemon revoked. Metrics stay stale until it enrols again or you change the source.
-    {:else if install.status.metricsStale}
-      Metrics are stale: no readings for 30 seconds.
-    {:else}
-      Metrics are current.
-    {/if}
-  </p>
-  {#if install.status !== null && !install.revoked}
-    <p class="state">{install.status.daemonVersion === null ? 'The daemon has not reported its version.' : `Daemon version ${install.status.daemonVersion}.`}</p>
-  {/if}
-  <FormButton tone="danger" onclick={() => { local = here.offered; opening += 1; confirming = true; }}>{here.offered ? 'Unenroll this computer' : 'Revoke daemon'}</FormButton>
-  {@render starter('Reinstall daemon')}
-{/snippet}
+{#snippet tools()}<ProviderTools owns={() => shell?.ownsHost(host) ?? Promise.resolve(false)} />{/snippet}
+{#snippet reinstall()}{@render starter('Reinstall daemon')}{/snippet}
 
 {#snippet code(shown: string)}
   <p tabindex="-1" bind:this={codeLine}>
@@ -219,11 +230,18 @@
       {#if view === 'code' && install.code !== null}
         {@render code(install.code)}
       {:else if view === 'daemon'}
-        {@render daemonState()}
-        {#if here.offered && shell}
-          <ProviderTools owns={() => shell?.ownsHost(host) ?? Promise.resolve(false)} />
-        {/if}
+        <InstalledDaemon
+          {deviceName}
+          {install}
+          {here}
+          bind:byHand
+          tools={here.offered && shell ? tools : undefined}
+          command={reinstall}
+          onRepaired={() => void repaired()}
+          onLeave={() => { local = here.offered; opening += 1; confirming = true; }}
+        />
       {:else}
+        <p>Install the daemon on {deviceName} to send metrics.</p>
         {@render starter('Install daemon')}
       {/if}
     </div>
@@ -246,7 +264,11 @@
         catch { return { ok: false, error: { code: 'CONFLICT', message: 'Could not save your choice. Check device storage.' } }; }
       }
       const done = await install.revoke();
-      if (done.ok) confirming = false;
+      if (done.ok) {
+        confirming = false;
+        // A revoked daemon works again only after a new install.
+        byHand = true;
+      }
       else if (local) return { ok: false, error: { code: 'UNAVAILABLE', message: 'Automatic enrollment is off. Revocation was not confirmed. Reconnect and try again.' } };
       return done;
     }}

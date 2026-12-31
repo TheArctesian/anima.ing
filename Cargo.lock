@@ -606,6 +606,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "anima-os-bring-over"
+version = "0.1.0"
+dependencies = [
+ "anima-os-disks",
+ "anima-os-jobs",
+ "anima-os-maintenance",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
 name = "anima-os-disks"
 version = "0.1.0"
 dependencies = [

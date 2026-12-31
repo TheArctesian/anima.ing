@@ -8,6 +8,7 @@ import { DEFAULT_VIEW, type DiffView } from './view';
 // The diff library draws into a shadow root and is loaded on demand: here it is a stand-in that counts its drawings.
 const drawn = vi.hoisted(() => ({ options: [] as Record<string, unknown>[] }));
 vi.mock('@pierre/diffs', () => ({
+  registerCustomTheme: vi.fn(),
   parsePatchFiles: (patch: string) => [{ files: [{ name: patch.split('\n')[0] }] }],
   FileDiff: class {
     constructor(options: Record<string, unknown>) {

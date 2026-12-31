@@ -18,7 +18,8 @@
 <style>
   .sub { display: block; color: var(--text-secondary); }
   .fleet .sub { font-size: var(--text-xs); }
-  .reason { color: var(--status-down); }
+  /* The dot carries the failure colour. The reason must stay legible on both tinted row fills. */
+  .reason { color: var(--text); }
 
   progress {
     display: block;

@@ -37,6 +37,11 @@
 </section>
 
 <style>
+  h2:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
+  }
+
   section {
     padding: var(--space-4);
     background: var(--surface-sunken);

@@ -105,7 +105,7 @@
   <ReviewGitSettings action="pushing" {status} {busy} {idle} {problem} onClose={close} onAccept={() => { void accept(); }} />
 {/if}
 
-<Modal open={plan !== undefined} title="Review push" onClose={close} preset="md">
+<Modal open={plan !== undefined} solid title="Review push" onClose={close} preset="md">
   {#if plan !== undefined}
     <dl>
       <dt>Destination</dt><dd>{plan.remote} · <code>{plan.url}</code></dd>
@@ -115,7 +115,8 @@
     <p>Git LFS transfers are not verified by Anima.</p>
   {/if}
   {#snippet footer()}
-    <FormButton disabled={busy} onclick={close}>Cancel</FormButton>
+    <!-- The preview can mount before busy clears. Keep Cancel first in the focus order while clicks are blocked. -->
+    <FormButton aria-disabled={busy} onclick={close}>Cancel</FormButton>
     <FormButton tone="primary" {busy} disabled={!idle} onclick={() => { void confirm(); }}>Push reviewed commit</FormButton>
   {/snippet}
 </Modal>

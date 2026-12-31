@@ -292,6 +292,16 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .beats i { flex: 1; background: var(--status-up); border-radius: 1px; opacity: .85; }
 .beats i.d { background: var(--status-degraded); opacity: 1; } .beats i.x { background: var(--status-down); opacity: 1; }
 .beatcap { display: flex; justify-content: space-between; margin-top: 10px; color: var(--text-tertiary); font-size: 12px; }
+#device-web-settings .dtabs::after { content: none; }
+#device-web-settings .in { padding-inline: 4px; }
+#device-web-settings .in span { padding-inline: 8px; }
+#device-web-settings .in span:last-child { margin-inline-start: auto; }
+#device-web-settings .field { font-size: 14px; }
+#device-web-settings .web-row { display: grid; gap: 12px; margin-top: 12px; padding: 12px; border: 1px solid var(--border-strong); border-radius: 4px; min-inline-size: 0; grid-template-columns: minmax(0, 1fr); }
+#device-web-settings .web-actions { display: flex; gap: 8px; }
+#device-web-settings .web-row :is(.field, .box, .val) { min-inline-size: 0; }
+#device-web-settings .web-row .val { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#device-web-settings .btn { inline-size: auto; min-block-size: 44px; font-size: 14px; padding-inline: 12px; }
 .dtabs { position: relative; margin: 10px -20px 0; border-bottom: 1px solid var(--border-subtle); }
 .dtabs .in { display: flex; gap: 4px; padding-inline: 8px; overflow: hidden; white-space: nowrap; }
 .dtabs span { display: grid; place-items: center; block-size: 44px; padding: 0 12px; color: var(--text-secondary); font-size: 14px; flex: none; }
@@ -670,6 +680,24 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
       </div></div>
         <figcaption><b>5 · Device page</b><span class="tag">dark, iOS</span><p>Ready connections stay in the dock. Setup is an inline action under the tabs. The name wraps to two lines, at 20 px. Tabs scroll and Metrics leads the Overview. The first way in is filled; the others in the dock are outlined (operator, 2026-12-04).</p></figcaption></figure>
 
+      <figure class="shot" id="device-web-settings"><div class="phone gd android" style="inline-size:340px"><div class="screen" data-tabs="devices" style="inline-size:320px;block-size:740px"><div class="body tabsroom">
+        <div class="dtabs"><div class="in"><span>Overview</span><span>Checks</span><span class="on">Settings</span><span>More ⌄</span></div></div>
+        <h4 class="device-section">Web interfaces</h4>
+        <div class="field">
+          <span class="cap">Suggested from HTTP checks</span>
+          <b>Panel</b>
+          <span class="mono">https://panel.example</span>
+          <div class="web-actions"><span class="btn">Add</span><span class="btn">Dismiss</span></div>
+        </div>
+        <div class="web-row">
+          <div class="field"><span>Label</span><div class="box">Dashboard</div></div>
+          <div class="field"><span>URL</span><div class="box"><span class="val">http://mac-mini.annex.example:3000/status</span></div></div>
+          <div class="field"><span>Open in</span><div class="box">Anima.ing tab</div></div>
+          <div class="web-actions"><span class="btn pri" style="opacity:.5">Save</span><span class="btn danger">Delete</span></div>
+        </div>
+      </div></div></div>
+        <figcaption><b>5 · Web interfaces</b><span class="tag">dark, 320 px</span><p>Keep Settings clear of More. Show the suggested URL below its name, with both actions on the next line. Delete opens a solid confirmation with the full URL. Keyboard focus starts on Cancel and returns to Delete when cancelled.</p></figcaption></figure>
+
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="settings" data-page="logs"><div class="body tabsroom">
         <div class="logs-top"><div class="chips"><span class="on">All</span><span><i class="dot down"></i>Errors</span><span><i class="dot degraded"></i>Warnings</span><span>Info</span><span>Audit</span></div><button class="iconbtn fill" aria-label="Search logs"><svg class="i"><use href="#i-search"/></svg></button></div>
         <div class="scroll">
@@ -760,7 +788,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
   </section>
 
   <section class="band">
-    <header><span class="n">6</span><h2>Code conversations</h2><p>MOB-010, M2-8, TH50 to TH52</p></header><div class="row">
+    <header><span class="n">6</span><h2>Code conversations</h2><p>MOB-010, M2-8, TH50 to TH52</p><p>In landscape, closing the keyboard keeps the edited last line in view and Send above navigation and the home indicator. When the hub cannot confirm delivery, show Check first prompt above navigation with the warning. On a short phone, scroll to Open thread.</p></header><div class="row">
 <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom code-chat"><div class="chat-top"><button aria-label="History"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v6h6M3 9a9 9 0 1 1 0 6M12 7v5l4 2"/></svg></button><b>Anima <span>Code</span></b><button aria-label="New thread"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 4H4v16h16v-7M9 15l1-4L19 2l3 3-9 9z"/></svg></button></div><div class="chat-welcome"><h3>What can I help with?</h3></div><div class="chat-context"><button class="chat-chip">Computer</button><button class="chat-chip">Choose project</button></div><div class="chat-composer"><textarea aria-label="Message" rows="1" placeholder="Describe a task or ask a question"></textarea><div class="chat-tools"><button class="chat-chip">Choose agent⌄</button><button class="chat-send" aria-label="Send">↑</button></div></div></div></div></div><figcaption><b>New conversation</b><span class="tag">dark, iOS</span><p>Open a new conversation from the Code inbox. If no project is available, show how to connect a computer and a Refresh projects button. The Project control opens setup; access must be chosen explicitly before sending.</p></figcaption></figure>
 <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code">
   <div class="body tabsroom code-chat">

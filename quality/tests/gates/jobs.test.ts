@@ -11,7 +11,7 @@ describe("the jobs that a pushed branch needs (gates.ts --jobs)", () => {
   });
 
   test("the files outside the crates that a Rust test reads still run the Rust jobs", () => {
-    for (const path of ["link/hublink/fixture.json", "deploy/postgres/roles.sql", "contracts/schema.graphql", "design/tokens/colour.json", "apps/desktop/src-tauri/src/main.rs"]) {
+    for (const path of ["apps/client/static/favicon.png", "link/hublink/fixture.json", "deploy/postgres/roles.sql", "contracts/schema.graphql", "design/tokens/colour.json", "apps/desktop/src-tauri/src/main.rs"]) {
       expect(jobsFor([path]).rust, path).toBe(true);
     }
   });

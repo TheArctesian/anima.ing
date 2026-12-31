@@ -8,7 +8,7 @@ import { answered, container, DEVICE, drive, metrics, NOW, reads, refused, SECON
 const home = (change: Partial<HubReads> = {}, last: Home | null = null): Home => composeHome(reads(change), NOW, last);
 const level = (made: Home): string | undefined => valueOf(made.health)?.level;
 const needs = (made: Home): readonly string[] => valueOf(made.needsYou)?.items.map((need) => need.id) ?? [];
-const QUIET = answered({ metricsSource: 'DAEMON' as const, metricsStale: true, daemonVersion: null });
+const QUIET = answered({ metricsSource: 'DAEMON' as const, metricsStale: true, daemonVersion: null, lastAt: null });
 
 describe('the health of a server', () => {
   it('is ok when each required part was read now, and names what it does not cover', () => {
