@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { componentDeclarations, componentTests } from './component.ts';
+import { componentDeclarations, componentTests } from './component/vitest.ts';
 import { swiftDeclarations, swiftTests } from './native/swift.ts';
 import { screenNames } from './screen-names.ts';
 

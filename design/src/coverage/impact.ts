@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { dirname, posix } from 'node:path';
-import { componentTests } from './component.ts';
+import { componentTests } from './component/vitest.ts';
 import type { Snapshot } from './revision.ts';
 
 const client = 'apps/client/src/';
