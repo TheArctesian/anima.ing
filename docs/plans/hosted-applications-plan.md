@@ -1556,7 +1556,7 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H349 | Preserve independent Compose availability across claims and accept the linked operator CLI for managed Compose apply and removal (HOST-003, HOST-014, R-383). | H348 | Built, live upgrade check open (HT-032) | `37f12a72f` |
 | H350 | Qualify the Anima OS hosting upgrade from the signed December 23 installer that predates the storage rescan controls (HOST-027, OS3-R28). Retain the current installer checks. | H348 | Built, live upgrade check open (HT-032) | `095d0a99c` |
 | H351 | Read the state of a container for its Docker check through the fixed inventory command on Anima OS, and through the Docker Desktop paths on a Mac. Name a restricted socket in the result of the check (CHK-012, HOST-008). | H348 | Built, live check open (HT-032) | `7f618ee30` |
-| H352 | Keep the Docker check of a container Up after the container finished its work with exit code 0, when a different service of the same Compose project waits for it with `service_completed_successfully`. Each other stopped container stays Down (HOST-008, CHK-012). | H351 | In progress | Claimed 2026-12-30. The check reads the Compose labels in the list that it already gets. It keeps nothing, and no field of K1 or K2 changes |
+| H352 | Keep the Docker check of a container Up after the container finished its work with exit code 0, when a different service of the same Compose project waits for it with `service_completed_successfully`. Each other stopped container stays Down (HOST-008, CHK-012). | H351 | Built, live check open (HT-032) | `9ef725afd` |
 
 
 ## Draft of K1 for HOST-025: lists of recipes at an address (task H7)
