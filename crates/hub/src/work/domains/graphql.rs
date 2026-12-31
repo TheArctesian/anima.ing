@@ -138,7 +138,7 @@ impl Mutation {
         let who = principal(ctx, "prepareHostingDomainConnection")?;
         if input.provider == HostingDomainProvider::Cloudflare {
             return Err(coded(
-                "Cloudflare connection is unavailable pending provider scope review.",
+                "A Cloudflare account is connected with its token (connectDnsAccount), not with this request.",
                 ErrorCode::Unavailable,
             ));
         }

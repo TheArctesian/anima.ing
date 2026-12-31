@@ -15651,6 +15651,33 @@ card.
 
 Result: Open.
 
+## HT-557 — A real Cloudflare account shows its domains and takes one approved record (H354, H357)
+
+Status: Open. Related: tasks H354 and H357 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-076, R-1006).
+
+Built on the branch `feat/int-domains`: `crates/hub/src/work/domains/dns/`, `anima domain list`, `records`, `account` and `change`, and
+the tools `anima_dns_*`. No page of the client shows it yet (H355). The tests used a program that plays Cloudflare. They did not
+prove: the link that fills in the permissions of the token, the answers of the real Cloudflare, or a record on live DNS.
+
+Use a hub and an `anima` command of this change, signed in with `anima login`, and a domain at Cloudflare where one more record does no harm.
+
+1. In a terminal, run `anima domain account connect`. Expected: it prints a link to Cloudflare and asks for a token.
+2. Open the link and sign in. Expected: the page "Create Custom Token" has the name Anima and permissions to edit, for all accounts and all
+   zones. Continue, create the token, copy it, and paste it at the question. Expected: the terminal does not show the token, and
+   prints "Connected" with the name of your Cloudflare account.
+3. Run `anima domain list`. Expected: each domain of the account, also one that you never used with Anima.
+4. Run `anima domain records YOURDOMAIN`. Expected: the same records as at Cloudflare, with "no" under "MADE BY ANIMA".
+5. Run `anima domain change create YOURDOMAIN txt anima-test.YOURDOMAIN hello`. Expected: a change with the state WAITING. At
+   Cloudflare there is no new record.
+6. Run the command `anima domain change approve ID` that step 5 printed, answer `y`, and give the code of your authenticator app.
+   Expected: the state DONE. At Cloudflare there is
+   one new record `anima-test` with a comment that starts with "Anima.ing", and no other change.
+7. Run `anima domain records YOURDOMAIN`, copy the ID of that record, then run `anima domain change remove YOURDOMAIN ID` and approve
+   it as in step 6. Expected: the record is gone at Cloudflare.
+8. Delete the token at Cloudflare, then run `anima domain list`. Expected: it says that Cloudflare refused the token, and
+   `anima domain account list` shows the same under "FAULT".
+9. Run `anima domain account disconnect NAME`. Expected: the account is gone from the list, and your records at Cloudflare are the same.
+
 ## HT-553 — One click connects Claude Code, Codex and GitHub
 
 Status: Open. Task IT-9 of [extensions-plan.md](plans/extensions-plan.md) (ITG-001, ITG-009, ITG-012).

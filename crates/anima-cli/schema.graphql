@@ -140,6 +140,11 @@ enum KeyPermission {
   DEVICE_THRESHOLD_REQUEST
   """List, create and delete servers in the connected cloud accounts (CVM-030). It costs money."""
   CLOUD_SERVERS
+  """
+  Read the domains and records of the connected DNS accounts and prepare exact changes. It
+  never approves one (HOST-076).
+  """
+  DNS
 }
 
 input ApplicationHistoryScopeInput {
@@ -7663,6 +7668,16 @@ type Query {
   modelKey: ModelKey
   "Available models and aliases from validated copies on nodes that permit model work."
   modelAddressModels: [ModelAddressModel!]!
+  """The DNS providers that an account can be connected at (HOST-076)."""
+  dnsProviders: [DnsProvider!]!
+  """The connected DNS accounts, by label."""
+  dnsAccounts: [DnsAccount!]!
+  """Each domain that the account reaches now, by name. The hub asks the provider."""
+  dnsDomains(account: ID!): [DnsDomain!]!
+  """Each record of a domain now, with whether Anima made it. The hub asks the provider."""
+  dnsRecords(account: ID!, domain: ID!): [DnsRecord!]!
+  """One proposed change with its state."""
+  dnsChange(id: ID!): DnsChange!
   """The providers that an account can be connected at, with the form of each."""
   cloudProviders: [CloudProvider!]!
   """The connected accounts, by label."""
@@ -8227,6 +8242,28 @@ type Mutation {
   setModelPublisherApproval(mode: ModelPublisherApproval!): ModelPublisherApproval!
   "Turns the community search of modelHubSearch on or off and returns the setting (R-746). FORBIDDEN for an agent. Login or browser token only (D-23)."
   setModelHubCommunitySearch(on: Boolean!): Boolean!
+  """
+  Lists the domains with the token and keeps it sealed in this hub. For a signed-in person,
+  never an API key (D-23).
+  """
+  connectDnsAccount(input: ConnectDnsAccountInput!): DnsAccount!
+  """
+  Forgets the account and its token. The records stay at the provider. For a signed-in
+  person, never an API key (D-23).
+  """
+  disconnectDnsAccount(id: ID!): ID!
+  """
+  Proposes one exact change of a record. Nothing changes at the provider before a person
+  approves it with `approveDnsChange`, in 30 minutes.
+  """
+  prepareDnsChange(input: DnsChangeInput!): DnsChange!
+  """
+  Writes the change with this ID and digest, one time, when the records of the name are
+  still those of the proposal. For a signed-in person, never an API key or an agent. The
+  app and the command give a new `totpCode` each time: `VALIDATION` with the field `totpCode`
+  asks for it. A browser session needs no code.
+  """
+  approveDnsChange(input: ApproveDnsChangeInput!): DnsChange!
   """
   Checks the credentials at the provider and keeps them sealed in this hub. For a
   signed-in person, never an API key (D-23).
@@ -9344,4 +9381,148 @@ input CloudServerSizeInput {
   cores: Int!
   memoryMb: Int!
   diskGb: Int!
+}
+
+# The person's accounts at DNS providers, their records and exact changes (HOST-076)
+
+type DnsProvider {
+  """What `connectDnsAccount` takes."""
+  key: String!
+  name: String!
+  """The page of the provider that makes a token, with the permissions filled in."""
+  tokenLink: String!
+}
+
+type DnsAccount {
+  id: ID!
+  provider: DnsProvider!
+  label: String!
+  """Why the provider refused the token at the last read of the domains; null while it works."""
+  fault: String
+  connectedAt: DateTime!
+}
+
+enum DnsDomainState {
+  """The provider answers for the domain."""
+  ACTIVE
+  """The domain does not use the name servers of the provider yet."""
+  PENDING
+  """A person paused the domain at the provider."""
+  PAUSED
+}
+
+type DnsDomain {
+  """The identifier of the provider."""
+  id: ID!
+  name: String!
+  state: DnsDomainState!
+  """The name of the account at the provider that holds the domain."""
+  owner: String!
+}
+
+"""What a record says."""
+type DnsRecordContent {
+  """For example `A`, `CNAME` or `MX`."""
+  kind: String!
+  """The full name."""
+  name: String!
+  value: String!
+  """Seconds; null is the automatic time of the provider."""
+  ttl: Int
+  """Whether the provider stands between the visitor and the address."""
+  proxied: Boolean!
+}
+
+type DnsRecord {
+  """The identifier of the provider."""
+  id: ID!
+  content: DnsRecordContent!
+  """Anima changes and removes only the records that it made."""
+  madeByAnima: Boolean!
+}
+
+"""The kinds that Anima writes. It reads each kind."""
+enum DnsRecordKind {
+  A
+  AAAA
+  CNAME
+  TXT
+}
+
+enum DnsChangeAction {
+  CREATE
+  REPLACE
+  REMOVE
+}
+
+enum DnsChangeState {
+  """It waits for the approval of a person."""
+  WAITING
+  """Nobody approved it in time."""
+  EXPIRED
+  """A person approved it and the hub writes it."""
+  WRITING
+  DONE
+  """Nothing changed at the provider."""
+  FAILED
+  """The provider did not say whether the change arrived. The next read of the domain shows it."""
+  UNKNOWN
+}
+
+type DnsChange {
+  id: ID!
+  account: ID!
+  """The ID of the domain."""
+  domain: ID!
+  domainName: String!
+  action: DnsChangeAction!
+  """The record now; null for a new record."""
+  before: DnsRecordContent
+  """The record after the change; null for a removal."""
+  after: DnsRecordContent
+  """Names this exact change. `approveDnsChange` takes it."""
+  digest: String!
+  state: DnsChangeState!
+  """Why the change failed or is not known."""
+  fault: String
+  """No approval is possible after this time."""
+  expiresAt: DateTime!
+}
+
+input ConnectDnsAccountInput {
+  """The `key` of a `DnsProvider`."""
+  provider: String!
+  """Empty for the name that the provider gives the account."""
+  label: String! = ""
+  token: String!
+  """An account that gets this token in place of its own."""
+  replaces: ID
+}
+
+input DnsChangeInput {
+  account: ID!
+  """The ID of a `DnsDomain`."""
+  domain: ID!
+  action: DnsChangeAction!
+  """The record to replace or remove. Anima must have made it."""
+  record: ID
+  """Only for a new record."""
+  kind: DnsRecordKind
+  """The full name of a new record, for example `photos.example.com`."""
+  name: String
+  """The value of a new or replaced record."""
+  value: String
+  """60 to 86400 seconds; leave it out for the automatic time."""
+  ttl: Int
+  """Whether the provider stands between the visitor and the address."""
+  proxied: Boolean! = false
+}
+
+input ApproveDnsChangeInput {
+  """The ID of a `DnsChange`."""
+  id: ID!
+  """The digest of the change that the person saw."""
+  digest: String!
+  """A new code of the authenticator app, when the hub asks for it."""
+  totpCode: String
 }

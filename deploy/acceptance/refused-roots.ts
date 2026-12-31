@@ -5,6 +5,7 @@
  * with the VPN roots (VP-7, VP-10) and without the recording roots (R-113).
  */
 export const REFUSED_ROOTS: readonly string[] = [
+  "connectDnsAccount", "disconnectDnsAccount", "approveDnsChange",
   "answerAgentTerms", "connectCloudAccount", "disconnectCloudAccount", "setCloudAccountLimits", "setCloudServerEnd",
   "importCloudServer", "forgetCloudServer",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
@@ -186,6 +187,11 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "cloudFoundServers",
   "createCloudServer",
   "deleteCloudServer",
+  "dnsAccounts",
+  "dnsDomains",
+  "dnsRecords",
+  "dnsChange",
+  "prepareDnsChange",
 ];
 
 /** The refused roots that are subscriptions. The hub refuses them by name before it looks at the kind of operation. */
@@ -193,6 +199,7 @@ export const SUBSCRIPTION_ROOTS: readonly string[] = ["hubAgentSignIn"];
 
 export const QUERY_ROOTS: readonly string[] = [
   "cloudAccounts", "cloudAccountOptions", "cloudServers", "cloudFoundServers",
+  "dnsAccounts", "dnsDomains", "dnsRecords", "dnsChange",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
   "libraryImportLinks", "libraryBooks", "libraryNotes",
   "deviceMap",

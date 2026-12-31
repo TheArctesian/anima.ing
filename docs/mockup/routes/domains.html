@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routes by domain: mockup</title>
+<meta name="claude:search" content="Clickable mockup of the Routes page of Anima, built around domains. One line for each domain opens to its names, where each points, the app and computer it serves, whether it is reachable and its certificate. Includes connecting Cloudflare read-only, adding a name for an app, and manual DNS. Sample data, in dark, light and phone width.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+/* The colours, sizes and spaces are the values of design/tokens (Graphite). This file adds none. */
+body{margin:0;background:#101214;color:#E6E7E9;font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:hidden}
+*{box-sizing:border-box}
+[data-look=dark]{color-scheme:dark;--sunken:#16181B;--base:#1B1D21;--raised:#23262B;--over:#2C3036;--hover:#2C3036;--line:#2C3036;--strong:#6C7076;--text:#E6E7E9;--sec:#A4A8B0;--ter:#999DA4;--accent:#88C0D0;--on:#16181B;--tint:#333F45;--up:#A3BE8C;--down:#BF616A;--deg:#EBCB8B;--unk:#7E838C;--up-t:#A3BE8C;--down-t:#CA888F;--deg-t:#EBCB8B;--deg-bg:#43403A;--down-bg:#3C2F35;--danger:#CA888F;--scrim:#0000008C;--bar:#1B1D21;--bar-t:#A4A8B0;--bar-on:#E6E7E9}
+[data-look=light]{color-scheme:light;--sunken:#EEEFF1;--base:#F6F7F8;--raised:#FFFFFF;--over:#FFFFFF;--hover:#E3E5E8;--line:#E3E5E8;--strong:#86898E;--text:#1D2024;--sec:#5A5F68;--ter:#676B72;--accent:#2E6E80;--on:#FFFFFF;--tint:#E2EBED;--up:#7C906E;--down:#BF616A;--deg:#998762;--unk:#71757D;--up-t:#617159;--down-t:#9F545C;--deg-t:#786B51;--deg-bg:#F1EEE9;--down-bg:#F6E9EA;--danger:#9F545C;--scrim:#1D202459;--bar:#2E3440;--bar-t:#D8DEE9;--bar-on:#FFFFFF}
+/* The strip above the frame belongs to the mockup, not to the design. */
+.board{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:8px 16px;background:#101214;color:#E6E7E9;font-size:13px}
+.board div{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.board span{color:#A4A8B0;margin-right:4px}
+.board button{font:inherit;color:inherit;background:none;border:1px solid #41464E;border-radius:4px;min-height:28px;padding:0 10px;cursor:pointer}
+.board button[aria-pressed=true]{background:#E6E7E9;color:#16181B;border-color:#E6E7E9}
+#frame{display:flex;min-height:calc(100vh - 45px);background:var(--sunken);color:var(--text);position:relative;overflow:hidden}
+#frame button,#frame input,#frame select{font:inherit;color:inherit}
+#frame h1,#frame h2,#frame h3,#frame h4,#frame p,#frame ul,#frame dl,#frame dd{margin:0;padding:0}#frame ul{list-style:none}
+#frame :focus-visible{outline:2px solid var(--accent);outline-offset:2px}#frame .in input:focus-visible{outline:0}
+.i{width:16px;height:16px;fill:currentColor;flex:none;vertical-align:-3px}.i.m{width:18px;height:18px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere}
+.sec{color:var(--sec)}.sm{font-size:13px}.grow{flex:1;min-width:0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rail{width:68px;flex:none;background:var(--base);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 0}
+.rail b{width:26px;height:26px;border:2px solid var(--accent);border-radius:6px;margin-bottom:14px}
+.rail span{display:grid;place-items:center;width:48px;height:36px;border-radius:8px;color:var(--sec)}.rail .on{background:var(--tint);color:var(--accent)}.rail .foot{margin-top:auto}
+.menu{width:192px;flex:none;background:var(--sunken);border-right:1px solid var(--line);padding:24px 8px;display:flex;flex-direction:column;gap:2px}
+.menu strong{font-size:20px;font-weight:500;padding:0 12px 12px}.menu span{display:flex;gap:12px;align-items:center;height:36px;padding:0 12px;border-radius:8px}.menu .kid{margin-left:20px}
+.menu .on{background:var(--raised);font-weight:500}.menu .on .i{color:var(--accent)}.menu hr{border:0;border-top:1px solid var(--line);margin:8px 0;width:100%}
+.menu p{margin-top:auto!important;padding:12px!important;color:var(--sec);font-size:13px}
+.main{container-type:inline-size;flex:1;min-width:0;display:flex;flex-direction:column;gap:14px;padding:20px 24px 28px}
+.head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.head h1{font-size:20px;font-weight:500;line-height:1.2}.head h1 span{color:var(--sec);font-size:14px;font-weight:400;margin-right:8px}
+.btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--raised);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--hover)}.btn.p{background:var(--accent);border-color:var(--accent);color:var(--on)!important;font-weight:500}.btn.g{background:none;border-color:transparent;color:var(--sec)!important}.btn.s{min-height:28px;padding:0 10px;font-size:13px}
+.btn.d{color:var(--danger)!important}.btn[aria-disabled=true],.btn:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;padding:0;color:var(--accent)!important;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px;max-width:100%;overflow-x:auto}.seg button{border:0;background:none;min-height:28px;padding:0 12px;border-radius:6px;cursor:pointer;white-space:nowrap;color:var(--sec);font-size:13px}.seg button[aria-pressed=true]{background:var(--over);color:var(--text);font-weight:500}[data-look=light] .seg button[aria-pressed=true]{background:var(--raised);box-shadow:inset 0 0 0 1px var(--line)}.seg i{font-style:normal;opacity:.75;margin-left:4px}
+.in{display:flex;align-items:center;gap:8px;min-height:32px;border:1px solid var(--strong);border-radius:4px;padding:0 10px;background:var(--base);min-width:0}.in input{border:0;background:none;outline:0;min-width:0;width:100%;height:30px}.in:focus-within{outline:2px solid var(--accent)}
+select{appearance:none;-webkit-appearance:none;min-height:32px;border:1px solid var(--strong);border-radius:4px;background:linear-gradient(45deg,transparent 50%,var(--sec) 50%) calc(100% - 16px) 50%/5px 5px no-repeat,linear-gradient(135deg,var(--sec) 50%,transparent 50%) calc(100% - 11px) 50%/5px 5px no-repeat,var(--base);padding:0 30px 0 10px;max-width:100%}
+.src{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;padding:10px 16px;border:1px solid var(--line);border-radius:12px;background:var(--raised);font-size:13px}.src b{font-weight:500;font-size:14px}.src>span:not(.grow),.src .nw{white-space:nowrap}
+.src .grow.nw{flex:1 0 auto}
+.src.bad{background:var(--down-bg);border-color:transparent}
+.cf{width:22px;height:22px;border-radius:5px;display:inline-grid;place-items:center;background:var(--tint);color:var(--accent);font-size:10px;font-weight:600;flex:none}
+.st{display:inline-flex;gap:8px;align-items:center}.st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--unk);flex:none}.st.up::before{background:var(--up)}.st.down::before{background:var(--down)}.st.deg::before{background:var(--deg)}
+.tag{font-size:12px;border-radius:4px;padding:1px 7px;background:var(--over);color:var(--sec);white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line)}
+.dom{border-top:1px solid var(--line)}.dom:last-child{border-bottom:1px solid var(--line)}
+.dh,.dt{display:grid;grid-template-columns:20px minmax(180px,1.5fr) minmax(120px,1fr) minmax(120px,1fr) minmax(170px,1.3fr) 116px;gap:14px;align-items:center;padding:0 12px}
+.dt{color:var(--sec);font-size:13px;min-height:32px}.dh{min-height:60px;cursor:pointer}.dh:hover{background:var(--base)}
+.dh .t{background:none;border:0;padding:0;text-align:left;cursor:pointer;min-width:0}.dh .t b{display:block;font-size:16px;font-weight:500;overflow-wrap:anywhere}.dh .chev{color:var(--sec);transition:rotate .15s}.open>.dh .chev{rotate:90deg}
+.dom.need>.dh{box-shadow:inset 2px 0 var(--deg)}
+.in-dom{margin:0 0 16px 34px;background:var(--base);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.nt,.nr{display:grid;grid-template-columns:minmax(160px,1.35fr) minmax(130px,1.1fr) minmax(130px,1.1fr) minmax(110px,.9fr) minmax(130px,.95fr) 16px;gap:14px;align-items:center;padding:0 16px}
+.nt{min-height:34px;color:var(--sec);font-size:13px}.nr{min-height:54px;border:0;border-top:1px solid var(--line);background:none;width:100%;text-align:left;cursor:pointer;font-size:13px!important;padding-block:8px}.nr:hover,.nr[aria-pressed=true]{background:var(--tint)}
+.nr>span{min-width:0;overflow-wrap:anywhere}.nr small,.dh small{display:block;color:var(--sec);font-size:13px}.nr b{font-weight:500;font-size:14px}.nr b i{font-style:normal;color:var(--sec);font-weight:400}.nr>.i{color:var(--sec)}
+.fix{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:var(--deg-bg);font-size:13px}.fix .i{color:var(--deg-t)}
+.other{border-top:1px solid var(--line)}.other>button{display:flex;gap:10px;align-items:center;width:100%;min-height:40px;padding:6px 16px;background:none;border:0;text-align:left;cursor:pointer;color:var(--sec);font-size:13px;flex-wrap:wrap}.other>button b{font-weight:500;color:var(--text)}
+.rec{display:grid;grid-template-columns:64px minmax(110px,1fr) minmax(140px,2fr) minmax(90px,.7fr);gap:14px;padding:7px 16px 7px 42px;font-size:13px;border-top:1px dashed var(--line);color:var(--sec)}.rec>span{min-width:0;overflow-wrap:anywhere}
+.dacts{display:flex;gap:8px 16px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line);font-size:13px;align-items:center}
+.side{width:400px;flex:none;background:var(--base);border-left:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:14px;overflow:auto;max-height:calc(100vh - 45px)}
+.side.wide{width:480px}.side h2{font-size:18px;font-weight:500;overflow-wrap:anywhere;line-height:1.3}.side h3{font-size:14px;font-weight:500}
+.card{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:6px 0;border-top:1px solid var(--line)}.kv:first-of-type{border-top:0}.kv p{color:var(--sec);grid-column:1/-1}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stat b{display:block;font-size:16px;font-weight:500}.stat span{color:var(--sec);font-size:12px}
+.exact{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:6px 10px;align-items:center}.exact dt{color:var(--sec)}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);cursor:pointer}.opt[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}.opt b{font-weight:500;display:block}.opt small{color:var(--sec);font-size:13px}
+.f{display:flex;flex-direction:column;gap:6px}.f>label,.f>span{font-weight:500;font-size:13px}.f small{color:var(--sec);font-size:13px}
+.chk{display:flex;gap:10px;align-items:center;min-height:36px;border-top:1px solid var(--line)}.chk input{width:16px;height:16px;accent-color:var(--accent)}
+#frame .note{padding:10px 12px;border-radius:8px;background:var(--tint);font-size:13px}#frame .note.w{background:var(--deg-bg)}
+.empty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.empty .card{padding:22px;gap:12px;font-size:14px}.empty h2{font-size:18px;font-weight:500}.empty .btn{align-self:flex-start;margin-top:auto}
+.bare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:14px;align-items:center;min-height:54px;padding:6px 16px}.bare+.bare{border-top:1px solid var(--line)}.bare b{font-weight:500}.phone .bare{grid-template-columns:minmax(0,1fr) auto;gap:0 10px}.phone .bare .sec{grid-row:2;font-size:13px}.phone .bare .btn{grid-row:1/3;grid-column:2}
+.tabs{display:none}.pick{display:none}
+#frame.phone{width:390px;max-width:100%;margin:0 auto;min-height:844px;padding-bottom:68px}
+.phone .rail,.phone .menu,.phone .dt,.phone .nt{display:none}.phone .main{padding:14px 14px 24px;gap:12px}.phone .pick{display:block}.phone .pick select{width:100%;min-height:44px;font-weight:500}
+.phone .head h1{display:none}.phone .head .btn{flex:1;min-height:44px}.phone .btn,.phone .seg button,.phone select{min-height:44px}.phone .link{min-height:32px}.phone .in{min-height:44px}.phone .in input{font-size:16px}.phone .seg{width:100%}.phone .seg button{flex:1 0 auto}
+.phone .head .grow,.phone .nr .nr-here{display:none}.phone .dh{grid-template-columns:20px minmax(0,1fr) auto;gap:2px 10px;padding:12px 4px}.phone .dh>*:nth-child(3){grid-column:2;grid-row:2;font-size:13px;color:var(--sec)}.phone .dh>*:nth-child(3) small{display:inline}.phone .dh>*:nth-child(3) small::before{content:", "}.phone .dh>*:nth-child(4),.phone .dh .t small,.phone .dom:not(.open) .addc{display:none}.phone .dh>*:nth-child(5){grid-column:3;grid-row:1;font-size:13px}.phone .dh>.addc{grid-column:2/-1;margin-top:8px}
+.phone .in-dom{margin:0 0 14px}.phone .nr{grid-template-columns:auto minmax(0,1fr) 16px;gap:4px 14px;padding:12px}.phone .nr>span{grid-column:1/3}.phone .nr small{display:inline;margin-left:5px}.phone .nr>span:first-child small{display:block;margin-left:0}.phone .nr>span:nth-child(4){grid-column:1}.phone .nr>span:nth-child(5){grid-column:2}.phone .nr>.i{grid-column:3;grid-row:1}.phone .src{padding:10px 12px;gap:4px 8px}.phone .src .grow{flex:1 0 auto}.phone .src .btn{padding:0 8px}.phone .src .tag{display:none}
+.phone .fix .grow{flex:1 1 220px}.phone .fix .btn{margin-left:28px}.phone .rec{grid-template-columns:52px minmax(0,1fr);padding:8px 12px}.phone .rec>span:nth-child(n+3){grid-column:2}
+.phone .other button{display:grid;grid-template-columns:16px minmax(0,1fr) 16px;gap:2px 10px}.phone .other .grow{grid-column:2;grid-row:2;font-size:13px}.phone .other .i:last-child{grid-column:3;grid-row:1}
+.phone .side>.row:last-child{margin-top:4px!important}.job{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.job li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:4px 10px;padding:9px 0;color:var(--sec)}.job li+li{border-top:1px solid var(--line)}.job li>*{grid-column:2}.job li>.mk{grid-column:1;grid-row:1;width:9px;height:9px;border-radius:50%;margin:6px 0 0 4px;border:1.5px solid var(--sec)}.job .done .mk{background:var(--up,#A3BE8C);border-color:transparent}.job .now{color:inherit}.job .now .mk{border-color:var(--accent,#88C0D0);background:var(--accent,#88C0D0)}.job b{font-weight:500}.job .run .mk{animation:beat 1s infinite alternate}@keyframes beat{to{opacity:.25}}@media(prefers-reduced-motion:reduce){.job .run .mk{animation:none}}
+.phone .side{position:absolute;inset:0 0 68px;width:auto;max-height:none;border:0;z-index:2}.phone .empty{grid-template-columns:1fr}
+.phone .tabs{display:grid;grid-template-columns:repeat(5,1fr);position:absolute;bottom:0;left:0;right:0;height:68px;background:var(--bar);color:var(--bar-t);z-index:3;font-size:12px}.phone .tabs span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.phone .tabs .on{color:var(--bar-on);font-weight:500}.phone .tabs .on .i{color:#88C0D0}
+@container(max-width:860px){#frame:not(.phone) :is(.nt,.nr){grid-template-columns:minmax(150px,1.3fr) minmax(120px,1fr) minmax(130px,1.1fr) minmax(110px,.9fr) 16px}#frame:not(.phone) :is(.nt,.nr)>span:nth-child(5){display:none}#frame:not(.phone) :is(.dh,.dt){grid-template-columns:20px minmax(130px,1.4fr) minmax(90px,.8fr) minmax(110px,1fr) minmax(110px,1fr) 116px;gap:10px}}
+@media(max-width:1180px){#frame:not(.phone) .menu{display:none}#frame:not(.phone) .side{position:absolute;right:0;top:0;bottom:0;z-index:2;box-shadow:0 12px 40px var(--scrim)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-look="dark">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-add" viewBox="0 0 32 32"><path d="M17 15V8h-2v7H8v2h7v7h2v-7h7v-2z"/></symbol>
+<symbol id="i-left" viewBox="0 0 32 32"><path d="m14 26l1.41-1.41L7.83 17H28v-2H7.83l7.58-7.59L14 6L4 16z"/></symbol>
+<symbol id="i-server" viewBox="0 0 32 32"><circle cx="9" cy="6" r="1"/><path d="M26 10H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2M6 4v4h20V4Z"/><circle cx="9" cy="16" r="1"/><path d="M26 20H6a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2M6 14v4h20v-4Z"/><circle cx="9" cy="26" r="1"/><path d="M26 30H6a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2M6 24v4h20v-4Z"/></symbol>
+<symbol id="i-book" viewBox="0 0 32 32"><path d="M19 10h7v2h-7zm0 5h7v2h-7zm0 5h7v2h-7zM6 10h7v2H6zm0 5h7v2H6zm0 5h7v2H6z"/><path d="M28 5H4a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2M4 7h11v18H4Zm13 18V7h11v18Z"/></symbol>
+<symbol id="i-branch" viewBox="0 0 32 32"><path d="M20 6c0 1.859 1.28 3.41 3 3.858V14c0 1.654-1.346 3-3 3h-8c-1.13 0-2.162.391-3 1.026V9.858c1.72-.447 3-2 3-3.858c0-2.206-1.794-4-4-4S4 3.794 4 6c0 1.859 1.28 3.41 3 3.858v12.284c-1.72.447-3 2-3 3.858c0 2.206 1.794 4 4 4s4-1.794 4-4c0-1.858-1.28-3.41-3-3.858V22c0-1.654 1.346-3 3-3h8c2.757 0 5-2.243 5-5V9.858c1.72-.447 3-2 3-3.858c0-2.206-1.794-4-4-4s-4 1.794-4 4M6 6c0-1.102.897-2 2-2s2 .898 2 2c0 1.103-.897 2-2 2s-2-.897-2-2m4 20c0 1.103-.897 2-2 2s-2-.897-2-2s.897-2 2-2s2 .897 2 2M26 6c0 1.103-.897 2-2 2s-2-.897-2-2s.898-2 2-2s2 .898 2 2"/></symbol>
+<symbol id="i-catalog" viewBox="0 0 32 32"><path d="M26 2H8a2 2 0 0 0-2 2v4H4v2h2v5H4v2h2v5H4v2h2v4a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2m0 26H8v-4h2v-2H8v-5h2v-2H8v-5h2V8H8V4h18Z"/><path d="M14 8h8v2h-8zm0 7h8v2h-8zm0 7h8v2h-8z"/></symbol>
+<symbol id="i-cert" viewBox="0 0 32 32"><path d="m24 17l1.912 3.703l4.088.594L27 24l.771 4L24 25.75L20.229 28L21 24l-3-2.703l4.2-.594zM6 16h6v2H6zm0-4h10v2H6zm0-4h10v2H6z"/><path d="M16 26H4V6h24v10h2V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h12Z"/></symbol>
+<symbol id="i-down" viewBox="0 0 32 32"><path d="M16 22L6 12l1.4-1.4l8.6 8.6l8.6-8.6L26 12z"/></symbol>
+<symbol id="i-right" viewBox="0 0 32 32"><path d="M22 16L12 26l-1.4-1.4l8.6-8.6l-8.6-8.6L12 6z"/></symbol>
+<symbol id="i-chip" viewBox="0 0 32 32"><path d="M11 11v10h10V11Zm8 8h-6v-6h6Z"/><path d="M30 13v-2h-4V8a2 2 0 0 0-2-2h-3V2h-2v4h-6V2h-2v4H8a2 2 0 0 0-2 2v3H2v2h4v6H2v2h4v3a2 2 0 0 0 2 2h3v4h2v-4h6v4h2v-4h3a2 2 0 0 0 2-2v-3h4v-2h-4v-6Zm-6 11H8V8h16Z"/></symbol>
+<symbol id="i-close" viewBox="0 0 32 32"><path d="M17.414 16L24 9.414L22.586 8L16 14.586L9.414 8L8 9.414L14.586 16L8 22.586L9.414 24L16 17.414L22.586 24L24 22.586z"/></symbol>
+<symbol id="i-code" viewBox="0 0 32 32"><path d="m31 16l-7 7l-1.41-1.41L28.17 16l-5.58-5.59L24 9zM1 16l7-7l1.41 1.41L3.83 16l5.58 5.59L8 23zm11.42 9.484L17.64 6l1.932.517L14.352 26z"/></symbol>
+<symbol id="i-base" viewBox="0 0 32 32"><path d="M24 3H8a2 2 0 0 0-2 2v22a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v6H8V5ZM8 19v-6h16v6Zm0 8v-6h16v6Z"/><circle cx="11" cy="8" r="1"/><circle cx="11" cy="16" r="1"/><circle cx="11" cy="24" r="1"/></symbol>
+<symbol id="i-earth" viewBox="0 0 32 32"><path d="M16 2a14 14 0 1 0 14 14A14.016 14.016 0 0 0 16 2m5 3.106a12 12 0 0 1 2.916 1.899L23.503 8H21Zm-7.622 22.597A11.976 11.976 0 0 1 8.116 6.976L9.465 9h3.342l-1.5 4H7.28l-1.382 4.148L8.465 21h5l1.432 2.148ZM16 28c-.203 0-.402-.02-.602-.03l1.396-4.19a1.99 1.99 0 0 0-.233-1.741l-1.432-2.148A2 2 0 0 0 13.465 19h-3.93l-1.432-2.148L8.721 15H11v2h2v-2.819l2.936-7.83l-1.872-.702L13.557 7h-3.022l-.807-1.21A11.8 11.8 0 0 1 19 4.394V8a2.003 2.003 0 0 0 2 2h2.586A2 2 0 0 0 25 9.414l.14-.14l.282-.68A12 12 0 0 1 27.3 12h-4.701a1.99 1.99 0 0 0-1.972 1.665l-.597 3.441a1.99 1.99 0 0 0 .991 2.086l2.165 1.464l1.458 3.646A11.96 11.96 0 0 1 16 28m8.815-8.656L22.1 17.509l-.1-.06l.599-3.449h5.22a11.74 11.74 0 0 1-1.744 8.495Z"/></symbol>
+<symbol id="i-folder" viewBox="0 0 32 32"><path d="m11.17 6l3.42 3.41l.58.59H28v16H4V6zm0-2H4a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2H16l-3.41-3.41A2 2 0 0 0 11.17 4"/></symbol>
+<symbol id="i-shared" viewBox="0 0 32 32"><path d="M28 8H16l-3.41-3.41A2 2 0 0 0 11.17 4H4a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2m-6 18h-8v-1a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1Zm6 0h-4v-1a3 3 0 0 0-3-3h-6a3 3 0 0 0-3 3v1H4V6h7.17l3.42 3.41l.58.59H28Z"/><path d="M14 17a4 4 0 1 0 4-4a4 4 0 0 0-4 4m4-2a2 2 0 1 1-2 2a2 2 0 0 1 2-2"/></symbol>
+<symbol id="i-grid" viewBox="0 0 32 32"><path d="M12 4H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 8H6V6h6Zm14-8h-6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 8h-6V6h6Zm-14 6H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2m0 8H6v-6h6Zm14-8h-6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2m0 8h-6v-6h6Z"/></symbol>
+<symbol id="i-info" viewBox="0 0 32 32"><path d="M17 22v-8h-4v2h2v6h-3v2h8v-2zM16 8a1.5 1.5 0 1 0 1.5 1.5A1.5 1.5 0 0 0 16 8"/><path d="M16 30a14 14 0 1 1 14-14a14 14 0 0 1-14 14m0-26a12 12 0 1 0 12 12A12 12 0 0 0 16 4"/></symbol>
+<symbol id="i-lock" viewBox="0 0 32 32"><path d="M24 14h-2V8a6 6 0 0 0-12 0v6H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V16a2 2 0 0 0-2-2M12 8a4 4 0 0 1 8 0v6h-8Zm12 20H8V16h16Z"/></symbol>
+<symbol id="i-renew" viewBox="0 0 32 32"><path d="M12 10H6.78A11 11 0 0 1 27 16h2A13 13 0 0 0 6 7.68V4H4v8h8Zm8 12h5.22A11 11 0 0 1 5 16H3a13 13 0 0 0 23 8.32V28h2v-8h-8Z"/></symbol>
+<symbol id="i-search" viewBox="0 0 32 32"><path d="m29 27.586l-7.552-7.552a11.018 11.018 0 1 0-1.414 1.414L27.586 29ZM4 13a9 9 0 1 1 9 9a9.01 9.01 0 0 1-9-9"/></symbol>
+<symbol id="i-gear" viewBox="0 0 32 32"><path d="M27 16.76v-1.53l1.92-1.68A2 2 0 0 0 29.3 11l-2.36-4a2 2 0 0 0-1.73-1a2 2 0 0 0-.64.1l-2.43.82a11 11 0 0 0-1.31-.75l-.51-2.52a2 2 0 0 0-2-1.61h-4.68a2 2 0 0 0-2 1.61l-.51 2.52a11.5 11.5 0 0 0-1.32.75l-2.38-.86A2 2 0 0 0 6.79 6a2 2 0 0 0-1.73 1L2.7 11a2 2 0 0 0 .41 2.51L5 15.24v1.53l-1.89 1.68A2 2 0 0 0 2.7 21l2.36 4a2 2 0 0 0 1.73 1a2 2 0 0 0 .64-.1l2.43-.82a11 11 0 0 0 1.31.75l.51 2.52a2 2 0 0 0 2 1.61h4.72a2 2 0 0 0 2-1.61l.51-2.52a11.5 11.5 0 0 0 1.32-.75l2.42.82a2 2 0 0 0 .64.1a2 2 0 0 0 1.73-1l2.28-4a2 2 0 0 0-.41-2.51ZM25.21 24l-3.43-1.16a8.9 8.9 0 0 1-2.71 1.57L18.36 28h-4.72l-.71-3.55a9.4 9.4 0 0 1-2.7-1.57L6.79 24l-2.36-4l2.72-2.4a8.9 8.9 0 0 1 0-3.13L4.43 12l2.36-4l3.43 1.16a8.9 8.9 0 0 1 2.71-1.57L13.64 4h4.72l.71 3.55a9.4 9.4 0 0 1 2.7 1.57L25.21 8l2.36 4l-2.72 2.4a8.9 8.9 0 0 1 0 3.13L27.57 20Z"/><path d="M16 22a6 6 0 1 1 6-6a5.94 5.94 0 0 1-6 6m0-10a3.91 3.91 0 0 0-4 4a3.91 3.91 0 0 0 4 4a3.91 3.91 0 0 0 4-4a3.91 3.91 0 0 0-4-4"/></symbol>
+<symbol id="i-term" viewBox="0 0 32 32"><path d="M26 4.01H6a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2v-20a2 2 0 0 0-2-2m0 2v4H6v-4Zm-20 20v-14h20v14Z"/><path d="m10.76 16.18l2.82 2.83l-2.82 2.83l1.41 1.41l4.24-4.24l-4.24-4.24z"/></symbol>
+<symbol id="i-warn" viewBox="0 0 32 32"><path d="M16 23a1.5 1.5 0 1 0 1.5 1.5A1.5 1.5 0 0 0 16 23m-1-11h2v9h-2z"/><path d="M29 30H3a1 1 0 0 1-.887-1.461l13-25a1 1 0 0 1 1.774 0l13 25A1 1 0 0 1 29 30M4.65 28h22.7l.001-.003L16.002 6.17h-.004L4.648 27.997Z"/></symbol>
+</svg>
+<div class="board" id="board"></div>
+<div id="frame"></div>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const HUB='203.0.113.20',HUB_AT='example.net';
+/* Sample data. No name, address or account here is real. */
+const apps=[
+ {id:'jellyfin',name:'Jellyfin',on:'atlas',port:8096},{id:'immich',name:'Immich',on:'atlas',port:2283},{id:'forgejo',name:'Forgejo',on:'studio',port:3000},
+ {id:'wiki',name:'Outline',on:'studio',port:3010},{id:'paperless',name:'Paperless',on:'atlas',port:8000},{id:'uptime',name:'Uptime Kuma',on:'porch-pi',port:3001},{id:'mail',name:'Stalwart',on:'studio',port:993,stream:true}];
+const N=(host,app,o={})=>({host,app,kind:'Web',access:'Private',type:'A',to:HUB,here:true,proof:'Proven',reach:'Reachable',cert:'To 14 Mar 2027',req:'1.2k',out:'840 MB',inb:'36 MB',ref:0,checked:'5:41 PM',...o});
+const start=()=>[
+ {id:'example.com',via:'cf',names:[
+  N('media','jellyfin',{req:'18.4k',out:'212 GB'}),
+  N('photos','immich',{access:'Public',to:'198.51.100.7',here:false,proof:'Name lost',reach:'Not reachable',cert:'To 2 Mar 2027',ref:9,consent:true,
+    fix:['photos.example.com points to 198.51.100.7, not to this hub. Visitors reach a different server.','Show the right record']}),
+  N('git','forgejo',{cert:'Ends in 9 days',certBad:true,fix:['The certificate of git.example.com ends in 9 days and the last renewal failed: the record _acme-challenge.git is missing.','Show the missing record']}),
+  N('go',null,{kind:'Redirect',redirect:'media.example.com/web',req:'320'})],
+  other:[['MX','example.com','mx1.mailhost.example, priority 10','DNS only'],['TXT','example.com','v=spf1 include:mailhost.example ~all','DNS only'],['CNAME','www','sites.host.example','Proxied'],['A','old','192.0.2.44','DNS only'],['CNAME','shop','stores.host.example','Proxied']]},
+ {id:'example.net',via:'cf',names:[N('wiki','wiki'),N('status','uptime',{access:'Public',consent:true,req:'6.1k'}),
+  N('imap','mail',{kind:'TCP stream',listen:25993,protocol:'imaps',cert:'None: a stream has no certificate of the hub',nocert:true,req:'410'})],
+  other:[['TXT','_dmarc','v=DMARC1; p=quarantine','DNS only'],['CAA','example.net','0 issue "letsencrypt.org"','DNS only']]},
+ {id:'harbour.example',via:'cf',pending:true,names:[],other:[['A','harbour.example','192.0.2.80','DNS only']],
+  fix:['Cloudflare does not serve harbour.example yet. Its registrar still names other name servers.','Show the name servers']},
+ {id:'example.org',via:'cf',names:[],other:[['A','example.org','192.0.2.10','Proxied'],['A','www','192.0.2.10','Proxied'],['MX','example.org','mx1.mailhost.example, priority 10','DNS only']]},
+ {id:'attic.example',via:'manual',names:[N('nas','uptime',{proof:'Waits for the name',reach:'Not checked yet',cert:'None yet',to:'Not read: this domain has no provider',here:null,req:'0',out:'0 B',inb:'0 B',checked:null,
+  fix:['nas.attic.example is not proven yet. Add the record at your DNS provider, then check again.','Show the record']})],other:null}];
+let D=start();
+const s={look:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark',phone:innerWidth<760,mode:'on',view:'domains',filter:'All',q:'',machine:'',open:new Set(['example.com']),rec:new Set(),side:null,add:null,con:null,said:''};
+const app=id=>apps.find(a=>a.id===id);
+const full=(d,n)=>n.host==='@'?d.id:`${n.host}.${d.id}`;
+const bad=n=>!!n.fix;
+const tone=n=>n.reach==='Reachable'?'up':n.reach==='Not reachable'?'down':'unk';
+const all=()=>D.flatMap(d=>d.names.map(n=>({d,n})));
+const F={All:()=>true,'Needs you':bad,'DNS proven':n=>n.proof==='Proven',Public:n=>n.access==='Public',Private:n=>n.access==='Private'};
+const keep=(d,n)=>F[s.filter](n)&&(!s.machine||(n.app&&app(n.app).on===s.machine))&&(full(d,n)+(n.app?app(n.app).name:'')).toLowerCase().includes(s.q.toLowerCase());
+const seg=(label,key,list)=>`<div class="seg" role="group" aria-label="${label}">${list.map(([v,t,c])=>`<button data-set="${key}" data-v="${v}" aria-pressed="${s[key]===v}">${t}${c==null?'':`<i>${c}</i>`}</button>`).join('')}</div>`;
+const writes=()=>s.mode!=='read';
+
+function board(){
+ const b=(k,v,t)=>`<button data-set="${k}" data-v="${v}" aria-pressed="${String(s[k])===v}">${t}</button>`;
+ $('#board').innerHTML=`<div><span>Mockup, sample data</span></div><div><span>Look</span>${b('look','dark','Dark')}${b('look','light','Light')}</div><div><span>Width</span>${b('phone','false','Computer')}${b('phone','true','Phone')}</div>
+ <div><span>State</span>${b('mode','on','Cloudflare connected')}${b('mode','none','Nothing connected')}${b('mode','stopped','Token stopped')}${b('mode','read','Token only reads')}</div>`;
+}
+function shell(inner){
+ const m=[['server','Machines'],['grid','Applications'],['catalog','Catalogue'],0,['chip','Models'],['folder','Library',1],['earth','Hugging Face',1],0,['base','Storage'],['branch','Routes'],0,['shared','Projects'],['code','Builds']];
+ return `<nav class="rail" aria-hidden="true"><b></b><span>${ic('server','m')}</span><span>${ic('term','m')}</span><span class="on">${ic('base','m')}</span><span>${ic('book','m')}</span><span class="foot">${ic('grid','m')}</span><span>${ic('gear','m')}</span></nav>
+ <div class="menu"><strong>Hosting</strong>${m.map(x=>x?`<span class="${x[1]==='Routes'?'on':''} ${x[2]?'kid':''}">${ic(x[0],'m')}${x[1]}</span>`:'<hr>').join('')}<p class="st up">3 SSH machines online</p></div>
+ <main class="main">${inner}</main>${side()}
+ <div class="tabs" aria-hidden="true">${[['server','Devices'],['base','Hosting'],['term','Code'],['grid','Extensions'],['gear','Settings']].map(([i,t])=>`<span class="${t==='Hosting'?'on':''}">${ic(i,'m')}${t}</span>`).join('')}</div>`;
+}
+const head=()=>`<div class="pick"><select aria-label="Hosting section"><option>Routes</option><option>Applications</option><option>Machines</option></select></div>
+ <header class="head"><h1><span>Hosting ›</span>Routes</h1><div class="grow"></div><button class="btn" data-do="connect">${ic('branch')}Connect a domain</button><button class="btn p" data-do="add">${ic('add')}Add a name</button></header>`;
+function source(){
+ const count=D.filter(d=>d.via==='cf').length;
+ if(s.mode==='stopped')return `<section class="src bad" role="status"><span class="cf">CF</span><b>Cloudflare stopped accepting the token</b><span class="grow">You see what was read at 2:02 PM. Your names keep working: they do not use this token.</span><button class="btn s p" data-do="connect-cf">Connect again</button><button class="btn s g" data-do="manage">Manage</button></section>`;
+ return `<section class="src"><span class="cf">CF</span><b>Cloudflare</b><span>Home account</span><span class="sec">${count} domains</span><span class="tag">${writes()?'Asks before changes':'Read only'}</span><span class="sec grow nw">Read 2 min ago</span><button class="btn s g" data-do="refresh">${ic('renew')}Read again</button><button class="btn s g" data-do="manage">Manage</button></section>`;
+}
+function tools(){
+ const c=k=>all().filter(({n})=>F[k](n)).length;
+ return `<div class="row">${seg('View','view',[['domains','Domains'],['names','All names'],['redirects','Redirects'],['certs','Certificates']])}<div class="grow"></div><span class="sec sm">${all().filter(({n})=>n.job==null&&n.proof==='Proven').length} served, ${all().filter(({n})=>n.job!=null||n.proof!=='Proven').length} waiting</span><button class="btn g s" data-do="checkall" title="Also checks the names that the filter hides">Check all</button></div>
+ <div class="row">${seg('Show','filter',Object.keys(F).map(k=>[k,k,c(k)]))}<label class="in grow" style="max-width:260px">${ic('search')}<input id="q" placeholder="Find a name or app" aria-label="Find a name or app" value="${esc(s.q)}"></label>
+ <select id="machine" aria-label="Machine"><option value="">All machines</option>${['atlas','studio','porch-pi'].map(m=>`<option ${s.machine===m?'selected':''}>${m}</option>`).join('')}</select></div>`;
+}
+const nhead='<div class="nt"><span>Name</span><span>Points to</span><span>Serves</span><span>Reachable</span><span>Certificate</span><span></span></div>';
+function nameRow(d,n){
+ const a=n.app&&app(n.app),id=full(d,n),on=s.side?.kind==='name'&&s.side.id===id;
+ return `<button class="nr" data-name="${esc(id)}" aria-pressed="${on}"><span><b>${esc(n.host)}<i>.${esc(d.id)}</i></b><small>${n.kind} · ${n.access}</small></span>
+ <span class="${n.here?'nr-here':''}">${n.here===null?'<span class="sec">Not read</span>':`<span class="mono">${esc(n.to)}</span><small>${n.here?'This hub':'Another server'}</small>`}</span>
+ <span>${n.kind==='Redirect'?`Redirect to<small>${esc(n.redirect)}</small>`:`${esc(a.name)}<small>on ${a.on}, port ${a.port}</small>`}</span>
+ <span><span class="st ${tone(n)}">${n.reach}</span></span><span><span class="st ${n.nocert||n.cert==='None yet'?'unk':n.certBad?'deg':'up'}">${n.nocert?'None (stream)':n.cert}</span></span>${ic('right')}</button>
+ ${n.fix?`<div class="fix">${ic('warn')}<span class="grow">${esc(n.fix[0])}</span><button class="btn s" data-name="${esc(id)}" data-at="record">${n.fix[1]}</button></div>`:''}`;
+}
+function others(d){
+ if(d.other===null)return `<div class="other"><button disabled style="cursor:default">${ic('info')}Anima cannot read the other records of this domain: no provider is connected.</button></div>`;
+ const o=s.rec.has(d.id);
+ return `<div class="other"><button data-rec="${d.id}" aria-expanded="${o}">${ic('lock')}<b>${d.other.length} other records</b><span class="grow">Not made by Anima. Shown only; Anima never changes them.</span>${ic(o?'down':'right')}</button>
+ ${o?d.other.map(r=>`<div class="rec"><span class="mono">${r[0]}</span><span class="mono">${esc(r[1])}</span><span class="mono">${esc(r[2])}</span><span>${r[3]}</span></div>`).join(''):''}</div>`;
+}
+function domains(){
+ const narrow=s.filter!=='All'||s.q||s.machine;
+ const list=D.map(d=>({d,ns:d.names.filter(n=>keep(d,n))})).filter(({d,ns})=>!narrow||ns.length||(!s.machine&&s.filter==='All'&&d.id.includes(s.q.toLowerCase())));
+ if(!list.length)return '<p class="sec">No name matches this choice.</p>';
+ return `<div><div class="dt"><span></span><span>Domain</span><span>Names</span><span>Serves</span><span>Status</span><span></span></div>${list.map(({d,ns})=>{
+  const o=s.open.has(d.id)||!!narrow,need=d.names.filter(bad).length+(d.fix?1:0),up=d.names.filter(n=>n.reach==='Reachable').length;
+  const on=[...new Set(d.names.filter(n=>n.app).map(n=>app(n.app).on))];
+  return `<section class="dom ${o?'open':''} ${need?'need':''}"><div class="dh" data-open="${d.id}"><span class="chev">${ic('right')}</span><button class="t" aria-expanded="${o}"><b>${d.id}</b><small>${d.via==='cf'?'Cloudflare':'Manual DNS'}</small></button>
+  <span>${d.names.length?`${d.names.length} name${d.names.length>1?'s':''}<small>${up} reachable</small>`:'<span class="sec">No names yet</span>'}</span>
+  <span>${d.names.length?`${d.names.filter(n=>n.app).length} app${d.names.filter(n=>n.app).length===1?'':'s'}<small>on ${on.join(', ')}</small>`:'<span class="sec">Nothing</span>'}</span>
+  <span>${need?`<span class="st deg">${need} need${need>1?'':'s'} you</span>`:d.names.length?'<span class="st up">All good</span>':'<span class="st">Ready for a name</span>'}</span>
+  <span class="addc"><button class="btn s" data-do="add" data-d="${d.id}">${ic('add')}Add a name</button></span></div>
+  ${o?`<div class="in-dom">${d.fix?`<div class="fix">${ic('warn')}<span class="grow">${d.fix[0]}</span><button class="btn s" data-do="ns" data-d="${d.id}">${d.fix[1]}</button></div>`:''}
+   ${ns.length?nhead+ns.map(n=>nameRow(d,n)).join(''):d.names.length?'':'<p class="sec sm" style="padding:12px 16px">Give one of your apps a name here, such as app.'+d.id+'.</p>'}${others(d)}
+   ${d.via==='manual'?`<div class="dacts"><span class="sec">Manual setup</span><button class="link" data-do="manual">Domain and proof</button><button class="link" data-do="manual">Where DNS should point</button><button class="link" data-do="manual">Preview a wildcard record</button><span class="grow"></span><button class="link" data-do="connect-cf">Connect a provider for this domain</button></div>`:''}</div>`:''}</section>`}).join('')}</div>`;
+}
+function flat(){
+ let l=all().filter(({d,n})=>keep(d,n));
+ if(s.view==='redirects')l=l.filter(({n})=>n.kind==='Redirect');
+ const box=x=>`<div class="in-dom" style="margin:0">${nhead}${x.map(({d,n})=>nameRow(d,n)).join('')}</div>`;
+ if(s.view!=='certs')return l.length?box(l):'<p class="sec">No name matches this choice.</p>';
+ const g=[['Expiring soon',n=>n.certBad],['Not issued',n=>n.cert==='None yet'],['Valid',n=>!n.certBad&&!n.nocert&&n.cert!=='None yet']];
+ return g.map(([t,f])=>{const x=l.filter(({n})=>f(n));return x.length?`<h2 style="font-size:14px;font-weight:500">${t}</h2>${box(x)}`:''}).join('')||'<p class="sec">No certificate matches this choice.</p>';
+}
+const empty=()=>`<section class="empty"><div class="card"><span class="cf">CF</span><h2>See all your domains</h2><p>Connect Cloudflare and Anima lists every domain of the account, its records, and which of your apps each name serves. Anima can then write the records for you, and asks before each change.</p><p class="sec">You make the token at Cloudflare; the link fills in the permissions. About two minutes.</p><button class="btn p" data-do="connect-cf">Connect Cloudflare</button></div>
+ <div class="card">${ic('earth','m')}<h2>Use a domain without connecting</h2><p>Type the domain and a name for your app. Anima shows the exact record to add at your DNS provider, then checks it.</p><p class="sec">Works with every provider. Anima cannot list your other records.</p><button class="btn" data-do="manual">Set up manual DNS</button></div></section>
+ <section style="display:flex;flex-direction:column;gap:8px"><h2 style="font-size:16px;font-weight:500">Apps without a name</h2><p class="sec sm">Each one opens by its address and port today. Give it a name to open it like a website.</p><div class="in-dom" style="margin:0">${apps.map(a=>`<div class="bare"><b>${a.name}</b><span class="sec">on ${a.on}, port ${a.port}</span><button class="btn s" data-do="add" data-p="${a.id}">${ic('add')}Give it a name</button></div>`).join('')}</div></section>`;
+
+/* The panel on the right: a name, a flow, or the connection. */
+const top=(t,back)=>`<div class="row"><h2 class="grow" tabindex="-1">${t}</h2><button class="btn g s" data-do="close" aria-label="Close">${ic('close')}</button></div>`;
+const copy=(k,v)=>`<dt>${k}</dt><dd class="mono">${esc(v)}</dd><button class="btn s g" data-copy="${esc(v)}" aria-label="Copy ${k}">Copy</button>`;
+function exact(r,was){return `<div class="card">${was?`<div class="sm sec">Now: <span class="mono">${esc(was)}</span></div>`:''}<dl class="exact">${copy('Type',r[0])}${copy('Name',r[1])}${copy('Value',r[2])}</dl></div>`}
+function recordCard(d,n){
+ const r=n.certBad?['TXT','_acme-challenge.'+n.host,'k3Xf…9QeA (new at each renewal)']:['A',n.host,HUB],was=n.here===false?`A ${n.host} → ${n.to}`:null;
+ const say=n.certBad?'Create this record':was?'Change this record':'Add this record';
+ return `<section id="record" class="f"><h3>${say}</h3>${exact(r,was)}${d.via==='cf'&&writes()?`<p class="sm">Anima checks that the record is still as shown, then makes only this change.</p><div class="row"><button class="btn p" data-do="approve" data-id="${full(d,n)}">Approve this change</button><button class="btn" data-do="check" data-id="${full(d,n)}">Check now</button></div>`:
+ `<div class="row">${d.via==='cf'?'<button class="btn" data-say="The real page would open this domain at Cloudflare.">Open in Cloudflare</button>':''}<button class="btn p" data-do="check" data-id="${full(d,n)}">Check now</button></div><p class="sm sec">${d.via==='cf'?'The connection can only read, so you make this change at Cloudflare.':'Add it where you manage this domain.'}</p>`}</section>`;
+}
+const near=(d,kind)=>d.id===HUB_AT&&kind==='Web'?`<p class="note">This name shares a domain with the hub. A page of this app can send requests to the hub with your sign-in. Use another domain for an app that you do not trust.</p>`:'';
+function namePanel(){
+ const x=all().find(({d,n})=>full(d,n)===s.side.id);if(!x)return '';const {d,n}=x,a=n.app&&app(n.app),id=full(d,n);
+ const list=all().map(x=>full(x.d,x.n)),i=list.indexOf(id);
+ const kv=(k,v,t,p)=>`<div class="kv"><span>${k}</span><span class="st ${t}">${v}</span>${p?`<p>${p}</p>`:''}</div>`;
+ return `<aside class="side" aria-label="${esc(id)}">${top(esc(id))}<div class="row sm"><span class="st ${tone(n)}">${n.reach}</span><span class="sec">${n.kind} · ${n.access}</span><span class="grow"></span><button class="btn g s" data-name="${esc(list[i-1]??'')}" ${i<1?'disabled':''}>Previous</button><button class="btn g s" data-name="${esc(list[i+1]??'')}" ${i+1>=list.length?'disabled':''}>Next</button></div>
+ ${n.job!=null?jobCard(d,n):n.fix?`<p class="note w">${esc(n.fix[0])}</p>${recordCard(d,n)}`:`<div class="row"><button class="btn p" data-do="check" data-id="${id}">Check now</button></div>`}
+ ${near(d,n.kind)}
+ <section class="card"><h3>What this name needs</h3>${kv('DNS points at this hub',n.proof,n.proof==='Proven'?'up':n.proof==='Name lost'?'down':'unk')}${kv('Consent at the machine',n.access==='Private'?'Not needed while private':n.consent?'Given':'Not given',n.access==='Private'||n.consent?'up':'unk')}${a?kv('App is recorded on the machine',n.proof==='Waits for the name'?'Checked after DNS':'Recorded',n.proof==='Waits for the name'?'unk':'up'):''}${kv('Certificate',n.cert,n.certBad?'deg':n.nocert||n.cert==='None yet'?'unk':'up')}${kv('Last DNS check',n.checked??'Not checked','unk')}</section>
+ <section class="card"><h3>Where it goes</h3>${n.kind==='Redirect'?`<p>Redirect to <span class="mono">https://${esc(n.redirect)}</span></p>`:`<p>${a.name} on ${a.on}, port ${a.port}${n.listen?`, from port ${n.listen} of the hub`:''}</p>${n.protocol?`<p>Protocol <span class="mono">${n.protocol}</span></p>`:''}<div class="row"><button class="link" data-say="Opens the page of the app.">Open ${a.name}</button><button class="link" data-say="Opens the page of the machine.">Open ${a.on}</button></div>`}<details><summary>Identifiers</summary><p class="mono sec">Route 7f3a…c1<br>Application 21be…90<br>Device 88d0…4e</p></details></section>
+ <section class="card stat"><div><b>${n.req}</b><span>Requests</span></div><div><b>${n.inb}</b><span>Received</span></div><div><b>${n.out}</b><span>Sent</span></div><div><b>${n.ref}</b><span>Refused</span></div></section>
+ ${n.access==='Private'?`<section class="card"><div class="row"><h3 class="grow">Make public</h3><button class="btn s" aria-disabled="true">Make public</button></div><p class="sec">Anyone on the internet could open it. ${a?`First allow it on ${a.on}; this screen cannot do that.`:'This hub cannot change an existing name to public.'}</p></section>`:''}
+ <section class="card"><div class="row"><h3 class="grow">Remove this name</h3><button class="btn s d" data-do="remove" data-id="${id}">Remove</button></div><p class="sec">${a?`${a.name} and its files stay on ${a.on}. `:''}${s.side.sure?'':'The DNS record stays until you remove it.'}</p>${s.side.sure?`<p class="note w">Remove ${esc(id)}? ${n.access==='Public'?'Everyone':'Your devices'} can no longer open it. The certificate and the traffic counts go too. You cannot undo this. The DNS record stays.${all().filter(x=>x.n.redirect?.split('/')[0]===id).map(x=>` ${esc(full(x.d,x.n))} redirects here and will lead nowhere.`).join('')}</p><div class="row"><button class="btn s" data-do="unsure">Cancel</button><button class="btn s d" data-do="reallyremove" data-id="${id}">Remove ${esc(id)}</button></div>`:''}</section></aside>`;
+}
+const slug=a=>a?a.name.toLowerCase().replace(/[^a-z0-9]+/g,'-'):'';
+function change(d,f,id){
+ const a=app(f.app),cf=d.via==='cf',web=!f.kind.includes('stream');
+ return `<section class="card" aria-label="What will change"><h3>What will change</h3>
+  <div><p>${cf&&writes()?'Anima adds one record at Cloudflare:':`You add one record ${cf?'at Cloudflare':'at your DNS provider'}. Anima shows it next:`}</p><p class="mono" style="overflow-wrap:anywhere">A ${esc(id)} → ${HUB}</p></div>
+  <p>${f.access==='Public'?`<b style="font-weight:500">Anyone on the internet</b> can open ${f.kind==='Redirect'?'this redirect':a.name}.${a&&f.kind!=='Redirect'?` ${a.on} must allow it first.`:''}`:`Only your devices on the Anima network can open ${f.kind==='Redirect'?'this redirect':a.name}.`}</p>
+  <p class="sec">${web?'Anima then checks the name and gets its certificate. ':'Anima then checks the name. '}No other record changes.</p></section>`;
+}
+function addPanel(){
+ const f=s.add,d=D.find(d=>d.id===f.d)??D[0],stream=f.kind.includes('stream'),id=(f.host||'name')+'.'+d.id;
+ const used=d.names.some(n=>n.host===f.host)||d.other?.some(r=>r[1]===f.host);
+ return `<aside class="side wide" aria-label="Add a name">${top('Add a name for an app')}
+ ${f.kind==='Redirect'?'<div class="f"><label for="red">Redirect to</label><span class="in"><input id="red" class="mono" placeholder="https://"></span></div>':`<div class="f"><label for="appsel">App</label><select id="appsel">${apps.filter(a=>stream?a.stream:!a.stream).map(a=>`<option value="${a.id}" ${f.app===a.id?'selected':''}>${a.name}, on ${a.on}, port ${a.port}</option>`).join('')}</select></div>`}
+ <div class="f"><label for="host">Name</label><div class="row" style="flex-wrap:nowrap"><span class="in grow"><input id="host" class="mono" spellcheck="false" autocapitalize="off" value="${esc(f.host)}"></span><select id="dom" aria-label="Domain" style="flex:0 1 190px">${D.map(x=>`<option ${x.id===d.id?'selected':''}>${x.id}</option>`).join('')}</select></div><small id="hint" role="status">${used?`<span style="color:var(--danger)">${esc(id)} already has a record. Choose another name; Anima does not replace it.</span>`:stream?`People connect to ${esc(id)}`:`People open https://${esc(id)}`}</small></div>
+ <div class="f"><span>Who can open it</span><div class="seg">${[['Private','My devices'],['Public','Everyone']].map(([v,w])=>`<button data-acc="${v}" aria-pressed="${f.access===v}">${w}</button>`).join('')}</div></div>${near(d,f.kind)}
+ ${change(d,f,id)}
+ <details ${f.kind!=='Web'?'open':''}><summary>Redirect, TCP or UDP instead</summary><div class="f" style="margin-top:10px"><div class="seg">${['Web','Redirect','TCP stream','UDP stream'].map(v=>`<button data-kind="${v}" aria-pressed="${f.kind===v}">${v}</button>`).join('')}</div>${stream?'<label for="lp">Port of the hub</label><span class="in"><input id="lp" inputmode="numeric" placeholder="25465"></span><label for="pr">Protocol</label><select id="pr"><option>None</option><option>imaps</option><option>smtps</option></select>':''}</div></details>
+ <div class="row" style="margin-top:auto"><button class="btn" data-do="close">Cancel</button><span class="grow"></span><button class="btn p" data-do="confirm" ${!f.host||used?'disabled':''} id="next">Add ${esc(id)}</button></div></aside>`;
+}
+/* One job for each new name: it goes on by itself and stops only where a person must act. */
+const steps=(d,n)=>['record','proof',...(n.access==='Public'&&n.app?['consent']:[]),...(n.nocert?[]:['cert'])];
+const auto=(d,step)=>step==='proof'||step==='cert'||(step==='record'&&d.via==='cf'&&writes());
+function jobCard(d,n){
+ const id=full(d,n),a=n.app&&app(n.app),cf=d.via==='cf',l=steps(d,n);
+ const say={record:[auto(d,'record')?'Add the record at Cloudflare':`Add this record ${cf?'at Cloudflare':'at your DNS provider'}`,'Record is in place'],proof:['Check that the name points here','Name points here'],consent:[`Allow it on ${a?.on}`,`Allowed on ${a?.on}`],cert:['Get the certificate','Certificate is ready']};
+ const need={record:`${exact(['A',n.host,HUB])}<div class="row">${cf?'<button class="btn" data-say="The real page would open this domain at Cloudflare.">Open in Cloudflare</button>':''}<button class="btn p" data-do="jobgo" data-id="${id}">Check now</button></div><p class="sm">Anima looks for it every 30 seconds and goes on by itself. You can close this.</p>`,
+  consent:`<p class="sm">A public name needs a yes from the administrator of ${a?.on}. Run this there one time:</p><div class="row" style="flex-wrap:nowrap"><code class="mono sm grow" style="overflow-wrap:anywhere">sudo anima-hosting-settings --public … ${a?.port}</code><button class="btn s" data-copy="sudo anima-hosting-settings --public … ${a?.port}">Copy</button></div><button class="btn s" style="justify-self:start" data-do="jobgo" data-id="${id}">Mockup: it was allowed</button>`};
+ return `<section class="card" aria-label="Progress"><h3>Setting up ${esc(id)}</h3><ol class="job">${l.map((x,i)=>{const done=i<n.job,now=i===n.job,run=now&&auto(d,x);return `<li class="${done?'done':now?'now':''} ${run?'run':''}" ${now?'aria-current="step"':''}><i class="mk"></i><b>${say[x][done?1:0]}</b>${now&&!run?need[x]:''}</li>`}).join('')}</ol></section>`;
+}
+function advance(id){
+ const x=all().find(x=>full(x.d,x.n)===id);if(!x||x.n.job==null)return;const {d,n}=x,l=steps(d,n);
+ n.job++;if(l[n.job-1]==='proof')Object.assign(n,{proof:'Proven',here:true,to:HUB,checked:'now'});if(l[n.job-1]==='consent')n.consent=true;
+ if(n.job>=l.length){delete n.job;good(id);s.said=`${id} is ready.`}else if(auto(d,l[n.job]))setTimeout(()=>{const at=document.activeElement?.id;advance(id);draw(at?'#'+at:null)},900);
+}
+function conPanel(){
+ const c=s.con;
+ if(c.step==='choose')return `<aside class="side wide" aria-label="Connect a domain">${top('Connect a domain')}<button class="opt" data-do="connect-cf"><span class="cf">CF</span><span class="grow"><b>Cloudflare</b><small>See every domain and record. Anima writes the records for you and asks first.</small></span>${ic('right')}</button><button class="opt" data-do="manual"><span class="cf">${ic('earth')}</span><span class="grow"><b>Manual DNS</b><small>For every other provider. You add the records yourself.</small></span>${ic('right')}</button><p class="sm sec">Other providers can follow after Cloudflare.</p></aside>`;
+ if(c.step==='token')return `<aside class="side wide" aria-label="Connect Cloudflare">${top('Connect Cloudflare')}<div class="f"><h3>1. Make a token at Cloudflare</h3><p class="sm">The link fills in the permissions to read and change your domains, for all of them. Select Continue, then Create, and copy the token.</p><button class="btn" style="align-self:flex-start" data-say="The real page would open the token page of Cloudflare.">Open Cloudflare</button></div><div class="f"><h3>2. Paste the token here</h3><label for="tok" class="sm">Token</label><span class="in"><input id="tok" type="password" autocomplete="off" placeholder="Mockup: leave this empty"></span><small>The hub keeps it sealed. No command, tool or log shows it again.</small></div><p class="note">Anima cannot see which permissions a token has. The hub keeps this one until you disconnect, and changes only records it made, after your yes.</p><div class="row" style="margin-top:auto"><button class="btn" data-do="close">Cancel</button><span class="grow"></span><button class="btn p" data-do="connected">Show my domains</button></div></aside>`;
+ if(c.step==='manage')return `<aside class="side" aria-label="Cloudflare">${top('Cloudflare')}<section class="card"><div class="kv"><span>Account</span><span>Home account</span></div><div class="kv"><span>Domains</span><span>4</span></div><div class="kv"><span>Token</span><span class="st ${s.mode==='stopped'?'down':'up'}">${s.mode==='stopped'?'Refused':'Works'}</span></div><div class="kv"><span>Last read</span><span>${s.mode==='stopped'?'2:02 PM':'2 min ago'}</span></div></section><div class="row"><button class="btn" data-do="connect-cf">Replace the token</button></div>
+ <section class="card"><h3>DNS changes</h3>${writes()?'<p>Anima asks before each change and changes only the records it made.</p>':'<p>Cloudflare refused the last change: this token only reads. Replace it with one made from the link.</p><button class="btn s" style="align-self:flex-start" data-do="connect-cf">Replace the token</button>'}</section>
+ <section class="card"><div class="row"><h3 class="grow">Disconnect</h3><button class="btn s d" data-do="disconnect">Disconnect</button></div><p class="sec">The hub deletes the token. Your names keep working. Delete the token at Cloudflare too.</p></section></aside>`;
+ if(c.step==='ns')return `<aside class="side" aria-label="Name servers">${top('Name servers for harbour.example')}<p class="sm">Set these two at the company where you bought the domain. Until then, records at Cloudflare have no effect.</p><section class="card"><dl class="exact">${copy('First','ada.ns.example')}${copy('Second','bob.ns.example')}</dl></section><button class="btn p" style="align-self:flex-start" data-do="refresh">Read again</button></aside>`;
+ return `<aside class="side wide" aria-label="Manual DNS">${top('Manual DNS')}<div class="f"><label for="zone">Domain</label><span class="in"><input id="zone" class="mono" placeholder="example.com" spellcheck="false"></span><small>Preparing a domain changes no DNS. A signed-in person confirms it in the hub browser.</small></div><section class="card"><h3>attic.example</h3><div class="kv"><span>Domain confirmed</span><span class="st up">Yes</span></div><div class="kv"><span>DNS proof</span><span class="st">Pending</span></div><div class="kv"><span>Where DNS should point</span><span class="mono">A ${HUB}</span></div><div class="kv"><span>Hub answers from outside</span><span class="st">Unknown</span></div><div class="kv"><span>Certificate</span><span class="st">Unknown</span></div><div class="kv"><span>Serving</span><span class="st">Unknown</span></div><div class="kv"><span>Wildcard preview</span><span class="mono">*.attic.example A ${HUB}</span><p>Preview only. Revision 1.</p></div><div class="row"><button class="btn s" data-say="Would make a new proposal to review.">Review new guidance</button></div></section><div class="row" style="margin-top:auto"><button class="btn" data-do="close">Cancel</button><span class="grow"></span><button class="btn p" data-say="Would prepare the domain and give the review link.">Prepare domain</button></div></aside>`;
+}
+const side=()=>s.add?addPanel():s.con?conPanel():s.side?namePanel():'';
+function draw(focus){
+ board();document.body.dataset.look=s.look;const f=$('#frame');f.className=s.phone?'phone':'';
+ const none=s.mode==='none';
+ f.innerHTML=shell(head()+(s.said?`<p class="note" role="status">${esc(s.said)}</p>`:'')+(none?empty():source()+tools()+(s.view==='domains'?domains():flat())));
+ if(focus)$(focus)?.focus();
+}
+const shut=()=>{s.add=s.con=s.side=null};
+const freshAdd=(d,p)=>{const a=app(p)??apps.find(a=>!a.stream&&!all().some(x=>x.n.app===a.id))??apps[0];return{app:a.id,host:slug(a),access:'Private',kind:'Web',d:d??[...s.open][0]??D[0].id}};
+const good=id=>{const x=all().find(x=>full(x.d,x.n)===id);if(!x)return;Object.assign(x.n,{fix:null,proof:'Proven',reach:'Reachable',to:HUB,here:true,checked:'now'});if(x.n.certBad||x.n.cert==='None yet'){x.n.certBad=false;x.n.cert='To 31 Mar 2027'}};
+const doing={
+ add:e=>{shut();if(s.mode==='none'){s.con={step:'choose'};return}s.add=freshAdd(e.d,e.p)},connect:()=>{shut();s.con={step:'choose'}},'connect-cf':()=>{shut();s.con={step:'token'}},manage:()=>{shut();s.con={step:'manage'}},manual:()=>{shut();s.con={step:'manual'}},ns:()=>{shut();s.con={step:'ns'}},close:shut,
+ connected:()=>{shut();s.mode='on';s.said='Cloudflare is connected. All 4 domains of Home account are here. New ones appear by themselves.'},disconnect:()=>{shut();s.mode='none';s.said='Disconnected. The hub deleted the token.'},
+ refresh:()=>{s.said='Read again: nothing changed.'},checkall:()=>{s.said='Checked every name. 2 still need you.'},
+ check:e=>{good(e.id);s.said=`${e.id} points here now.`},approve:e=>{good(e.id);s.said=`Changed one record. ${e.id} points here now.`},
+ confirm:()=>put(),jobgo:e=>advance(e.id),
+ remove:()=>{s.side.sure=true},unsure:()=>{s.side.sure=false},reallyremove:e=>{D.forEach(d=>{d.names=d.names.filter(n=>full(d,n)!==e.id)});shut();s.said=`Removed ${e.id}. Its DNS record is still there.`}};
+function put(){const f=s.add,d=D.find(d=>d.id===f.d),red=f.kind==='Redirect',stream=f.kind.includes('stream');
+ const n=N(f.host,red?null:f.app,{kind:f.kind,access:f.access,redirect:'example.com',nocert:stream,cert:'None yet',req:'0',out:'0 B',inb:'0 B',checked:null,proof:'Waits for the name',reach:'Setting up',here:null,job:0});
+ d.names.push(n);s.open.add(d.id);const id=full(d,n);shut();s.view='domains';s.side={kind:'name',id};if(auto(d,'record'))setTimeout(()=>{const at=document.activeElement?.id;advance(id);draw(at?'#'+at:null)},900)}
+document.addEventListener('click',ev=>{const t=ev.target.closest('button,[data-open]');if(!t)return;const e=t.dataset;
+ if(e.set){s[e.set]=e.set==='phone'?e.v==='true':e.v;if(e.set==='mode'){D=start();shut();s.said=''}return draw()}
+ if(t.getAttribute('aria-disabled')==='true'||t.disabled)return;
+ if('copy'in e){navigator.clipboard?.writeText(e.copy).catch(()=>{});t.textContent='Copied';return}
+ if(e.say){s.said=e.say;return draw()}
+ if(e.do){s.said='';doing[e.do](e);return draw(e.do==='add'?'#host':'aside h2')}
+ if(e.name){s.said='';shut();s.side={kind:'name',id:e.name};return draw('aside h2')}
+ if(e.rec){s.rec.has(e.rec)?s.rec.delete(e.rec):s.rec.add(e.rec);return draw()}
+ if(e.acc){s.add.access=e.acc;return draw()}
+ if(e.kind){s.add.kind=e.kind;const a=app(e.kind.includes('stream')?'mail':'paperless');s.add.app=a.id;s.add.host=e.kind==='Redirect'?'go-to':slug(a);return draw()}
+ const o=t.closest('[data-open]');if(o){const d=o.dataset.open;s.open.has(d)?s.open.delete(d):s.open.add(d);draw()}});
+document.addEventListener('input',ev=>{const t=ev.target;
+ if(t.id==='q'){s.q=t.value;const p=t.selectionStart;draw('#q');$('#q').setSelectionRange(p,p)}
+ if(t.id==='host'){s.add.host=t.value.toLowerCase().replace(/[^a-z0-9.-]/g,'');const p=s.add.host.length;draw('#host');$('#host').setSelectionRange(p,p)}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='machine'){s.machine=t.value;draw()}if(t.id==='dom'){s.add.d=t.value;draw('#dom')}if(t.id==='appsel'){if(s.add.host===slug(app(s.add.app)))s.add.host=slug(app(t.value));s.add.app=t.value;draw('#appsel')}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&(s.add||s.con||s.side)){shut();draw()}});
+/* A link can open one state: #light-phone-write-add */
+const h=location.hash;if(h.includes('light'))s.look='light';if(h.includes('dark'))s.look='dark';if(h.includes('phone'))s.phone=true;for(const m of['none','stopped','read'])if(h.includes(m))s.mode=m;
+if(h.includes('add'))s.add=freshAdd('example.com');if(h.includes('name'))s.side={kind:'name',id:'photos.example.com'};if(h.includes('token'))s.con={step:'token'};if(h.includes('records'))s.rec.add('example.com');
+draw();
+}
+</script>
+</body>
+</html>

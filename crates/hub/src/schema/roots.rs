@@ -65,6 +65,7 @@ struct CatalogueToDomainsQuery(
     credentials::graphql::Query,
     domains::graphql::Query,
     domains::graphql::ingress::Query,
+    domains::dns::graphql::Query,
 );
 
 #[derive(MergedObject, Default)]
@@ -165,6 +166,7 @@ struct ContainersToLinksMutation(
     credentials::graphql::Mutation,
     domains::graphql::Mutation,
     domains::graphql::ingress::Mutation,
+    domains::dns::graphql::Mutation,
     devices::graphql::Mutation,
     devices::graphql::screen_sharing::ScreenSharingMutation,
     devices::graphql::keep_awake::KeepAwakeMutation,
