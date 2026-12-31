@@ -1,25 +1,33 @@
 //! `anima code account`: the accounts of agent programs that the hub holds for its bots and sessions
 //! (THR-341 to THR-349, task TH255, CMD-030). The read takes any token. A person renames an account or
-//! sets the default. The removal is for the person in the Anima app or a browser only (R-771): its
+//! sets the default. A write token starts a test (THR-347, TH256). The removal is for the person in the Anima app or a browser only (R-771): its
 //! command says so and sends nothing. The MCP tool `anima_code_accounts` only reads.
 //! No command takes or prints a sign-in or a key (MCP-004, LOG-007).
 
 pub mod documents;
 
+use std::time::Duration;
+
 use serde::Serialize;
 use serde_json::Value;
 
 use self::documents::{
-    AgentAccountDefault, AgentAccountList, AgentAccountRename, agent_account_default,
-    agent_account_list, agent_account_rename,
+    AgentAccountDefault, AgentAccountList, AgentAccountRename, AgentAccountTest,
+    agent_account_default, agent_account_list, agent_account_rename, agent_account_test,
 };
-use crate::failure::{Failure, Hint};
+use crate::failure::{Failure, Hint, exit};
 use crate::hub::Hub;
 use crate::invocation::Invocation;
 use crate::output::{Cell, Table};
 
 /// One account as the hub reports it.
 pub type Account = agent_account_list::AgentAccountListHubAgentAccounts;
+/// An account as the start of its test gives it.
+pub type Tested = agent_account_test::AgentAccountTestTestHubAgentAccount;
+
+/// A test takes at most 90 seconds, and the runner cleans up after it.
+const TEST_READS: u32 = 75;
+const TEST_READ_EVERY: Duration = Duration::from_secs(2);
 
 #[derive(Debug, clap::Subcommand)]
 pub enum AccountCommand {
@@ -27,6 +35,8 @@ pub enum AccountCommand {
     List(ListArgs),
     /// Give an account a different label.
     Rename(RenameArgs),
+    /// Start one short run to see if the vendor takes the account. It uses a little of the account.
+    Test(TestArgs),
     /// Make an account the default of its program: each bot that names no account uses it.
     Default(DefaultArgs),
     /// Delete an account: only the Anima app or a browser does it.
@@ -43,6 +53,7 @@ impl AccountCommand {
         match self {
             Self::List(args) => args.run(invocation).await,
             Self::Rename(args) => args.run(invocation).await,
+            Self::Test(args) => args.run(invocation).await,
             Self::Default(args) => args.run(invocation).await,
             Self::Remove(_) => Err(Failure::Forbidden {
                 message: "Only the person in the Anima app or a browser can delete an account of \
@@ -125,6 +136,75 @@ impl RenameArgs {
         let answer = hub.run::<AgentAccountRename>(variables).await?;
         let renamed = answer.rename_hub_agent_account;
         invocation.output.data(&renamed, record)
+    }
+}
+
+#[derive(Debug, clap::Args)]
+pub struct TestArgs {
+    /// The account's ID or label.
+    account: String,
+    /// Do not wait for the result: read it later with `anima code account list`.
+    #[arg(long)]
+    no_wait: bool,
+}
+
+impl TestArgs {
+    async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        let hub = invocation.hub()?;
+        let id = resolve(&hub, None, &self.account).await?;
+        let started = start_test(&hub, id).await?;
+        if self.no_wait {
+            return invocation.output.data(&started, record);
+        }
+        let account = finished(&hub, &started.id).await?;
+        invocation.output.data(&account, record)?;
+        let message = if account.last_worked_at != started.last_worked_at {
+            return Ok(());
+        } else if account.last_failed_at != started.last_failed_at {
+            "The vendor refused the account. Sign in again in the Anima app."
+        } else {
+            "The test ended with no answer about the account: its state did not change."
+        };
+        Err(ended(message))
+    }
+}
+
+/// Starts a test of the account and gives it as it is now.
+///
+/// # Errors
+/// The hub's refusal or a fault of the network.
+pub async fn start_test(hub: &Hub, id: String) -> Result<Tested, Failure> {
+    let variables = agent_account_test::Variables { id };
+    Ok(hub
+        .run::<AgentAccountTest>(variables)
+        .await?
+        .test_hub_agent_account)
+}
+
+/// Reads the account until its test ended.
+async fn finished(hub: &Hub, id: &str) -> Result<Account, Failure> {
+    for _ in 0..TEST_READS {
+        tokio::time::sleep(TEST_READ_EVERY).await;
+        let accounts = read(hub, None).await?;
+        let account = accounts.into_iter().find(|account| account.id == id);
+        match account {
+            Some(account) if account.testing => {}
+            Some(account) => return Ok(account),
+            None => {
+                return Err(Failure::NotFound {
+                    message: "The account was deleted during its test.".to_owned(),
+                    hint: None,
+                });
+            }
+        }
+    }
+    Err(ended("The test still runs."))
+}
+
+fn ended(message: &str) -> Failure {
+    Failure::Ended {
+        message: message.to_owned(),
+        status: exit::FAILURE,
     }
 }
 

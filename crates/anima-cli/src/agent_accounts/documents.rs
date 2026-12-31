@@ -30,3 +30,12 @@ pub struct AgentAccountRename;
     variables_derives = "Debug"
 )]
 pub struct AgentAccountDefault;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/agent_accounts/test.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct AgentAccountTest;

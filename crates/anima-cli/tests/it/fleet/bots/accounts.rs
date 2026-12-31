@@ -99,6 +99,38 @@ async fn thr_349_rename_and_default_take_a_label_or_an_id_and_the_default_asks()
 }
 
 #[tokio::test]
+async fn thr_347_account_test_waits_for_the_result_and_says_a_refusal() {
+    let hub = hub().await;
+    let started = |field: &str, value: Value| {
+        let mut before = account(WORK, "claude_code", "Work");
+        before["testing"] = json!(true);
+        before[field] = value;
+        data(json!({ "testHubAgentAccount": before }))
+    };
+    hub.answer("AgentAccountTest", started("testing", json!(true)))
+        .answer("AgentAccountTest", started("testing", json!(true)))
+        .answer(
+            "AgentAccountTest",
+            started("lastFailedAt", json!("2026-12-30T10:00:00Z")),
+        )
+        .answer("AgentAccountTest", started("lastWorkedAt", Value::Null));
+    let operator = hub.operator(TOKEN);
+    operator
+        .run("code account test Work --no-wait")
+        .await
+        .succeeds();
+    assert_eq!(hub.sent("AgentAccountTest"), json!({ "id": WORK }));
+
+    let silent = operator.run("code account test Work").await;
+    assert_ne!(silent.code, 0, "{silent:?}");
+    silent.says("no answer about the account");
+    let refused = operator.run("code account test Work").await;
+    assert_ne!(refused.code, 0, "{refused:?}");
+    refused.says("The vendor refused the account");
+    operator.run("code account test Work").await.succeeds();
+}
+
+#[tokio::test]
 async fn r_771_account_remove_sends_nothing_and_says_where() {
     let hub = hub().await;
     let run = hub.operator(TOKEN).run("code account remove Work").await;
