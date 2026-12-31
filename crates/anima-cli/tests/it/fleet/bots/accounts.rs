@@ -231,10 +231,12 @@ async fn thr_344_add_key_reads_the_key_from_standard_input_and_never_prints_it()
         .await;
     assert_ne!(none.code, 0, "{none:?}");
     none.says("held no key");
-    let argument = operator
-        .run(&format!("code account add-key codex {KEY} --yes"))
-        .await;
-    assert_ne!(argument.code, 0, "the command takes no key as an argument");
-    argument.says("takes no key as an argument");
-    assert!(!format!("{argument:?}").contains(KEY), "{argument:?}");
+    for line in [format!("codex {KEY}"), KEY.to_owned()] {
+        let argument = operator
+            .run(&format!("code account add-key {line} --yes"))
+            .await;
+        assert_ne!(argument.code, 0, "the command takes no key as an argument");
+        argument.says("takes no key as an argument");
+        assert!(!format!("{argument:?}").contains(KEY), "{argument:?}");
+    }
 }

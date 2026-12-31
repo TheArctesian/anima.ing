@@ -43,7 +43,7 @@ impl AddKeyArgs {
     /// [`Failure`] for an account that is not known, a declined question, an input that holds no key, or
     /// the refusal of the hub.
     pub(super) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        if !self.extra.is_empty() {
+        if !self.extra.is_empty() || !names_a_program(&self.program) {
             return Err(Failure::Usage {
                 message: "This command takes no key as an argument: other programs can read it there, \
                           and your shell keeps it. If you typed a key, make a new one at the vendor."
@@ -75,6 +75,15 @@ impl AddKeyArgs {
             .output
             .data(&answer.add_hub_agent_account_key, record)
     }
+}
+
+/// Whether `word` has the form of the name of a program, such as `claude_code`, and not of a key that a
+/// person typed in its place. Only then does an output or a request hold it.
+fn names_a_program(word: &str) -> bool {
+    word.len() <= 32
+        && word
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte == b'_')
 }
 
 fn bad(reason: &str) -> Failure {

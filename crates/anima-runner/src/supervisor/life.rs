@@ -1,7 +1,7 @@
 //! The life of one run (K12 Sections 7.1, 7.5, 7.6 and 8.2): the place as the run user with the
 //! secrets through a pipe, the clone with the credential helper, the drive of the program with the
 //! refresh of its sign-in ([`Vendor`]), and the clean-up with its checks by name and by user. The secrets leave the supervisor's memory
-//! when the pipe is written. No step logs a name, a path, a secret or the prompt.
+//! when the pipe is written, and an API key of the environment when the program started. No step logs a name, a path, a secret or the prompt.
 
 use std::{
     path::PathBuf,
