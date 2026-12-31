@@ -33,8 +33,14 @@ in {
   image.fileName = lib.mkForce "anima-os-x86_64.iso";
   boot.supportedFilesystems.zfs = lib.mkForce false;
   system.installer.channel.enable = false;
-  # The installation media default is 10 s.
-  boot.loader.timeout = lib.mkForce 1;
+  # The installation media default is 10 s. 3 s is time to choose Safe graphics.
+  boot.loader.timeout = lib.mkForce 3;
+  # For a GPU whose kernel driver shows no picture. The installer keeps `nomodeset` in the
+  # installed system, and each update keeps it after that.
+  specialisation.safe-graphics.configuration = {
+    isoImage.configurationName = "(Safe graphics)";
+    boot.kernelParams = lib.mkAfter [ "nomodeset" "plymouth.enable=0" "systemd.show_status=true" "console=tty0" ];
+  };
   isoImage.grubTheme = pkgs.runCommand "anima-grub-theme" {} ''
     mkdir -p $out
     cp ${../branding/grub-theme.txt} $out/theme.txt
