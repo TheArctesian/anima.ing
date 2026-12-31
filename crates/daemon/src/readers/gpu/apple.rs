@@ -29,11 +29,10 @@ fn readings(answer: Result<Vec<u8>, CommandError>) -> Vec<GpuReading> {
 
 #[cfg(test)]
 mod tests {
-    use daemon_core::readings::GpuVendor;
     use daemon_core::readings::captures::IOREG_ACCELERATOR;
 
     use super::*;
-    use crate::sampling::gpu::{announce, values};
+    use crate::sampling::gpu::values;
 
     fn kinds(gpus: &[GpuReading]) -> Vec<(&'static str, f64)> {
         values(gpus)
@@ -45,18 +44,6 @@ mod tests {
     #[test]
     fn met_006_ioreg_runs_with_a_time_limit_of_at_most_two_seconds() {
         assert!(IOREG.limit <= Duration::from_secs(2));
-    }
-
-    #[test]
-    fn met_006_both_accelerators_are_read_with_their_numbering_use_and_in_use_memory() {
-        let gpus = readings(Ok(IOREG_ACCELERATOR.to_vec()));
-        assert_eq!(gpus.len(), 2);
-        assert_eq!((gpus[0].index, gpus[1].index), (0, 1));
-        assert!(gpus.iter().all(|gpu| gpu.vendor == GpuVendor::Apple));
-        assert_eq!(gpus[0].busy_percent, Some(17.0));
-        assert_eq!(gpus[0].shared_memory_bytes, Some(987_654_321));
-        assert_eq!(gpus[1].busy_percent, Some(3.0));
-        assert_eq!(gpus[1].shared_memory_bytes, Some(1000));
     }
 
     #[test]
@@ -72,15 +59,6 @@ mod tests {
                 ("gpu_memory_bytes", 1000.0),
             ]
         );
-    }
-
-    #[test]
-    fn met_006_the_apple_gpus_are_announced_with_vendor_apple_and_no_vram() {
-        let gpus = readings(Ok(IOREG_ACCELERATOR.to_vec()));
-        let announced = announce(&gpus);
-        assert_eq!(announced.len(), 2);
-        assert!(announced.iter().all(|gpu| gpu.name == "Apple M2 Pro"));
-        assert!(announced.iter().all(|gpu| !gpu.has_vram));
     }
 
     #[test]

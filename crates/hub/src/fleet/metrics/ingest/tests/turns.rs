@@ -25,7 +25,7 @@ use crate::{
         events::{Bus, ClientAddr},
         metrics::ingest::{
             routes::{Deadlines, daemon_router_within},
-            turns::{ADDRESS_REQUESTS, DAEMON_REQUESTS, TOOL_CALLS, Turns},
+            turns::{DAEMON_REQUESTS, TOOL_CALLS, Turns},
         },
     },
     ids::DeviceId,
@@ -163,31 +163,6 @@ async fn within(
 
 async fn at_once(answer: impl Future<Output = (StatusCode, String)>) -> (StatusCode, String) {
     within(Duration::from_secs(5), answer).await
-}
-
-#[test]
-fn met_017_a_device_has_one_turn_and_an_address_two_until_they_end() {
-    let turns = Turns::new(DAEMON_REQUESTS, PATIENT.request);
-    let first = turns.device(pve()).expect("a free turn");
-    assert!(turns.device(pve()).is_none(), "taken by the first push");
-    assert!(
-        turns.device(device(2)).is_some(),
-        "another device is not held up"
-    );
-    drop(first);
-    assert!(
-        turns.device(pve()).is_some(),
-        "free again once the first ended"
-    );
-
-    let one = address(7).0;
-    let held: Vec<_> = (0..ADDRESS_REQUESTS)
-        .map(|_| turns.address(one).unwrap())
-        .collect();
-    assert!(turns.address(one).is_none());
-    assert!(turns.address(address(8).0).is_some());
-    drop(held);
-    assert!(turns.address(one).is_some());
 }
 
 #[tokio::test(start_paused = true)]

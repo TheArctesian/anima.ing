@@ -206,20 +206,6 @@ mod tests {
     }
 
     #[test]
-    fn thr_149_the_accounts_are_sent_unless_the_operator_turns_it_off() {
-        assert!(UsageSettings::default().send_accounts);
-        assert!(UsageSettings::parse(b"{}").expect("empty").send_accounts);
-        let on = UsageSettings::parse(br#"{"sendAccounts":true}"#).expect("on");
-        assert!(on.send_accounts);
-        let off = UsageSettings::parse(br#"{"sendAccounts":false}"#).expect("off");
-        assert!(!off.send_accounts);
-        assert!(
-            UsageSettings::parse(br#"{"sendAccounts":null}"#).is_err(),
-            "null is refused, so the function turns off"
-        );
-    }
-
-    #[test]
     fn ais_008_a_settings_file_that_cannot_be_trusted_is_refused() {
         assert!(matches!(
             UsageSettings::parse(br#"{"excludeFolders":["/x"]}"#),

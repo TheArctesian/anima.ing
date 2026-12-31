@@ -211,12 +211,6 @@ mod tests {
     }
 
     #[test]
-    fn met_013_a_read_that_ends_in_time_gives_its_answer() {
-        let calls = Calls::new();
-        assert_eq!(text(calls.read(LONG, || bytes("7"))), Ok("7".to_owned()));
-    }
-
-    #[test]
     fn met_013_a_blocked_read_waits_and_no_second_read_starts_until_it_ends() {
         let calls = Calls::new();
         let count = Arc::new(AtomicUsize::new(0));

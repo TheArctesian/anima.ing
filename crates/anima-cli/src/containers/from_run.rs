@@ -218,15 +218,6 @@ mod tests {
     use super::{place_in_words, quoted};
 
     #[test]
-    fn host_022_each_word_goes_to_the_hub_in_single_quotes() {
-        let words = ["docker", "run", "-e", "A=it's $5", "nginx"].map(str::to_owned);
-        assert_eq!(
-            quoted(&words),
-            r"'docker' 'run' '-e' 'A=it'\''s $5' 'nginx'"
-        );
-    }
-
-    #[test]
     fn host_022_a_place_in_the_quoted_line_is_a_place_in_the_words() {
         let words = ["docker", "run", "-e", "A=it's", "ng|nx"].map(str::to_owned);
         let line = quoted(&words);

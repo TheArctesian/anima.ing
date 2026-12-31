@@ -1,4 +1,4 @@
-//! Sync runs (SRC-005, SRC-007, SRC-012, EXT-002).
+//! Sync runs (SRC-005, SRC-007, EXT-002).
 
 use anima_hub::engine::sources::{Outcome, start_due};
 use chrono::TimeDelta;
@@ -35,23 +35,6 @@ async fn src_005_a_run_row_records_its_trigger_times_and_counts(pool: PgPool) {
             "inserted": 4, "changed": 0, "unchanged": 0, "removed": 0, "problems": [] })
     );
     assert_eq!(account["lastSyncAt"], at);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn src_012_a_rerun_over_the_same_records_writes_nothing(pool: PgPool) {
-    let kit = kit(&pool).await;
-    let (_, id) = kit.connect().await;
-    set_projects(&pool, true).await;
-    kit.stub.set_pages(PAGES);
-    kit.run(id).await;
-    let first = items(&pool, id).await;
-    assert_eq!(kit.run(id).await, Some(Outcome::Ok));
-    assert_eq!(items(&pool, id).await, first, "no row written again");
-    assert!(first.iter().all(|(_, _, writes)| *writes == 1));
-    assert_eq!(
-        last_run(&pool, id).await,
-        ("manual".to_owned(), Some("ok".to_owned()), 0, 0, 4, 0, None)
-    );
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

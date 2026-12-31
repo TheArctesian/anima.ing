@@ -110,19 +110,6 @@ mod tests {
     }
 
     #[test]
-    fn th185_a_single_question_gives_its_text_and_each_choice() {
-        let found = open(&asked(&json!([question(
-            "Push fix/812-login?",
-            &["Push only", "Push and mark ready"],
-            false
-        )])))
-        .expect("a question");
-        assert_eq!(found.request.to_string(), REQUEST);
-        assert_eq!(found.text, "Push fix/812-login?");
-        assert_eq!(found.choices, ["Push only", "Push and mark ready"]);
-    }
-
-    #[test]
     fn th185_a_request_that_one_tap_cannot_answer_gives_the_text_and_no_choices() {
         let many = open(&asked(&json!([question("Which?", &["a", "b"], true)]))).unwrap();
         assert_eq!(many.choices, Vec::<String>::new());

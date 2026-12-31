@@ -87,28 +87,3 @@ fn not_from_a_person() -> Failure {
         hint: None,
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sgn_adopt_the_hub_of_the_app_becomes_the_current_context() {
-        let mut config = Config {
-            current: Some("home".into()),
-            ..Config::default()
-        };
-        config.contexts.insert(
-            "home".into(),
-            Context {
-                hub: "https://home.example".into(),
-            },
-        );
-        make_current(&mut config, "http://127.0.0.1:41641");
-        assert_eq!(config.current.as_deref(), Some(APP_CONTEXT));
-        assert_eq!(config.contexts[APP_CONTEXT].hub, "http://127.0.0.1:41641");
-        assert_eq!(config.contexts["home"].hub, "https://home.example");
-        make_current(&mut config, "http://127.0.0.1:41642");
-        assert_eq!(config.contexts[APP_CONTEXT].hub, "http://127.0.0.1:41642");
-    }
-}

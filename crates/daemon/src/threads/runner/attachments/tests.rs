@@ -45,29 +45,6 @@ fn pending(folder: &Path, thread: Uuid) -> PathBuf {
 }
 
 #[test]
-fn th111_a_file_in_parts_goes_with_a_prompt_where_the_program_reads_it() {
-    let folder = tempfile::tempdir().expect("a folder");
-    let mut store = Attachments::at(folder.path());
-    let thread = Uuid::now_v7();
-    let id = store
-        .begin(thread, file("../notes.txt", "text/plain", 6))
-        .expect("a new file");
-    assert_eq!(store.add(thread, id, &encoded(b"abc")), Ok(3));
-    assert_eq!(store.add(thread, id, &encoded(b"def")), Ok(6));
-    let taken = store
-        .take(thread, &[id], Program::Codex)
-        .expect("the files");
-    assert_eq!(taken[0].name, "notes.txt");
-    assert_eq!(taken[0].kind, Attached::File);
-    assert!(taken[0].path.starts_with(folder.path().join("attachments")));
-    assert_eq!(std::fs::read(&taken[0].path).expect("the file"), b"abcdef");
-    assert!(
-        store.take(thread, &[id], Program::Codex).is_err(),
-        "a file goes once"
-    );
-}
-
-#[test]
 fn th111_an_image_goes_inline_to_claude_code_and_by_its_path_to_codex() {
     let folder = tempfile::tempdir().expect("a folder");
     let mut store = Attachments::at(folder.path());

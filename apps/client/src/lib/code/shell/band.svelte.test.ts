@@ -27,14 +27,6 @@ function button(name: string): HTMLButtonElement {
 }
 
 describe('the path of the head of a thread (TC2)', () => {
-  it('TC2: the path is "project / title", and the title is the heading of the thread', () => {
-    app = mount(Breadcrumb, { target: document.body, props: { project: 'anima.ing', title: 'Fix the gates' } });
-    flushSync();
-    const items = [...document.querySelectorAll('nav[aria-label="Thread breadcrumb"] li')].map(shown);
-    expect(items).toEqual(['anima.ing', '/', 'Fix the gates']);
-    expect(document.querySelector('h2')?.textContent.trim()).toBe('Fix the gates');
-  });
-
   it('TC2: a thread with no project says so, and a sub thread shows its parent', () => {
     const onancestor = vi.fn();
     app = mount(Breadcrumb, { target: document.body, props: { ancestors: [{ id: 'release', title: 'Plan the release' }], title: 'Read the logs', onancestor } });

@@ -208,7 +208,7 @@ async fn cmd_022_c1_a_missing_required_flag_is_named_in_the_json_error() {
     let cases: [(&[&str], &[&str], &str); 3] = [
         (
             &["key", "create"],
-            &["--name", "--expires"],
+            &["--name <NAME>", "--expires <EXPIRES>"],
             "anima key create --help",
         ),
         (

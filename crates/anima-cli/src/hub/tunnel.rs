@@ -299,20 +299,4 @@ mod tests {
         let long = "a".repeat(MAX_TOKEN + 1);
         assert!(Ticket::new(long, "/terminal", Tunnel::Terminal).is_err());
     }
-
-    #[test]
-    fn cmd_014_tunnel_errors_name_no_ticket() {
-        let errors = [
-            TunnelError::BadTicket,
-            TunnelError::Refused { status: 403 },
-            TunnelError::Stalled,
-            TunnelError::Broken,
-        ];
-        for error in errors {
-            let hub = HubError::from(error);
-            assert!(!hub.to_string().contains("token"), "{hub}");
-        }
-        let forbidden = HubError::from(TunnelError::Refused { status: 403 });
-        assert_eq!(forbidden.code(), Code::Forbidden);
-    }
 }

@@ -114,6 +114,19 @@ async fn maintenance_create_maps_each_flag_to_its_k1_input_field() {
         })
     );
 
+    let line = "maintenance create --name Patching --kind single --timezone Europe/Berlin \
+        --starts-at 2031-01-01T02:00:00Z --ends-at 2031-01-01T04:00:00Z --targets tag:infra";
+    let operator = hub.operator("login-token-for-maintenance-tests");
+    operator.run(line).await.succeeds();
+    assert_eq!(
+        hub.seen()[1].variables["input"],
+        json!({
+            "name": "Patching", "kind": "SINGLE", "timezone": "Europe/Berlin",
+            "startsAt": "2031-01-01T02:00:00Z", "endsAt": "2031-01-01T04:00:00Z",
+            "targets": [{ "type": "TAG", "target": "infra" }],
+        })
+    );
+
     let run = signed_in()
         .run(&["maintenance", "create", "--name", "x", "--hub", &hub.origin])
         .await;

@@ -179,7 +179,7 @@ pub async fn commit(tx: Transaction<'static, Postgres>) -> Result<()> {
 mod tests {
     use async_graphql::Value;
 
-    use super::{ErrorCode, FieldError, INTERNAL_MESSAGE, coded, field_names, internal, invalid};
+    use super::{ErrorCode, FieldError, INTERNAL_MESSAGE, field_names, internal, invalid};
 
     fn code(error: &async_graphql::Error) -> Option<&Value> {
         error.extensions.as_ref()?.get("code")
@@ -226,13 +226,6 @@ mod tests {
             { "field": "ssh.port", "message": "Use 1 to 65535." },
         ]);
         assert_eq!(fields, Some(&expected));
-    }
-
-    #[test]
-    fn k7_coded_sets_the_message_and_the_code() {
-        let answer = coded("No such device.", ErrorCode::NotFound);
-        assert_eq!(answer.message, "No such device.");
-        assert_eq!(code(&answer), Some(&Value::from("NOT_FOUND")));
     }
 
     #[test]

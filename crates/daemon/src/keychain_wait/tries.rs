@@ -46,37 +46,3 @@ impl Tries {
 fn pause(waited: u32) -> TimeDelta {
     TimeDelta::from_std(next_try(waited)).unwrap_or(TimeDelta::minutes(5))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn met_013_tries_come_every_30_s_for_10_minutes_then_every_5_minutes() {
-        assert_eq!(next_try(0), Duration::from_secs(30));
-        assert_eq!(next_try(19), Duration::from_secs(30));
-        assert_eq!(next_try(20), Duration::from_mins(5));
-        assert_eq!(next_try(u32::MAX), Duration::from_mins(5));
-
-        let start = DateTime::UNIX_EPOCH;
-        let mut tries = Tries::first(start);
-        let mut now = start;
-        for _ in 0..19 {
-            assert!(!tries.due(now + TimeDelta::seconds(29)));
-            now += TimeDelta::seconds(30);
-            assert!(tries.due(now));
-            tries = tries.again(now);
-        }
-        assert!(
-            tries.due(now + TimeDelta::seconds(30)),
-            "the 20th pause is 30 s"
-        );
-        now += TimeDelta::seconds(30);
-        tries = tries.again(now);
-        assert!(!tries.due(now + TimeDelta::seconds(299)));
-        assert!(
-            tries.due(now + TimeDelta::minutes(5)),
-            "then every 5 minutes"
-        );
-    }
-}

@@ -108,17 +108,11 @@ fn shape(work_type: WorkType) -> Shape {
     }
 }
 
-#[test]
-fn k2_each_work_type_has_one_place_in_the_list() {
-    for (place, work_type) in EACH.iter().enumerate() {
-        assert_eq!(position(*work_type), Some(place), "{work_type:?}");
-    }
-}
-
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn k2_the_work_shape_holds_a_row_of_each_work_type(pool: PgPool) {
     let machine = Uuid::now_v7();
-    for work_type in EACH {
+    for (place, work_type) in EACH.into_iter().enumerate() {
+        assert_eq!(position(work_type), Some(place), "{work_type:?}");
         let name = serde_json::to_value(work_type).expect("a type has a name");
         let name = name.as_str().expect("the name is text");
         let shape = shape(work_type);

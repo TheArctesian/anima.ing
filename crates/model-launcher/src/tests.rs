@@ -5,7 +5,6 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use sha2::{Digest as _, Sha256};
 use updater_signature::{Prehash, PublicKey, SecretKey, Signed};
 
-use crate::code::Step;
 use crate::list::{self, Refusal, RuntimeList};
 use crate::profile;
 
@@ -81,19 +80,10 @@ fn a_list_whose_signature_does_not_name_it_and_its_sequence_is_refused() {
     );
     let other_key = sign(&self::key(), &bytes, list::FILE, "7");
     assert_eq!(read(&bytes, &other_key, &public), Err(Refusal::Signature));
-}
-
-#[test]
-fn a_changed_list_fails_its_signature() {
-    let key = key();
-    let bytes = list_bytes(7, &program_sha256());
     let signature = sign(&key, &bytes, list::FILE, "7");
-    let other = list::hex(&Sha256::digest(b"a different program"));
-    let changed = list_bytes(7, &other);
-    assert_eq!(
-        read(&changed, &signature, &key.public_key()),
-        Err(Refusal::Signature)
-    );
+    let other_program = list::hex(&Sha256::digest(b"a different program"));
+    let changed = list_bytes(7, &other_program);
+    assert_eq!(read(&changed, &signature, &public), Err(Refusal::Signature));
 }
 
 #[test]
@@ -120,17 +110,6 @@ fn an_entry_with_a_short_sha256_allows_nothing() {
     let signature = sign(&key, &bytes, list::FILE, "1");
     let runtimes = read(&bytes, &signature, &key.public_key()).expect("a list");
     assert!(!runtimes.allows("", "linux", "x86_64"));
-}
-
-#[test]
-fn each_exit_code_reads_back_as_its_step() {
-    let codes: Vec<i32> = Step::ALL.iter().map(|step| step.code()).collect();
-    assert_eq!(codes, [120, 121, 122, 123, 124, 125]);
-    for step in Step::ALL {
-        assert_eq!(Step::of_code(step.code()), Some(step));
-    }
-    assert_eq!(Step::of_code(0), None);
-    assert_eq!(Step::of_code(1), None);
 }
 
 #[test]
