@@ -11144,3 +11144,20 @@ It decides the direction:
 
 It does not decide: how the command gets its one-time code (OD-CMD14; the session found the rule of LNK-008 after the answer),
 OD-CMD12, OD-CMD13, the text of a requirement, a change of a contract (CON-001) or the start of a build (PLN-007).
+
+## R-NEW-sshbridgeapproved — The requirements of the SSH bridge are approved, and the work on its speed starts
+
+Operator, 2026-12-31, first-hand in the session that records it. The graphical program of Codex had completed a task on the PC
+through the prototype. The session named the design (connections go through Anima.ing with the sign-in that the person has, and
+not with a separate SSH certificate) and its weakness (the hub can read the session, as it can for `anima ssh`). It asked: "Do
+you approve the Section 19.2 requirements and the through-Anima design, so I can start on the speed work?" The answer:
+"Approve, start speed work".
+
+It decides:
+
+1. CMD-046 to CMD-054, CMD-065 and MCP-062 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 19.2 are approved.
+2. OD-CMD12 is (A): the bridge of Section 19.1.
+3. Task SC1 can start (PLN-007), with the change of K4 and of `startSession` that it needs (CON-001).
+
+It does not decide: Section 19.2.1 with CMD-055 to CMD-064 (the reference of MCP-062 to CMD-062 waits for that), OD-CMD13 to
+OD-CMD15, the security review that must come before SC2 merges (Section 19.4), or a release.
