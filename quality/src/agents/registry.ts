@@ -50,11 +50,14 @@ const FORMS = {
   words: /^[A-Za-z0-9][A-Za-z0-9 .,&'()+/_-]{0,79}$/,
 } as const;
 
+/** Endings that name a computer of the own network of a person. */
+const PRIVATE_HOST = /\.(local|lan|internal|localhost|home\.arpa)$/;
+
 /** A page of a public host name, in the one spelling that each reader of addresses understands in the same way. */
 function isPage(address: string): boolean {
   if (address.length > 300 || address.includes("@") || !URL.canParse(address)) return false;
   const { protocol, port, hostname, href } = new URL(address);
-  const named = /^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(hostname);
+  const named = /^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(hostname) && !PRIVATE_HOST.test(hostname);
   return protocol === "https:" && port === "" && named && (href === address || href === `${address}/`);
 }
 
