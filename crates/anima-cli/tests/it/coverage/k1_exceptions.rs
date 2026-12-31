@@ -90,6 +90,10 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "a person in the Anima app or a browser only; the hub refuses the command-line token, and `anima code bot remove-sign-in` says so (R-771)",
     ),
     (
+        "Mutation.removeHubAgentAccount",
+        "a person in the Anima app or a browser only; the hub refuses the command-line token, and `anima code account remove` says so (R-771, THR-349)",
+    ),
+    (
         "Subscription.hubAgentSignIn",
         "a person in the Anima app or a browser only, at the page of the vendor; `anima code bot sign-in` prints where (R-771, IT-3)",
     ),

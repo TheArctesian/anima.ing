@@ -10,6 +10,7 @@ use super::documents::{
     AgentSignInCopy, AgentSignInSourcesRead, agent_sign_in_copy, agent_sign_in_sources_read,
 };
 use super::in_app;
+use crate::agent_accounts::resolve as resolve_account;
 use crate::devices::get::resolve;
 use crate::failure::Failure;
 use crate::invocation::Invocation;
@@ -57,6 +58,12 @@ pub struct CopySignInArgs {
     /// The node, by ID or name, on which the person is signed in.
     #[arg(long)]
     from: String,
+    /// Give the copy to this account of the program, by ID or label; left out, the default one.
+    #[arg(long)]
+    account: Option<String>,
+    /// Add an account with this label for the copy.
+    #[arg(long, conflicts_with = "account")]
+    label: Option<String>,
 }
 
 impl CopySignInArgs {
@@ -71,14 +78,26 @@ impl CopySignInArgs {
         let hub = invocation.hub()?;
         let device = resolve(&hub, &self.from).await?;
         let program = self.program.k1();
+        let account = match &self.account {
+            Some(account) => Some(resolve_account(&hub, Some(program), account).await?),
+            None => None,
+        };
+        let users = match (&self.account, &self.label) {
+            (Some(account), _) => format!("Each bot of the account {account} will use it."),
+            (None, Some(label)) => format!("It becomes the account {label}."),
+            (None, None) => {
+                format!("Each bot on the hub with {program} that names no account will use it.")
+            }
+        };
         invocation.prompter.confirm(&format!(
-            "Copy the sign-in of {program} from {} to the hub? Each bot on the hub with {program} \
-             will use it.",
+            "Copy the sign-in of {program} from {} to the hub? {users}",
             self.from
         ))?;
         let variables = agent_sign_in_copy::Variables {
             program: program_of(self.program),
             device,
+            account,
+            label: self.label,
         };
         let copied = hub.run::<AgentSignInCopy>(variables).await?;
         invocation

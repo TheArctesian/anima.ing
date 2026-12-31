@@ -106,6 +106,7 @@ pub fn bot<T: Serialize>(bot: &T) -> Table {
         ("Local model", "localModel"),
         ("Project", "projectId"),
         ("Repository", "repositoryId"),
+        ("Account", "account"),
         ("Events", "events"),
         ("Workers", "workers"),
         ("Active run", "activeRun"),

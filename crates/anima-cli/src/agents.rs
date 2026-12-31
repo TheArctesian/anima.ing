@@ -46,6 +46,10 @@ pub enum AgentCommand {
         #[command(subcommand)]
         command: crate::bots::BotCommand,
     },
+    /// The accounts of agent programs that the hub holds for its bots and sessions (list, rename,
+    /// default, remove).
+    #[command(subcommand)]
+    Account(crate::agent_accounts::AccountCommand),
     /// Workstreams of Code: one purpose over many threads (list, get, make, change, pause,
     /// resume, finish, delete, piece, decide).
     Stream {
@@ -190,6 +194,7 @@ impl AgentCommand {
             Self::Node(command) => command.run(invocation).await,
             Self::Remote { command } => command.run(invocation).await,
             Self::Bot { command } => command.run(invocation).await,
+            Self::Account(command) => command.run(invocation).await,
             Self::Stream { command } => command.run(invocation).await,
             Self::Runner(args) => args.run(invocation).await,
             Self::Terms(command) => command.run(invocation).await,
