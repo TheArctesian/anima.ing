@@ -132,3 +132,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The incoming Settings specimen adds a watch callback without changing the device list. Larger mobile controls apply only inside cloud setup. Devices keeps its existing navigation and search actions.
 
 - Compared: `e667f9f61789f65112d758766105dfd14b2d1fe9` (2026-12-31, RA-036), by source. In Device Settings, Sessions and files, the session limit input fits inside the border shared with the two step buttons. The stepper keeps its original height. The browser checks compare both vertical edges and require full input visibility.
+
+- Compared: `248f4db8965edea1e258f33d1d9617e4b899962d` (2026-12-31, IT-9), by source. In Settings only the section Integrations changed: it draws its title on one line with its controls, and the phone rule that removes the space in a section leaves it out. This mockup does not draw that section, and the parts that it draws did not change.
