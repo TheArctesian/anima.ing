@@ -2,13 +2,13 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { LinkDevice } from '$lib/link/api';
-import { latency, write } from '../runtime/preferences';
-import { rentals, update } from '../runtime/rentals';
-import { settings } from '../runtime/settings';
-import CloudExit from './CloudExit.svelte';
-import Profiles from './Profiles.svelte';
-import Protection from './Protection.svelte';
-import Traffic from './Traffic.svelte';
+import { latency, write } from './runtime/preferences';
+import { rentals, update } from './runtime/rentals';
+import { settings } from './runtime/settings';
+import CloudExit from './exits/CloudExit.svelte';
+import Profiles from './exits/Profiles.svelte';
+import Protection from './exits/Protection.svelte';
+import Traffic from './exits/Traffic.svelte';
 
 const fixture = vi.hoisted(() => ({
   origin: 'https://vpn-controls.invalid',
