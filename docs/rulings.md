@@ -11230,3 +11230,18 @@ It decides, under CON-001:
    with `load_failed` or `memory_busy`. It does not start a model that waits for the person or that the hub stopped.
 
 It does not decide a release.
+
+## R-NEW-acpregistry — Agent programs come from a checked copy of the ACP registry, GitHub Copilot first
+
+Operator, 2027-01-01, in chat, first-hand: "A". The question was: "do you approve the rules for new agent programs, and which program comes
+first?", with the options "A. Copilot first, then OpenCode (my recommendation)" and "B. OpenCode first".
+
+It decides OD-THR169 (option A) of [agent-threads.md](proposals/agent-threads.md):
+
+1. **The rules (THR-351 to THR-356).** The build holds a checked copy of the public ACP registry, and nothing runs straight from the network. A program
+   can be installed only with a driver entry, a dated terms row, a passed security review of its own and a pin.
+2. **The order.** GitHub Copilot is first and OpenCode is second. This changes the start of the order of BOT-043.
+3. **The tasks TH260 to TH262** can be built.
+
+It does not decide: a download of either program (the operator is asked for each one, with its name, source and size), a sign-in with a real account, a
+merge into `dev` or a release.
