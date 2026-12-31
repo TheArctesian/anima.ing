@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
@@ -28,8 +29,9 @@
   let sending = $state(false);
   /** Nobody said what became of the approval. */
   let lost = $state(false);
-  const account = $derived(dns.accounts.find((each) => each.id === change.account));
-  const provider = $derived(account?.provider.name ?? 'the provider');
+  const provider = $derived(dns.accounts.find((each) => each.id === change.account)?.provider.name ?? 'the provider');
+  /** Which of two accounts or two equal domains gets the record is known only after they are read. */
+  const reading = $derived(dns.status === 'idle' || dns.status === 'loading');
   const here = $derived(dns.preparedHere(change.id));
   const parts = $derived(changedParts(change));
   /** With each other refusal the write can be done or on its way. */
@@ -39,7 +41,8 @@
   const unsure = $derived(lost || change.state === 'UNKNOWN' || change.state === 'WRITING');
 
   /** The person can close the review while the hub writes; the result then goes to the page. */
-  const shown = () => dns.dialog?.kind === 'review' && dns.dialog.change.id === asked.id;
+  const opened = untrack(() => dns.dialog);
+  const shown = () => dns.dialog === opened;
   const subject = () => change.after?.name ?? change.before?.name ?? change.domainName;
 
   function settle(next: DnsChange): void {
@@ -57,7 +60,7 @@
 
   async function refused(error: HubError): Promise<void> {
     if (error.code === 'VALIDATION' && error.fields.some(({ field }) => field === 'totpCode')) {
-      say(asksCode ? 'Give a new code of your authenticator app.' : '');
+      if (asksCode || !shown()) say(shown() ? 'Give a new code of your authenticator app.' : 'The hub asks for a code. Open the change again.');
       asksCode = true;
       return;
     }
@@ -76,7 +79,7 @@
 
   async function approve(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (sending || !open) return;
+    if (sending || reading || !open) return;
     if (asksCode && !/^\d{6}$/u.test(code)) {
       problem = 'Type the 6 digits of your authenticator app.';
       return;
@@ -111,7 +114,7 @@
     <div class="after"><span class="when">After</span>{@render record(change.after, 'The record is gone')}</div>
   </div>
   <dl>
-    <div><dt>Domain</dt><dd>{change.domainName} at {provider}{account && dns.accounts.length > 1 ? `, ${account.label}` : ''}</dd></div>
+    <div><dt>Domain</dt><dd>{[`${change.domainName} at ${provider}`, ...dns.whichOne(change)].join(', ')}</dd></div>
     {#if parts !== ''}<div><dt>Changes</dt><dd>{parts}</dd></div>{/if}
     <div><dt>Asked by</dt><dd>{askedBy(change, here)}</dd></div>
     {#if open}<div><dt>Open until</dt><dd>{shownTime(change.expiresAt)}</dd></div>{/if}
@@ -137,7 +140,7 @@
   {/if}
   <div class="ends">
     <FormButton onclick={onclose} disabled={sending}>{open ? 'Cancel' : 'Close'}</FormButton>
-    {#if open}<FormButton type="submit" tone={change.action === 'REMOVE' ? 'danger' : 'primary'} busy={sending}>{GO[change.action]}</FormButton>
+    {#if open}<FormButton type="submit" tone={change.action === 'REMOVE' ? 'danger' : 'primary'} busy={sending || reading}>{GO[change.action]}</FormButton>
     {:else if unsure}<FormButton tone="primary" busy={sending} onclick={() => void look()}>Look again</FormButton>{/if}
   </div>
 </form>

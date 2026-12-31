@@ -290,11 +290,12 @@ async fn approve(invocation: &Invocation, hub: &Hub, id: String) -> Result<(), F
     let change = show(hub, id).await?;
     let shown = to_value(&change).unwrap_or_default();
     invocation.before_question(&format!(
-        "{} on the live DNS of {}\n  now:   {}\n  after: {}",
+        "{} on the live DNS of {}\n  now:   {}\n  after: {}\n  asked by {}",
         text(shown.get("action")),
         change.domain_name,
         content(&shown, "before"),
-        content(&shown, "after")
+        content(&shown, "after"),
+        asked_by(&shown)
     ));
     let answer = invocation
         .prompter

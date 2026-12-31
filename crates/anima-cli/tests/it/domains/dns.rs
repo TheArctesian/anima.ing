@@ -140,6 +140,7 @@ async fn host_076_only_an_answer_at_a_terminal_approves_a_change() {
     ];
     let mut terminal = Terminal::start(&anima, &line);
     terminal.expect("paperless.example.com").await;
+    terminal.expect("asked by a program").await;
     terminal.expect("[y/N]").await;
     terminal.type_line("n").await;
     let (code, screen) = terminal.finish().await;

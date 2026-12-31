@@ -12,6 +12,7 @@
   const held = $derived(new Map(grouped(routes, dns.domains).used.map(({ domain, routes: rows }) => [domain.key, rows.length])));
   const domains = $derived(dns.domains.toSorted((a, b) => a.name.localeCompare(b.name)));
   const providerOf = (domain: Domain): string => dns.accounts.find((account) => account.id === domain.account)?.provider.name ?? '';
+  const placeOf = (domain: Domain): string => [providerOf(domain), ...dns.whichOne({ account: domain.account, domain: domain.id, domainName: domain.name })].join(', ');
 
   function status(domain: Domain): Status {
     switch (domain.state) {
@@ -40,7 +41,7 @@
       <tr>
         <td class="mark"><span><Icon name="carbon:earth" size="sm" /></span></td>
         <td class="name"><button type="button" tabindex="0" class="source" onclick={() => { dns.enter(domain); }}>{domain.name}</button></td>
-        <td class="to">{providerOf(domain)}</td>
+        <td class="to">{placeOf(domain)}</td>
         <td class="plain">{held.get(domain.key) ?? 'None'}</td>
         <td class="status"><StatusPill tone={shown.tone} label={shown.label} />{#if shown.detail}<small>{shown.detail}</small>{/if}</td>
         <td class="menu"><RowMenu name={domain.name} actions={actions(domain)} /></td>

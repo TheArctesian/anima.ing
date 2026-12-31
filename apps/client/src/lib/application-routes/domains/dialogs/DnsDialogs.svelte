@@ -55,7 +55,7 @@
   {:else if dialog?.kind === 'record'}
     <RecordForm {dns} domain={dialog.domain} draft={dialog.draft} problem={dialog.problem} onclose={close} />
   {:else if dialog?.kind === 'review'}
-    {#key dialog.change.id}<ChangeReview {dns} change={dialog.change} {origin} onclose={close} />{/key}
+    {#key dialog}<ChangeReview {dns} change={dialog.change} {origin} onclose={close} />{/key}
   {/if}
   </div>
 </Modal>

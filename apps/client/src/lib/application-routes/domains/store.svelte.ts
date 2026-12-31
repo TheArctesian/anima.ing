@@ -68,13 +68,15 @@ export class DomainsStore {
       this.refused(accounts.error);
       return;
     }
-    const reads = await Promise.all(accounts.value.dnsAccounts.map(async (account) => ({ account, read: await this.calls.domains(account.id) })));
+    const { dnsAccounts, dnsProviders } = accounts.value;
+    this.providers = dnsProviders;
+    this.accounts = dnsAccounts;
+    this.domains = this.domains.filter(({ account }) => dnsAccounts.some(({ id }) => id === account));
+    if (changes.ok) this.changes = changes.value;
+    const reads = await Promise.all(dnsAccounts.map(async (account) => ({ account, read: await this.calls.domains(account.id) })));
     if (turn !== this.turn) return;
-    this.providers = accounts.value.dnsProviders;
-    this.accounts = accounts.value.dnsAccounts;
     this.domains = reads.flatMap(({ account, read }) => (read.ok ? read.value.map((domain) => domainOf(account, domain)) : []));
     this.faults = Object.fromEntries(reads.flatMap(({ account, read }) => (read.ok ? [] : [[account.id, read.error.message]])));
-    if (changes.ok) this.changes = changes.value;
     this.records = {};
     this.problem = '';
     this.status = 'ready';
@@ -83,6 +85,14 @@ export class DomainsStore {
   /** A provider does not answer for an account, so its domains are not here. */
   get stopped(): boolean {
     return Object.keys(this.faults).length > 0;
+  }
+
+  /** The account, and the owner of the domain, where the name of the domain alone fits more than one. */
+  whichOne(change: Pick<DnsChange, 'account' | 'domain' | 'domainName'>): readonly string[] {
+    const account = this.accounts.length > 1 ? this.accounts.find(({ id }) => id === change.account)?.label : undefined;
+    const equal = this.domains.filter(({ name }) => name === change.domainName);
+    const owner = equal.length > 1 ? equal.find((each) => each.account === change.account && each.id === change.domain)?.owner : undefined;
+    return [account ?? '', owner === account ? '' : (owner ?? '')].filter((part) => part !== '');
   }
 
   holder(name: string): Domain | undefined {
@@ -103,7 +113,7 @@ export class DomainsStore {
   async propose(route: ApplicationRoute, routes: readonly ApplicationRoute[]): Promise<void> {
     const domain = this.holder(route.name);
     if (domain === undefined || route.proof === 'PROVEN') return;
-    const { openings } = this;
+    const openings = ++this.openings;
     await this.readRecords(domain);
     if (openings !== this.openings) return;
     const draft = draftFor(route, routes, this.recordsOf(domain) ?? []);
@@ -117,7 +127,7 @@ export class DomainsStore {
     const wanted = replaces === null
       ? { action: 'CREATE' as const, kind, name, value }
       : { action: 'REPLACE' as const, record: replaces.id, value, ttl: replaces.content.ttl, proxied: replaces.content.proxied };
-    const { openings } = this;
+    const openings = ++this.openings;
     const answer = await this.prepare({ account: domain.account, domain: domain.id, ...wanted });
     if (openings !== this.openings) {
       if (!answer.ok) this.note = answer.error.message;
@@ -127,14 +137,14 @@ export class DomainsStore {
   }
 
   async remove(domain: Domain, record: DnsRecord): Promise<void> {
-    const { openings } = this;
+    const openings = ++this.openings;
     const answer = await this.prepare({ account: domain.account, domain: domain.id, action: 'REMOVE', record: record.id });
     this.arrived(answer, openings);
   }
 
   /** Opens a change that a link names. */
   async openChange(id: string): Promise<void> {
-    const { openings } = this;
+    const openings = ++this.openings;
     this.arrived(await this.calls.change(id), openings);
   }
 
@@ -180,7 +190,7 @@ export class DomainsStore {
 
   async disconnect(id: string): Promise<HubResult<unknown>> {
     const answer = await this.calls.disconnect(id);
-    if (answer.ok) await this.load();
+    if (answer.ok) void this.load();
     return answer;
   }
 

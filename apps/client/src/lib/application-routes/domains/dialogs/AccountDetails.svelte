@@ -13,9 +13,11 @@
 
   async function disconnect(): Promise<HubResult<unknown>> {
     const opened = dns.dialog;
+    // The account leaves this dialog with the answer.
+    const { name } = account.provider;
     const answer = await dns.disconnect(account.id);
     if (answer.ok) {
-      dns.note = `${account.provider.name} is disconnected.`;
+      dns.note = `${name} is disconnected.`;
       if (dns.dialog === opened) onclose();
     }
     return answer;

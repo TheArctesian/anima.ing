@@ -29,12 +29,17 @@ function holds(domain: string, name: string): boolean {
   return name === domain || name.endsWith(`.${domain}`);
 }
 
-/** The longest domain that holds the name: `a.lab.example.com` belongs to `lab.example.com` before `example.com`. */
+const active = (domain: Domain): number => (domain.state === 'ACTIVE' ? 1 : 0);
+
+/**
+ * The longest domain that holds the name: `a.lab.example.com` belongs to `lab.example.com` before `example.com`.
+ * Of two with one name the active one answers.
+ */
 export function holderOf(name: string, domains: readonly Domain[]): Domain | undefined {
   const wanted = plain(name);
   return domains
     .filter((domain) => holds(plain(domain.name), wanted))
-    .reduce<Domain | undefined>((best, domain) => (best === undefined || domain.name.length > best.name.length ? domain : best), undefined);
+    .toSorted((one, other) => other.name.length - one.name.length || active(other) - active(one))[0];
 }
 
 export function grouped(routes: readonly ApplicationRoute[], domains: readonly Domain[]): Grouped {
