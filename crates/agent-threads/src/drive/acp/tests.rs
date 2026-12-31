@@ -181,7 +181,7 @@ fn th119_a_request_says_all_that_the_program_said_of_it() {
     let request = request(&tool, &once);
     assert_eq!(
         request.subject,
-        "Delete notes\n{\"timeout\":30}\n/work/notes\nfor good"
+        "Grok wants to delete:\n{\"timeout\":30}\nDelete notes\n/work/notes\nfor good"
     );
     assert_eq!(request.diff.as_deref(), Some("/work/a\n- old\n+ new"));
     assert!(GROK.answer(&request, &Answer::Allow).is_ok());
@@ -201,6 +201,12 @@ fn th119_a_request_that_the_person_cannot_judge_can_only_be_denied() {
     };
     for (tool, options, why) in [
         (json!({"toolCallId":"1"}), &once, "what it wants to do"),
+        (json!({"kind":"delete"}), &once, "what it wants to do"),
+        (
+            json!({"rawInput":{"a":"\u{200b}"}}),
+            &once,
+            "what it wants to do",
+        ),
         (
             json!({"title":"\u{200b} ","rawInput":{"a":[null," "]}}),
             &once,
@@ -222,4 +228,12 @@ fn th119_a_request_that_the_person_cannot_judge_can_only_be_denied() {
                 .contains("\"no\"")
         );
     }
+}
+
+#[test]
+fn th119_a_long_title_does_not_push_the_command_away() {
+    let once = json!([{"optionId":"once","kind":"allow_once"}]);
+    let tool = json!({"kind":"execute","title":"x".repeat(300),"rawInput":{"command":"rm x"}});
+    let subject = request(&tool, &once).subject;
+    assert!(subject.starts_with("{\"command\":\"rm x\"}"), "{subject}");
 }

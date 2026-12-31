@@ -526,8 +526,10 @@ version yet. So each control says the version at which a person saw it work, or 
 measured", and never that a replay proved it.
 
 Rules from the separate security review of the shared driver (2026-12-31; no High):
-- A permission request shows all that the program said of it: the title, the input, the places, the
-  text, and the changes of files as a diff.
+- A permission request shows the input first, then the title, the places, the text and the changes of
+  files as a diff. A request to delete or to move says so. A part of a different type (a resource, a
+  link or a terminal) does not show yet: before a second program is added, its recorded lines must
+  show if it sends one, and a request with a part that does not show can then only be denied.
 - A request that the person cannot judge can only be denied, and says why: it says nothing, it
   changes a file with no path, or it offers more than one one-time allow (the person does not see
   the names of the options).

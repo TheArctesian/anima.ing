@@ -43,7 +43,12 @@ impl AcpAgent {
         let mut said = said(tool);
         // What the person cannot judge they can only deny: the allow is not kept, and the
         // request says why.
-        if let Some(why) = unclear(tool, &said, &offered) {
+        let why = unclear(tool, &said, &offered);
+        // The kinds of Anima have no word for these two, and a title need not name them.
+        if let Some(act @ ("delete" | "move")) = tool["kind"].as_str() {
+            said.insert(0, format!("{} wants to {act}:", self.name));
+        }
+        if let Some(why) = why {
             offered.retain(|option| option["kind"] != "allow_once");
             // First, so that a long text never cuts it off.
             said.insert(
@@ -102,17 +107,18 @@ impl AcpAgent {
     }
 }
 
-/// What the program said of what it wants to do: the title, the input, the places and the text.
-/// ACP lets a program leave out each of them, so the person reads all that came.
+/// What the program said of what it wants to do: the input, the title, the places and the text.
+/// ACP lets a program leave out each of them, so the person reads all that came. The input is
+/// first: it holds the command, and a view of one line cuts the end off.
 fn said(tool: &Value) -> Vec<String> {
     let input = &tool["rawInput"];
     let input = says_something(input).then(|| input.to_string());
     let places = rows(&tool["locations"]).filter_map(|place| place["path"].as_str());
     let texts = rows(&tool["content"]).filter_map(|part| part["content"]["text"].as_str());
-    tool["title"]
-        .as_str()
+    input
+        .as_deref()
         .into_iter()
-        .chain(input.as_deref())
+        .chain(tool["title"].as_str())
         .chain(places)
         .chain(texts)
         .map(visible)
@@ -120,11 +126,11 @@ fn said(tool: &Value) -> Vec<String> {
         .collect()
 }
 
-/// Whether a value holds a word, a number or a yes or no at any depth.
+/// Whether a value holds a word that shows, a number or a yes or no at any depth.
 fn says_something(value: &Value) -> bool {
     match value {
         Value::Null => false,
-        Value::String(text) => !text.trim().is_empty(),
+        Value::String(text) => !visible(text).trim().is_empty(),
         Value::Array(list) => list.iter().any(says_something),
         Value::Object(fields) => fields.values().any(says_something),
         Value::Bool(_) | Value::Number(_) => true,
