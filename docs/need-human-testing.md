@@ -183,6 +183,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-001 | `anima snapshot` against GitHub | A GitHub repository and a second computer | Open |
 | HT-002 | The tool inventory from a daemon to the command line | A hub and a daemon of this build | Open |
 | HT-003 | The tool inventory in an MCP client | HT-002 | Open |
+| HT-552 | One command and a QR code add a computer with no application (task HM-T70) | The hub, the pool service and the site with HM-T70, a published CLI bundle, a phone, and a new Linux x86_64 computer with a user that is not root | Open (not run) |
 | HT-129 | The one-line installation of the link and of the daemon on a computer with no application (task HM-T33, R-240 c) | A hub with the merged HM-T33 calls, `anima` signed in to it, and a Linux computer with no application; the lingering amendment needs its matching installer | Open (not run) |
 | HT-004 | No window of Apple on a Mac without the developer tools | A Mac with no Xcode and no Command Line Tools | Open |
 | HT-005 | The tool inventory of a daemon that runs as a system unit | A Linux computer | Open |
@@ -2477,6 +2478,43 @@ On this Mac:
    `ls -l ~/.local/bin/anima-daemon` and `ls ~/.config/anima-daemon/`. Expected after the sign-out:
    no `anima-daemon.service`, no copy, no file `token` in the folder of the daemon, and
    `systemctl --user status anima-daemon` says that the unit could not be found.
+
+### HT-552: one command and a QR code add a computer with no application (task HM-T70)
+
+Built: `hostedComputerInstall` of the hub, `anima daemon install --hosted`, `deploy/bin/anima-setup`, the
+page `anima.ing/device` and `anima.ing/install.sh`. The tests use a fake link and a fake cloud. They do not cover the real
+account sign-in, a real private link, a camera, systemd or a restart.
+
+1. On the new computer, as a user that is not root, run `curl -fsSL https://anima.ing/install.sh | sh`.
+   Expected: a QR code, the address `https://anima.ing/device` and a code of eight letters.
+2. Scan the QR code with a phone that is signed out. Expected: the sign-in, then a page with the name of the
+   computer and the same code. Nothing is approved yet.
+3. Press Approve. Expected: the phone says "Approved", and in less than a minute the terminal says that the
+   computer is enrolled.
+4. Answer `yes` to the question about user services, or run the command that it prints. Expected: Anima keeps
+   running after a logout and after a restart.
+5. Open Devices in Anima. Expected: the computer is there and reports its metrics.
+6. On the new computer, run `~/.local/bin/anima auth status`. Expected: it is not signed in.
+7. Run the command of step 1 again. Expected: no QR code, "Its programs are up to date", and the private link and
+   the daemon start again with the new programs.
+8. On a different computer, press Deny on the phone. Expected: the terminal says that the approval was denied, and
+   Devices has no new computer.
+9. Remove the computer of step 1 in Devices, and run `curl -fsSL https://anima.ing/install.sh | sh -s -- --again` on
+   it. Expected: a new QR code, and after the approval the computer is in Devices again.
+10. On a computer with Docker, answer yes to the question about applications. Expected: it asks for the password of
+    an administrator, and Hosting shows the computer.
+11. Start the command of step 1 in a shell of `su - <user>` that has no user session. Expected: it stops before the QR
+    code and says to log in as that user.
+12. In Anima, open Devices, "Add device", "Enroll another device", "Command line". Type a name, press "Make command",
+    then "Copy command". Expected: the command shows with its code covered, and a time that counts down from 10:00.
+13. Paste it on a third new computer, as a user that is not root. Expected: no QR code and no sign-in. The dialog says that
+    the computer joined, then that it is in Devices.
+14. Paste the same command on a fourth computer. Expected: it says that the hub did not let this computer join and that
+    the code works once. Devices has no new computer.
+15. Make a command, wait until the dialog says that the code expired, and paste it. Expected: the same refusal.
+16. Take the computer of step 13 off the link (Settings, "Devices on the link", "Revoke") and out of Devices. Make a command
+    with its name, add ` -s -- --again` to its end, and paste it there while the services of Anima still run. Expected: the
+    computer joins and is in Devices again, with metrics.
 
 ### HT-129: the one-line installation of the link and of the daemon on a computer with no application (task HM-T33, R-240 c)
 

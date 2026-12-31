@@ -43,6 +43,11 @@ impl Anima {
         self
     }
 
+    #[cfg(unix)]
+    pub fn home(&self) -> &std::path::Path {
+        self.home.path()
+    }
+
     pub fn config_dir(&self) -> PathBuf {
         #[cfg(unix)]
         {
@@ -80,7 +85,12 @@ impl Anima {
 
     /// Standard input is a pipe, never a terminal.
     pub async fn run_with_input(&self, args: &[&str], input: &str) -> Outcome {
-        let mut command = self.command(env!("CARGO_BIN_EXE_anima"));
+        self.run_program(env!("CARGO_BIN_EXE_anima"), args, input)
+            .await
+    }
+
+    pub async fn run_program(&self, program: &str, args: &[&str], input: &str) -> Outcome {
+        let mut command = self.command(program);
         command
             .args(args)
             .stdin(Stdio::piped())

@@ -10863,6 +10863,22 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
 
+## R-1003 — "Enroll another device" gives a command with a code that works for 10 minutes
+
+Operator, 2026-12-29, in chat, about "Enroll another device" of Devices: "enroll via the CLI, and once you activate it, it does an OTP that
+has a 10-minute TTS, so expires in 10 minutes, and they can directly paste that command over. That will also authenticate the device, so you
+don't need to go through the whole QR code process and everything, or the sign in with whatever SSO."
+
+It decides: the dialog "Enroll another device" has a choice for the command line. It makes one command that holds a one-time code. The code
+ends after 10 minutes. The person pastes the command on the new computer, and nobody signs in or approves there. This changes two points
+of the design of HM-T33 (Section 8.1 of [hosted-mode.md](proposals/hosted-mode.md)): the code is in the line, and it ends after 10 minutes,
+not 15. An invite for the application keeps 15 minutes (LNK-003).
+
+The session selected the form, and the operator can change it: the code goes to the script in the environment (`ANIMA_INSTALL_CODE`), not
+as an argument, because other users of the computer can read arguments (LNK-008); the shell can keep the pasted line in its history, and the
+code in it works once and for 10 minutes; the dialog covers the code until the person selects "Show code".
+
+It does not decide: a code that adds more than one computer, a code of an API key or of an MCP tool (R-360 stays), or a release.
 ## R-994 — /persist of an Anima OS server moves to simple quotas
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home, on OD-AOS24 of

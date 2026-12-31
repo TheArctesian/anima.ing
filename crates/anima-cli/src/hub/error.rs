@@ -77,6 +77,15 @@ impl HubError {
         }
     }
 
+    /// The network or the server failed, so the same request can work a moment later.
+    #[must_use]
+    pub const fn may_pass(&self) -> bool {
+        matches!(
+            self,
+            Self::Unreachable { .. } | Self::Malformed { status: 500..=599 }
+        )
+    }
+
     #[must_use]
     pub fn fields(&self) -> &[FieldError] {
         match self {
