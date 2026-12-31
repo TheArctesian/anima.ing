@@ -63,6 +63,8 @@ fn bld_045_scrypt_cost_matches_minisign_and_refuses_crafted_limits() {
     // The minisign crate's defaults (what tauri-cli makes), then the minisign tool's.
     assert_eq!(scrypt_cost(1_048_576, 33_554_432), Some((15, 1)));
     assert_eq!(scrypt_cost(33_554_432, 1_073_741_824), Some((20, 1)));
+    // The cheapest cost minisign reads, where the operations limit decides N.
+    assert_eq!(scrypt_cost(32_768, 33_554_432), Some((10, 1)));
     assert_eq!(scrypt_cost(1 << 40, 1 << 34), None);
     assert_eq!(scrypt_cost(u64::MAX, 33_554_432), None);
     assert_eq!(scrypt_cost(0, 0), None);

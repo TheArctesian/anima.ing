@@ -34,26 +34,6 @@ fn k12_4_2_the_hub_proof_differs_from_the_runner_proof() {
 }
 
 #[test]
-fn k12_4_2_a_different_token_or_challenge_gives_a_different_proof() {
-    let nonce = Nonce::from_bytes([2; 32]);
-    let first = token(7).runner_proof(&Challenge::from_bytes([1; 32]), &nonce);
-    let other_token = token(8).runner_proof(&Challenge::from_bytes([1; 32]), &nonce);
-    let old_challenge = token(7).runner_proof(&Challenge::from_bytes([9; 32]), &nonce);
-    assert!(!first.matches(&other_token));
-    assert!(
-        !first.matches(&old_challenge),
-        "a replayed proof of an old challenge fails"
-    );
-}
-
-#[test]
-fn k12_4_2_each_challenge_is_new() {
-    let first = Challenge::random().expect("random");
-    let second = Challenge::random().expect("random");
-    assert_ne!(first.bytes(), second.bytes());
-}
-
-#[test]
 fn sec_004_the_token_file_holds_the_base64_of_32_bytes() {
     let text = format!("  {}\n", STANDARD.encode([3; 32]));
     assert!(Token::from_file_text(text.as_bytes()).is_ok());

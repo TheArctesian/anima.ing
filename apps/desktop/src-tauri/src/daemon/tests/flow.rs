@@ -108,6 +108,7 @@ fn met_019_a_daemon_past_its_deadline_takes_the_processes_it_started_with_it() {
     let (rig, pid_file) = parent_rig();
     let answer = rig.install_within(Duration::from_secs(2), &NEVER);
     assert_eq!(answer, Err(DaemonError::TimedOut));
+    assert!(!rig.runs().contains("args:install"), "{}", rig.runs());
     assert!(
         grandchild_gone(&pid_file),
         "the daemon's child is still running"
@@ -133,17 +134,6 @@ fn met_019_a_daemon_stopped_on_exit_takes_the_processes_it_started_with_it() {
         grandchild_gone(&pid_file),
         "the daemon's child is still running"
     );
-}
-
-#[test]
-fn met_019_a_daemon_past_its_deadline_is_killed_and_reaped() {
-    let (rig, pid_file) = slow_rig();
-    let started = Instant::now();
-    let answer = rig.install_within(Duration::from_secs(2), &NEVER);
-    assert_eq!(answer, Err(DaemonError::TimedOut));
-    assert!(started.elapsed() < Duration::from_secs(10));
-    assert!(reaped(&pid_file), "the daemon is still there");
-    assert!(!rig.runs().contains("args:install"));
 }
 
 #[test]

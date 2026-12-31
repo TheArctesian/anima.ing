@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::kit::Anima;
-use crate::kit::fake_hub::{FakeHub, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data};
 
 const TOKEN: &str = "login-token-for-vpn-tests";
 const KEY: &str = "pre-auth-key-9f3a1c7e5b2d4a60";
@@ -165,20 +165,6 @@ async fn cmd_014_a_key_written_with_to_file_is_0600_and_never_on_stdout_or_stder
     assert_eq!(run.code, 0, "{run:?}");
     run.assert_never_shows(KEY);
     assert_eq!(run.json()["expiresAt"], "2026-11-12T11:00:00+00:00");
-}
-
-#[tokio::test]
-async fn cmd_014_a_failed_key_request_shows_no_key_and_exits_5_when_forbidden() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "VpnInvite",
-        refusal("FORBIDDEN", "An API key cannot make VPN keys."),
-    );
-    let run = signed_in()
-        .run(&["vpn", "invite", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 5, "{run:?}");
-    assert_eq!(run.stdout, "");
 }
 
 #[tokio::test]

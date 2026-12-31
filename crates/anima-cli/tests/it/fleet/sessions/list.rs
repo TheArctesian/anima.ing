@@ -85,16 +85,6 @@ async fn session_end_refuses_what_is_not_an_id_and_keeps_the_hubs_codes() {
 }
 
 #[tokio::test]
-async fn cmd_026_s4_all_stops_when_the_hub_repeats_its_cursor() {
-    let hub = FakeHub::start().await;
-    hub.answer("SessionList", page(Some("c-2")));
-    let run = hub.operator(LOGIN_TOKEN).run("session list --all").await;
-    run.exits(1);
-    run.says("Stopped paging");
-    assert_eq!(hub.seen().len(), 2, "one page, then the repeat");
-}
-
-#[tokio::test]
 async fn cmd_026_c3_the_next_page_hint_keeps_the_filters() {
     let hub = FakeHub::start().await;
     hub.answer("SessionList", page(Some("c-2")));

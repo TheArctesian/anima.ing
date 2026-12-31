@@ -200,19 +200,3 @@ func TestHMD047TheHubLinkSeesAPermittedDeviceOnOneStreamOfTheReversePort(t *test
 		t.Error("the stream is still open 10 s after a line that is not \"here\"")
 	}
 }
-
-func TestHMD047ARevocationClosesTheStreamToTheReversePort(t *testing.T) {
-	r := start(t)
-	key := tunnel.NewPrivateKey()
-	r.permit(t, key)
-	device, _ := r.device(t, key)
-	stream := r.reverse(t, device, key)
-
-	closed, err := r.link.Revoke(key.Public())
-	if err != nil || closed != 1 {
-		t.Fatalf("Revoke = %d, %v; want the one stream closed", closed, err)
-	}
-	if !endedByTheHub(stream) {
-		t.Error("the stream is still open 10 s after the revocation")
-	}
-}

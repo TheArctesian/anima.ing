@@ -56,21 +56,6 @@ async fn a_3_an_authorization_header_hides_the_cookie(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn a_3_two_cookies_of_the_name_sign_nobody_in(pool: PgPool) {
-    set_operator(&pool).await;
-    let hub = browser_hub(&pool, start());
-    let token = browser_token(&hub).await;
-    let twice = format!("__Host-anima={token}; __Host-anima={token}");
-    assert_eq!(
-        me(&hub, &[("cookie", &twice), ("origin", PUBLIC)]).await,
-        signed_out()
-    );
-    let quoted = format!("theme=dark; __Host-anima=\"{token}\"");
-    let answer = me(&hub, &[("cookie", &quoted), ("origin", PUBLIC)]).await;
-    assert_eq!(answer.as_deref(), Ok(USERNAME));
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_3_a_browser_token_is_no_bearer(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());

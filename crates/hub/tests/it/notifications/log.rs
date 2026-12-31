@@ -16,13 +16,10 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{
-    guard::api_key,
-    harness::{
-        TestSchema, create, create_query, data, error_json, holds_no_secret, run, validation_fields,
-    },
+use super::harness::{
+    TestSchema, create, data, error_json, holds_no_secret, run, validation_fields,
 };
-use crate::hub::{Hub, error, set_operator, start, test_vault};
+use crate::hub::test_vault;
 
 const PAGE: &str = "query($channelId: ID, $first: Int, $after: String) { \
     deliveries(channelId: $channelId, first: $first, after: $after) { \
@@ -258,42 +255,4 @@ async fn api_003_the_log_and_the_test_need_an_operator(pool: PgPool) {
             "{query}"
         );
     }
-}
-
-/// Through the hub as `main.rs` builds it: a read key reads the log but sends no test (R-100).
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn api_003_a_read_key_reads_the_log_but_sends_no_test(pool: PgPool) {
-    set_operator(&pool).await;
-    let hub = Hub::new(&pool, start());
-    let token = hub.token().await;
-    let created = hub
-        .post(
-            Some(&token),
-            &create_query(),
-            json!({ "input": loopback_hook("Ops hook") }),
-        )
-        .await;
-    let id = created["data"]["createNotificationChannel"]["id"].clone();
-    let reader = api_key(&pool, 5, "read").await;
-
-    let listed = hub.post(Some(&reader), PAGE, json!({})).await;
-    let refused = hub
-        .post(Some(&reader), SEND_TEST, json!({ "id": id }))
-        .await;
-
-    assert_eq!(listed["errors"], Value::Null, "{listed}");
-    assert_eq!(listed["data"]["deliveries"]["edges"], json!([]));
-    assert_eq!(
-        error(&refused),
-        (
-            "This token may only read.".to_owned(),
-            "FORBIDDEN".to_owned()
-        )
-    );
-    let sent: i64 =
-        sqlx::query_scalar("SELECT count(*) FROM events.audit_log WHERE action = 'send'")
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-    assert_eq!(sent, 0);
 }

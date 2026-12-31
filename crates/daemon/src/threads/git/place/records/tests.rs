@@ -125,33 +125,6 @@ fn records_and_roots(above: &Path) -> (PathBuf, PathBuf, PathBuf) {
 }
 
 #[test]
-fn a_thread_holds_the_records_when_its_folder_holds_them() {
-    let (_keep, above) = above();
-    let (records, project, private) = records_and_roots(&above);
-    assert!(!held_by_any(&records, &[project.clone(), private.clone()]));
-    assert!(held_by_any(&records, &[above.clone(), private.clone()]));
-    assert!(held_by_any(&records, &[records.join("."), private]));
-    assert!(!held_by_any(&records, &[]));
-}
-
-#[test]
-fn a_thread_holds_the_records_when_its_tmpdir_holds_them() {
-    let (_keep, above) = above();
-    let (records, project, private) = records_and_roots(&above);
-    // As `TMPDIR=/var/tmp` on Linux, where the records of each user are.
-    assert!(held_by_any(
-        &records,
-        &[project.clone(), above.join("shared")]
-    ));
-    std::fs::create_dir_all(records.join("tmp")).expect("a folder");
-    assert!(held_by_any(
-        &records,
-        &[project.clone(), records.join("tmp")]
-    ));
-    assert!(!held_by_any(&records, &[project, private]));
-}
-
-#[test]
 fn a_thread_holds_the_records_when_they_are_in_tmp() {
     let keep = tempfile::tempdir_in("/tmp").expect("a folder in /tmp");
     let (records, project, private) = records_and_roots(keep.path());

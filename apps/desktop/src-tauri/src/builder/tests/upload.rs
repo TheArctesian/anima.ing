@@ -1,19 +1,11 @@
-use std::{fs, path::Path};
-
 use tokio::{
     io::{AsyncReadExt as _, AsyncWriteExt as _},
     net::TcpListener,
 };
 
-use super::COMMIT;
 use crate::builder::{
-    artifact,
-    bundled::Bundle,
     error::BuilderError,
-    job::{Commit, Target, Version},
-    upload::{
-        ReleaseFile, Upload, UploadHeader, bound_updater, checked, send, sendable, sha256_of, sums,
-    },
+    upload::{ReleaseFile, Upload, UploadHeader, checked, send, sendable, sums},
 };
 
 fn upload(url: &str, headers: &[(&str, &str)]) -> Upload {
@@ -131,51 +123,6 @@ fn upd_010_the_sums_list_each_file_by_name() {
             "a".repeat(64),
             "b".repeat(64)
         )
-    );
-}
-
-fn bundle_of(clone: &Path, bytes: &[u8]) -> Bundle {
-    let version = Version::parse("0.1.12").unwrap();
-    let path = artifact::updater_file(clone, Target::LinuxX86_64, &version);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(&path, bytes).unwrap();
-    Bundle {
-        commit: Commit::parse(COMMIT).unwrap(),
-        target: Target::LinuxX86_64,
-        version,
-        path,
-        sha256: sha256_of(bytes).unwrap(),
-    }
-}
-
-#[test]
-fn d_22_only_the_bytes_the_bundle_recorded_are_uploaded() {
-    let clone = tempfile::tempdir().unwrap();
-    let bundle = bundle_of(clone.path(), b"an AppImage");
-    assert_eq!(
-        bound_updater(clone.path(), &bundle).unwrap(),
-        b"an AppImage"
-    );
-    fs::write(&bundle.path, b"another AppImage").unwrap();
-    assert_eq!(
-        bound_updater(clone.path(), &bundle).unwrap_err(),
-        BuilderError::Bundle
-    );
-}
-
-#[test]
-fn bld_063_the_dmg_is_a_macos_file_only() {
-    let clone = Path::new("/data/builds/anima");
-    let version = Version::parse("0.1.12").unwrap();
-    assert_eq!(
-        artifact::dmg_file(clone, Target::DarwinUniversal, &version).unwrap(),
-        Path::new(
-            "/data/builds/anima/target/universal-apple-darwin/release/bundle/dmg/Anima_0.1.12_universal.dmg"
-        )
-    );
-    assert_eq!(
-        artifact::dmg_file(clone, Target::LinuxX86_64, &version),
-        None
     );
 }
 

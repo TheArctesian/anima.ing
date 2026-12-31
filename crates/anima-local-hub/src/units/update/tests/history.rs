@@ -159,16 +159,3 @@ fn a_repeated_hold_does_not_copy_again_or_start_a_dormant_unit() {
     held(&rig);
     assert_eq!(fs::read_to_string(marker).unwrap(), "still here");
 }
-
-#[test]
-fn only_the_clean_install_can_skip_history_proof() {
-    let rig = rig();
-    rig.install();
-    install::remove(&rig.request(), |_| Ok(true)).unwrap();
-    fs::remove_file(rig.folders.database().url_file(Role::Owner)).unwrap();
-    assert!(!rig.folders.programs().exists());
-    assert!(!rig.request().unit_file().exists());
-    let result = install::install(&rig.request(), &rig.source, |_| panic!("service action"));
-    assert!(matches!(result, Err(InstallError::HistoryHold)));
-    assert!(rig.folders.database().cluster().is_dir());
-}

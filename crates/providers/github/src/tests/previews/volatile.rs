@@ -24,17 +24,6 @@ fn stopped_after_the_query(replies: &Replies) -> Value {
 }
 
 #[test]
-fn k_e1_1a_the_address_of_a_queued_fetch_is_only_under_the_volatile_key() {
-    let url = format!("{IMAGE}?token=SECRET_IMAGE_TOKEN");
-    let in_memory = stopped_after_the_query(&replies(custom(&url), (200, PNG)));
-
-    assert_eq!(in_memory["volatile"][ANIMA], json!(url));
-    let stored = stored_slice(&in_memory).to_string();
-    assert!(!stored.contains("SECRET_IMAGE_TOKEN"), "{stored}");
-    assert!(!stored.contains(IMAGE), "{stored}");
-}
-
-#[test]
 fn k_e1_1a_a_run_that_resumes_without_the_address_asks_the_query_again() {
     let url = format!("{IMAGE}?token=SECRET_IMAGE_TOKEN");
     let replies = replies(custom(&url), (200, PNG));

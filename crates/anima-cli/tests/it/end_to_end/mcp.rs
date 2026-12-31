@@ -1,4 +1,4 @@
-//! `anima mcp` against the real hub (MCP-002, MCP-007, MCP-013, MCP-014).
+//! `anima mcp` against the real hub (MCP-002, MCP-007, MCP-009, MCP-013, MCP-014).
 
 mod hosting;
 
@@ -182,7 +182,7 @@ async fn mcp_013_an_asking_tool_changes_the_hub_only_when_the_person_approves(po
 async fn mcp_009_every_read_tool_answers_from_the_real_hub(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;
-    let [nas, _] = fleet(&hub, &reader).await;
+    let [nas, web] = fleet(&hub, &reader).await;
     let query = "query($id: ID!) { device(id: $id) { checks { id } } }";
     let checks = hub.data(&reader, query, json!({ "id": nas })).await;
     let check = checks["device"]["checks"][0]["id"].clone();
@@ -225,5 +225,13 @@ async fn mcp_009_every_read_tool_answers_from_the_real_hub(pool: PgPool) {
         assert_eq!(answer["isError"], false, "{tool}: {answer}");
         assert!(answer["structuredContent"].is_object(), "{tool}: {answer}");
     }
+    let second = session
+        .call("anima_device_get", json!({ "device": "web" }))
+        .await;
+    assert_eq!(
+        second["structuredContent"]["device"]["id"],
+        web.as_str(),
+        "{second}"
+    );
     session.finish().await;
 }

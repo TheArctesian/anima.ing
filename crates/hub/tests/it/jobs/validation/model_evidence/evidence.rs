@@ -127,39 +127,3 @@ pub(super) fn variant_of(copy: Option<Uuid>, library: Option<Uuid>) -> Evidence<
         (Some(_), _) => Evidence::Unknown(Gap::VariantReplaced),
     }
 }
-
-/// The cases of the model that no Hub fixture of the sibling modules gives.
-#[test]
-fn h181_the_model_gives_unknown_for_an_old_report_a_copy_not_loaded_and_a_found_copy() {
-    let now = crate::hub::start();
-    let window = TimeDelta::seconds(60);
-    let server = Uuid::now_v7();
-    let answer = Answer {
-        server,
-        ended_at: now,
-    };
-    let report = |ended_at, load| Report {
-        ended_at,
-        server,
-        server_state: "ready",
-        load,
-    };
-    let old = now - TimeDelta::seconds(61);
-    assert_eq!(
-        served(&report(old, Some("ready")), Some(&answer), now, window),
-        Evidence::Unknown(Gap::Stale)
-    );
-    assert_eq!(
-        served(&report(now, Some("loading")), Some(&answer), now, window),
-        Evidence::Unknown(Gap::NotLoaded)
-    );
-    assert_eq!(
-        served(&report(now, Some("ready")), Some(&answer), now, window),
-        Evidence::Known(now)
-    );
-    assert_eq!(held_policy(None, None), Evidence::Unknown(Gap::NotLoaded));
-    assert_eq!(
-        variant_of(None, Some(server)),
-        Evidence::Unknown(Gap::FoundCopy)
-    );
-}

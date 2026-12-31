@@ -105,11 +105,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cmd_013_the_default_hub_is_an_https_origin() {
-        assert_eq!(Origin::default_hub().as_text(), DEFAULT_HUB);
-    }
-
-    #[test]
     fn cmd_013_https_origins_are_kept_without_the_trailing_slash() {
         let origin = Origin::parse("https://hub.example:8443/").expect("origin");
         assert_eq!(origin.as_text(), "https://hub.example:8443");

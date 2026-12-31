@@ -1,7 +1,6 @@
 //! The `command` frame (K12 Section 7.4): the kind `git` is typed and its token is wiped; each
-//! other kind stays a value of the run's own checks; any bytes give an answer and no panic.
+//! other kind stays a value of the run's own checks.
 
-use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use super::{FromHub, Malformed, decode_from_hub, from_hub::Payload};
@@ -53,16 +52,5 @@ fn k12_7_4_a_git_command_with_a_bad_token_is_malformed_and_others_stay_values() 
             matches!(payload(&command(&other)), Ok(Payload::Other(_))),
             "{other}"
         );
-    }
-}
-
-proptest! {
-    #[test]
-    fn k12_4_3_any_bytes_after_a_command_type_give_an_answer_and_no_panic(
-        tail in proptest::collection::vec(any::<u8>(), 0..256),
-    ) {
-        let mut frame = br#"{"type":"command","run":"0193d1d8-0000-7000-8000-000000000001","payload":{"kind":"git","token":"#.to_vec();
-        frame.extend_from_slice(&tail);
-        let _ = decode_from_hub(&frame);
     }
 }

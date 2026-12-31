@@ -70,6 +70,10 @@ async fn pull_011_the_probe_process_validates_only_the_fixed_answer() {
         json!(Uuid::nil()),
         "the copy is the model"
     );
+    assert_eq!(
+        asked[0].1["messages"][0]["content"],
+        "What is 2 + 3? Answer with the number only."
+    );
 
     let (wrong, _) = server("6").await;
     assert_eq!(

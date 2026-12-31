@@ -45,6 +45,8 @@ async fn ext_003_off_keeps_the_row_and_turns_the_switch_off(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(stored, [("projects".to_owned(), false)]);
+    let again = set(&hub, &token, "projects", false).await;
+    assert_eq!(again["data"]["setExtension"], json!([]), "nothing changed");
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

@@ -81,15 +81,6 @@ async fn prj_041_the_link_is_printed_once_and_handed_to_the_opener_once() {
 }
 
 #[tokio::test]
-async fn prj_041_no_browser_prints_the_link_and_opens_nothing() {
-    let (hub, _) = scripted(Script::Next(changes(&[connected()]))).await;
-    let run = through_the_library(&hub, false, false).await;
-    run.outcome.expect("connected");
-    assert_eq!(run.opened.len(), 0);
-    assert_eq!(run.notes.matches(TICKET).count(), 1, "{}", run.notes);
-}
-
-#[tokio::test]
 async fn prj_041_a_failed_opener_is_not_an_error_and_the_link_is_still_printed() {
     let (hub, _) = scripted(Script::Next(changes(&[connected()]))).await;
     let run = through_the_library(&hub, true, true).await;

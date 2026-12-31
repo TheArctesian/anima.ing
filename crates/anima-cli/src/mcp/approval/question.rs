@@ -194,6 +194,7 @@ mod tests {
             "- device: \"prod-db-01\"",
             "- check: \"HTTPS\"",
             "- config.http.url: \"https://db.example/x\"",
+            "- config.http.jsonQuery: ",
             "- invert: true",
             "[cut: first 120 of 480 characters]",
             "6 argument values",

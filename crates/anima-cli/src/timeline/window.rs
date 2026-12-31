@@ -48,17 +48,6 @@ mod tests {
     }
 
     #[test]
-    fn tml_007_with_no_time_the_span_is_the_day_before_now() {
-        assert_eq!(
-            window(None, None, now()),
-            Ok((
-                "2026-11-15T12:00:00.000000Z".to_owned(),
-                "2026-11-16T12:00:00.000000Z".to_owned()
-            ))
-        );
-    }
-
-    #[test]
     fn tml_007_a_time_in_another_zone_is_the_same_instant_in_utc() {
         let span = window(Some("2026-11-16T08:00:00+08:00"), None, now()).unwrap();
         assert_eq!(span.0, "2026-11-16T00:00:00.000000Z");

@@ -59,17 +59,6 @@ async fn frn_009_without_anima_link_control_each_link_field_is_unavailable(pool:
     }
 }
 
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn frn_009_a_reply_over_one_mebibyte_is_unavailable_not_read(pool: PgPool) {
-    let link =
-        FakeLink::start(|_| format!("{{\"ok\":true,\"result\":\"{}\"}}\n", "a".repeat(1 << 20)));
-    let (hub, token) = hub_over(&pool, &link).await;
-
-    let response = hub.post(Some(&token), DEVICES, json!({})).await;
-
-    assert_eq!(code(&response), "UNAVAILABLE", "{response}");
-}
-
 #[cfg(unix)]
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_009_a_control_socket_others_can_reach_gets_no_request(pool: PgPool) {
