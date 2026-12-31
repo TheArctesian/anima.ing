@@ -55,6 +55,8 @@ struct Keeper {
     choice: Track,
     /// The switch that the paces belong to.
     stamp: String,
+    /// The last request of a person for a stopped model that the paces know.
+    again: Option<String>,
     asked: Option<Instant>,
 }
 
@@ -65,6 +67,7 @@ pub async fn keep(
     home: Home,
     (every, mut halted): (Duration, watch::Receiver<bool>),
 ) {
+    let again = switch::asked_again(home.dir());
     let mut keeper = Keeper {
         node,
         source,
@@ -72,6 +75,7 @@ pub async fn keep(
         speech: Track::new(),
         choice: Track::new(),
         stamp: String::new(),
+        again,
         asked: None,
     };
     let mut ticks = interval(every);
@@ -117,6 +121,16 @@ impl Keeper {
             .filter(|set| set.switch.on)
     }
 
+    /// Ends the waits when a person asked for a stopped model since the last look.
+    fn heed_a_person(&mut self) {
+        let again = switch::asked_again(self.home.dir());
+        if self.again != again {
+            self.again = again;
+            self.speech.pace.asked();
+            self.choice.pace.asked();
+        }
+    }
+
     async fn tick(&mut self) {
         let set = self.set();
         let on = set.is_some();
@@ -128,6 +142,7 @@ impl Keeper {
                 self.speech.pace = Pace::default();
                 self.choice.pace = Pace::default();
             }
+            self.heed_a_person();
             (speech, choice) = (set.switch.speech, set.switch.choice);
         }
         // The first load uses the kept policy and does not wait for the hub.

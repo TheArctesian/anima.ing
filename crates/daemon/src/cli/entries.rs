@@ -48,7 +48,7 @@ pub async fn screen_sharing(turn: anima_daemon::screen_sharing::switch::Turn) ->
     }
 }
 
-/// `anima-daemon voice-models <on | off | show>`: its answer on standard output.
+/// `anima-daemon voice-models <on | again | off | show>`: its answer on standard output.
 #[cfg(unix)]
 pub fn voice_models(home: &Home, turn: &anima_daemon::model::voice::command::Turn) -> ExitCode {
     let env = |name: &str| std::env::var(name).ok();

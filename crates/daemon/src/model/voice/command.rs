@@ -1,4 +1,4 @@
-//! `anima-daemon voice-models <on | off | show>`: the person at this machine turns the voice models on (VOC-022).
+//! `anima-daemon voice-models <on | again | off | show>`: the person at this machine turns the voice models on (VOC-022).
 
 use std::fmt::Write as _;
 use std::io::IsTerminal as _;
@@ -25,6 +25,10 @@ pub enum Turn {
         speech: Option<Uuid>,
         choice: Option<Uuid>,
         /// The person clicked in the desktop application, so there is no terminal.
+        application: bool,
+    },
+    /// A person asks for a stopped model now, in place of the wait of the daemon.
+    Again {
         application: bool,
     },
     Off,
@@ -86,6 +90,11 @@ impl Turn {
                     application,
                 })
             }
+            "again" => match (args.next().as_deref(), args.next()) {
+                (None, None) => Some(Self::Again { application: false }),
+                (Some("--application"), None) => Some(Self::Again { application: true }),
+                _ => None,
+            },
             "off" => args.next().is_none().then_some(Self::Off),
             "show" => match (args.next().as_deref(), args.next()) {
                 (None, None) => Some(Self::Show { json: false }),
@@ -120,6 +129,17 @@ pub fn run(
             }
             home.ensure()?;
             on(home, (*speech, *choice), &folders(home, env)?)
+        }
+        Turn::Again { application } => {
+            if !by_a_person(*application, &env) {
+                return Err(VoiceError::NotAPerson);
+            }
+            home.ensure()?;
+            switch::ask_again(home.dir())?;
+            Ok(
+                "The daemon tries a stopped voice model again in at most 15 seconds or so."
+                    .to_owned(),
+            )
         }
         Turn::Off => {
             home.ensure()?;

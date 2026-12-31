@@ -15574,3 +15574,24 @@ card.
 6. Open the hosted hub in the iPhone application, then "Plan and billing". Expected: no row "Payment method".
 
 Result: Open.
+
+## HT-NEW-talkkeyretry — The talk key starts a speech model that stopped
+
+Status: Open. VOC-045, RTC-006 and R-NEW-socketread.
+
+Built on the branch `fix/speech-listener-false-stop`: the daemon keeps a model server when its sockets did not read once
+(`crates/daemon/src/model/supervise.rs`), and the talk key asks for a stopped model (`apps/desktop/src-tauri/src/voice/turn.rs`).
+The tests used a small program in place of the speech model. No test pressed the real key. The tests of `rtc_006` with
+a real server on Linux run only in a scope that systemd delegates (HT-119), so they did not run there. Use a Mac with Apple silicon that has
+voice control on. Its application and its daemon must both be of this work.
+
+1. Quit Anima. In a terminal, run
+   `mv ~/Library/Application\ Support/anima-daemon/runtimes/anima_speech/v1-cpu/anima-speech-v1/libonnxruntime.dylib ~/Desktop/`,
+   then `launchctl kickstart -k gui/$(id -u)/ing.anima.daemon` or restart the Mac. Open Anima.
+2. After one minute, hold the talk key. Expected: "The speech model stopped. Anima is starting it again." The model stays stopped,
+   because its library is not there.
+3. Move the file back from the Desktop to its folder. Hold the talk key once. Wait 30 seconds.
+4. Hold the talk key and speak. Expected: your words. Without this work, the wait was at least 10 minutes.
+5. Look at `~/Library/Logs/Anima/anima-daemon.log`. Expected: "a voice model did not load" with its cause for each try.
+
+Result: Open.
