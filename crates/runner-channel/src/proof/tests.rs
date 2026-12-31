@@ -30,7 +30,12 @@ fn k12_4_2_the_hub_proof_differs_from_the_runner_proof() {
         !runner.matches(&hub),
         "a runner proof must not open the hub side"
     );
-    assert!(hub.matches(&token.hub_proof(&nonce, &challenge)));
+    let mut mac = Hmac::<Sha256>::new_from_slice(&[7; 32]).expect("a key");
+    mac.update(b"anima-runner/1 hub");
+    mac.update(&[2; 32]);
+    mac.update(&[1; 32]);
+    let expected: [u8; 32] = mac.finalize().into_bytes().into();
+    assert_eq!(hub.bytes(), &expected);
 }
 
 #[test]

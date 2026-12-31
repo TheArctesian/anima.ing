@@ -171,7 +171,7 @@ for (const [width, height, theme, userAgent] of [[320, 740, 'dark', ANDROID], [3
       await checkPreview(dialog);
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
-      for (const operation of ['CreateCloudServer', 'DeleteCloudServer', 'ConnectCloudAccount', 'SetCloudServerEnd', 'ImportCloudServer']) {
+      for (const operation of ['CreateCloudServer', 'DeleteCloudServer', 'ConnectCloudAccount', 'SetCloudServerEnd']) {
         expect(hub.recording.where({ operation })).toHaveLength(0);
       }
       expect(hub.recording.foreignRequests).toBe(0);

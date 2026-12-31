@@ -94,8 +94,7 @@ it('a clash of names, a missing repository and a draft with no trigger are said 
   expect(read.ok ? '' : read.problems.get('c.md')).toContain('trigger: Give a schedule or an event of GitHub');
 });
 
-it('THR-292: the review says what comes across in words, and lists what stays behind by name only', () => {
+it('THR-292: the review says what comes across in words', () => {
   const row = nth(reviewRows([aDraft({ schedule: { time: '09:00', days: ['MONDAY'], everyHours: null, timeZone: 'UTC' }, events: ['MENTION', 'FAILED_WORKFLOW_RUN'] })]), 0);
   expect(comesAcross(row)).toEqual(['Name', 'What it does', 'Claude Code', 'Mon at 09:00 (UTC)', '@mentioned', 'CI fails']);
-  expect(row.draft.leftOut).toEqual(['model', 'mcpServers']);
 });

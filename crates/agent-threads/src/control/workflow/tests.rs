@@ -1,4 +1,4 @@
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::Write as _;
 use std::path::Path;
 
@@ -118,15 +118,15 @@ fn local_named_steps_stop_on_an_ambiguous_effect_and_continue_only_to_the_follow
         .expect("operator acknowledges this attempt");
     save(folder, &reopened);
 
-    run_final_review(folder, (test, second_attempt), (review, third_attempt));
+    run_final_review(folder, second_attempt, (review, third_attempt));
 }
 
-fn run_final_review(folder: &Path, test: (Uuid, Uuid), (review, third_attempt): (Uuid, Uuid)) {
+fn run_final_review(folder: &Path, test_attempt: Uuid, (review, third_attempt): (Uuid, Uuid)) {
     let mut reopened = recover(folder);
     assert_eq!(
         reopened.steps()[1].state,
         StepState::EffectsUnconfirmed {
-            attempt: test.1,
+            attempt: test_attempt,
             acknowledged: true
         }
     );
@@ -138,10 +138,12 @@ fn run_final_review(folder: &Path, test: (Uuid, Uuid), (review, third_attempt): 
     reopened
         .observe(review, third_attempt, StepResult::Passed)
         .expect("known review result");
-    assert!(
-        fs::read_to_string(folder.join(test.0.to_string()))
-            .expect("test effect")
-            .contains(&test.0.to_string())
+    assert_eq!(
+        reopened.steps()[2].state,
+        StepState::Reported {
+            attempt: third_attempt,
+            result: StepResult::Passed
+        }
     );
 }
 
