@@ -132,3 +132,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The incoming Settings specimen adds a watch callback without changing the device list. Larger mobile controls apply only inside cloud setup. Devices keeps its existing navigation and search actions.
 
 - Compared: `e667f9f61789f65112d758766105dfd14b2d1fe9` (2026-12-31, RA-036), by source. In Device Settings, Sessions and files, the session limit input fits inside the border shared with the two step buttons. The stepper keeps its original height. The browser checks compare both vertical edges and require full input visibility.
+
+- Compared: `56e0d5d68073f1064993774c309074b592a4e4e2` (2026-12-31, CVM-034 to CVM-036), by source. The dialog of the cloud servers lets its title wrap and its buttons grow. Nothing else of this screen changed, and this mockup does not draw that dialog. The dialog itself was looked at in WebKit at 320, 390 and 1280 px (several.spec.ts, paste.spec.ts).

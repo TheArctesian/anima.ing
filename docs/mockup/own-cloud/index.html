@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New server in your own cloud: mockup</title>
+<style>
+/* Proposed (CVM-035). The colours, sizes and spaces are the values of docs/mockup/settings-v2. All names and figures are samples. */
+.v2[data-theme="dark"], :root {
+  --surface-sunken: #16181B;
+  --surface-base: #1B1D21;
+  --surface-raised: #23262B;
+  --surface-overlay: #2C3036;
+  --surface-hover: #2C3036;
+  --surface-selected: #333F45;
+  --border-subtle: #2C3036;
+  --border-strong: #6C7076;
+  --text: #E6E7E9;
+  --text-secondary: #A4A8B0;
+  --text-tertiary: #7E838C;
+  --text-quiet: #5C6169;
+  --planned: #B997B3;
+  --accent: #88C0D0;
+  --accent-hover: #96C6D4;
+  --accent-pressed: #5E81AC;
+  --on-accent: #16181B;
+  --accent-tint: #333F45;
+  --status-up: #A3BE8C;
+  --status-down: #BF616A;
+  --status-degraded: #EBCB8B;
+  --status-warning: #D08770;
+  --status-maintenance: #B48EAD;
+  --status-unknown: #7E838C;
+  --status-up-tint: #373E3B;
+  --status-up-text: #A3BE8C;
+  --status-down-tint: #3C2F35;
+  --status-down-text: #CA888F;
+  --status-degraded-tint: #43403A;
+  --status-down-wash: #BF616A12;
+  --status-degraded-wash: #EBCB8B0F;
+  --status-degraded-text: #EBCB8B;
+  --status-warning-tint: #3F3636;
+  --status-warning-text: #D2917C;
+  --status-maintenance-tint: #3A3740;
+  --status-maintenance-text: #B997B3;
+  --status-unknown-tint: #32353B;
+  --status-unknown-text: #999DA4;
+  --danger: #C0656E;
+  --on-danger: #16181B;
+  --scrim: #0000008C;
+  --material-edge: #FFFFFF24;
+  --material-sheen: #FFFFFF0D;
+  --focus-ring: #88C0D0;
+  --shadow: #000000;
+  --chart-grid: #41464E;
+  --chart-axis: #A4A8B0;
+  --chart-threshold: #EBCB8B;
+  --chart-series-1: #88C0D0;
+  --chart-series-2: #81A1C1;
+  --chart-series-3: #5E81AC;
+  --chart-series-4: #8FBCBB;
+  --chart-series-5: #B48EAD;
+  --chart-series-6: #D08770;
+}
+.v2[data-theme="light"] {
+  --surface-sunken: #EEEFF1;
+  --surface-base: #F6F7F8;
+  --surface-raised: #FFFFFF;
+  --surface-overlay: #FFFFFF;
+  --surface-hover: #EEEFF1;
+  --surface-selected: #E2EBED;
+  --border-subtle: #E3E5E8;
+  --border-strong: #86898E;
+  --text: #1D2024;
+  --text-secondary: #5A5F68;
+  --text-tertiary: #71757D;
+  --text-quiet: #A3A7AE;
+  --planned: #7B657A;
+  --accent: #2E6E80;
+  --accent-hover: #2C6575;
+  --accent-pressed: #2A5A69;
+  --on-accent: #FFFFFF;
+  --accent-tint: #E2EBED;
+  --status-up: #7C906E;
+  --status-down: #BF616A;
+  --status-degraded: #998762;
+  --status-warning: #B97A66;
+  --status-maintenance: #A0809B;
+  --status-unknown: #71757D;
+  --status-up-tint: #EDEFEB;
+  --status-up-text: #617159;
+  --status-down-tint: #F6E9EA;
+  --status-down-text: #9F545C;
+  --status-degraded-tint: #F1EEE9;
+  --status-down-wash: #BF616A12;
+  --status-degraded-wash: #9987620F;
+  --status-degraded-text: #786B51;
+  --status-warning-tint: #F5ECEA;
+  --status-warning-text: #8D6154;
+  --status-maintenance-tint: #F2EDF1;
+  --status-maintenance-text: #7B657A;
+  --status-unknown-tint: #EBECED;
+  --status-unknown-text: #676B72;
+  --danger: #9F545C;
+  --on-danger: #FFFFFF;
+  --scrim: #1D202459;
+  --material-edge: #FFFFFFCC;
+  --material-sheen: #FFFFFF0D;
+  --focus-ring: #2E6E80;
+  --shadow: #1D2024;
+  --chart-grid: #C3C7CD;
+  --chart-axis: #5A5F68;
+  --chart-threshold: #998762;
+  --chart-series-1: #5E81AC;
+  --chart-series-2: #5A5F68;
+  --chart-series-3: #7C906E;
+  --chart-series-4: #A0809B;
+  --chart-series-5: #B97A66;
+  --chart-series-6: #BF616A;
+}
+.v2, :root {
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-pill: 999px;
+  --control-sm: 28px;
+  --control-md: 32px;
+  --control-lg: 40px;
+  --icon-sm: 16px;
+  --icon-md: 18px;
+  --icon-lg: 20px;
+  --content-form: 704px;
+  --content-page: 1440px;
+  --border-thin: 1px;
+  --border-focus: 2px;
+  --target-min-desktop: 24px;
+  --target-min-touch: 44px;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --t-display: 36px; --t-2xl: 24px; --t-xl: 20px; --t-lg: 16px; --t-md: 14px; --t-sm: 13px; --t-xs: 12px;
+}
+
+
+html,body{margin:0}
+body{background:var(--surface-sunken);color:var(--text);font:var(--t-md)/1.5 var(--font-ui)}
+*{box-sizing:border-box}h1,h2,h3,p,ul,ol{margin:0;padding:0}button,input,select{font:inherit;color:inherit}
+h1{font-size:var(--t-xl);font-weight:500}h2{font-size:var(--t-lg);font-weight:500}h3{font-size:var(--t-sm);font-weight:500;color:var(--text-secondary)}
+main{max-width:1240px;margin:auto;padding:var(--space-6);display:grid;gap:var(--space-6)}
+.frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:var(--space-5);align-items:start}
+figure{margin:0;display:grid;gap:var(--space-2)}figcaption,.q{font-size:var(--t-sm);color:var(--text-secondary);max-width:72ch}
+.box{background:var(--surface-raised);border-radius:var(--radius-lg);padding:var(--space-5);display:grid;gap:var(--space-3)}
+.wide{grid-column:1/-1}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}.bar .end{margin-left:auto;display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--control-md);padding:0 var(--space-3);border:1px solid var(--border-strong);border-radius:var(--radius-md);background:none}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:500}.btn.g{border-color:transparent;color:var(--text-secondary)}
+.pick{display:grid;gap:var(--space-1);width:100%;text-align:left;padding:var(--space-3) var(--space-4);border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:none}
+.pick small{font-size:var(--t-sm);color:var(--text-secondary)}
+label{display:grid;gap:var(--space-1);font-size:var(--t-sm)}input,select{height:var(--control-md);padding:0 var(--space-3);border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface-sunken);width:100%;min-width:0}
+.two{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:var(--space-3)}
+ul.can{padding-left:var(--space-4);font-size:var(--t-sm);color:var(--text-secondary)}ol{padding-left:var(--space-4);font-size:var(--t-sm);color:var(--text-secondary)}
+.li{display:flex;justify-content:space-between;gap:var(--space-3);font-size:var(--t-sm);padding:var(--space-1) 0}.li.t{border-top:1px solid var(--border-subtle);font-weight:500}.bad{color:var(--status-down-text)}.up{color:var(--status-up-text)}
+code{display:block;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--surface-sunken);font-size:var(--t-sm);overflow-wrap:anywhere}
+.dev{display:flex;gap:var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--border-subtle);font-size:var(--t-sm)}.dev span:last-child{margin-left:auto;color:var(--text-secondary)}
+@media(max-width:820px){main{padding:var(--space-4)}.btn,input,select{min-height:var(--target-min-touch)}}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+</style></head><body class="v2" data-theme="dark"><main>
+<header class="bar"><h1>New server in your own cloud</h1><div class="end"><button class="btn g" id="theme">Light or dark</button></div></header>
+<p class="q">Part 1 asks for an approval: it changes the Devices screen and its "Add device" dialog. Part 2 shows the steps inside the dialog, which the branch has already.</p>
+
+<h2>Part 1. Where "New server" is (needs your yes)</h2>
+<div class="frames">
+<figure class="wide"><div class="box"><div class="bar"><h2>Devices</h2><span class="q">6 devices, 6 up</span><div class="end"><button class="btn">New server</button><button class="btn p">Add device</button></div></div>
+<div class="dev"><b>nas</b><span>Up</span></div><div class="dev"><b>web-1</b><span>Up</span></div></div>
+<figcaption>A. Beside "Add device", only when a cloud account is connected. It opens "New server" at once.</figcaption></figure>
+<figure><div class="box"><h2>Add device</h2><h3>A computer that you have</h3><button class="pick">Enroll this Mac</button><button class="pick">Enroll another device<small>With an invite or a QR code</small></button><h3>A new server</h3><button class="pick">New server in your cloud<small>Hetzner, DigitalOcean, AWS and 5 more. You see the price first.</small></button><button class="pick">Import a server<small>One that your cloud account has already</small></button></div>
+<figcaption>B. The dialog has two groups. Today the way in is the last button, "Server in your own cloud".</figcaption></figure>
+<figure><div class="box"><h2>No devices yet</h2><p class="q">Add a computer that you have, or make a server in your own cloud account.</p><div class="bar"><button class="btn p">Add device</button><button class="btn">New server</button></div></div>
+<figcaption>C. The empty Devices screen offers both.</figcaption></figure>
+</div>
+
+<h2>Part 2. The steps</h2>
+<div class="frames">
+<figure><div class="box"><h2>Hetzner Cloud</h2><p class="q">Connect your account at Hetzner Cloud, and you can:</p><ul class="can"><li>Make one server, or up to 10 at once. Each joins this hub by itself.</li><li>See the price before you order, and set a limit for a month.</li><li>Let Anima delete a server after a time, or when it is idle.</li><li>Add the servers that the account has already.</li></ul><p class="q">Your provider bills you.</p></div><figcaption>1. Before an account is connected.</figcaption></figure>
+<figure><div class="box"><h2>Amazon Web Services</h2><label>Region<select><option>Frankfurt (eu-central-1)</option></select></label><a href="#" style="color:var(--accent)">Open AWS</a><ol><li>Sign in, and open CloudShell with its icon in the top bar.</li><li>Run the command. It makes a user with only the rights below, and prints its access key.</li></ol><code>N=anima-hub-$RANDOM; aws iam create-user …</code><div><button class="btn">Copy command</button></div><label>What AWS shows<input placeholder="Paste here"></label><p class="q">The hub finds the values and tests them at once.</p><div><button class="btn g">Give each value by hand</button></div></div><figcaption>2. One command, one paste. Then "New server" opens.</figcaption></figure>
+<figure><div class="box"><h2>New server</h2><div class="two"><label>How many<input value="3" type="number"></label><label>Name<input value="web"></label></div><p class="q">The servers are called web-1, web-2 and so on.</p><label>Location<select><option>Falkenstein</option></select></label><label>Size<select><option>CX23: 2 CPU, 4 GB memory, 40 GB disk</option></select></label><p>EUR 4.00 a month, EUR 0.0066 an hour</p><p>EUR 12.00 a month for all 3</p><div class="bar"><button class="btn">Back</button><button class="btn p">See the total</button></div></div><figcaption>3. One server keeps the button "Make server".</figcaption></figure>
+<figure><div class="box"><h2>3 servers in Work</h2><div><div class="li"><span>web-1</span><span>EUR 4.00</span></div><div class="li"><span>web-2</span><span>EUR 4.00</span></div><div class="li"><span>web-3</span><span>EUR 4.00</span></div><div class="li t"><span>Total for a month</span><span>EUR 12.00</span></div></div><p class="q">Before tax. Hetzner Cloud bills you until each server is deleted.</p><p class="q">This account has no monthly limit.</p><div><button class="btn">Set a limit</button></div><div class="bar"><button class="btn">Back</button><button class="btn p">Make 3 servers for EUR 12.00 a month</button></div></div><figcaption>4. One question, for the exact total.</figcaption></figure>
+<figure><div class="box"><h2>Your order</h2><div><b>web-1</b><p class="q up">In Devices</p></div><div><b>web-2</b><p class="q">Installing Anima and joining this hub</p></div><div><b>web-3</b><p class="q bad">Not made: Hetzner Cloud says: the place is full.</p></div><p class="q">1 of 3 servers were not made and cost nothing. “Try again” orders only those, at the price that you confirmed.</p><div class="bar"><button class="btn">Continue in the background</button><button class="btn p">Try again</button></div></div><figcaption>5. What was made and what was not.</figcaption></figure>
+</div></main>
+<script>document.getElementById('theme').onclick=()=>{const b=document.body;b.dataset.theme=b.dataset.theme==='dark'?'light':'dark'}</script></body></html>

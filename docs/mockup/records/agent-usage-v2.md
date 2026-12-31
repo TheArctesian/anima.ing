@@ -33,3 +33,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). Frame 4 shows Agent usage with Refresh and Close. By source, AgentUsageModal uses Modal directly. The new keyboard cue belongs to ConfirmModal, defaults off and applies to marked buttons only. The Web Settings captures at `3715459b4b` show Cancel outlined on the opaque Delete Dashboard dialog. They do not show the Agent usage dialog or verify its charts.
 
 - Compared: `cac82a030d021d0394538c9c29a4a4dfeedf7bd5` (2026-12-31, AU-14). By source, Frame 3 keeps the upper gutter below the frameless window strip. Modal reserves the strip height before applying its safe insets and gutters. Frames 1 and 2 have no strip. Frame 4 still fills the phone screen. Rendered checks remain pending.
+
+- Compared: `56e0d5d68073f1064993774c309074b592a4e4e2` (2026-12-31, CVM-034 to CVM-036), by source. `ModalTitle.svelte` lets the title of a dialog wrap when the dialog asks for it (`reflow`). Agent usage does not ask for it, so its title is the same. No new picture was made.

@@ -14928,6 +14928,48 @@ the image family of Ubuntu 26.04, and the exact words of the price list of Googl
 9. At each provider make a server by hand, import it (HT-519) and delete it in Anima. Expected: the server and its first disk are gone.
 10. Delete the key of the service account and the client secret, then open "New server". Expected: the account shows the fault.
 
+## HT-NEW-severalservers — Several servers in one order (CVM-T6)
+
+Status: Open. Task CVM-T6 of [cloud-machines.md](proposals/cloud-machines.md), CVM-034 and CVM-035. Do HT-517 first.
+[The checks of the own cloud accounts in one sitting](procedures/own-cloud-checks.md) gives the shortest order.
+
+The tests use copies of the API of the providers. No test made two real servers, saw a real refusal in the middle of an order or
+reached the limit of a real account. Steps 1 to 5 cost less than 0.10 euro at Hetzner Cloud when you delete the servers in the same hour.
+
+1. Connect a new account. Expected: "New server" opens at once with that account.
+2. Set "How many" to 2, the name `test` and the smallest size, with "Delete it automatically: After 1 hour". Select "See the total".
+   Expected: `test-1` and `test-2`, the price of each and the total for a month. When the account has no monthly limit, the page offers one.
+3. Select "Make 2 servers for". Expected: each name has its own state, and both are "In Devices" in less than 10 minutes. At the provider
+   there are exactly two servers.
+4. Set the monthly limit to less than two more servers cost, and plan two more. Expected: a refusal before the order, and no new server.
+5. In a terminal, run `anima cloud server create test --count 2 --location PLACE --image IMAGE --type TYPE`. Expected: the names, the price
+   of each, the total and one question. Answer no. Expected: nothing is made.
+6. Only when your account at the provider permits few servers: remove the limits in Anima and order one more server than the provider
+   permits. Expected: the servers that fit are made, the others say why, and "Try again" makes no server a second time.
+7. Delete each server in Anima. Expected: none is at the provider.
+
+## HT-NEW-shortconnection — Connect a cloud account with one paste (CVM-T8)
+
+Status: Open. Task CVM-T8 of [cloud-machines.md](proposals/cloud-machines.md), CVM-036.
+
+The pages, the names of the rights and the commands are from the documents of the providers of 2026-12-31. No test ran a command at a
+provider or saw a real key page. Test only the providers that you use. To make a key costs nothing.
+
+1. Open Settings, Integrations and the provider. Expected: the steps, the link to the page and the names of the rights agree with
+   what the provider shows. Note each name that is different.
+2. Hetzner Cloud, DigitalOcean or Vultr: copy the token and paste it. Expected: the test starts at once and "New server" opens.
+3. DigitalOcean: give the token only the scopes that the form names. Expected: the sizes, the images and the SSH keys show, and a server can be
+   made and deleted.
+4. OVHcloud: select the region of the account, open the page and make the keys. Expected: the rights are filled in. Copy the three keys
+   together and paste them. Expected: the account is in the list.
+5. Amazon Web Services: open CloudShell, run the command and paste what it prints. Expected: the account is in the list and shows prices.
+   In IAM, the new user has only the rights of the form.
+6. Microsoft Azure and Google Cloud: the same in their Cloud Shell. Expected: the account is in the list, and a server can be made and deleted.
+7. Proxmox VE: give the address, run the command in the Shell of a node and paste what it prints. Expected: the account is in the
+   list with no value given by hand.
+8. Paste a text that holds no key. Expected: a refusal that names the missing value and shows nothing of the text.
+9. Delete the keys that you made for this check at each provider.
+
 ## HT-517 — A server in your own cloud accounts (CVM-T1)
 
 Status: Open. Task CVM-T1 of [cloud-machines.md](proposals/cloud-machines.md), CVM-030.

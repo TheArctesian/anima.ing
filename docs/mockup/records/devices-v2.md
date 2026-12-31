@@ -170,3 +170,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `9191676485394df0250c2884fbfdc5dbcfbb629e` (2026-12-31), by source. Nine layout files of the old device form are deleted; no screen opened that form. `RemoteLoginButton.svelte` lost the state "SSH is off", which only that form set; its use in the SSH connection of the device Settings is the same. This mockup draws neither, so it stays the same. No new picture was made.
 
 - Compared: `093b418cc5cde55434628d324cf10090d883bfbc` (2026-12-31), by source, after a merge of `dev`. The layout files that changed after the comparison of `dev` at `79b9565ed79d` are only those of the old device form, compared in the line above. No new picture was made.
+
+- Compared: `56e0d5d68073f1064993774c309074b592a4e4e2` (2026-12-31, CVM-034 to CVM-036), by source. The order of a cloud server got a number, a screen with the total and a list of the result, and the connect form got the steps and one paste. This mockup draws none of these; [own-cloud](../own-cloud/index.html) does. The list and "Add device" are the same.

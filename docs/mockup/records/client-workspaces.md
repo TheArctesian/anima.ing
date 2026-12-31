@@ -94,3 +94,5 @@
 - Compared: `ccecb39276ab76d55a09e5e8ba0d7aff747cdbf3` (2026-12-30, PRO-072), by source. The Projects grid, list and search controls keep their layout. The change returns focus to the folder button in the group view after the panel closes.
 
 - Compared: `88120c749849ed360718284d6e656610f52a8909` (2026-12-31, PRO-072), by source after merging dev. The Projects workspace still places Find a project alongside Grid and List. The merged desk change returns focus to a group folder after its panel closes. The workflow selector wraps the selected path in the separate detail dialog and the Code preview uses the singular for one line. Neither changes the workspace controls.
+
+- Compared: `56e0d5d68073f1064993774c309074b592a4e4e2` (2026-12-31, CVM-034 to CVM-036), by source. The dialog of the cloud servers lets its title wrap and its buttons grow. Nothing else of this screen changed, and this mockup does not draw that dialog. The dialog itself was looked at in WebKit at 320, 390 and 1280 px (several.spec.ts, paste.spec.ts).
