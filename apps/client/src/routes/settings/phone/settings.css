@@ -17,7 +17,8 @@
     gap: calc(var(--space-4) + var(--border-focus));
   }
 
-  :root [data-settings-page] section {
+  /* Integrations is a page of its own, with its own spaces (IT-9). */
+  :root [data-settings-page] section:not(.integrations, .integrations *) {
     gap: 0;
   }
 

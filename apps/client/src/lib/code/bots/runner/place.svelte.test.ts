@@ -42,26 +42,37 @@ function show(api: Partial<BotsApi>): void {
   showScreen(AgentSignIn, { bots, signIns, program: 'claude_code' as const });
 }
 
+/** The other ways stand closed under the sign-in of the hub, and ask the hub only when they open. */
+async function openWay(label: string): Promise<void> {
+  await vi.waitFor(() => expect(document.querySelector('summary')).not.toBeNull());
+  const way = [...document.querySelectorAll('summary')].find((each) => each.textContent.trim() === label) ?? expect.fail(`no way ${label}`);
+  way.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  flushSync();
+}
+
 function rows(): HTMLLIElement[] {
   return [...document.querySelectorAll<HTMLLIElement>('li')];
 }
 
-it('TH207: the hub with no copy offers each node; a node that cannot give one is grey with its sentence', async () => {
+it('TH207: the hub with no copy offers the nodes that can give one; the others stand behind one line, with their reason', async () => {
   const sources = vi.fn(() => Promise.resolve({ ok: true as const, value: [source('d-1', 'UNSUPPORTED'), source('d-2', 'PERMITTED')] }));
   show({ sources });
+  await openWay('Copy from a computer');
   await vi.waitFor(() => expect(rows()).toHaveLength(2));
   expect(sources).toHaveBeenCalledWith('claude_code');
   const [first, second] = rows();
   expect(first?.textContent).toContain('build-box');
-  expect(first?.querySelector('button')?.getAttribute('aria-disabled')).toBe('false');
-  expect(second?.classList.contains('off')).toBe(true);
+  expect(first?.querySelector('button')?.textContent.trim()).toBe('Copy');
+  expect(second?.closest('details')?.querySelector('summary')?.textContent).toContain('1 computer cannot give a sign-in');
   expect(second?.textContent).toContain('Keychain');
-  expect(second?.querySelector('button')?.getAttribute('aria-disabled')).toBe('true');
+  expect(second?.querySelector('button'), 'no button that cannot work').toBeNull();
 });
 
 it('TH207: Copy asks first, then the hub copies from the chosen node', async () => {
   const copySignIn = vi.fn(() => Promise.resolve({ ok: true as const, value: { program: 'claude_code' as const, deviceId: 'd-2', copiedAt: '2026-12-08T08:00:00Z' } }));
   show({ sources: () => Promise.resolve({ ok: true as const, value: [source('d-2', 'PERMITTED')] }), copySignIn });
+  await openWay('Copy from a computer');
   await vi.waitFor(() => expect(rows()).toHaveLength(1));
   rows()[0]?.querySelector('button')?.click();
   flushSync();
@@ -85,7 +96,7 @@ it('ITG-012: a copy that the hub has can be copied again or removed, and Remove 
     found.click();
     flushSync();
   };
-  press('Copy again');
+  await openWay('Copy again');
   await vi.waitFor(() => expect(rows()).toHaveLength(1));
   press('Remove the copy');
   expect(removeSignIn).not.toHaveBeenCalled();
@@ -113,9 +124,10 @@ it('ITG-012: the page of a bot reads the sign-in again when the person comes bac
 
 it('IT-3: a sign-in of the hub itself names no node, and Remove says what the hub loses', async () => {
   const own = { program: 'claude_code' as const, deviceId: null, copiedAt: '2026-12-08T08:00:00Z' };
-  show({ signIns: () => Promise.resolve({ ok: true as const, value: [own] }) });
+  show({ sources: () => Promise.resolve({ ok: true as const, value: [] }), signIns: () => Promise.resolve({ ok: true as const, value: [own] }) });
   await vi.waitFor(() => expect(document.body.textContent).toContain('Signed in on the hub'));
   expect(document.body.textContent).not.toContain('Copied from');
   const names = () => [...document.querySelectorAll('button')].map((each) => each.textContent.trim());
-  expect(names()).toEqual(expect.arrayContaining(['Sign in again', 'Copy from a computer', 'Remove the sign-in']));
+  expect(names()).toEqual(expect.arrayContaining(['Sign in again', 'Remove the sign-in']));
+  await openWay('Copy from a computer');
 });

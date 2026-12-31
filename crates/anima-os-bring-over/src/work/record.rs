@@ -1,3 +1,5 @@
+mod ids;
+
 use std::{collections::BTreeSet, net::SocketAddr};
 
 use serde::{Deserialize, Serialize};
@@ -279,12 +281,7 @@ impl Record {
     /// Every record that can be read, and the jobs whose record cannot.
     pub fn all(setting: &Setting<'_>) -> Result<(Vec<Self>, Vec<Uuid>)> {
         let (mut records, mut damaged) = (Vec::new(), Vec::new());
-        for entry in std::fs::read_dir(&setting.state).map_err(Error::at_records)? {
-            let name = entry.map_err(Error::at_records)?.file_name();
-            let id = name.to_str().and_then(|name| name.strip_suffix(".json"));
-            let Some(id) = id.and_then(|id| Uuid::parse_str(id).ok()) else {
-                continue;
-            };
+        for id in ids::all(&setting.state)? {
             match Self::find(setting, id) {
                 Ok(found) => records.extend(found),
                 Err(_) => damaged.push(id),

@@ -12,13 +12,16 @@ export type BrandSource = 'lobe' | 'logos' | 'simple-icons';
  * `@lobehub/icons-static-svg`). Reviewed by hand: each is the square mark, not a word mark.
  */
 export const LOBE_MARKS: Readonly<Record<string, string>> = {
+  amazonwebservices: 'aws-color',
   claude: 'claude-color',
   cloudflare: 'cloudflare-color',
   deepseek: 'deepseek-color',
   google: 'google-color',
+  googlecloud: 'googlecloud-color',
   huggingface: 'huggingface-color',
   meta: 'meta-color',
   microsoft: 'microsoft-color',
+  microsoftazure: 'azure-color',
   minimax: 'minimax-color',
   mistralai: 'mistral-color',
   n8n: 'n8n-color',
@@ -38,6 +41,7 @@ export const LOGOS_MARKS: Readonly<Record<string, string>> = {
   centos: 'centos-icon',
   crystal: 'crystal',
   debian: 'debian',
+  digitalocean: 'digital-ocean-icon',
   elementary: 'elementary',
   fedora: 'fedora',
   freebsd: 'freebsd',
@@ -66,6 +70,7 @@ export const LOGOS_MARKS: Readonly<Record<string, string>> = {
   ubuntu: 'ubuntu',
   vercel: 'vercel-icon',
   voidlinux: 'void',
+  vultr: 'vultr-icon',
   windows: 'microsoft-windows-icon',
   wordpress: 'wordpress-icon',
   zorin: 'zorin-os',

@@ -1,6 +1,10 @@
+mod daily;
 mod erase;
 mod erase_began;
 mod files;
+mod full;
+mod held;
+mod low_space;
 mod points;
 mod remove_file;
 mod repeated;
@@ -77,7 +81,7 @@ fn a_new_folder_has_its_limit_and_survives_a_restart() {
     let files = server.folders.files(id);
     assert_eq!(server.drive.limits.borrow()[&files], 10 * GIB);
     server.restart();
-    assert_eq!(server.folders.record().folder(id).unwrap().name, "Films");
+    assert_eq!(server.folders.record.folder(id).unwrap().name, "Films");
     assert_eq!(server.folders.differences(), SAME);
 }
 
@@ -89,7 +93,7 @@ fn a_failed_step_leaves_nothing_behind() {
         let answer = server.folders.create("Films".into(), GIB, NOW);
         assert!(matches!(answer, Err(Error::Storage(_))), "{step}");
         server.restart();
-        assert!(server.folders.record().folders.is_empty(), "{step}");
+        assert!(server.folders.record.folders.is_empty(), "{step}");
         assert_eq!(server.entries(), 0, "{step}");
     }
 }
@@ -105,7 +109,7 @@ fn folders_cannot_promise_the_space_of_the_server() {
     let answer = server.folders.set_limit(id, 31 * GIB);
     assert!(matches!(answer, Err(Error::NoSpace(_))));
     assert_eq!(
-        server.folders.record().folder(id).unwrap().limit_bytes,
+        server.folders.record.folder(id).unwrap().limit_bytes,
         30 * GIB
     );
 }

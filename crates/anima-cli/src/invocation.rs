@@ -85,6 +85,15 @@ impl Invocation {
             .ok_or(ConfigError::NoFolder)?)
     }
 
+    /// The code of `createComputerInstall` that a person pasted with the command.
+    #[must_use]
+    pub fn install_code(&self) -> Option<&str> {
+        self.environment
+            .install_code
+            .as_ref()
+            .map(|code| code.as_str())
+    }
+
     /// The contexts file.
     ///
     /// # Errors

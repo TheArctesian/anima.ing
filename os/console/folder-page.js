@@ -2,6 +2,7 @@
 window.AnimaFolderPage = (() => {
   const {action, html, icon, linkRow, notice, row, section, trusted} = AnimaParts;
   const {at, filled, lastPoint, several, since, visible} = AnimaFolderWords;
+  const {changing, daily, room, rowNote} = AnimaFolderState;
   const SHOWN = 6;
   const UNSUPPORTED = 'This version of Anima OS does not have shared folders.';
   const button = (label, name, key, tone, data = {}, ariaLabel) => action({label, action: name, glyph: null, data: {key, ...data}, tone, ariaLabel});
@@ -22,7 +23,7 @@ window.AnimaFolderPage = (() => {
 
   function folderRow(folder, {can, size}) {
     const used = filled(folder, size);
-    const inner = html`<span class="folder-name">${icon('Folders')}<strong>${visible(folder.name)}</strong></span><span class="folder-used">${bar(used)}<small>${used.text}</small></span><small class="folder-point">${lastPoint(folder)}</small>`;
+    const inner = html`<span class="folder-name">${icon('Folders')}<strong>${visible(folder.name)}</strong></span><span class="folder-used">${bar(used)}<small>${used.text}</small></span><small class="folder-point">${lastPoint(folder)}${rowNote(folder)}</small>`;
     return html`<li>${can('folder-details') ? html`<button type="button" class="folder-row" data-action="folder-open" data-key="${folder.id}">${inner}${icon('arrow-right')}</button>` : html`<div class="folder-row">${inner}</div>`}</li>`;
   }
 
@@ -46,12 +47,12 @@ window.AnimaFolderPage = (() => {
       : html`<div class="card" data-no-folders><strong>No folders yet</strong><p>Make a folder for files that you want to keep on this server.</p>${can('folder-create') ? action({label: 'New folder', action: 'folder-create', glyph: 'add', tone: 'primary'}) : ''}</div>`;
     const side = html`${sharing}${can('bring-status') ? bringLink() : ''}${removed(gone, view)}`;
     return html`${top({title: 'Folders', detail: active.length ? several(active.length, 'folder', 'folders') : '', actions: html`${
-      can('folder-create') && active.length ? action({label: 'New folder', action: 'folder-create', glyph: 'add', tone: 'primary'}) : ''}${refresh(loading)}`})}${told(view.told)}${old(view)}${
+      can('folder-create') && active.length ? action({label: 'New folder', action: 'folder-create', glyph: 'add', tone: 'primary'}) : ''}${refresh(loading)}`})}${told(view.told)}${old(view)}${changing(value, view.late)}${room(value, view.size)}${
       can('folder-create') ? '' : notice({title: 'This version of Anima OS can show the folders and cannot change them.'})}<div class="home-grid backup-grid"><div class="home-main">${work}${
       section({title: 'On this server', children: list})}</div><div class="home-side">${side}</div></div>`;
   }
 
-  function points(detail, {can, all}) {
+  function points(detail, {can, all, held}) {
     const {folder} = detail;
     const newest = [...detail.points].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
     const shown = all ? newest : newest.slice(0, SHOWN);
@@ -62,8 +63,9 @@ window.AnimaFolderPage = (() => {
       actions: html`${can('folder-point-restore') ? button('Restore', 'folder-point-restore', point.id, 'default', {folder: folder.id}, `Restore the files of ${when}`) : ''}${
         can('folder-point-remove') ? button('Remove', 'folder-point-remove', point.id, 'default', {folder: folder.id}, `Remove the restore point of ${when}`) : ''}`});
     });
-    return section({title: 'Restore points', attributes: {'data-points': true}, children: html`<div class="card"><p>On the same drive, so this is not a backup.</p>${
-      can('folder-point-add') ? action({label: 'Add a restore point', action: 'folder-point-add', glyph: 'add', data: {key: folder.id}}) : ''}${
+    return section({title: 'Restore points', attributes: {'data-points': true}, children: html`<div class="card"><p>On the same drive, so this is not a backup.</p>${daily(detail)}${
+      can('folder-point-add') ? action({label: 'Add a restore point', action: 'folder-point-add', glyph: 'add', busy: held, data: {key: folder.id}}) : ''}${
+      held ? html`<p data-point-held>The restore point that you asked for may still come. You can add another one when this page is up to date again.</p>` : ''}${
       rows.length ? rows : html`<p class="empty-state">There is no restore point yet.</p>`}${newest.length > shown.length ? button(`Show all ${newest.length}`, 'folder-points-all', folder.id) : ''}</div>`});
   }
 
@@ -80,7 +82,7 @@ window.AnimaFolderPage = (() => {
       ? notice({tone: 'warning', live: true, title: 'This folder could not be read.', line: view.problem}) : html`<p role="status">Reading the folder…</p>`;
     return html`${top({title: shown ? visible(shown.name) : 'Folder', back: true, actions: html`${
       shown ? html`${change('Rename', 'folder-rename')}${change('Change the limit', 'folder-limit')}` : ''}${refresh(loading)}${shown ? change('Remove', 'folder-remove', 'danger') : ''}`})}${told(view.told)}${
-      detail ? old(view) : ''}<div class="home-grid backup-grid"><div class="home-main">${files}</div><div class="home-side">${side}</div></div>`;
+      detail ? old(view) : ''}${changing(view.listed, view.late, 'page')}<div class="home-grid backup-grid"><div class="home-main">${files}</div><div class="home-side">${side}</div></div>`;
   }
 
   /** Nothing was read yet: a failure says so, and it never looks like an empty list. A copy goes on without the list. */

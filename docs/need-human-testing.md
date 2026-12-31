@@ -35,6 +35,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
 | HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
+| HT-555 | Daily restore points on a real hard drive (OS3-R39) | An Anima OS computer whose system drive is a hard drive, with an image that holds OS3-R39, and about 100,000 files | Open |
 | HT-550 | Sharing on the home network with real computers (OS3-R38) | An Anima OS computer with a screen and an image that holds OS3-R38, a Mac, a Windows computer and a phone on the home network, a second Wi-Fi with another router, and a backup drive | Open |
 | HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
@@ -61,6 +62,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-449 | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
 | HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23, CH24) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
+| HT-554 | A project made from a phone stays after a restart that changes the device number of the volume (TH232, THR-129) | A Mac with the daemon of this change, a phone, a hub that has the Mac | Open |
 | HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
@@ -183,6 +185,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-001 | `anima snapshot` against GitHub | A GitHub repository and a second computer | Open |
 | HT-002 | The tool inventory from a daemon to the command line | A hub and a daemon of this build | Open |
 | HT-003 | The tool inventory in an MCP client | HT-002 | Open |
+| HT-552 | One command and a QR code add a computer with no application (task HM-T70) | The hub, the pool service and the site with HM-T70, a published CLI bundle, a phone, and a new Linux x86_64 computer with a user that is not root | Open (not run) |
 | HT-129 | The one-line installation of the link and of the daemon on a computer with no application (task HM-T33, R-240 c) | A hub with the merged HM-T33 calls, `anima` signed in to it, and a Linux computer with no application; the lingering amendment needs its matching installer | Open (not run) |
 | HT-004 | No window of Apple on a Mac without the developer tools | A Mac with no Xcode and no Command Line Tools | Open |
 | HT-005 | The tool inventory of a daemon that runs as a system unit | A Linux computer | Open |
@@ -2478,6 +2481,43 @@ On this Mac:
    `ls -l ~/.local/bin/anima-daemon` and `ls ~/.config/anima-daemon/`. Expected after the sign-out:
    no `anima-daemon.service`, no copy, no file `token` in the folder of the daemon, and
    `systemctl --user status anima-daemon` says that the unit could not be found.
+
+### HT-552: one command and a QR code add a computer with no application (task HM-T70)
+
+Built: `hostedComputerInstall` of the hub, `anima daemon install --hosted`, `deploy/bin/anima-setup`, the
+page `anima.ing/device` and `anima.ing/install.sh`. The tests use a fake link and a fake cloud. They do not cover the real
+account sign-in, a real private link, a camera, systemd or a restart.
+
+1. On the new computer, as a user that is not root, run `curl -fsSL https://anima.ing/install.sh | sh`.
+   Expected: a QR code, the address `https://anima.ing/device` and a code of eight letters.
+2. Scan the QR code with a phone that is signed out. Expected: the sign-in, then a page with the name of the
+   computer and the same code. Nothing is approved yet.
+3. Press Approve. Expected: the phone says "Approved", and in less than a minute the terminal says that the
+   computer is enrolled.
+4. Answer `yes` to the question about user services, or run the command that it prints. Expected: Anima keeps
+   running after a logout and after a restart.
+5. Open Devices in Anima. Expected: the computer is there and reports its metrics.
+6. On the new computer, run `~/.local/bin/anima auth status`. Expected: it is not signed in.
+7. Run the command of step 1 again. Expected: no QR code, "Its programs are up to date", and the private link and
+   the daemon start again with the new programs.
+8. On a different computer, press Deny on the phone. Expected: the terminal says that the approval was denied, and
+   Devices has no new computer.
+9. Remove the computer of step 1 in Devices, and run `curl -fsSL https://anima.ing/install.sh | sh -s -- --again` on
+   it. Expected: a new QR code, and after the approval the computer is in Devices again.
+10. On a computer with Docker, answer yes to the question about applications. Expected: it asks for the password of
+    an administrator, and Hosting shows the computer.
+11. Start the command of step 1 in a shell of `su - <user>` that has no user session. Expected: it stops before the QR
+    code and says to log in as that user.
+12. In Anima, open Devices, "Add device", "Enroll another device", "Command line". Type a name, press "Make command",
+    then "Copy command". Expected: the command shows with its code covered, and a time that counts down from 10:00.
+13. Paste it on a third new computer, as a user that is not root. Expected: no QR code and no sign-in. The dialog says that
+    the computer joined, then that it is in Devices.
+14. Paste the same command on a fourth computer. Expected: it says that the hub did not let this computer join and that
+    the code works once. Devices has no new computer.
+15. Make a command, wait until the dialog says that the code expired, and paste it. Expected: the same refusal.
+16. Take the computer of step 13 off the link (Settings, "Devices on the link", "Revoke") and out of Devices. Make a command
+    with its name, add ` -s -- --again` to its end, and paste it there while the services of Anima still run. Expected: the
+    computer joins and is in Devices again, with metrics.
 
 ### HT-129: the one-line installation of the link and of the daemon on a computer with no application (task HM-T33, R-240 c)
 
@@ -9247,7 +9287,7 @@ hub. They do not prove that the entry starts on a real machine, or the screen wi
 State: Open.
 
 Phase J of the [site-language plan](plans/ui-site-language-plan.md) (UI-014, UI-016). The client draws each brand
-mark in the colours of the brand, from the table `apps/client/src/lib/icons/shapes.ts` that `design/bin/icons.ts`
+mark in the colours of the brand, from the table `apps/client/src/lib/icons/brand-shapes.ts` that `design/bin/icons.ts`
 writes. A mark that is only black or only white is drawn in the text colour. The tests prove the table and the
 SVG that the client writes. A colour mark under 3:1 on a surface of an appearance sits on a light or dark tile in
 that appearance (UI-014); the tests prove which marks get a tile and where. They do not prove how the marks and the
@@ -13020,6 +13060,25 @@ denied startup and explicit renewal without inspecting credential contents.
 Disconnect before the computer list loads, return to the app and confirm
 the original device and draft are recovered without another prompt.
 
+## HT-554 — A project made from a phone stays after a restart of the Mac (TH232, THR-129)
+
+Status: Open. Correction of a defect found by reading the code on 2026-12-28. No lost project was observed.
+
+What is built: the daemon keeps a record for each project that a phone makes. The record is now compared by the inode of the folder,
+and no longer by the device number of the volume (`crates/daemon/src/remote_code/policy/projects.rs`). macOS can change that number
+at a restart.
+
+What the gates did not cover: a real restart of a Mac. The tests write a record with a different device number.
+
+1. On the phone, open Code and start a thread in a new project on the Mac. Expected: the project is in the list of projects.
+2. In Terminal on the Mac, run `stat -f '%d %i' "$HOME/Anima-Workspaces"/*` and write the numbers down. If the daemon made a folder
+   with a number after its name, for example `Anima-Workspaces-501`, use that folder.
+3. Restart the Mac and sign in. Expected: the project is in the list on the phone again, and a new thread starts in it.
+4. Run the command of step 2 again and write the numbers in the result. If the first number is the same, do step 3 again, at most
+   three times. Expected: the project stays also after a restart that changed the first number.
+
+Result: Open.
+
 ## HT-446 — Local Chat and Code in the desktop model picker (CH23, CH24)
 
 Status: Open. Chromium exercised a synthetic desktop. In a disposable project,
@@ -15221,10 +15280,10 @@ Built: Settings, Integrations lists the coding agents, GitHub, each cloud, the r
 also go into the keychain of the computer, for VPN exits. The tests
 use a hub with sample answers, so no real account was connected, copied or removed. Use a hub that has your accounts.
 
-1. Open Settings, then Integrations. Expect a row for each account that you have, "Connected", and the other rows with "Connect".
+1. Open Settings, then Integrations. Expect a row for each account that you have. Select All. Expect the other rows with "Connect".
 2. Open GitHub and select "Sync now" on one account. Expect the time of the sync to change.
 3. Open a cloud that you use. Expect its account, its cost of the month and its servers. Do not disconnect it.
-4. Open Codex. If the hub has no sign-in, copy the sign-in from a computer. Expect "Connected" in the row.
+4. Open Codex. If the hub has no sign-in, open "Copy from a computer" and copy the sign-in. Expect "Connected" in the detail.
 5. Open Devices, Add device, then "Server in your own cloud". Expect your servers, and "Manage accounts", which opens Integrations.
 6. In Code, open a bot that runs on the hub. Expect one line about the sign-in, with a link that opens its agent in Integrations.
 7. Open Integrations on a phone. Expect the list; a row opens its detail in place of the list, and Back returns to the list.
@@ -15241,10 +15300,10 @@ Built: Settings, Integrations has the button "Sign in" for Claude Code and for C
 to the app (Section 8.4 of [hub-runner.md](../contracts/hub-runner.md)). The tests use programs that imitate the vendor. No real account and no real page was used.
 Use a hub in Docker with the runner of the same version. A sign-in that works replaces the sign-in that the hub has.
 
-1. Open Settings, Integrations, Codex, and select "Sign in". Expect a link to the page of OpenAI and a one-time code. The first time, expect that the hub
+1. Open Settings, Integrations, Codex, and select "Sign in with OpenAI". Expect the page of OpenAI and a one-time code. The first time, expect that the hub
    installs Codex first.
-2. Open the page. Check that its address starts with `https://auth.openai.com/` and that it names Codex. Enter the code and approve. Expect "Signed in on the hub" in the app.
-3. Open Claude Code and select "Sign in". Open the page of Anthropic, approve, and paste the code that the page shows. Expect "Signed in on the hub".
+2. Check that the address of the page starts with `https://auth.openai.com/` and that it names Codex. Enter the code and approve. Expect "Signed in on the hub" in the app.
+3. Open Claude Code and select "Sign in with Anthropic". On the page of Anthropic, approve, and paste the code that the page shows. Expect "Signed in on the hub".
 4. In Code, start a session on the hub with each program. Expect an answer.
 5. Select "Sign in again", then "Cancel sign-in". Expect that the hub keeps its sign-in, and that a new session still answers.
 6. On a computer that is signed in to the same account, start each program. Expect that it is still signed in.
@@ -15342,6 +15401,23 @@ What the gates do not cover: a real USB drive, a real old server and the package
 7. Compare the drive and the old server with their state before. Expected: nothing changed on them.
 8. Take the drive of a real Windows computer (NTFS), once pulled out while Windows ran and once after a normal shutdown with fast start on. Expected: each time the check warns that the newest files can be missing. After a full shutdown (hold Shift) there is no warning.
 9. Pull a Linux drive (ext4) out of a running computer. Expected: the server refuses it and says to eject it on that or another Linux computer. After that the copy works.
+
+## HT-555 — Daily restore points on a real hard drive (OS3-R39)
+
+Status: Open. Task OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real hard drive with many files. The VM test `dailyPoints` limits a fast drive to the speed of a hard drive, with 60,000 small files.
+It answered NO in run 52891379907 (commit `876bbbe848`), because the list of the folders took up to 5.5 s and the limit is 5. After the correction it
+answered YES three times, the last time in run 52900970498 (commit `a5fb048302`), with at most 1.7 s. Do this test only with an image that holds that commit.
+
+1. Make a folder and copy about 100,000 files into it. Leave the server on for eight days, and use the folder each day. Expected:
+   `sudo anima-os-folders list` shows a time of the last night in `daily.lastAt`, and `missed` is null.
+2. Run `sudo systemctl start anima-folders-daily.service` with `time` in front, and play a film from the server at the same time. Expected:
+   the film does not stop, and the run ends within 15 minutes. During the run, `sudo anima-os-folders list` answers within 5 seconds each time.
+3. Run `sudo anima-os-folders check`. Expected: no `wrong-counts`.
+4. Run `sudo fallocate -l SIZE /persist/other-files`, with a size that leaves 4 GiB free, and wait 20 minutes. Expected: only the oldest
+   daily points are gone, or `room.state` says `other_files`, `kept_points` or `no_more_points`. The newest point of each folder and each point that you
+   made are still there. Then run `sudo rm /persist/other-files`. Expected: after 20 minutes `room.state` is `enough`.
 
 ## HT-550 — Sharing on the home network with real computers (OS3-R38)
 
@@ -15601,5 +15677,42 @@ on by default. A test uses a little of the account.
    `anima code account add-key claude_code --label Key` (`codex` for Codex) and paste the key at the hidden prompt. Then run
    `anima code account test Key`. Expected: the key does not show, and the state becomes WORKING. Delete the key at the vendor and
    run the test again. Expected: NEEDS_SIGN_IN (REFUSED), and the message says "needs a new key".
+## HT-553 — One click connects Claude Code, Codex and GitHub
+
+Status: Open. Task IT-9 of [extensions-plan.md](plans/extensions-plan.md) (ITG-001, ITG-009, ITG-012).
+
+Built on the branch `integrations/page-redesign`: Settings, Integrations starts the sign-in from the click on a tile, opens the page of the vendor and puts
+the code on the clipboard (`apps/client/src/lib/integrations/`, `apps/client/src/lib/code/bots/runner/own/`). The tests used a hub with sample answers and
+sample pages. They did not prove: a real code of Anthropic, the clipboard and the new tab in Safari, and the browser that the desktop application opens.
+
+Use a hub with the runner and with no sign-in of Claude Code and Codex. A sign-in that works replaces the sign-in that the hub has.
+
+1. In Safari, open Settings, then Integrations, then Add, and click Codex. Expect the page of OpenAI in a new tab with no second click. Paste in its
+   field. Expect the code that Anima shows. Approve. Expect "The hub is signed in to Codex" and the button "Start a session".
+2. Select Add and click Claude Code. Expect the page of Anthropic in a new tab. Approve, copy the code, go back and paste. Expect that the sign-in
+   finishes with no button. If "Finish sign-in" shows, write it here: the real code then has a different shape. The button also works.
+3. Do step 1 again in Chrome and in the desktop application on a Mac. Expect the same. If a button "Open the OpenAI page" shows, the browser refused
+   the copy. Click it. Expect the page, and the code on the clipboard.
+4. Select Add, then Code, then GitHub. Expect the page of the hub that leads to GitHub in a new tab, with no second click. Close it and select Cancel.
+5. After a sign-in, select "Make a bot". Expect Code with the form "New bot" open. Close it.
+6. On a phone, do step 1. Expect the dialog over the whole screen, and no text cut at the side.
+## HT-556 — The talk key starts a speech model that stopped
+
+Status: Open. VOC-045, RTC-006 and R-1005.
+
+Built on the branch `fix/speech-listener-false-stop`: the daemon keeps a model server when its sockets did not read once
+(`crates/daemon/src/model/supervise.rs`), and the talk key asks for a stopped model (`apps/desktop/src-tauri/src/voice/turn.rs`).
+The tests used a small program in place of the speech model. No test pressed the real key. The tests of `rtc_006` with
+a real server on Linux run only in a scope that systemd delegates (HT-119), so they did not run there. Use a Mac with Apple silicon that has
+voice control on. Its application and its daemon must both be of this work.
+
+1. Quit Anima. In a terminal, run
+   `mv ~/Library/Application\ Support/anima-daemon/runtimes/anima_speech/v1-cpu/anima-speech-v1/libonnxruntime.dylib ~/Desktop/`,
+   then `launchctl kickstart -k gui/$(id -u)/ing.anima.daemon` or restart the Mac. Open Anima.
+2. After one minute, hold the talk key. Expected: "The speech model stopped. Anima is starting it again." The model stays stopped,
+   because its library is not there.
+3. Move the file back from the Desktop to its folder. Hold the talk key once. Wait 30 seconds.
+4. Hold the talk key and speak. Expected: your words. Without this work, the wait was at least 10 minutes.
+5. Look at `~/Library/Logs/Anima/anima-daemon.log`. Expected: "a voice model did not load" with its cause for each try.
 
 Result: Open.

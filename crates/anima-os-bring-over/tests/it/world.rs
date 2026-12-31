@@ -160,7 +160,8 @@ impl Host for Fake {
     }
 
     fn shelves(&self) -> Result<Vec<PathBuf>> {
-        Ok(vec![self.root.join("shared")])
+        // The first one is erased, and still in the list.
+        Ok(vec![self.root.join("erased"), self.root.join("shared")])
     }
 
     fn launch(&self, job: Uuid) -> Result<()> {

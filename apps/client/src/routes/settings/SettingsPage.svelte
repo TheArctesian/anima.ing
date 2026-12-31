@@ -249,11 +249,12 @@
 
   <!-- Connections (R-224). -->
   <div class="panel" hidden={active !== SECTIONS.integrations.id}>
-    <SettingsSection {...SECTIONS.integrations} open>
-      {#if integrationsMade}
-        <IntegrationsSection asked={panelPage.url.searchParams.get('integration')} active={panelPage.active && active === SECTIONS.integrations.id} onopen={nameIntegration} />
-      {/if}
-    </SettingsSection>
+    <!-- It draws its own title, on one line with its controls (IT-9). -->
+    {#if integrationsMade}
+      <IntegrationsSection id={SECTIONS.integrations.id} title={SECTIONS.integrations.title} asked={panelPage.url.searchParams.get('integration')} active={panelPage.active && active === SECTIONS.integrations.id} onopen={nameIntegration} />
+    {:else}
+      <SettingsSection {...SECTIONS.integrations} open />
+    {/if}
   </div>
 
   <div class="panel" hidden={active !== SECTIONS.apiKeys.id}>

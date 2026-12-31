@@ -3,23 +3,26 @@
   import DisconnectDialog from './accounts/DisconnectDialog.svelte';
   import type { Source } from './api';
   import type { LinkOpening } from './connect/browser';
-  import ConnectDawarich from './dawarich/ConnectDawarich.svelte';
-  import ConnectGithubDialog from './connect/ConnectGithubDialog.svelte';
-  import GithubConnect from './connect/GithubConnect.svelte';
+  import ConnectSource from './ConnectSource.svelte';
   import type { AccountRow as Account, SourcesStore } from './store.svelte';
 
   interface Props {
     /** The owner reads it and stops it. */
     store: SourcesStore;
     source: Pick<Source, 'key' | 'name'>;
+    /** False when a button elsewhere connects one more account. */
+    adding?: boolean;
     now?: () => Date;
     opener?: () => LinkOpening;
   }
 
-  const { store, source, now = () => new Date(), opener }: Props = $props();
-  let connecting = $state(false);
+  const { store, source, adding = true, now = () => new Date(), opener }: Props = $props();
   let disconnecting = $state<Account | null>(null);
   const accounts = $derived(store.rows.filter((account) => account.sourceKey === source.key));
+
+  /** An account with a refused key needs the same form again. */
+  const refused = $derived(accounts.some((account) => account.health === 'NEEDS_RECONNECT'));
+  const shows = $derived(adding || refused || accounts.length === 0);
 
   function disconnect(deleteRecords: boolean): void {
     const account = disconnecting;
@@ -50,31 +53,9 @@
 {/if}
 
 <div class="connect">
-  {#if accounts.length > 0}<h3>Add an account</h3>{/if}
-  {#if source.key === 'github'}
-    <!-- The operator makes the GitHub App in their own account; Anima.ing only keeps its key (PRJ-018). -->
-    <p>Makes a GitHub App in your account; the hub keeps its key.</p>
-    <GithubConnect
-      {opener}
-      onKeyFile={() => {
-        connecting = true;
-      }}
-    />
-  {:else if source.key === 'dawarich'}
-    <ConnectDawarich {accounts} onConnect={(input) => store.connectDawarich(input)} />
-  {:else}
-    <p>This version of the app cannot connect {source.name}. Update the app, or use <code>anima source connect</code>.</p>
-  {/if}
+  {#if accounts.length > 0 && shows}<h3>{refused ? 'Connect again' : 'Add an account'}</h3>{/if}
+  <ConnectSource {store} {source} {opener} quiet={!shows} />
 </div>
-
-{#if connecting}
-  <ConnectGithubDialog
-    onConnect={(input) => store.connect(input)}
-    onClose={() => {
-      connecting = false;
-    }}
-  />
-{/if}
 
 {#if disconnecting !== null}
   <DisconnectDialog
@@ -109,17 +90,13 @@
     border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
-  h3,
-  p {
-    margin: 0;
-    font-size: var(--text-sm);
+  .connect:not(:has(*)) {
+    display: none;
   }
 
   h3 {
+    margin: 0;
+    font-size: var(--text-sm);
     font-weight: var(--weight-medium);
-  }
-
-  p {
-    color: var(--text-secondary);
   }
 </style>

@@ -26,6 +26,8 @@ pub(super) enum Request<'a> {
     },
     InvitesMake {
         name: &'a str,
+        /// A shorter life than the 15 minutes that the link gives an invite (LNK-003).
+        minutes: Option<u32>,
     },
     InvitesList,
     InvitesCancel {
@@ -53,8 +55,12 @@ impl Request<'_> {
             Self::DevicesRevoke { key } => {
                 json!({ "verb": "devices.revoke", "args": { "key": key } })
             }
-            Self::InvitesMake { name } => {
-                json!({ "verb": "invites.make", "args": { "name": name } })
+            Self::InvitesMake { name, minutes } => {
+                let mut args = json!({ "name": name });
+                if let Some(minutes) = minutes {
+                    args["minutes"] = minutes.into();
+                }
+                json!({ "verb": "invites.make", "args": args })
             }
             Self::InvitesList => json!({ "verb": "invites.list" }),
             Self::InvitesCancel { id } => {

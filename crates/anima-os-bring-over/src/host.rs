@@ -179,7 +179,8 @@ impl Host for Linux {
 /// The answer of the program that owns the shared folders.
 fn folders(words: &[&str]) -> Result<Vec<u8>> {
     let output = Command::new("timeout")
-        .args(["--kill-after=5", "60", "anima-os-folders"])
+        // A change before this question can wait for the home network.
+        .args(["--kill-after=5", "90", "anima-os-folders"])
         .args(words)
         .stdin(Stdio::null())
         .output();
