@@ -9,9 +9,11 @@ export const DOMAINS: readonly DnsDomain[] = [
   { id: 'zone-com', name: 'example.com', state: 'ACTIVE', owner: 'Home' },
   { id: 'zone-harbour', name: 'harbour.example', state: 'PENDING', owner: 'Home' },
 ];
+/** What the change of the fixture writes. */
+export const WRITTEN = content('A', 'paperless.example.com', '203.0.113.20');
 export const CHANGE: DnsChange = {
   id: 'change-1', account: HOME.id, domain: 'zone-com', domainName: 'example.com', action: 'CREATE', digest: 'a'.repeat(64), state: 'WAITING',
-  fault: null, byPerson: false, expiresAt: '2026-11-21T12:24:00Z', before: null, after: content('A', 'paperless.example.com', '203.0.113.20'),
+  fault: null, byPerson: false, expiresAt: '2026-11-21T12:24:00Z', before: null, after: WRITTEN,
 };
 
 export interface FakeDns extends DnsCalls {

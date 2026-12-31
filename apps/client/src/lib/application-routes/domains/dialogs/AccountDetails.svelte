@@ -12,10 +12,11 @@
   const provider = $derived(dns.providers.find((each) => each.key === account.provider.key));
 
   async function disconnect(): Promise<HubResult<unknown>> {
+    const opened = dns.dialog;
     const answer = await dns.disconnect(account.id);
     if (answer.ok) {
       dns.note = `${account.provider.name} is disconnected.`;
-      onclose();
+      if (dns.dialog === opened) onclose();
     }
     return answer;
   }

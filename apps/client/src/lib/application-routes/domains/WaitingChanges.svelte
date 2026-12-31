@@ -23,7 +23,7 @@
     {#each waiting as { change, minutes } (change.id)}
       <li>
         <div>
-          <b>{changeTitle(change)}</b>
+          <b>{changeTitle(change, dns.preparedHere(change.id))}</b>
           <p>{changeLine(change)}. You have {minutes} {minutes === 1 ? 'minute' : 'minutes'} to decide.</p>
         </div>
         <FormButton tone="primary" onclick={() => { dns.dialog = { kind: 'review', change }; }}>Review</FormButton>

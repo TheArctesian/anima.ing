@@ -172,11 +172,27 @@ pub(crate) async fn show(hub: &Hub, id: String) -> Result<dns_change::DnsChangeP
         .dns_change)
 }
 
+/// The hub knows a sign-in and not who uses it: a program with a shell can use the sign-in of this
+/// command.
+pub(super) fn asked_by(change: &Value) -> &'static str {
+    if change["byPerson"] == true {
+        "a sign-in: you, or a program that uses it"
+    } else {
+        "a program"
+    }
+}
+
 /// One side of the change with each part that is written.
-pub(super) fn content(change: &Value, side: &str) -> String {
-    let side = &change[side];
+pub(super) fn content(change: &Value, name_of_side: &str) -> String {
+    let side = &change[name_of_side];
     if side.is_null() {
-        return "nothing".to_owned();
+        // A new record can stand beside others of its name.
+        let none = if name_of_side == "before" {
+            "nothing is replaced"
+        } else {
+            "nothing"
+        };
+        return none.to_owned();
     }
     let part = |name: &str| text(side.get(name));
     let ttl = if side["ttl"].is_null() {
@@ -200,9 +216,7 @@ fn table(change: &impl Serialize) -> Table {
     table.pair("Now", content(&change, "before"));
     table.pair("After", content(&change, "after"));
     table.pair("State", text(change.get("state")));
-    if change["byPerson"] == false {
-        table.pair("Asked by", "a program");
-    }
+    table.pair("Asked by", asked_by(&change));
     if change["fault"].is_string() {
         table.pair("Why", text(change.get("fault")));
     }

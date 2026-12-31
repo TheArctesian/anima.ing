@@ -15694,7 +15694,7 @@ Use a hub and an app of this change, and a domain at Cloudflare where one more r
    every domain of the account, and no screen shows the token.
 3. Open the domain. Expected: its records, the same as at Cloudflare. Only a record that Anima made has a menu.
 4. Select Add a record. Type A, the name `anima-page-test` with your domain, the value `192.0.2.10`, then Review. Expected: the review shows
-   exactly this record, and Cloudflare has no new record yet.
+   exactly this record, "Automatic TTL. Visitors see this value." and "You, on this page", and Cloudflare has no new record yet.
 5. In a browser that is signed in to the hub, select Add this record. Expected: no code is asked, a note says that the record was added, and
    Cloudflare has the one new record.
 6. In the installed app, open the menu of that record, select Remove, and approve. Expected: the app asks for the code of your

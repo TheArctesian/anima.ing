@@ -1,7 +1,7 @@
 use serde::Serialize;
 
 use super::{
-    change::content,
+    change::{asked_by, content},
     documents::{DnsChanges, DnsRecords, dns_changes, dns_records},
     table, text,
 };
@@ -90,12 +90,11 @@ pub(super) async fn run_waiting(invocation: &Invocation, hub: &Hub) -> Result<()
         let mut table = Table::new(vec!["DOMAIN", "NOW", "AFTER", "ASKED BY", "ID"]);
         for change in changes {
             let change = serde_json::to_value(change).unwrap_or_default();
-            let person = change["byPerson"] == true;
             table.row(vec![
                 text(change.get("domainName")).into(),
                 content(&change, "before").into(),
                 content(&change, "after").into(),
-                if person { "a person" } else { "a program" }.into(),
+                asked_by(&change).into(),
                 text(change.get("id")).into(),
             ]);
         }

@@ -123,16 +123,19 @@ async function part<T, P>(answer: Promise<HubResult<T>>, take: (value: T) => P):
   return result.ok ? { ok: true, value: take(result.value) } : result;
 }
 
+/** The hub asks the provider before it answers, and one list there can take 45 seconds. */
+const PROVIDER_TIME_MS = 120_000;
+
 export function dnsApi(hub: Pick<Hub, 'request'>): DnsCalls {
   return {
     accounts: () => hub.request(ACCOUNTS, {}),
-    domains: (account) => part(hub.request(DOMAINS, { account }), (value) => value.dnsDomains),
-    records: (account, domain) => part(hub.request(RECORDS, { account, domain }), (value) => value.dnsRecords),
+    domains: (account) => part(hub.request(DOMAINS, { account }, PROVIDER_TIME_MS), (value) => value.dnsDomains),
+    records: (account, domain) => part(hub.request(RECORDS, { account, domain }, PROVIDER_TIME_MS), (value) => value.dnsRecords),
     changes: () => part(hub.request(CHANGES, {}), (value) => value.dnsChanges),
-    change: (id) => part(hub.request(CHANGE, { id }), (value) => value.dnsChange),
-    connect: (input) => part(hub.request(CONNECT, { input }), (value) => value.connectDnsAccount),
-    disconnect: (id) => hub.request(DISCONNECT, { id }),
-    prepare: (input) => part(hub.request(PREPARE, { input }), (value) => value.prepareDnsChange),
-    approve: ({ id, digest }, totpCode) => part(hub.request(APPROVE, { input: { id, digest, totpCode } }), (value) => value.approveDnsChange),
+    change: (id) => part(hub.request(CHANGE, { id }, PROVIDER_TIME_MS), (value) => value.dnsChange),
+    connect: (input) => part(hub.request(CONNECT, { input }, PROVIDER_TIME_MS), (value) => value.connectDnsAccount),
+    disconnect: (id) => hub.request(DISCONNECT, { id }, PROVIDER_TIME_MS),
+    prepare: (input) => part(hub.request(PREPARE, { input }, PROVIDER_TIME_MS), (value) => value.prepareDnsChange),
+    approve: ({ id, digest }, totpCode) => part(hub.request(APPROVE, { input: { id, digest, totpCode } }, PROVIDER_TIME_MS), (value) => value.approveDnsChange),
   };
 }

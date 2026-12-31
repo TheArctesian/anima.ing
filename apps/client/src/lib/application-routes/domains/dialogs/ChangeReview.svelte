@@ -7,6 +7,7 @@
   import type { DnsChange } from '../api';
   import type { DomainsStore } from '../store.svelte';
   import { changeDone } from './draft';
+  import { askedBy, changedParts, contentWay, outcome } from './review';
 
   interface Props {
     dns: DomainsStore;
@@ -25,35 +26,52 @@
   let elsewhere = $state(false);
   let problem = $state('');
   let sending = $state(false);
-  const provider = $derived(dns.accounts.find((account) => account.id === change.account)?.provider.name ?? 'the provider');
-  const open = $derived(change.state === 'WAITING');
+  /** Nobody said what became of the approval. */
+  let lost = $state(false);
+  const account = $derived(dns.accounts.find((each) => each.id === change.account));
+  const provider = $derived(account?.provider.name ?? 'the provider');
+  const here = $derived(dns.preparedHere(change.id));
+  const parts = $derived(changedParts(change));
+  /** With each other refusal the write can be done or on its way. */
+  const CERTAIN: readonly HubError['code'][] = ['UNAUTHENTICATED', 'FORBIDDEN', 'NOT_FOUND', 'VALIDATION', 'unserved'];
+  const open = $derived(change.state === 'WAITING' && !lost);
   const GO = { CREATE: 'Add this record', REPLACE: 'Change this record', REMOVE: 'Remove this record' } as const;
-  const ENDED: Record<DnsChange['state'], string> = {
-    WAITING: '',
-    EXPIRED: 'The time to approve this change has ended. Nothing changed.',
-    WRITING: 'The hub is writing this change now.',
-    DONE: 'This change is done.',
-    FAILED: 'Nothing changed at the provider.',
-    UNKNOWN: 'The provider did not say whether the change arrived.',
-  };
-  const unsure = $derived(change.state === 'UNKNOWN' || change.state === 'WRITING');
+  const unsure = $derived(lost || change.state === 'UNKNOWN' || change.state === 'WRITING');
+
+  /** The person can close the review while the hub writes; the result then goes to the page. */
+  const shown = () => dns.dialog?.kind === 'review' && dns.dialog.change.id === asked.id;
+  const subject = () => change.after?.name ?? change.before?.name ?? change.domainName;
 
   function settle(next: DnsChange): void {
     latest = next;
-    if (next.state !== 'DONE') return;
-    dns.note = changeDone(next);
-    onclose();
+    lost = false;
+    if (next.state === 'DONE') dns.note = changeDone(next);
+    else if (!shown()) dns.note = `${subject()}: ${outcome(next)}`;
+    if (next.state === 'DONE' && shown()) onclose();
   }
 
-  function refused(error: HubError): void {
+  function say(problemNow: string): void {
+    problem = problemNow;
+    if (!shown()) dns.note = `${subject()}: ${problemNow}`;
+  }
+
+  async function refused(error: HubError): Promise<void> {
     if (error.code === 'VALIDATION' && error.fields.some(({ field }) => field === 'totpCode')) {
-      problem = asksCode ? 'Give a new code of your authenticator app.' : '';
+      say(asksCode ? 'Give a new code of your authenticator app.' : '');
       asksCode = true;
       return;
     }
     // Only this sentence of the hub says that no code helps now.
     elsewhere = error.code === 'CONFLICT' && error.message.includes('in a browser');
-    problem = error.message;
+    if (elsewhere || CERTAIN.includes(error.code)) {
+      say(error.message);
+      return;
+    }
+    const now = await dns.look(change.id);
+    if (now.ok) settle(now.value);
+    lost = !now.ok;
+    if (!now.ok) say('The hub did not answer. The change can be done: look again.');
+    else if (now.value.state === 'WAITING') say(`${error.message} ${outcome(now.value)}`);
   }
 
   async function approve(event: SubmitEvent): Promise<void> {
@@ -68,42 +86,43 @@
     const given = asksCode ? code : null;
     code = '';
     const answer = await dns.approve(change, given);
-    sending = false;
     if (answer.ok) settle(answer.value);
-    else refused(answer.error);
+    else await refused(answer.error);
+    sending = false;
   }
 
   async function look(): Promise<void> {
     sending = true;
     const answer = await dns.look(change.id);
     sending = false;
+    problem = answer.ok ? '' : answer.error.message;
     if (answer.ok) settle(answer.value);
-    else problem = answer.error.message;
   }
 </script>
 
 {#snippet record(content: DnsChange['after'], none: string)}
   {#if content === null}<span>{none}</span>
-  {:else}<span class="mono">{content.kind} {content.name}<br />{content.value}</span>{/if}
+  {:else}<span><span class="mono">{content.kind} {content.name}<br />{content.value}</span><small>{contentWay(content, provider)}</small></span>{/if}
 {/snippet}
 
 <form onsubmit={(event) => void approve(event)} novalidate>
   <div class="diff" role="group" aria-label="The change">
-    <div><span class="when">Now</span>{@render record(change.before, 'No record for this name')}</div>
-    <div class="after"><span class="when">After</span>{@render record(change.after, 'No record')}</div>
+    <div><span class="when">Now</span>{@render record(change.before, 'No record is replaced')}</div>
+    <div class="after"><span class="when">After</span>{@render record(change.after, 'The record is gone')}</div>
   </div>
   <dl>
-    <div><dt>Domain</dt><dd>{change.domainName} at {provider}</dd></div>
-    {#if change.after && change.after.kind !== 'TXT'}
-      <div><dt>Visitors see</dt><dd>{change.after.proxied ? `An address of ${provider}` : 'This address'}</dd></div>
-    {/if}
-    <div><dt>Asked by</dt><dd>{change.byPerson ? 'A person' : 'A program'}</dd></div>
+    <div><dt>Domain</dt><dd>{change.domainName} at {provider}{account && dns.accounts.length > 1 ? `, ${account.label}` : ''}</dd></div>
+    {#if parts !== ''}<div><dt>Changes</dt><dd>{parts}</dd></div>{/if}
+    <div><dt>Asked by</dt><dd>{askedBy(change, here)}</dd></div>
     {#if open}<div><dt>Open until</dt><dd>{shownTime(change.expiresAt)}</dd></div>{/if}
   </dl>
   {#if open}
-    <p>Anima writes exactly this, one time.</p>
-  {:else}
-    <p role="status">{ENDED[change.state]}{change.fault ? ` ${change.fault}` : ''}</p>
+    <p>
+      {change.action === 'REMOVE' ? 'Anima removes exactly this record, one time.' : 'Anima writes exactly this, one time, with its name in the comment of the record.'}
+      {#if !here}Approve it only if you asked for it.{/if}
+    </p>
+  {:else if !lost}
+    <p role="status">{outcome(change)}</p>
   {/if}
   {#if asksCode && open && !elsewhere}
     <Field label="Authenticator code" error={problem}>
@@ -139,7 +158,9 @@
   }
 
   .diff > .after { background: var(--accent-tint); }
-  .mono { font-family: var(--font-mono); }
+  .mono { font-family: var(--font-mono); white-space: pre-wrap; }
+  small { display: block; margin-block-start: var(--space-1); color: var(--text-secondary); font-size: var(--text-sm); }
+  :is(.mono, dd) { unicode-bidi: isolate; }
   dl div { display: flex; justify-content: space-between; gap: var(--space-4); padding-block: var(--space-2); }
   dl div + div { border-block-start: var(--border-thin) solid var(--border-subtle); }
   dd { text-align: end; overflow-wrap: anywhere; }

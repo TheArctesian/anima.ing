@@ -6,8 +6,9 @@ import { fakeAdd } from '../../adding/tests/adding.fixture';
 import RoutesSection from '../../RoutesSection.svelte';
 import { RoutesStore } from '../../store.svelte';
 import { NOW, fakeCalls, route, type FakeCalls } from '../../tests/routes.fixture';
+import type { DnsChange } from '../api';
 import { DomainsStore } from '../store.svelte';
-import { CHANGE, HOME, fakeDns, record, type FakeDns } from './dns.fixture';
+import { CHANGE, HOME, WRITTEN, fakeDns, record, type FakeDns } from './dns.fixture';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -210,4 +211,102 @@ it('HOST-076: a token that stopped keeps the routes and offers to connect again'
   store.show('hosts');
   flushSync();
   expect(row('vault.example.com')).toBeDefined();
+});
+
+const PROXIED = { ...WRITTEN, ttl: 60, proxied: true };
+const replacing = (after: DnsChange['after']): DnsChange => ({ ...CHANGE, action: 'REPLACE', before: PROXIED, after });
+
+it.each([
+  ['the proxy alone', { ...PROXIED, proxied: false }, 'What visitors see', 'Visitors see this value.'],
+  ['the TTL alone', { ...PROXIED, ttl: 86_400 }, 'The TTL', 'TTL 86400 s.'],
+] as const)('HOST-076: a change of %s shows on both sides of the review', async (_part, after, changes, shown) => {
+  provider.changes = () => Promise.resolve({ ok: true, value: [replacing(after)] });
+  await open('hosts');
+  await press('Review');
+  const sides = [...(dialog()?.querySelectorAll('.diff > div') ?? [])].map((side) => side.textContent);
+  expect(sides[0]).toContain('TTL 60 s. Visitors see an address of Cloudflare.');
+  expect(sides[1]).toContain(shown);
+  expect(dialog()?.querySelector('dl')?.textContent).toContain(`Changes${changes}`);
+});
+
+it('HOST-076: only a change that this page prepared is called yours', async () => {
+  provider.changes = () => Promise.resolve({ ok: true, value: [{ ...CHANGE, byPerson: true }] });
+  const { dns } = await open('hosts');
+  expect(text()).toContain('A request to add a DNS record waits');
+  await press('Review');
+  expect(dialog()?.textContent).toContain('A sign-in: you, or a program that uses it');
+  expect(dialog()?.textContent).toContain('Approve it only if you asked for it.');
+  await press('Cancel');
+  const [domain] = dns.domains;
+  const [made] = provider.recordList;
+  if (domain === undefined || made === undefined) throw new Error('A synthetic record is required.');
+  await dns.remove(domain, made);
+  flushSync();
+  expect(dialog()?.textContent).toContain('You, on this page');
+  expect(text()).toContain('Your request to add a DNS record waits');
+});
+
+it('HOST-076: a new record says that nothing is replaced, not that the name has no record', async () => {
+  await open('hosts');
+  await press('Review');
+  expect(dialog()?.textContent).toContain('No record is replaced');
+});
+
+it('HOST-076: a late answer never takes the place of an open review', async () => {
+  const { dns } = await open('hosts');
+  let arrive: (answer: Awaited<ReturnType<FakeDns['change']>>) => void = () => undefined;
+  provider.change = () => new Promise((resolve) => { arrive = resolve; });
+  const late = dns.openChange('change-late');
+  await press('Review');
+  arrive({ ok: true, value: { ...CHANGE, id: 'change-late', after: { ...WRITTEN, name: 'other.example.com' } } });
+  await late;
+  flushSync();
+  expect(dialog()?.textContent).toContain('paperless.example.com');
+  expect(dialog()?.textContent).not.toContain('other.example.com');
+});
+
+it('HOST-076: a result that comes after the review is closed shows on the page', async () => {
+  const { dns } = await open('hosts');
+  let arrive: (answer: Awaited<ReturnType<FakeDns['approve']>>) => void = () => undefined;
+  provider.approve = () => new Promise((resolve) => { arrive = resolve; });
+  await press('Review');
+  await press('Add this record');
+  dns.dialog = { kind: 'choose' };
+  flushSync();
+  arrive({ ok: true, value: { ...CHANGE, state: 'FAILED', fault: 'The records of this name changed.' } });
+  await settle();
+  expect(text()).toContain('paperless.example.com: Nothing changed at the provider. The records of this name changed.');
+  expect(dialog()?.textContent).toContain('Another DNS provider');
+});
+
+it('HOST-076: after a lost answer the page asks what became of the change', async () => {
+  provider.fails.approve = { code: 'unreachable', message: 'The hub did not answer.' };
+  provider.fails.change = { code: 'unreachable', message: 'The hub did not answer.' };
+  await open('hosts');
+  await press('Review');
+  await press('Add this record');
+  expect(dialog()?.textContent).toContain('The change can be done: look again.');
+  expect(button('Add this record', dialog() ?? undefined)).toBeUndefined();
+  delete provider.fails.change;
+  provider.change = () => Promise.resolve({ ok: true, value: { ...CHANGE, state: 'DONE' } });
+  await press('Look again');
+  expect(text()).toContain('Added the DNS record of paperless.example.com.');
+  expect(provider.sent).toHaveLength(1);
+});
+
+it('HOST-076: a change that ended before the click shows its end', async () => {
+  provider.fails.approve = { code: 'CONFLICT', message: 'This change does not wait for an approval any more. Prepare it again.' };
+  provider.change = () => Promise.resolve({ ok: true, value: { ...CHANGE, state: 'EXPIRED' } });
+  await open('hosts');
+  await press('Review');
+  await press('Add this record');
+  expect(dialog()?.textContent).toContain('The time to approve this change has ended. Nothing changed.');
+  expect(button('Add this record', dialog() ?? undefined)).toBeUndefined();
+});
+
+it('HOST-076: with two accounts the review names the one that it writes to', async () => {
+  provider.accountList = [HOME, { ...HOME, id: 'account-work', label: 'Work' }];
+  await open('hosts');
+  await press('Review');
+  expect(dialog()?.textContent).toContain('example.com at Cloudflare, Home');
 });

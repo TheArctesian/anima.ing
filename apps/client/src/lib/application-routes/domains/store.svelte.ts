@@ -1,3 +1,4 @@
+import { SvelteSet } from 'svelte/reactivity';
 import { needsNewerHub, type HubError, type HubResult } from '$lib/hub/hub';
 import type { DnsAccount, DnsCalls, DnsChange, DnsProvider, DnsRecord, NewConnection, WantedChange } from './api';
 import { domainOf, holderOf, type Domain } from './grouping';
@@ -29,16 +30,33 @@ export class DomainsStore {
   faults = $state.raw<Readonly<Record<string, string>>>({});
   records = $state.raw<Readonly<Record<string, RecordsRead>>>({});
   changes = $state.raw<readonly DnsChange[]>([]);
-  dialog = $state.raw<DnsDialog | null>(null);
   /** The key of the domain whose records show. */
   zone = $state<string | null>(null);
   /** What the last action did. */
   note = $state('');
+  #dialog = $state.raw<DnsDialog | null>(null);
+  /** Counts what the person opened and closed, so that a late answer never takes the place of a newer dialog. */
+  private openings = 0;
+  private readonly prepared = new SvelteSet<string>();
   private readonly calls: DnsCalls;
   private turn = 0;
 
   constructor(calls: DnsCalls) {
     this.calls = calls;
+  }
+
+  get dialog(): DnsDialog | null {
+    return this.#dialog;
+  }
+
+  set dialog(next: DnsDialog | null) {
+    this.openings += 1;
+    this.#dialog = next;
+  }
+
+  /** This page prepared the change. The hub cannot say that: it knows only the sign-in. */
+  preparedHere(id: string): boolean {
+    return this.prepared.has(id);
   }
 
   async load(): Promise<void> {
@@ -85,7 +103,9 @@ export class DomainsStore {
   async propose(route: ApplicationRoute, routes: readonly ApplicationRoute[]): Promise<void> {
     const domain = this.holder(route.name);
     if (domain === undefined || route.proof === 'PROVEN') return;
+    const { openings } = this;
     await this.readRecords(domain);
+    if (openings !== this.openings) return;
     const draft = draftFor(route, routes, this.recordsOf(domain) ?? []);
     if (draft.value === '') this.dialog = { kind: 'record', domain, draft };
     else await this.review(domain, draft);
@@ -97,25 +117,37 @@ export class DomainsStore {
     const wanted = replaces === null
       ? { action: 'CREATE' as const, kind, name, value }
       : { action: 'REPLACE' as const, record: replaces.id, value, ttl: replaces.content.ttl, proxied: replaces.content.proxied };
+    const { openings } = this;
     const answer = await this.prepare({ account: domain.account, domain: domain.id, ...wanted });
+    if (openings !== this.openings) {
+      if (!answer.ok) this.note = answer.error.message;
+      return;
+    }
     this.dialog = answer.ok ? { kind: 'review', change: answer.value } : { kind: 'record', domain, draft, problem: answer.error.message };
   }
 
   async remove(domain: Domain, record: DnsRecord): Promise<void> {
+    const { openings } = this;
     const answer = await this.prepare({ account: domain.account, domain: domain.id, action: 'REMOVE', record: record.id });
-    if (answer.ok) this.dialog = { kind: 'review', change: answer.value };
-    else this.note = answer.error.message;
+    this.arrived(answer, openings);
   }
 
   /** Opens a change that a link names. */
   async openChange(id: string): Promise<void> {
-    const answer = await this.calls.change(id);
-    if (answer.ok) this.dialog = { kind: 'review', change: answer.value };
-    else this.note = answer.error.message;
+    const { openings } = this;
+    this.arrived(await this.calls.change(id), openings);
   }
 
-  look(id: string): Promise<HubResult<DnsChange>> {
-    return this.calls.change(id);
+  /** A change that comes too late for its review stays in the list of the waiting changes. */
+  private arrived(answer: HubResult<DnsChange>, openings: number): void {
+    if (!answer.ok) this.note = answer.error.message;
+    else if (openings === this.openings) this.dialog = { kind: 'review', change: answer.value };
+  }
+
+  async look(id: string): Promise<HubResult<DnsChange>> {
+    const answer = await this.calls.change(id);
+    if (answer.ok) this.ended(answer.value);
+    return answer;
   }
 
   private refused(error: HubError): void {
@@ -154,17 +186,24 @@ export class DomainsStore {
 
   async prepare(change: WantedChange): Promise<HubResult<DnsChange>> {
     const answer = await this.calls.prepare(change);
-    if (answer.ok) this.changes = [...this.changes, answer.value];
+    if (answer.ok) {
+      this.prepared.add(answer.value.id);
+      this.changes = [...this.changes, answer.value];
+    }
+    return answer;
+  }
+
+  async approve(change: DnsChange, totpCode: string | null): Promise<HubResult<DnsChange>> {
+    const answer = await this.calls.approve(change, totpCode);
+    if (answer.ok) this.ended(answer.value);
     return answer;
   }
 
   /** After a write the records of the domain are read again, so the page shows what the provider has. */
-  async approve(change: DnsChange, totpCode: string | null): Promise<HubResult<DnsChange>> {
-    const answer = await this.calls.approve(change, totpCode);
-    if (!answer.ok) return answer;
+  private ended(change: DnsChange): void {
+    if (change.state === 'WAITING') return;
     this.changes = this.changes.filter((each) => each.id !== change.id);
     const domain = this.domains.find((each) => each.account === change.account && each.id === change.domain);
-    if (domain !== undefined) await this.readRecords(domain, true);
-    return answer;
+    if (domain !== undefined) void this.readRecords(domain, true);
   }
 }

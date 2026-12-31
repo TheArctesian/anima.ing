@@ -18,6 +18,7 @@
       problem = 'Paste the token first.';
       return;
     }
+    const opened = dns.dialog;
     sending = true;
     problem = '';
     const answer = dns.connect({ provider: provider.key, token: token.trim(), replaces });
@@ -26,17 +27,18 @@
     sending = false;
     if (!result.ok) {
       problem = result.error.message;
+      if (dns.dialog !== opened) dns.note = problem;
       return;
     }
     dns.note = `${provider.name} is connected.`;
-    ondone();
+    if (dns.dialog === opened) ondone();
   }
 </script>
 
 <form onsubmit={(event) => void connect(event)} novalidate>
   <div class="step">
     <b>Make a token</b>
-    <p>The link fills in the permissions to read and change DNS. Make the token there, and copy it.</p>
+    <p>The link fills in rights over all your domains: DNS, zone settings, certificates, page rules, firewall and cache. Anima uses only DNS today, and cannot see which rights a token has. Make the token there, and copy it.</p>
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the page of the provider that makes a token -->
     <a href={provider.tokenLink} target="_blank" rel="noopener noreferrer" data-autofocus>Open {provider.name}</a>
   </div>

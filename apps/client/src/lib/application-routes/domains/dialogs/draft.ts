@@ -36,9 +36,10 @@ export function draftFor(route: ApplicationRoute, routes: readonly ApplicationRo
 
 const VERBS = { CREATE: 'add', REPLACE: 'change', REMOVE: 'remove' } as const;
 
-export function changeTitle(change: DnsChange): string {
+export function changeTitle(change: DnsChange, here: boolean): string {
   const verb = VERBS[change.action];
-  return change.byPerson ? `Your request to ${verb} a DNS record waits` : `A program asks to ${verb} a DNS record`;
+  if (!change.byPerson) return `A program asks to ${verb} a DNS record`;
+  return `${here ? 'Your' : 'A'} request to ${verb} a DNS record waits`;
 }
 
 export function changeLine(change: DnsChange): string {

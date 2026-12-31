@@ -113,7 +113,7 @@ async fn host_076_a_domain_is_named_by_its_name_and_its_change_is_only_prepared(
     );
     let waiting = operator.run("domain change list").await;
     waiting.succeeds();
-    for part in ["203.0.113.20", "a program", CHANGE] {
+    for part in ["203.0.113.20", "nothing is replaced", "a program", CHANGE] {
         assert!(waiting.stdout.contains(part), "{}", waiting.stdout);
     }
     let missing = operator.run("domain records example.org").await;

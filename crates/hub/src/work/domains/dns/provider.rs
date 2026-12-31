@@ -55,10 +55,17 @@ pub(super) enum Fault {
     Refused(String),
 }
 
-/// The whole text with a space for each control character: the text comes from outside.
+/// Characters that show nothing or turn the direction of the text, so that a line can look like a
+/// different one.
+const fn hidden(c: char) -> bool {
+    matches!(c, '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}'
+        | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{e0000}'..='\u{e007f}')
+}
+
+/// The whole text with a space for each control or hidden character: the text comes from outside.
 pub(super) fn visible(text: &str) -> String {
     (text.chars())
-        .map(|c| if c.is_control() { ' ' } else { c })
+        .map(|c| if c.is_control() || hidden(c) { ' ' } else { c })
         .collect()
 }
 
@@ -66,4 +73,16 @@ pub(super) fn visible(text: &str) -> String {
 pub(super) fn clean(text: &str) -> String {
     let short: String = visible(text).chars().take(MOST_WORDS).collect();
     short.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{clean, visible};
+
+    #[test]
+    fn host_076_words_of_the_provider_cannot_hide_or_turn_a_part_of_a_line() {
+        let turned = "example.com\u{202e}moc.live\u{200b}\n";
+        assert_eq!(visible(turned), "example.com moc.live  ");
+        assert_eq!(clean("\u{feff}Home\u{2066} of\tÅsa"), "Home of Åsa");
+    }
 }
