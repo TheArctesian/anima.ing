@@ -360,3 +360,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `cc3a36509aec77b181d30d52fd5b189f93e4e4fe` (2026-12-30). Checked the scroll calculation against section 6. Moving the calculation into a helper keeps the same limits for the warning, retry button and navigation bar. This source comparison retains the layout reviewed at `eae87dbe859cc57affdcd3486f1dc08a6b8bfe0f`.
 
 - Compared: `248f4db8965edea1e258f33d1d9617e4b899962d` (2026-12-31, IT-9), by source. In Settings only the section Integrations changed: it draws its title on one line with its controls, and the phone rule that removes the space in a section leaves it out. This mockup does not draw that section, and the parts that it draws did not change.
+
+- Compared: `74b3e7bb226d2fc2401379229ec55b54b9454302` (2026-12-31, IT-9), by source. In the choice of a computer for the sign-in of the hub, a computer that permits no copy shows a shorter reason and then the command. No frame of this mockup draws that text, and the layout did not change.
