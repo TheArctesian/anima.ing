@@ -10953,6 +10953,18 @@ replacement server they sign in with the same passwords.
 It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
 choose on that server, a deployment, or a stable release.
 
+## R-NEW-twodrivetest — The test of a start on one of two mirrored drives lands
+
+Operator, 2027-01-01, first-hand in the chat of the session of the server home. The session had asked: "Shall I start on stage 3, beginning
+with a plan and a test for two-drive protection?" The operator wrote: "yes". After the session pushed the test for testing only, the
+operator wrote: "then get it on dev"
+
+It decides: OS3-R41 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work and lands in `dev` after it passed: the VM test
+`twoDrives` and the start rule that only this test uses.
+
+It does not decide: a mirrored system drive in the product (Decision 13 stands), a start on one drive with no person there, a page that
+offers protection, a deployment, or a stable release.
+
 ## R-1004 — Daily restore points of Anima OS land
 
 Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R39 on the branch
