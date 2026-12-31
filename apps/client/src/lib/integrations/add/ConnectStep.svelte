@@ -5,6 +5,7 @@
   import ConnectReading from '$lib/library/accounts/ConnectReading.svelte';
   import type { LinkOpening } from '$lib/sources/connect/browser';
   import ConnectSource from '$lib/sources/ConnectSource.svelte';
+  import AccountConnect from '../agents/AccountConnect.svelte';
   import { onArrival } from '../detail/arrival.svelte';
   import type { IntegrationsState } from '../integrations.svelte';
   import type { Integration } from '../list';
@@ -36,7 +37,9 @@
 </script>
 
 <!-- One way in for each integration; the other ways stand one line below it (IT-9). -->
-{#if program !== undefined}
+{#if program !== undefined && integrations.accounts !== undefined}
+  <AccountConnect accounts={integrations.accounts} bots={integrations.bots} {program} begun={begun.visit} {opener} />
+{:else if program !== undefined}
   <AgentSignIn bots={integrations.bots} signIns={integrations.signIns} {program} begun={begun.visit} {opener} onsigned={tell} />
 {:else if provider !== undefined}
   <ConnectAccount api={integrations.cloud.api} {provider} {also} replaces={null} ondone={() => void integrations.cloud.load().then(tell)} />

@@ -34,8 +34,10 @@ pub struct Saved {
     pub codex_turn: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codex_provider: Option<String>,
-    #[serde(default)]
-    pub grok: Option<super::super::grok::Saved>,
+    /// The session of a program that speaks ACP. The record keeps the name of its first program,
+    /// so that a runner of before and after this one reads it.
+    #[serde(default, rename = "grok")]
+    pub acp: Option<super::super::acp::Saved>,
     /// What the person changed of a Codex thread after its start (TH110).
     #[serde(default)]
     pub codex_changed: Changed,
@@ -73,10 +75,17 @@ impl Thread {
         if self.waiting_for_side_chat() {
             return vec![Step::EndProgram];
         }
-        if matches!(&self.driver, Driver::Grok(grok) if grok.failed) {
-            vec![said(DriveEvent::Notice { text: "Grok setup was interrupted by a daemon restart. Start a new thread to retry the prompt.".into() }), Step::EndProgram]
-        } else {
-            Vec::new()
+        match &self.driver {
+            Driver::Acp(acp) if acp.failed => vec![
+                said(DriveEvent::Notice {
+                    text: format!(
+                        "{} setup was interrupted by a daemon restart. Start a new thread to retry the prompt.",
+                        acp.name()
+                    ),
+                }),
+                Step::EndProgram,
+            ],
+            _ => Vec::new(),
         }
     }
 
@@ -85,7 +94,7 @@ impl Thread {
     pub fn saved(&self) -> Saved {
         let (codex_thread, codex_turn, codex_changed) = match &self.driver {
             Driver::Codex(codex) => (codex.thread.clone(), codex.turn.clone(), codex.changed()),
-            Driver::Claude(_) | Driver::Grok(_) => (None, None, Changed::default()),
+            Driver::Claude(_) | Driver::Acp(_) => (None, None, Changed::default()),
         };
         Saved {
             shared_provider: self.shared_provider,
@@ -106,8 +115,8 @@ impl Thread {
                 Driver::Codex(codex) => codex.model_provider.clone(),
                 _ => None,
             },
-            grok: match &self.driver {
-                Driver::Grok(grok) => Some(grok.saved.clone()),
+            acp: match &self.driver {
+                Driver::Acp(acp) => Some(acp.saved.clone()),
                 _ => None,
             },
             open: self
@@ -135,12 +144,21 @@ impl Thread {
         matches!(&self.driver, Driver::Codex(codex) if codex.leaving_line(line).is_some())
     }
 
-    /// A Grok prompt must have its reply ID on disk before the holder receives it.
     #[must_use]
-    pub fn grok_prompt(&self, line: &str) -> bool {
-        matches!(self.driver, Driver::Grok(_))
-            && serde_json::from_str::<serde_json::Value>(line)
-                .is_ok_and(|call| call["method"] == "session/prompt")
+    pub fn speaks_acp(&self) -> bool {
+        matches!(self.driver, Driver::Acp(_))
+    }
+
+    /// The name of the program when `line` is an ACP prompt: its reply ID must be on disk before
+    /// the holder receives it.
+    #[must_use]
+    pub fn acp_prompt(&self, line: &str) -> Option<&'static str> {
+        let Driver::Acp(acp) = &self.driver else {
+            return None;
+        };
+        serde_json::from_str::<serde_json::Value>(line)
+            .is_ok_and(|call| call["method"] == "session/prompt")
+            .then(|| acp.name())
     }
 
     /// What the record holds of this thread but the lines of its requests: when it does not
@@ -153,7 +171,7 @@ impl Thread {
                 codex.turn.as_deref(),
                 Some(codex.changed()),
             ),
-            Driver::Claude(_) | Driver::Grok(_) => (None, None, None),
+            Driver::Claude(_) | Driver::Acp(_) => (None, None, None),
         };
         let open: Vec<(&Uuid, bool)> = self
             .open
@@ -166,7 +184,7 @@ impl Thread {
             codex_turn,
             codex_changed,
             match &self.driver {
-                Driver::Grok(grok) => Some(&grok.saved),
+                Driver::Acp(acp) => Some(&acp.saved),
                 _ => None,
             },
             open,
@@ -226,13 +244,13 @@ impl Thread {
         thread.set_claude_usage_scope(saved.claude_usage_scope);
         thread.claude_price_floor = saved.claude_price_floor;
         thread.recover_prepared_queue();
-        if let (Driver::Grok(grok), Some(saved)) = (&mut thread.driver, saved.grok) {
+        if let (Driver::Acp(acp), Some(saved)) = (&mut thread.driver, saved.acp) {
             thread.pending = u32::from(saved.turn.is_some());
-            grok.failed = !saved.ready;
+            acp.failed = !saved.ready;
             if saved.turn.is_some() && thread.row.state == RunState::Idle {
                 thread.row.state = RunState::Working;
             }
-            grok.saved = saved;
+            acp.saved = saved;
         }
         // What the program last said stays true until it says more (THR-085).
         thread.program = match thread.row.state {

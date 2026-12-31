@@ -5,7 +5,7 @@
 | Document | The K2 and K12 parts of the accounts of agent programs (THR-341 to THR-350 of [agent-threads.md](../../docs/proposals/agent-threads.md) Section 4.31) |
 | Version | 1.2 |
 | Date | 2026-12-31 |
-| Status | Approved under CON-001 (R-NEW-agentaccounts). The task that builds a part moves it into `database.md` or `hub-runner.md` in the same commit. |
+| Status | Approved under CON-001 (R-1007). The task that builds a part moves it into `database.md` or `hub-runner.md` in the same commit. |
 | The other part | K1: [agent-accounts-k1.graphql](agent-accounts-k1.graphql) |
 
 ## 1. K2: the tables

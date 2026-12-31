@@ -14,11 +14,6 @@ export const MODE_WORDS: Readonly<Record<Mode, string>> = {
 
 export const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max'];
 
-/** What a key in the composer does: Enter sends, Shift+Enter and a key of an input method type (THR-017). */
-export function composerKey(press: { readonly key: string; readonly shift: boolean; readonly composing: boolean }): 'send' | 'type' {
-  return press.key === 'Enter' && !press.shift && !press.composing ? 'send' : 'type';
-}
-
 export interface NewThreadForm {
   readonly program: Program;
   readonly folder: string;

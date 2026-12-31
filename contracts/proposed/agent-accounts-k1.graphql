@@ -1,4 +1,4 @@
-# K1 text for the accounts of agent programs on the hub (THR-341 to THR-350). Approved under CON-001 (R-NEW-agentaccounts).
+# K1 text for the accounts of agent programs on the hub (THR-341 to THR-350). Approved under CON-001 (R-1007).
 # HubAgentAccount is not AgentAccount, which is an account that a computer reports, with its limits.
 # TH255 moved HubAgentAccount, hubAgentAccounts, the label, the default, the removal and the new arguments into schema.graphql,
 # TH256 testHubAgentAccount, the notification and the reason of a run, and TH257 addHubAgentAccountKey.

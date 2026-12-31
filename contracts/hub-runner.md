@@ -730,7 +730,7 @@ meaning; the Home names the cause from `hubRunner.state`.
 | --- | --- |
 | [deploy/compose.yaml](../deploy/compose.yaml), `deploy/runner/`, `bin/make-secrets`, `bin/preflight`, `deploy/headscale/vps/nftables.conf`, the README, the deploy procedure | Section 2 (TH214), with no profile; the install and upgrade path applies the firewall (Section 2.4). |
 | K1 [schema.graphql](schema.graphql) | Section 12 (TH215). |
-| K2 [database.md](database.md) | The column `copy` (Section 8.1), in the range of `bots`. Approved by R-772; since TH255 in `bots.agent_account_values` (R-NEW-agentaccounts). |
+| K2 [database.md](database.md) | The column `copy` (Section 8.1), in the range of `bots`. Approved by R-772; since TH255 in `bots.agent_account_values` (R-1007). |
 | K7 [conventions.md](conventions.md) | The settings `ANIMA_RUNNER_SOCKET`, `ANIMA_RUNNER_UID` and `ANIMA_RUNNER_TOKEN_FILE` of the hub, and the settings that `anima-runner` reads (`ANIMA_RUNNER_HUB_SOCKET`, `ANIMA_RUNNER_TOKEN_FILE`, `ANIMA_RUNNER_SLOTS`, `ANIMA_RUNNER_RUN_DISK`, `ANIMA_RUNNER_PROBES`, `ANIMA_RUNNER_DATA`, `ANIMA_RUNNER_RUNS`, `ANIMA_LOG`); the runner token in the list of values that are never logged. |
 | K8 Section 14.2 ([agent-sign-in-copy.md](agent-sign-in-copy.md)) | The removal on `revokeDaemonToken`, cause `device_revoked` (Section 8.3). Approved by R-772. |
 | THR-264, THR-290 and BOT-031 | "The runner of the hub" is the service of this text. The program goes into the volume of the runner, as the install user of the runner, not into the data volume of the hub as the hub user. |

@@ -120,6 +120,10 @@ entity_id! {
     CloudAccountId,
     /// A server that Anima made in such an account (CVM-030).
     CloudServerId,
+    /// A person's own account at a DNS provider (HOST-076).
+    DnsAccountId,
+    /// One exact change of a DNS record (HOST-076).
+    DnsChangeId,
     /// A workstream: one purpose that stays over many threads (WKS-001).
     WorkstreamId,
     /// A piece of work of a workstream (WKS-005).
