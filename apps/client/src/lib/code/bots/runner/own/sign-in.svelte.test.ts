@@ -12,20 +12,23 @@ vi.mock('motion', async (original) => (await import('$lib/code/screen.fixture'))
 const showScreen = useScreen();
 const CLAUDE = 'https://claude.com/cai/oauth/authorize?code=true&redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback';
 
-function open(program: 'codex' | 'claude_code', replaces = false) {
+function open(program: 'codex' | 'claude_code', replaces = false, tabs = true) {
   let sink: Sink<unknown> | undefined;
   const stop = vi.fn();
   const request = vi.fn<(...sent: unknown[]) => Promise<unknown>>(() => Promise.resolve({ ok: true, value: { replyHubAgentSignIn: true } }));
   const subscribe = vi.fn((...sent: unknown[]) => { sink = sent[2] as Sink<unknown>; return stop; });
   mocks.hub = { request, subscribe };
   const onSignedIn = vi.fn(() => Promise.resolve());
-  showScreen(OwnSignInFlow, { program, name: program === 'codex' ? 'Codex' : 'Claude Code', replaces, onSignedIn });
-  press(replaces ? 'Sign in again' : 'Sign in');
+  const opened: string[] = [];
+  const close = vi.fn();
+  const opener = vi.fn(() => ({ open: (url: string) => { opened.push(url); return Promise.resolve(tabs); }, close }));
+  showScreen(OwnSignInFlow, { program, name: program === 'codex' ? 'Codex' : 'Claude Code', replaces, opener, onSignedIn });
+  press(replaces ? 'Sign in again' : `Sign in with ${program === 'codex' ? 'OpenAI' : 'Anthropic'}`);
   const say = (state: string, more: object = {}) => {
     sink?.next({ hubAgentSignIn: { session: 's-1', state, url: null, code: null, expiresAt: '2026-12-27T10:10:00Z', ...more } });
     flushSync();
   };
-  return { say, stop, request, subscribe, onSignedIn, refuse: (code: string, message: string) => { sink?.error({ code, message } as never); flushSync(); } };
+  return { say, stop, opened, opener, close, request, subscribe, onSignedIn, refuse: (code: string, message: string) => { sink?.error({ code, message } as never); flushSync(); } };
 }
 
 function press(name: string): void {
@@ -34,16 +37,35 @@ function press(name: string): void {
   flushSync();
 }
 
+/** jsdom has no clipboard: `takes` is what the browser answers. */
+function clipboard(takes: boolean): string[] {
+  const copied: string[] = [];
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: (value: string) => (takes ? Promise.resolve(void copied.push(value)) : Promise.reject(new Error('refused'))) } });
+  return copied;
+}
+
+async function settled(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  flushSync();
+}
+
+function paste(input: HTMLInputElement, value: string): void {
+  input.value = value;
+  input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+  flushSync();
+}
+
 const text = () => document.body.textContent;
 const link = () => document.querySelector('a');
 
-it('IT-3: Codex shows the page of OpenAI and the code, then says that the hub is signed in', () => {
+it('IT-3: Codex shows the page of OpenAI and the code, then says that the hub is signed in', async () => {
   const { say, subscribe, onSignedIn } = open('codex');
   expect(subscribe.mock.calls[0]?.[1]).toEqual({ program: 'codex' });
   expect(subscribe.mock.calls[0]?.[3]).toEqual({ retry: false });
   say('INSTALLING');
   expect(text()).toContain('installs Codex first');
   say('CHALLENGE', { url: 'https://auth.openai.com/codex/device', code: 'AB12-CD34E' });
+  await settled();
   expect(link()?.href).toBe('https://auth.openai.com/codex/device');
   expect(link()?.rel).toBe('noopener noreferrer');
   expect(text()).toContain('AB12-CD34E');
@@ -112,6 +134,63 @@ it('IT-3: a new challenge cannot reuse a response typed before a failed sign-in'
   press('Sign in again');
   say('CHALLENGE', { session: 's-2', url: CLAUDE });
   expect(document.querySelector('input')?.value).toBe('');
-  press('Finish sign-in');
+  document.querySelector('form')?.requestSubmit();
   expect(request).not.toHaveBeenCalled();
+});
+
+it('IT-9: one click copies the code of Codex and then opens the page of OpenAI', async () => {
+  const copied = clipboard(true);
+  const { say, opened, opener } = open('codex');
+  expect(opener, 'an empty tab would take the focus, and the browser would refuse the copy').not.toHaveBeenCalled();
+  say('CHALLENGE', { url: 'https://auth.openai.com/codex/device', code: 'AB12-CD34E' });
+  await settled();
+  expect(copied).toEqual(['AB12-CD34E']);
+  expect(opened).toEqual(['https://auth.openai.com/codex/device']);
+  expect(text()).toContain('Copied');
+  expect(link()?.textContent).toBe('Open the page again');
+});
+
+it('IT-9: when the browser refuses the copy, the page stays closed and its button carries the code', async () => {
+  clipboard(false);
+  const { say, opened } = open('codex');
+  say('CHALLENGE', { url: 'https://auth.openai.com/codex/device', code: 'AB12-CD34E' });
+  await settled();
+  expect(opened).toEqual([]);
+  expect(link()?.textContent).toBe('Open the OpenAI page');
+  const copied = clipboard(true);
+  link()?.addEventListener('click', (event) => { event.preventDefault(); });
+  link()?.click();
+  await settled();
+  expect(copied).toEqual(['AB12-CD34E']);
+});
+
+it('IT-9: one click opens the page of Anthropic, and a paste of the whole code finishes', async () => {
+  const { say, opened, request } = open('claude_code');
+  say('CHALLENGE', { url: CLAUDE });
+  await settled();
+  expect(opened).toEqual([CLAUDE]);
+  const input = document.querySelector('input') ?? expect.fail('no field');
+  expect(document.activeElement).toBe(input);
+  paste(input, 'an address from somewhere');
+  expect(request, 'a different paste waits for the person').not.toHaveBeenCalled();
+  paste(input, `${'a'.repeat(40)}#${'b'.repeat(40)}`);
+  await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
+  expect(text()).toContain('Checking with Anthropic');
+});
+
+it('IT-9: no empty tab waits while the hub installs the program, and a browser that opens none leaves the button', async () => {
+  const { say, close } = open('claude_code', false, false);
+  say('INSTALLING');
+  expect(close).toHaveBeenCalled();
+  say('CHALLENGE', { url: CLAUDE });
+  await settled();
+  expect(link()?.textContent).toBe('Open the Anthropic page');
+});
+
+it('IT-9: an address that is not the page of the vendor opens nothing', async () => {
+  const { say, opened, close } = open('claude_code');
+  say('CHALLENGE', { url: 'https://claude.com.evil.example/cai/oauth/authorize' });
+  await settled();
+  expect(opened).toEqual([]);
+  expect(close).toHaveBeenCalled();
 });

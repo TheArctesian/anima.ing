@@ -66,7 +66,11 @@
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
 - Compared: `58b21da20a4f181d4db4e35da46fe57e71c99d36` (2026-12-29, OS3-R30, AOS-048), by source. The new card "Machine check" is only on the Overview of a device with Anima OS, inside "Device details". The card is drawn in Frame 9 of [the overview mockup](../device-overview-v2/index.html). This prototype does not draw it.
 
+- Compared: `65305319bce8f4bef10c9ef6a3bc7382d5170584` (2026-12-29, HM-T70), by source. The change is in the dialog that opens after "Enroll another device": a choice between the app and the command line, drawn in [computer-install](../computer-install/index.html). This mockup does not draw that dialog, and the page around it is the same.
+
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the Device details disclosure in light at 1280 px. Work opens below About in the right column. Focus clears the dividers and both switches remain visible. The specimen shows the disclosure structure only.
+
+- Compared: `ed48f0e45ee0dbe9f7555bb40ea3f7bcc8720fe2` (2026-12-30, HM-T70), by source, after a merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
 
 - Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. Frame 9 of [the overview mockup](../device-overview-v2/index.html) draws the card; this prototype does not. No new picture was made.
 
@@ -95,3 +99,9 @@
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. Device cards stay behind both cloud dialogs. The location and size controls use a single column on the narrow profile, and the unavailable location disables creation.
 
 - Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The mobile cloud setup dialog uses touch sizing below 768px. The incoming daemon controls are confined to Settings. Neither changes the metric cards or resource trend hierarchy in Overview.
+
+- Compared: `1eab0446f0b13758823e1cedc9f834ac46d296d8` (2026-12-31), by source. Only device Settings shows the Code tools review error and the Review again button. The extra space between them leaves the Overview metric cards and resource trends unchanged.
+
+- Compared: `212d3f36a4ddacc1cbe684597544368b7425b1c7` (2026-12-30, HM-T70), by source, after a second merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
+
+- Compared: `4f98d6a13ea599a3e99954cfae3866179143ea4c` (2026-12-31, HM-T70), by source, after a third merge of `dev`. The layout files that differ from `dev` are `DevicesPage.svelte` and the install command of a cloud server, both of this branch and compared in its own line above. `dev` made the cloud dialog solid, with larger controls on a phone; the install command sits inside it, and `cloud-draft.spec.ts` passes on the merged build at 320 and 390 px in Chromium, WebKit and Firefox. The panel of this branch, "Enroll another device", is a different panel, which `dev` did not change. The other changes of `dev` have their own lines. No new picture was made.

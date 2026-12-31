@@ -220,6 +220,40 @@ Codes beside the existing ones: `bad_path`, `not_a_folder`, `changed`, `unfinish
 
 `list` and `show` also give `lastPointAt`: the time of the newest restore point in Unix seconds, or null when there is none or its time is not known. Points of a running copy do not count.
 
+### Daily restore points and low space
+
+The server makes one restore point of each folder every day at about 02:30 (`anima-folders-daily.timer`) and keeps the newest of each of the last 7 days and 4 weeks that have one. It is on by default, also on a server that gets it with an update; the NixOS option `services.anima-folders.dailyRestorePoints` turns it off. A restore point is on the same drive, so it is not a backup.
+
+Space is low when less than the reserve is free: a tenth of the drive, at least 5 GiB and at most 50 GiB. Then the server removes daily points by itself, the oldest first, until the reserve and a quarter of it are free. It looks every 15 minutes (`anima-folders-room.timer`, `anima-os-folders make-room`) and before and after the daily work of each folder. One point goes at a time, and the next one only after Btrfs gave its space back. The server never removes by itself: a point that a person made, the newest point of a folder, a point younger than 48 hours, the point of a running copy, or a point of a folder that a copy uses now. It stops when three points in a row gave back less than a hundredth of what is missing, and the counts show less than a tenth of it in the points that may go. Bytes count there only when no point that stays holds them; for a folder that was restored from a point, or whose point was restored, only the bytes that the drive counts for one point alone. It goes on when that changes.
+
+On a day with low space the new point of a folder takes the place of its oldest daily one. When that one is younger than 48 hours, when there is none, or in the state `other_files`, nothing is replaced and no point is made (`no_space`).
+
+Which daily points are the newest is the order in which they were made, not their dates: after a clock that was ahead, the new points stay and the wrong ones go in their turn. The point of a copy goes by itself only when the daily work saw it on more than seven days and no backup runs.
+
+`list`, `show` and `list-points` leave out a point as soon as the server deleted it, and `restore-point` from it answers `not_found`. The record names it until the delete is written to the drive. A power loss before that can bring the point back, and then it is shown again.
+
+A removed point counts as gone also when the drive has no space to write the folder record; the record is written later. For this the server keeps a file of 16 MiB (`/persist/anima-folders/spare`), which it gives up when a write of the record fails, and makes again when enough is free. Another program can take that space first; then a person must delete something.
+
+A daily point does not count in the space that folders promise, because it goes when space is low. A point of a person does.
+
+The folder service makes one change at a time, in the order in which the requests came. Only `list` does not wait for its turn: it shows the folders as the last whole change left them, with the used and free space of this moment. A change is in each `list` that is asked after its answer, except the name of a folder, and whether it is in Removed or erased, while the sharing broker does not agree (see People and sharing on the home network). `changeSeconds` of `list` is null, or for how many seconds the oldest change waits or runs that this list does not show, or for how long the sharing broker does not agree. A caller that did not wait for the answer of its change cannot tell from a `list` with a number there that the change was not made. Each other request waits for the changes before it, `show`, `list-points` and `list-files` too. When 64 requests wait, one more gets `busy`.
+
+Daily points are fast enough with full quotas (R-992) in the VM test `dailyPoints`, with 120 operations a second and 12 folders of 5,000 small files: run 52900970498 (commit `a5fb048302`) answered YES, and `list` took at most 1.7 s (limit 5). Run 52891379907 (commit `876bbbe848`) had answered NO with 5.5 s, because `list` still waited for the daily work of a folder then. No real hard drive was measured.
+
+| `action` | Fields | `data` |
+| --- | --- | --- |
+| `daily` | `id` | `{}`. The daily work of one folder. `copying`: a backup reads the folder or Bring over fills it now |
+| `make-room` | none | `step`: `removed` or `waiting` (ask again after a moment), `enough`, or `kept` (space is low and nothing more goes) |
+| `note-missed` | `id`, `code` | `{}`. The daily run gives the reason of a day with no point. It does not wait for maintenance |
+
+`daily` and `make-room` need a clock that a time server set (`clock_not_set`), and change nothing before that.
+
+`list` and `show` give for each folder `daily`: `lastAt` (the time of the newest daily point, or null), `missed` (null, or `code` and `at`), `removedForSpace` (how many points went because space was low) and `removedForSpaceAt` (the last time, or null). `missed.code` is `busy` (maintenance), `copying`, `clock_not_set`, `no_space`, `missing` (the files are not on the drive) or `failed`; `missed.at` is null when the clock was not set. The next daily work that succeeds clears `missed`.
+
+`list` also gives `room` for the drive of all folders: `state`, `since` (when the state began, or null), `freeBytes`, `lowBelowBytes` and `enoughAboveBytes` (null when they cannot be read). `state` is `enough`, `removing`, `other_files` (space is low, and the restore points do not hold what fills the drive, so they are kept), `kept_points` (space is low, and what fills the drive is in points that the server keeps, the newest ones or those of a person, or the counts of the drive do not tell it) or `no_more_points` (space is low, and only points are left that the server does not remove). It is the state at the last look, and `freeBytes` is of this moment.
+
+These facts are in `/persist/anima-folders/daily.json`, beside the folder record. An older version ignores the file, and a damaged one starts again empty.
+
 ## Bring over
 
 `anima-os-bring-over` copies folders from a USB drive or an old server (SMB 3.0 or later) into one shared folder. It never changes the source. Only root can run it. It reads one JSON object of at most 1 MiB on standard input and prints `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. It exits 0 only when `ok` is true.
@@ -283,7 +317,9 @@ When a change reaches its time limit, the session says that it may still finish 
 
 A job with `cancelling: true` is work in progress with the step `cancelling`, and does not need a person. When it is `interrupted`, the cancel stopped half way: it needs the person, who can cancel again. A `ready` job with the error `not_found` has the step `nothing-left` in place of `ready-to-copy`: the person can only cancel it.
 
-`folder-rename`, `folder-remove` and `folder-undelete` can also change a share, so a change of a folder has 90 seconds and `folder-purge` 150. `still_shared` has its own sentence: the change is saved, and the person must restart the server.
+`folder-rename`, `folder-remove` and `folder-undelete` can also change a share, so a change of a folder has 90 seconds and `folder-purge` 150. `still_shared` has its own sentence: the change is saved, the server tries again by itself, the person may try again too, and restarts the server when sharing does not follow after some minutes.
+
+`room` and `changeSeconds` of `folders`, and `daily` of each folder, are passed on as the program gives them; an older program does not give them, and the page then says nothing about them. While `changeSeconds` is a number, the page Folders says that a change is not finished and reads the list again every three seconds. After a late answer to `folder-point-add` it takes no second one for that folder before `folder-details` answered again. `no_space` has its own words for `folder-create`, `folder-set-limit`, `folder-undelete`, `folder-point-add` and `folder-point-restore`.
 
 ## Sharing and the people of a copy in the console
 
@@ -339,7 +375,7 @@ A person has a name of 1 to 32 letters, digits, spaces and `-_.'`. Capital lette
 
 Codes: `not_found`, `name_taken`, `bad_name`, `bad_folder_name`, `bad_password`, `weak_password`, `too_many`, `in_use` (the folder is in Removed), `not_confirmed`, `changed` (the server is not on that network now), `still_open`, `has_people`, `bad_copy`, `not_running`, `bad_request`, `failed`.
 
-A folder that is renamed, removed, put back or erased changes its share before `anima-os-folders` replies. When that cannot be made sure, the change of the folder stays and the reply is `still_shared`. When the sharing broker does not run, only a stopped Samba is proof. A folder made from a restore point is shared with nobody. Wait up to 90 seconds for the reply of a change in either program.
+A folder that is renamed, removed, put back or erased changes its share before `anima-os-folders` replies. When that cannot be made sure, the change of the folder stays and the reply is `still_shared`. Until the sharing broker agrees, `changeSeconds` of `list` is a number, and `list` shows each folder with the `name` and `removed` that were agreed last. An erased folder stays in the list, without points. All else in the list is new. A folder that is made meanwhile is in the list with its first name; its request gets the normal answer, because nobody can open the folder yet. `show` is always the folder as it is now, so a program takes the name for a `confirm` from there. The sharing broker is asked again about 15 seconds after each refusal, and with each change of a name or a place, so a caller does not have to repeat the change; the same `rename` again gets a good answer only when the sharing broker agrees. Only after a start of `anima-os-folders` is no earlier state known: `list` then shows the record, with a number in `changeSeconds` until the sharing broker agreed for the first time. When the sharing broker does not run, only a stopped Samba is proof. A folder made from a restore point is shared with nobody. Wait up to 90 seconds for the reply of a change in either program. The question to the sharing broker takes at most 60 seconds for a change and 10 seconds when `anima-os-folders` asks again by itself. So while the sharing broker hangs, one change needs up to 70 seconds and the time of its own work on the drive, and each change of a name or a place that waits before it adds up to 60 seconds more. The 90 seconds can then be too short. A change whose caller left while it waited is not made. One that had begun is made, and `show` tells.
 
 The record `/persist/anima-sharing/people.json` holds the NT key of each password, because SMB needs it. That key opens the shares like the password itself. Only root can read it. The encrypted backup of the server holds it (R-997), and no other copy: the plan, the lists and the restore of files never show it. Files in a shared folder belong to `anima-files`, whoever wrote them. The directory `data` of each folder, shared or not, has one more entry in its access list: `user:root:--x`. Samba needs it to close a share, because it runs without the right to pass the modes of files. It lets root enter the directory, not list or change it. Nothing below `data` gets it, and the rights of `anima-files` and of applications stay the same.
 

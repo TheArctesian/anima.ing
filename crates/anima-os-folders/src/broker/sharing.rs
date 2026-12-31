@@ -3,24 +3,28 @@
 mod tests;
 
 use crate::{Error, Result, known};
+use rustix::net::{
+    self, AddressFamily, SocketAddrUnix, SocketFlags, SocketType, socket_with,
+    sockopt::{Timeout, set_socket_timeout},
+};
 use serde_json::Value;
 use std::{
     io::{self, Read as _, Write as _},
     net::Shutdown,
     os::unix::net::UnixStream,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::Command,
     time::{Duration, Instant},
 };
 
-/// Samba has 5 seconds to end its connections, and a router some seconds to answer.
-const WAIT: Duration = Duration::from_mins(1);
+/// A question that has no time left still gets this much, because zero is no limit.
+const LEAST: Duration = Duration::from_millis(100);
 const MAX_ANSWER: u64 = 4096;
 
 pub struct Shares {
     socket: PathBuf,
     /// Whether Samba is known to be stopped.
-    are_closed: fn() -> bool,
+    are_closed: fn(Duration) -> bool,
     /// How long that program and Samba have to stop or to start again.
     patience: Duration,
 }
@@ -34,24 +38,25 @@ impl Shares {
         }
     }
 
-    /// Wait until the shares agree with the folder record. When that program does not run, only a
+    /// Wait until the shares agree with the folder record, and no longer than `limit`. When that program does not run, only a
     /// stopped Samba is proof: the program reads the record again before it starts Samba.
-    pub fn follow(&self) -> Result<()> {
+    pub fn follow(&self, limit: Duration) -> Result<()> {
         let began = Instant::now();
+        let left = || limit.saturating_sub(began.elapsed()).max(LEAST);
         loop {
-            match UnixStream::connect(&self.socket) {
+            match connect(&self.socket, left()) {
                 Err(error)
                     if [io::ErrorKind::NotFound, io::ErrorKind::ConnectionRefused]
                         .contains(&error.kind()) =>
                 {
-                    if (self.are_closed)() {
+                    if (self.are_closed)(left()) {
                         return Ok(());
                     }
                 }
-                Ok(mut stream) => return agree(&mut stream),
+                Ok(mut stream) => return agree(&mut stream, left()),
                 Err(error) => return Err(unsure(&error)),
             }
-            if began.elapsed() >= self.patience {
+            if began.elapsed() >= self.patience.min(limit) {
                 return Err(Error::StillShared);
             }
             std::thread::sleep(Duration::from_millis(200));
@@ -59,8 +64,18 @@ impl Shares {
     }
 }
 
-fn agree(stream: &mut UnixStream) -> Result<()> {
-    let answer = ask(stream).map_err(|error| unsure(&error))?;
+/// A program that hangs takes no connection, and the queue at its socket gets full. `UnixStream` would
+/// wait there for ever.
+fn connect(path: &Path, limit: Duration) -> io::Result<UnixStream> {
+    let flags = SocketFlags::CLOEXEC;
+    let socket = socket_with(AddressFamily::UNIX, SocketType::STREAM, flags, None)?;
+    set_socket_timeout(&socket, Timeout::Send, Some(limit))?;
+    net::connect(&socket, &SocketAddrUnix::new(path)?)?;
+    Ok(socket.into())
+}
+
+fn agree(stream: &mut UnixStream, limit: Duration) -> Result<()> {
+    let answer = ask(stream, limit).map_err(|error| unsure(&error))?;
     let answer: Value = serde_json::from_slice(&answer).map_err(|_| Error::StillShared)?;
     if answer["ok"] == true {
         Ok(())
@@ -75,15 +90,16 @@ fn unsure(error: &io::Error) -> Error {
 }
 
 /// A unit that starts or stops is neither of the two words, and a question that fails gives none.
-fn samba_is_stopped() -> bool {
+fn samba_is_stopped(limit: Duration) -> bool {
     let mut question = Command::new("timeout");
-    question.args(["10", "systemctl", "is-active", known::SAMBA]);
+    let limit = limit.min(Duration::from_secs(10)).as_secs_f32().to_string();
+    question.args([&*limit, "systemctl", "is-active", known::SAMBA]);
     let answer = question.output().map(|output| output.stdout);
     answer.is_ok_and(|word| [&b"inactive"[..], b"failed"].contains(&word.trim_ascii()))
 }
 
-fn ask(stream: &mut UnixStream) -> io::Result<Vec<u8>> {
-    stream.set_read_timeout(Some(WAIT))?;
+fn ask(stream: &mut UnixStream, limit: Duration) -> io::Result<Vec<u8>> {
+    stream.set_read_timeout(Some(limit))?;
     stream.write_all(br#"{"action":"follow"}"#)?;
     stream.shutdown(Shutdown::Write)?;
     let mut answer = Vec::new();

@@ -86,7 +86,10 @@ The daemon reads the switch at its start and each 15 seconds. It loads a voice c
 - When a condition above ends, the daemon publishes `stopped` at once, lets a request that runs end in at most 60 seconds (CAP-013), and
   then unloads the copy. When the voice switch goes off, it does the same, and the choice copy gets its own `keep` again.
 - After `load_crash`, `probe_failed` or `copy_changed` there is no new load by itself until the person runs `on` again or the runtime
-  changes. After a different failure, the next try waits for the interval of a pin.
+  changes. After a different failure, the next try waits for the interval of a pin, or until a person asks for the model
+  (R-1005): the desktop application runs `anima-daemon voice-models again --application` when the person holds the
+  talk key and the reason is `load_failed` or `memory_busy`. The daemon sees it in at most 15 seconds and tries once. It changes
+  no other condition of this section, unloads nothing that the next try would not, and `again` has the guard of `on` (Section 2).
 - An order of the hub to unload, stop or delete a voice copy is obeyed (`stopped_by_hub`). The daemon keeps that state in its state folder,
   also after a restart, until a person runs `on` again or the hub orders a load of the copy.
 

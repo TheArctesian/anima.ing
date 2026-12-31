@@ -291,7 +291,7 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .notice.info .ic { color: var(--text-secondary); }
 .v2 .notice .row { margin-top: var(--space-3); }
 
-/* ---------- Dialog (frame 1) ---------- */
+/* ---------- Dialog (frame 4) ---------- */
 .v2 .scrimmed { flex: 1; display: flex; }
 .v2.modal { position: relative; }
 .v2.modal::after { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--scrim); }
@@ -311,12 +311,12 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2.phone .ghostlist { padding: 0 var(--space-4); }
 .v2 .ghostlist i { display: block; height: var(--space-12); background: var(--surface-raised); border-radius: var(--radius-md); }
 
-/* ---------- Board of refusals (frame 6) ---------- */
+/* ---------- Board of refusals (frame 9) ---------- */
 .v2 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .v2.phone .grid2 { grid-template-columns: minmax(0, 1fr); }
 .v2 .caption { font-size: var(--t-xs); color: var(--text-secondary); font-weight: 500; letter-spacing: 0.01em; }
 
-/* ---------- What the script prints (frame 7) ---------- */
+/* ---------- What the script prints (frame 10) ---------- */
 .v2 .stops { display: flex; flex-direction: column; }
 .v2 .stops li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); padding: var(--space-3) 0; border-top: var(--border-thin) solid var(--border-subtle); font-size: var(--t-sm); }
 .v2.phone .stops li { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
@@ -342,7 +342,7 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2.phone details.fold > summary { min-height: var(--target-min-touch); }
 .v2 details.fold > .card { margin-top: var(--space-3); }
 .v2 .line.short { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: none; cursor: pointer; }
-/* The dialog keeps its head in view and scrolls its body (frame 3 is drawn at the height of a real window). */
+/* The dialog keeps its head in view and scrolls its body (frame 6 is drawn at the height of a real window). */
 .v2 .dialog.wide .dhead { position: sticky; top: calc(-1 * var(--space-6)); z-index: 1; margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-6)) 0; padding: var(--space-4) var(--space-6); background: var(--surface-overlay); border-bottom: var(--border-thin) solid var(--border-subtle); }
 .v2.phone .dialog.wide .dhead { top: calc(-1 * var(--space-4)); margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0; padding: var(--space-2) var(--space-4); }
 .v2.real { height: 900px; overflow: hidden; }
@@ -363,7 +363,7 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </head>
 <body>
 <h1 class="board">Add a computer with no application</h1>
-<p class="about">The dialog that gives the one line which installs the link and the daemon on a computer with no Anima application (HM-T33, Section 8.1 of hosted-mode.md, rulings R-359 to R-363). Ruled by the user on 2026-11-22 (a dialog over Devices; the install code hidden, with Show and Copy; live progress; the line cut short, with Copy and Show; Linux x86_64 first). Not built. The names, the version, the times and the SHA-256 values are examples. It opens from the "Add device" dialog of Devices and stays a dialog over Devices.</p>
+<p class="about">The dialog that gives the one line which installs the link and the daemon on a computer with no Anima application (HM-T33, Section 8.1 of hosted-mode.md, rulings R-359 to R-363). Ruled by the user on 2026-11-22 (a dialog over Devices; the install code hidden, with Show and Copy; live progress; the line cut short, with Copy and Show; Linux x86_64 first). Changed on 2026-12-29 (task HM-T70): the way in is "Enroll another device", "Command line", and the code is in the line for 10 minutes. Frames 1 to 3 show what is built. Frames 4 to 10 are the earlier design, which is not built. The names, the version, the times and the SHA-256 values are examples. It opens from the "Add device" dialog of Devices and stays a dialog over Devices.</p>
 <p class="switches"><a href="?theme=dark&amp;w=1440">Dark 1440</a><a href="?theme=light&amp;w=1440">Light 1440</a><a href="?theme=dark&amp;w=390">Dark phone</a><a href="?theme=light&amp;w=390">Light phone</a></p>
 
 <template id="side">
@@ -414,6 +414,79 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <div class="v2 modal" data-frame>
   <slot-side></slot-side>
   <main class="page">
+    <header class="head"><h1 style="font-size: var(--t-display); font-weight: 200; letter-spacing: -0.03em;">Devices</h1></header>
+    <div class="scrimmed">
+      <div class="ghostlist" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="dialog" role="dialog" aria-modal="true" aria-label="Enroll another device">
+        <h2>Enroll another device<button class="iconbtn" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></h2>
+        <span class="seg" role="group" aria-label="How the device enrolls"><span>Anima app</span><span class="on">Command line</span></span>
+        <p>For a server, or a computer without the Anima app. You paste one command in its terminal.</p>
+        <div class="field"><label for="built-name">Computer name</label><span class="input"><input id="built-name" style="border:0;outline:0;background:none;flex:1;min-width:0;"></span><span class="hint">Its name in Devices.</span></div>
+        <label><input type="checkbox" checked> Let Anima start Claude Code and Codex sessions there</label>
+        <div class="row"><button class="btn primary" type="button">Make command</button></div>
+        <div class="row"><button class="btn quiet" type="button">Back</button></div>
+      </div>
+    </div>
+  </main>
+</div>
+<figcaption>1. Built (HM-T70). "Add device", then "Enroll another device", with the choice "Command line". The hub refuses a name that two devices of the link have, and says so when it has no private link; the text is under the name.</figcaption>
+</figure>
+
+<figure>
+<div class="v2 modal" data-frame>
+  <slot-side></slot-side>
+  <main class="page">
+    <header class="head"><h1 style="font-size: var(--t-display); font-weight: 200; letter-spacing: -0.03em;">Devices</h1></header>
+    <div class="scrimmed">
+      <div class="ghostlist" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="dialog" role="dialog" aria-modal="true" aria-label="Enroll another device">
+        <h2>Enroll another device<button class="iconbtn" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></h2>
+        <span class="seg" role="group" aria-label="How the device enrolls"><span>Anima app</span><span class="on">Command line</span></span>
+        <p>On build-01, log in as the user that will run Anima, not as root. Paste this command in the terminal. Nobody signs in there.</p>
+        <div class="field"><span class="note">Command</span><div class="row"><div class="line" style="flex:1;min-width:0;">curl -fsSL https://anima.ing/install.sh | ANIMA_INSTALL_CODE='••••••••' sh</div><button class="btn" type="button">Copy command</button></div></div>
+        <div class="row" style="justify-content:space-between;"><span class="note">Works once. Expires in 9:59</span><button class="btn quiet" type="button" aria-expanded="false">Show code</button></div>
+        <p class="note">Waiting for build-01.</p>
+        <div class="row"><button class="btn" type="button">Add another computer</button></div>
+        <div class="row"><button class="btn quiet" type="button">Back</button></div>
+      </div>
+    </div>
+  </main>
+</div>
+<figcaption>2. Built (HM-T70). The command. The code is covered until "Show code"; "Copy command" copies it whole. The time counts down from 10:00.</figcaption>
+</figure>
+
+<figure>
+<div class="v2 modal" data-frame>
+  <slot-side></slot-side>
+  <main class="page">
+    <header class="head"><h1 style="font-size: var(--t-display); font-weight: 200; letter-spacing: -0.03em;">Devices</h1></header>
+    <div class="scrimmed">
+      <div class="ghostlist" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="dialog" role="dialog" aria-modal="true" aria-label="Enroll another device">
+        <h2>Enroll another device<button class="iconbtn" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></h2>
+        <span class="seg" role="group" aria-label="How the device enrolls"><span>Anima app</span><span class="on">Command line</span></span>
+        <p class="note">build-01 joined. Its daemon is starting.</p>
+        <div class="rule"></div>
+        <p>build-01 is in Devices.</p>
+        <div class="row"><button class="btn" type="button">Add another computer</button></div>
+        <div class="rule"></div>
+        <p>The code expired. Make a new command.</p>
+        <div class="row"><button class="btn primary" type="button">Make a new command</button><button class="btn" type="button">Add another computer</button></div>
+        <div class="rule"></div>
+        <p>build-01 joined, but its daemon did not start in time, so it is not in Devices. Make a new command and paste it there.</p>
+        <div class="row"><button class="btn primary" type="button">Make a new command</button><button class="btn" type="button">Add another computer</button></div>
+        <div class="row"><button class="btn quiet" type="button">Back</button></div>
+      </div>
+    </div>
+  </main>
+</div>
+<figcaption>3. Built (HM-T70). The four states that take the place of the command: the computer joined, it is in Devices, the code expired, or the computer joined and did not come into Devices. They are drawn together here; the dialog shows one.</figcaption>
+</figure>
+
+<figure>
+<div class="v2 modal" data-frame>
+  <slot-side></slot-side>
+  <main class="page">
     <header class="head"><h1 class="display" style="font-size: var(--t-display); font-weight: 200; letter-spacing: -0.03em;">Devices</h1></header>
     <div class="scrimmed">
       <div class="ghostlist" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -426,7 +499,7 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
   </main>
 </div>
-<figcaption>1. The way in. The "Add device" dialog of Devices gets a third choice, "Add a computer with no application", which goes on in the same dialog (frames 2 to 7). The other two choices do not change. (The blue edge marks the new choice in this mockup only.)</figcaption>
+<figcaption>4. The way in. The "Add device" dialog of Devices gets a third choice, "Add a computer with no application", which goes on in the same dialog (frames 5 to 10). The other two choices do not change. (The blue edge marks the new choice in this mockup only.)</figcaption>
 </figure>
 
 <figure>
@@ -459,7 +532,7 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
   </main>
 </div>
-<figcaption>2. The form, in a wider dialog over Devices (ruling 1 B): Back goes to the three choices, Close ends the dialog. On a phone the dialog is a sheet that leaves the top bar in view. Its head (Back, the title, Close) stays in view while its body scrolls; frame 3 is drawn at the height of a real window to show that, and the other frames are drawn whole. The form: One name and one system; Linux x86_64 is chosen first, because most computers with no application are servers. "Make the line" asks the hub for an install code (createComputerInstall, a signed-in operator only). "What the line does" is a folded part under the steps in each state; it is open in frames 3 and 3b.</figcaption>
+<figcaption>5. The form, in a wider dialog over Devices (ruling 1 B): Back goes to the three choices, Close ends the dialog. On a phone the dialog is a sheet that leaves the top bar in view. Its head (Back, the title, Close) stays in view while its body scrolls; frame 6 is drawn at the height of a real window to show that, and the other frames are drawn whole. The form: One name and one system; Linux x86_64 is chosen first, because most computers with no application are servers. "Make the line" asks the hub for an install code (createComputerInstall, a signed-in operator only). "What the line does" is a folded part under the steps in each state; it is open in frames 6 and 6b.</figcaption>
 </figure>
 
 <figure>
@@ -497,14 +570,14 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             <li><span class="mk"></span><span class="t"><b>The daemon enrols and sends its first report</b></span><time>Not yet</time></li>
           </ol>
         
-          <details class="fold"><summary>If the script stops</summary><p class="note">The reasons and what to do: frame 7.</p></details>
+          <details class="fold"><summary>If the script stops</summary><p class="note">The reasons and what to do: frame 10.</p></details>
         </section>
         <slot-does></slot-does>
       </div>
     </div>
   </main>
 </div>
-<figcaption>3. The line is ready. The line shows cut short on one line with "…" (ruling 4 B). "Copy the whole line" always copies the whole real line, never the short text. "Show the whole line" opens it (frame 3b), so the person can read all of what they paste before they run it. The install code is apart from the line, because the script asks for it, and hidden, with "Show" and "Copy the code", and the time until it expires (15 minutes, LNK-003). "Cancel the code" ends the invite and the claim. Back after "Make the line" keeps the code alive; only "Change" and "Cancel the code" end it. The time is not a live region: a screen reader hears it at 5 minutes, at 1 minute and at the end only. The macOS line has <span style="font-family: monospace">shasum -a 256 -c -</span> and the target darwin-universal.</figcaption>
+<figcaption>6. The line is ready. The line shows cut short on one line with "…" (ruling 4 B). "Copy the whole line" always copies the whole real line, never the short text. "Show the whole line" opens it (frame 6b), so the person can read all of what they paste before they run it. The install code is apart from the line, because the script asks for it, and hidden, with "Show" and "Copy the code", and the time until it expires (15 minutes, LNK-003). "Cancel the code" ends the invite and the claim. Back after "Make the line" keeps the code alive; only "Change" and "Cancel the code" end it. The time is not a live region: a screen reader hears it at 5 minutes, at 1 minute and at the end only. The macOS line has <span style="font-family: monospace">shasum -a 256 -c -</span> and the target darwin-universal.</figcaption>
 </figure>
 
 <figure>
@@ -542,14 +615,14 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             <li><span class="mk"></span><span class="t"><b>The daemon enrols and sends its first report</b></span><time>Not yet</time></li>
           </ol>
         
-          <details class="fold"><summary>If the script stops</summary><p class="note">The reasons and what to do: frame 7.</p></details>
+          <details class="fold"><summary>If the script stops</summary><p class="note">The reasons and what to do: frame 10.</p></details>
         </section>
         <slot-does></slot-does>
       </div>
     </div>
   </main>
 </div>
-<figcaption>3b. "Show the whole line" opens it in place, wrapped, so the person can read each part of what they will paste into a shell before they run it: the address, the fingerprint of the script, the version, the target and the fingerprints of the two programs. The version is the accent colour. "Hide the whole line" folds it again; the button says which state it is in (aria-expanded on one element, the line). After Copy the button says "Copied the whole line" for a few seconds, and a status line tells a screen reader. The short line in frame 3 cannot be selected; a click on it opens the whole line, so no person pastes the short text.</figcaption>
+<figcaption>6b. "Show the whole line" opens it in place, wrapped, so the person can read each part of what they will paste into a shell before they run it: the address, the fingerprint of the script, the version, the target and the fingerprints of the two programs. The version is the accent colour. "Hide the whole line" folds it again; the button says which state it is in (aria-expanded on one element, the line). After Copy the button says "Copied the whole line" for a few seconds, and a status line tells a screen reader. The short line in frame 6 cannot be selected; a click on it opens the whole line, so no person pastes the short text.</figcaption>
 </figure>
 
 <figure>
@@ -571,14 +644,14 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             <li class="now"><span class="mk"></span><span class="t"><b>The daemon enrols and sends its first report</b><span>Usually less than a minute. After 3 minutes this step turns to a warning.</span></span><time></time></li>
           </ol>
         
-          <details class="fold"><summary>If the script stops</summary><p class="note">The reasons and what to do: frame 7.</p></details>
+          <details class="fold"><summary>If the script stops</summary><p class="note">The reasons and what to do: frame 10.</p></details>
         </section>
         <slot-does></slot-does>
       </div>
     </div>
   </main>
 </div>
-<figcaption>4. While the computer joins. The dialog sees the join on the link and then the device and its first report; each step gets its time. Step 1 shows done with the join, because the dialog cannot see the line run before that. Nothing for the person to do here.</figcaption>
+<figcaption>7. While the computer joins. The dialog sees the join on the link and then the device and its first report; each step gets its time. Step 1 shows done with the join, because the dialog cannot see the line run before that. Nothing for the person to do here.</figcaption>
 </figure>
 
 <figure>
@@ -615,7 +688,7 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
   </main>
 </div>
-<figcaption>5. Done. The status word and the tint say it, not the colour alone. The facts are what the hub set (R-362: kind Server, site Link). The lingering note shows for Linux only.</figcaption>
+<figcaption>8. Done. The status word and the tint say it, not the colour alone. The facts are what the hub set (R-362: kind Server, site Link). The lingering note shows for Linux only.</figcaption>
 </figure>
 
 <figure>
@@ -705,7 +778,7 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
   </main>
 </div>
-<figcaption>6. The refusals that the dialog can see. A and B come from the hub when the person makes the line (a name must point to at most one computer of the link, R-360). C: the 15 minutes of the invite. D: the dialog shows no line when the signature of the release record does not hold (R-361). E: after 3 minutes with no report the step turns to a warning. F: the choice in the dialog of frame 1. Each refusal shows in the same dialog. G: the name rule of frame 2. H: after "Cancel the code" or "Change"; a new code for a name also cancels each open invite of that name. I: a different device of the link sent the claim, which spends it (Section 8.1); the dialog learns it from the hub, which must say so (not yet in the contract). J: on macOS the line checks with shasum and names darwin-universal, and the removal path is the macOS folder (R-362).</figcaption>
+<figcaption>9. The refusals that the dialog can see. A and B come from the hub when the person makes the line (a name must point to at most one computer of the link, R-360). C: the 15 minutes of the invite. D: the dialog shows no line when the signature of the release record does not hold (R-361). E: after 3 minutes with no report the step turns to a warning. F: the choice in the dialog of frame 4. Each refusal shows in the same dialog. G: the name rule of frame 5. H: after "Cancel the code" or "Change"; a new code for a name also cancels each open invite of that name. I: a different device of the link sent the claim, which spends it (Section 8.1); the dialog learns it from the hub, which must say so (not yet in the contract). J: on macOS the line checks with shasum and names darwin-universal, and the removal path is the macOS folder (R-362).</figcaption>
 </figure>
 
 <figure>
@@ -735,7 +808,7 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
   </main>
 </div>
-<figcaption>7. What the script prints when it stops, and what to do (R-363, Section 8.1). A folded part under step 3 in frames 3 and 4; drawn open here. The words of the script are examples and come from deploy/bin/anima-install when the dialog is built.</figcaption>
+<figcaption>10. What the script prints when it stops, and what to do (R-363, Section 8.1). A folded part under step 3 in frames 6 and 7; drawn open here. The words of the script are examples and come from deploy/bin/anima-install when the dialog is built.</figcaption>
 </figure>
 
 </div>
@@ -749,8 +822,8 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   fill('slot-side', 'side');
   fill('slot-head', 'head');
   fill('slot-does', 'does');
-  // "What the line does" is open where the line shows (frames 3 and 3b).
-  document.querySelectorAll('figure').forEach((figure, index) => { if (index === 2 || index === 3) figure.querySelectorAll('details.fold').forEach((fold) => { fold.open = true; }); });
+  // "What the line does" is open where the line shows (frames 6 and 6b).
+  document.querySelectorAll('figure').forEach((figure, index) => { if (index === 5 || index === 6) figure.querySelectorAll('details.fold').forEach((fold) => { fold.open = true; }); });
   // Each dialog is modal and named by its own title.
   document.querySelectorAll('.dialog.wide').forEach((dialog, index) => {
     const title = dialog.querySelector('.dhead h2');
@@ -759,7 +832,7 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     dialog.setAttribute('aria-labelledby', title.id);
     dialog.setAttribute('aria-modal', 'true');
   });
-  // Frame 3 is drawn at the height of a real window, so the scroll of the dialog shows.
+  // Frame 6 is drawn at the height of a real window, so the scroll of the dialog shows.
   document.querySelectorAll('figure')[2].querySelector('[data-frame]').classList.add('real');
   document.querySelectorAll('[data-frame]').forEach((frame) => {
     frame.classList.add('v2');

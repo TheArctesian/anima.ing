@@ -87,6 +87,7 @@ async fn r782_a_run_on_a_one_click_computer_cannot_read_the_hub_root() {
     );
     let home = computer.home.to_str().expect("text");
     let env = env(&[("HOME", home), ("PATH", "/usr/bin:/bin")]);
+    let before = read(&computer.daemon).expect("reads");
     let text = run_in(&wall, &env, &computer.home, &script).await;
     assert!(
         !text.contains("key of the hub"),
@@ -95,10 +96,7 @@ async fn r782_a_run_on_a_one_click_computer_cannot_read_the_hub_root() {
     for word in ["refused", "hidden", "fixed", "of the person"] {
         assert!(text.contains(word), "{word} in {text}");
     }
-    assert_eq!(
-        read(&computer.daemon).expect("reads"),
-        read(&computer.daemon).expect("again")
-    );
+    assert_eq!(read(&computer.daemon).expect("reads again"), before);
 }
 
 /// The bus and the service manager of the person are out of reach: a unit started through

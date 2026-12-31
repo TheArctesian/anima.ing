@@ -1,14 +1,14 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 0.27 (2026-12-27) gives the output for a person its style (CMD-023, CMD-027, task T18). Version 0.26 (2026-12-25) builds MCP-025 and MCP-026 (R-120, tasks T11 to T13). Version 0.25 (2026-12-24) adds one command to `anima ssh` (CMD-030, RA-091), MCP-060, and builds MCP-024 (R-936). Version 0.24 (2026-12-23) adds `anima cloud account servers`, `anima cloud server import` and `forget`, and the tool `anima_cloud_found_servers` (R-930, CVM-T3). Version 0.23 (2026-12-23) adds `anima cloud account limit` and `anima cloud server end`, with no tool (R-929, CVM-T2). Version 0.22 (2026-12-23) adds `anima cloud account`, `anima cloud server` and five tools in the tool set `cloud` (R-928, CVM-T1). Version 0.21 (2026-12-19) adds `anima device os-update list`, `history` and `automatic`, and the MCP reads `anima_device_os_update_list` and `anima_device_os_update_history` (R-905, OS5-A7). Version 0.20 (2026-12-19) adds `anima update plan` and the MCP read `anima_update_plan` (R-914, OD-W72) to Section 7. Version 0.19 (2026-12-18) adds `anima update` and the MCP read `anima_update_status` (R-900, task U6-hub of the daemon and hub update plan) to Section 7; the rollout mutations have no tool. Version 0.17 (2026-12-15) adds the operator-only A2s storage check. Version 0.16 (2026-12-12) adds `anima agents tree raise`, `keep` and `approve` (TH83 and TH84 of agent-threads.md) to the commands with no MCP tool in Section 7. Version 0.15 (2026-12-12) records that `anima agents tree` (TH80 and TH82 of agent-threads.md, R-873) has no MCP tool, with the reason in Section 7. Version 0.14 (2026-12-11) adds `anima billing` and the tool set `billing` (`anima_billing_plan`) for the plan of the Anima.ing account (R-845, HM-T68); built on branch hub/billing-usage-20261211. Version 0.13 (2026-12-08) records R-770 (OD-THR149 to OD-THR152 of agent-threads.md): MCP tools may import, forget and start a new session on a node, and prompt and stop each thread; no tool answers, reads content or continues a session. Built by TH211 on branch sessions/th208-import-start. Version 0.12 (2026-12-08) records R-768: the exception of MCP-006 also lets a tool confirm the terms of a bot of Code (OD-THR141 B of agent-threads.md), with any write token; the tool waits for TH195. Version 0.11 (2026-12-08) records R-767: the exception of MCP-006 for agent sessions and bots of Code also holds for an API key of write scope; the tools wait for TH195 and TH201 of agent-threads.md, which the ruling names. Version 0.10 (2026-12-08) records R-766: MCP-006 gets an exception for agent sessions (list, start, run, pause, resume, stop and import them, and make, change and delete a bot of Code); no tool answers an approval or a question, changes "Who may ask", or reads or copies a sign-in. Not built; the tools wait for TH195 and TH201 of agent-threads.md. Version 0.9 (2026-12-04) records R-740, R-741 and R-739: Section 11 (`anima tui`) is approved, and TU2 to TU10 start when R8d is Done. Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built. Version 0.18 (2026-12-18) adds the monthly usage and extra use to `anima billing` and `anima_billing_plan` (R-906, HM-T69). Version 0.17 (2026-12-15) adds the operator-only A2s storage check. Version 0.16 (2026-12-12) adds `anima agents tree raise`, `keep` and `approve` (TH83 and TH84 of agent-threads.md) to the commands with no MCP tool in Section 7. Version 0.15 (2026-12-12) records that `anima agents tree` (TH80 and TH82 of agent-threads.md, R-873) has no MCP tool, with the reason in Section 7. Version 0.14 (2026-12-11) adds `anima billing` and the tool set `billing` (`anima_billing_plan`) for the plan of the Anima.ing account (R-845, HM-T68); built on branch hub/billing-usage-20261211. Version 0.13 (2026-12-08) records R-770 (OD-THR149 to OD-THR152 of agent-threads.md): MCP tools may import, forget and start a new session on a node, and prompt and stop each thread; no tool answers, reads content or continues a session. Built by TH211 on branch sessions/th208-import-start. Version 0.12 (2026-12-08) records R-768: the exception of MCP-006 also lets a tool confirm the terms of a bot of Code (OD-THR141 B of agent-threads.md), with any write token; the tool waits for TH195. Version 0.11 (2026-12-08) records R-767: the exception of MCP-006 for agent sessions and bots of Code also holds for an API key of write scope; the tools wait for TH195 and TH201 of agent-threads.md, which the ruling names. Version 0.10 (2026-12-08) records R-766: MCP-006 gets an exception for agent sessions (list, start, run, pause, resume, stop and import them, and make, change and delete a bot of Code); no tool answers an approval or a question, changes "Who may ask", or reads or copies a sign-in. Not built; the tools wait for TH195 and TH201 of agent-threads.md. Version 0.9 (2026-12-04) records R-740, R-741 and R-739: Section 11 (`anima tui`) is approved, and TU2 to TU10 start when R8d is Done. Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built.
+evidence: Version 0.32 (2026-12-31) adds Section 19: each device in the SSH programs of the person, on by default (R-1002), and four steps from a new device to a session (R-1000). The requirements of 19.2 are approved and OD-CMD12 is decided (R-1001); those of 19.2.1 are not approved. Version 0.27 (2026-12-27) gives the output for a person its style (CMD-023, CMD-027, task T18). Version 0.26 (2026-12-25) builds MCP-025 and MCP-026 (R-120, tasks T11 to T13). Version 0.25 (2026-12-24) adds one command to `anima ssh` (CMD-030, RA-091), MCP-060, and builds MCP-024 (R-936). Version 0.24 (2026-12-23) adds `anima cloud account servers`, `anima cloud server import` and `forget`, and the tool `anima_cloud_found_servers` (R-930, CVM-T3). Version 0.23 (2026-12-23) adds `anima cloud account limit` and `anima cloud server end`, with no tool (R-929, CVM-T2). Version 0.22 (2026-12-23) adds `anima cloud account`, `anima cloud server` and five tools in the tool set `cloud` (R-928, CVM-T1). Version 0.21 (2026-12-19) adds `anima device os-update list`, `history` and `automatic`, and the MCP reads `anima_device_os_update_list` and `anima_device_os_update_history` (R-905, OS5-A7). Version 0.20 (2026-12-19) adds `anima update plan` and the MCP read `anima_update_plan` (R-914, OD-W72) to Section 7. Version 0.19 (2026-12-18) adds `anima update` and the MCP read `anima_update_status` (R-900, task U6-hub of the daemon and hub update plan) to Section 7; the rollout mutations have no tool. Version 0.17 (2026-12-15) adds the operator-only A2s storage check. Version 0.16 (2026-12-12) adds `anima agents tree raise`, `keep` and `approve` (TH83 and TH84 of agent-threads.md) to the commands with no MCP tool in Section 7. Version 0.15 (2026-12-12) records that `anima agents tree` (TH80 and TH82 of agent-threads.md, R-873) has no MCP tool, with the reason in Section 7. Version 0.14 (2026-12-11) adds `anima billing` and the tool set `billing` (`anima_billing_plan`) for the plan of the Anima.ing account (R-845, HM-T68); built on branch hub/billing-usage-20261211. Version 0.13 (2026-12-08) records R-770 (OD-THR149 to OD-THR152 of agent-threads.md): MCP tools may import, forget and start a new session on a node, and prompt and stop each thread; no tool answers, reads content or continues a session. Built by TH211 on branch sessions/th208-import-start. Version 0.12 (2026-12-08) records R-768: the exception of MCP-006 also lets a tool confirm the terms of a bot of Code (OD-THR141 B of agent-threads.md), with any write token; the tool waits for TH195. Version 0.11 (2026-12-08) records R-767: the exception of MCP-006 for agent sessions and bots of Code also holds for an API key of write scope; the tools wait for TH195 and TH201 of agent-threads.md, which the ruling names. Version 0.10 (2026-12-08) records R-766: MCP-006 gets an exception for agent sessions (list, start, run, pause, resume, stop and import them, and make, change and delete a bot of Code); no tool answers an approval or a question, changes "Who may ask", or reads or copies a sign-in. Not built; the tools wait for TH195 and TH201 of agent-threads.md. Version 0.9 (2026-12-04) records R-740, R-741 and R-739: Section 11 (`anima tui`) is approved, and TU2 to TU10 start when R8d is Done. Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built. Version 0.18 (2026-12-18) adds the monthly usage and extra use to `anima billing` and `anima_billing_plan` (R-906, HM-T69). Version 0.17 (2026-12-15) adds the operator-only A2s storage check. Version 0.16 (2026-12-12) adds `anima agents tree raise`, `keep` and `approve` (TH83 and TH84 of agent-threads.md) to the commands with no MCP tool in Section 7. Version 0.15 (2026-12-12) records that `anima agents tree` (TH80 and TH82 of agent-threads.md, R-873) has no MCP tool, with the reason in Section 7. Version 0.14 (2026-12-11) adds `anima billing` and the tool set `billing` (`anima_billing_plan`) for the plan of the Anima.ing account (R-845, HM-T68); built on branch hub/billing-usage-20261211. Version 0.13 (2026-12-08) records R-770 (OD-THR149 to OD-THR152 of agent-threads.md): MCP tools may import, forget and start a new session on a node, and prompt and stop each thread; no tool answers, reads content or continues a session. Built by TH211 on branch sessions/th208-import-start. Version 0.12 (2026-12-08) records R-768: the exception of MCP-006 also lets a tool confirm the terms of a bot of Code (OD-THR141 B of agent-threads.md), with any write token; the tool waits for TH195. Version 0.11 (2026-12-08) records R-767: the exception of MCP-006 for agent sessions and bots of Code also holds for an API key of write scope; the tools wait for TH195 and TH201 of agent-threads.md, which the ruling names. Version 0.10 (2026-12-08) records R-766: MCP-006 gets an exception for agent sessions (list, start, run, pause, resume, stop and import them, and make, change and delete a bot of Code); no tool answers an approval or a question, changes "Who may ask", or reads or copies a sign-in. Not built; the tools wait for TH195 and TH201 of agent-threads.md. Version 0.9 (2026-12-04) records R-740, R-741 and R-739: Section 11 (`anima tui`) is approved, and TU2 to TU10 start when R8d is Done. Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built.
 ---
 
 # Anima command line and MCP plan
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
-Version 0.31 (2026-12-30): the row `bots` of Section 7 gives the reason that Stop everything is a command and not a tool (WKS-057, task WK9). Version 0.30 (2026-12-30): the row `bots` of Section 7 gives the reason that a message to the lead of a workstream is a command and not a tool (WKS-048, task WK5). Version 0.29 (2026-12-30): the server gives its logo to the MCP client (MCP-061). Version 0.28 (2026-12-29): the row `bots` of Section 7 names the two tools of workstreams and the reason that the tools of a lead are not tools of `anima mcp` (WKS-014, WKS-030, task WK4). Version 0.27 (2026-12-27): the sign-in choice is a list with arrow keys, and messages, tables and help have one style at a terminal (CMD-020, CMD-023, CMD-027, task T18). Version 0.26 (2026-12-25): the switch of MCP-025, the audit of MCP-026 and the switch in Settings are built (R-120, tasks T11 to T13). Version 0.25 (2026-12-24): `anima ssh DEVICE -- COMMAND` runs one command, MCP-060 tells an agent of it, and the change tools are `allow` with nothing saved (R-936, task T11). Version 0.24 (2026-12-23): Section 7 adds `anima cloud account servers` with the tool `anima_cloud_found_servers`, and `anima cloud server import` and `forget`, with the reason that they have no tool (R-930, CVM-T3). Version 0.23 (2026-12-23): Section 7 adds `anima cloud account limit` and `anima cloud server end`, with the reason that they have no tool (R-929, CVM-T2). Version 0.22 (2026-12-23): Section 7 adds `anima cloud account`, `anima cloud server` and five tools in the tool set `cloud` (R-928, CVM-T1). Version 0.21 (2026-12-19): Section 7 adds the MCP reads `anima_device_os_update_list` and `anima_device_os_update_history` to the tool set `devices`, with the reason that the automatic switch has no tool (R-905, OS5-A7). Version 0.20 (2026-12-19): Section 7 adds the MCP read `anima_update_plan` to the tool set `releases` (R-914, OD-W72). Version 0.19 (2026-12-18): Section 7 adds the MCP read `anima_update_status` to the tool set `releases`, with the reason that the rollout mutations have no tool (R-900, U6-hub).
+Version 0.32 (2026-12-31) adds Section 19: each device in the SSH programs of the person, on by default (R-1002), and four steps from a new device to a session (R-1000). The requirements of 19.2 are approved and OD-CMD12 is decided (R-1001); those of 19.2.1 are not approved. Version 0.31 (2026-12-30): the row `bots` of Section 7 gives the reason that Stop everything is a command and not a tool (WKS-057, task WK9). Version 0.30 (2026-12-30): the row `bots` of Section 7 gives the reason that a message to the lead of a workstream is a command and not a tool (WKS-048, task WK5). Version 0.29 (2026-12-30): the server gives its logo to the MCP client (MCP-061). Version 0.28 (2026-12-29): the row `bots` of Section 7 names the two tools of workstreams and the reason that the tools of a lead are not tools of `anima mcp` (WKS-014, WKS-030, task WK4). Version 0.27 (2026-12-27): the sign-in choice is a list with arrow keys, and messages, tables and help have one style at a terminal (CMD-020, CMD-023, CMD-027, task T18). Version 0.26 (2026-12-25): the switch of MCP-025, the audit of MCP-026 and the switch in Settings are built (R-120, tasks T11 to T13). Version 0.25 (2026-12-24): `anima ssh DEVICE -- COMMAND` runs one command, MCP-060 tells an agent of it, and the change tools are `allow` with nothing saved (R-936, task T11). Version 0.24 (2026-12-23): Section 7 adds `anima cloud account servers` with the tool `anima_cloud_found_servers`, and `anima cloud server import` and `forget`, with the reason that they have no tool (R-930, CVM-T3). Version 0.23 (2026-12-23): Section 7 adds `anima cloud account limit` and `anima cloud server end`, with the reason that they have no tool (R-929, CVM-T2). Version 0.22 (2026-12-23): Section 7 adds `anima cloud account`, `anima cloud server` and five tools in the tool set `cloud` (R-928, CVM-T1). Version 0.21 (2026-12-19): Section 7 adds the MCP reads `anima_device_os_update_list` and `anima_device_os_update_history` to the tool set `devices`, with the reason that the automatic switch has no tool (R-905, OS5-A7). Version 0.20 (2026-12-19): Section 7 adds the MCP read `anima_update_plan` to the tool set `releases` (R-914, OD-W72). Version 0.19 (2026-12-18): Section 7 adds the MCP read `anima_update_status` to the tool set `releases`, with the reason that the rollout mutations have no tool (R-900, U6-hub).
 
 Version 0.18 (2026-12-18): `anima billing` and `anima_billing_plan` also give the monthly usage and extra use of the account (R-906; HM-T69 of hosted-mode.md).
 Version 0.17 (2026-12-15) adds the A2s retained image check to Section 7 (R-884).
@@ -1780,7 +1780,7 @@ rights reserved"). This is an idea only: no code and no form is copied from it.
 
 The remote access sweep of 2026-11-28 read 19 tools in their source and 9 closed products in their documents (the note "Ideas from Remote Access" of the business vault; checked against `origin/dev` at `3ff9f95ba`). Each requirement in this section is Not approved. The order of the build is CMD-030: the hub API, then the command, then the MCP tool.
 
-Not in this section: `anima ssh-config` with a ProxyCommand through the hub, so that the plain `ssh`, `scp` and `rsync` work (idea 11 of the note). The hub holds the credential and checks the host key (INT-003), so that needs a new model of sign-in, a ruling and the security review.
+Not in this section: `anima ssh-config` with a ProxyCommand through the hub, so that the plain `ssh`, `scp` and `rsync` work (idea 11 of the note). The hub holds the credential and checks the host key (INT-003), so that needs a new model of sign-in, a ruling and the security review. Section 19 has it now.
 
 - **CMD-043.** Approved (R-529, OD-CMD7); its task waits for the build of RA-067, which R-644 (OD-73, 2026-12-02) approves as changed. Session quality on the command line. `anima sessions list` must show the numbers of RA-067 (design specification) for each live session, and `anima sessions list --watch --json` must stream them. When a session ends, the hub keeps one summary: the length, the end reason and the mean of each number, with no content (RA-008). Source: apache/guacamole-server@bb1ba8e `src/libguac/user-handlers.c:120-150` (Apache-2.0, idea: the processing lag). Idea 28.
 - **MCP-057.** Approved (R-529, OD-CMD7); its task waits for the build of RA-067, which R-644 (OD-73, 2026-12-02) approves as changed. The MCP tool that lists the sessions must also return the numbers of CMD-043. It stays a read tool, so MCP-006 holds. Today: the MCP session tools are List and End only (`crates/anima-cli/src/mcp/tools/sessions.rs:45`). Idea 28.
@@ -1818,3 +1818,179 @@ Interactive attach and tasks TH121 to TH128 are not this task.
 | Task | Work | State | Evidence |
 | --- | --- | --- | --- |
 | MRJ1 | Durable non-interactive remote jobs: remote supervision, stable idempotent identity, host/cwd/commit and PID/start identity, bounded recoverable output, atomic final status, unknown without completion, status/output and explicit cancellation. Keep authorization, secret and trust rules. Build hub API, command, then MCP (CMD-030). | Not started | Operator implementation approval, 2026-12-02. Separate branch from `origin/dev`; integrate with `fix/mcp-linux-auth`, without changing MI7. |
+
+## 19. Each device in the SSH programs of the person (19.2 approved, 19.2.1 not approved)
+
+Source: the operator, 2026-12-31 (R-1002). This section owns the function that REP-025 of
+[machine-profiles.md](../proposals/machine-profiles.md) named. It takes the subject that Section 16 left out.
+
+The goal: a person signs in to Anima.ing one time, and each device is then a machine in each program that uses SSH.
+Examples are Claude Code, Codex, Herdr, T3 Code, Zed, VS Code, `scp` and `rsync`. The person needs a hub and the
+command `anima`. The person does not need the graphical client.
+
+### 19.1 How it works
+
+The SSH configuration of the person gets one entry for each device. The entry starts `anima` as its `ProxyCommand`.
+`anima` speaks SSH to the program on the same computer, and it carries the session through the hub with the sign-in
+of the person, as `anima ssh` does. This part is the bridge. The hub keeps the credential of the device and compares
+the host key of the device (K4 Section 8.3). Thus the bridge needs no new key and no change on the device.
+
+### 19.2 Requirements (approved, R-1001)
+
+- **CMD-046.** On by default. A sign-in with `anima auth login` or in the desktop application must write the entries,
+  with no question. It must say one time how many devices it added, and give the command that turns the function off.
+  `anima ssh-config off` must remove each entry and must stay in force after the next sign-in. A sign-out must remove
+  the entries. A sign-in with an API key must write no entry (INT-003).
+- **CMD-047.** The file of the person stays correct. `anima` must change only its own marked block in `~/.ssh/config`.
+  The block must be at the start of the file and must end with `Match all`, so that the lines after it keep their
+  meaning. The write must be atomic and must keep the mode, the owner and a symbolic link. If the file is read-only,
+  `anima` must change nothing and must print the lines to add. If `ssh -G` refuses the new file, `anima` must put the
+  old file back.
+- **CMD-048.** Names. Each entry must have a concrete name, because some programs ignore a pattern. The name is the name
+  of the device in small letters, digits and hyphens. It must have no dot, so that it cannot hide a host of the internet.
+  If the person has an entry with that name, or two devices give the same name, the name must be `anima-<name>`, with a
+  number if necessary. After a new name of a device, the old name must continue to work until the device is deleted,
+  because other programs save it.
+- **CMD-049.** No question at a connection. The bridge must give its own host key, made on this computer, and the block
+  must name a file of known hosts that `anima` owns. The program must see no question about a host key, a password or a
+  passphrase. If the hub has no accepted host key or no credential for a device, the block must leave the device out, and
+  `anima ssh-config status` must say why.
+- **CMD-050.** What the bridge must carry: a terminal, a command with its exit status and separate standard error, SFTP,
+  many channels at the same time in one connection, and a forward from the program to a port on the loopback address of
+  the device. The programs in 19.3 start a server on the device and connect to it, so a terminal alone is not
+  sufficient. The bridge must refuse the forward of an agent, of X11, of a remote port and to an address that is not
+  loopback. It must carry a command with a terminal, which K4 does not have. One connection of a program must count as one session (RA-036), with one audit entry for its start and one
+  for each command (R-936).
+- **CMD-051.** A failure must be clear and quick. The bridge must never wait for input. It must write one line to standard
+  error with the cause and the next step, for example "The sign-in ended. Run: anima auth login". It must use the wake of
+  the hub for a device that sleeps. It must keep an idle connection alive.
+- **CMD-065.** Speed. The bridge must keep one session of the hub open for each connection of a program, and must open each
+  channel in it. When the two devices can reach each other, the bridge must use the direct path of DRS-012. A command in a
+  connection that is open must add at most one trip to the device. SC0 measured 4 s for each command without this, and 25 s
+  for Herdr to look at a device ([sc0-bridge.md](../research/ssh-programs/sc0-bridge.md)).
+- **CMD-052.** The list stays current with no action. A new device must appear, and a deleted device must go, in at most
+  5 minutes while the computer is awake (OD-CMD13). `anima` must write the files only if the content changed.
+- **CMD-053.** A program with its own list. For Claude Code, `anima` must add each device to `sshConfigs` in
+  `~/.claude/settings.json`, with the name "<device> (Anima)". It must do this only if that folder exists. It must
+  change only entries with its own identifiers. If the file is not correct JSON, it must change nothing and say so. A
+  program that reads the SSH configuration must get no code of its own.
+- **CMD-054.** `anima ssh-config status`, `on`, `off`, and `check [DEVICE]`. `check` must connect with the `ssh` of the
+  computer, as the other programs do. It must test the terminal, a command, SFTP and a forward, and must show the time to
+  the first answer. It must say if `claude`, `codex` and `herdr` are on the `PATH` of the login shell of the device.
+- **MCP-062.** The read tool `anima_ssh_config_status` and the change tool `anima_ssh_config_set` (on or off). They return
+  no secret and open no session (MCP-005, MCP-006). The change tool must also
+  show and hide many devices (CMD-062). `anima_cloud_server_create` and the reads of a device must give the
+  SSH name when there is one, so that an agent can tell the person which machine to select.
+
+### 19.2.1 From a new device to a session in four steps (R-1000; the text of the requirements is not approved)
+
+The person does four things for a new device:
+
+1. Paste one command on the device. The person copies it from Anima.ing.
+2. Approve one time, with the password of an administrator of that device.
+3. Sign in to Codex or Claude Code on the device. This is necessary one time for each device.
+4. Select the device in the program.
+
+After that, only step 4 is necessary. The count before this plan is 12: five to join and to open SSH in Anima.ing, four to
+set up SSH for a different program, and three to install, sign in and select. It is a count from the code and the
+documents, not a measured run.
+
+- **CMD-055.** The join must need no step of the person other than steps 1 and 2. It must end with one line that says that
+  the device is ready, and with the command of step 3 for each tool that it installed. A second run must continue after
+  a failed step and must not make a second device.
+- **CMD-056.** The join must turn on SSH as HM-T41 does (R-449), with one approval of the administrator for all its work.
+  The command must say before the approval that it opens SSH. `--no-ssh` must leave SSH off. If the device has an SSH
+  server that works, the join must use it and must not change its configuration.
+- **CMD-057.** The join must set up the sign-in of the hub, so that the person saves no login. The hub must make a new key
+  pair for this device only. The private key must stay in the hub (SEC-003) and must be bound to this device (SEC-011).
+  The join must add only the public key to the user that ran the command, with a mark, and with no permission to forward an
+  agent or X11. The removal of Anima.ing from the device must remove that line.
+- **CMD-058.** The join must vouch for the host key. It sends the public host key of the device through the link together
+  with its one-time claim. The hub must accept the key only with a valid claim and only for the device of that claim.
+  It must write an audit entry with the fingerprint and the words "accepted by the join". At the first connection, a
+  different key must stop the connection (SEC-007). After the join, a new host key must need a person, as today. The
+  daemon, an API key and an MCP tool must never accept a host key (MET-046, MCP-005).
+- **CMD-059.** The join must install the coding tools that the person selected when they made the command. Codex and Claude
+  Code are selected at first. It must use the installer that the vendor publishes, as the user and not as root. A tool
+  that is on the device must stay as it is. A failed tool must not stop the join. Anima.ing must never copy the sign-in
+  of a tool from one computer to a different one.
+- **CMD-060.** A server that Anima.ing makes in the cloud (CVM-030) must do steps 1 and 2 at its first start. The person then
+  does only steps 3 and 4.
+
+**Many devices at one time.** The operator asked for this on 2026-12-31: "should be able to mass pick of slecet multiple
+devices as well". The text of these requirements is not approved.
+
+- **CMD-061.** Set up many devices that Anima.ing has already. The person selects devices with the bulk selection of DEV-033,
+  or with `anima ssh-config setup --ids ... --count N`, `--tag <tag>` or `--all`. One confirmation starts the work for all
+  of them. For each device, Anima.ing must install the selected coding tools through the SSH session that it can already
+  open, with no visit to the device. A device whose SSH is off, or whose host key is not accepted, must stay unchanged, and
+  its line must give the command of step 1. The result must have one line for each device: ready, needs a step, or failed
+  with the cause. A failure must not stop the other devices, and a second run must do only what is missing. This is a bulk
+  action that runs a command on a device, which DEV-034 leaves out, so SC8 needs its own security review.
+- **CMD-062.** Select which devices the programs show. All devices that can open SSH are shown at first (CMD-046). The person
+  can show or hide many devices in one action: `anima ssh-config show` and `hide`, with the selectors of CMD-061. A hidden
+  device must stay hidden after a new sign-in. The choice is for the person, so that each of their computers has it.
+- **CMD-063.** Join many new devices. The person gives a number and a template for the names, and gets the pack of LNK-016:
+  one command for each device, in one list to copy or in one file with the mode 0600. Each code must work for one device
+  only. The coding tools and the tags must apply to the whole pack. The list must show which devices joined.
+- **CMD-064.** The sign-in of step 3 stays one for each device and tool. After CMD-061 or CMD-063, Anima.ing must show one list
+  of the devices that need it, and must open the sign-in of the next device when one ends.
+
+A program selects the machine of a session itself. Codex and Claude Code show one selection for each session, and Anima.ing
+cannot change that. One prompt for many devices is a function of the Code page, not of this section.
+
+The one-line installation is Section 8.1 of [hosted-mode.md](../proposals/hosted-mode.md) (HM-T33), its short form is HM-T70
+and the setup of SSH is HM-T41. These requirements extend that work and must not make a second installer. When SC6 is
+built, SEC-006 of the design specification and Section 6 of K4 get the exception of CMD-058 (CON-001).
+
+### 19.3 The programs (documents read on 2026-12-31; none is tested with Anima.ing)
+
+| Program | How it finds a machine | What the person does |
+| --- | --- | --- |
+| Codex | Concrete names in `~/.ssh/config` | Selects it. `codex` must be on the device, with a sign-in |
+| Claude Code | `sshConfigs`; it also accepts an SSH name | Selects it. The application installs its part on the device |
+| Herdr | A name of the SSH configuration | `herdr --remote <name>` |
+| T3 Code | The `ssh` of the computer (from a guide of a different vendor) | Adds an SSH environment with the name |
+| Zed, VS Code | The SSH configuration | Selects the name |
+| Cursor | Its own SSH extension, with reported defects | Selects the name |
+
+Not in this section: the cloud environments of Codex, which run only at OpenAI, and the self-hosted environments of
+Claude Code, which need a Team or Enterprise account and a key that an administrator makes.
+
+### 19.4 Security
+
+A program that runs as the person can already use `anima ssh` (R-936). The entries make this easier to find, and
+CMD-050 adds the forward to a loopback port, which can reach a service that has no password. A security review of the
+bridge and of the forward is necessary before SC2 merges. The entries never turn on SSH on a device. Only the join does,
+with the approval of an administrator on that device (CMD-056). The bridge listens on no port.
+
+The join gives the hub a way into the device and vouches for its host key. The risk: if a person changed the device or the
+command before it ran, Anima.ing trusts that device with no question. The operator accepted this risk
+(R-1000). The limits are the one-time claim, the audit entry and SEC-007 for each later change. A security
+review of CMD-056 to CMD-059 is necessary before SC5 or SC6 merges.
+
+### 19.5 Open decisions
+
+| ID | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-CMD12 | How does the program sign in to the device? (A) The bridge of 19.1. (B) A raw path through the hub, with a short-lived certificate for the computer of the person, as an extension of RA-077. | (A). It works with each credential that the hub has and needs no change on the device. Weakness: Anima.ing must carry each SSH function that the programs use, and the hub can read the session, as it can today for `anima ssh`. (B) keeps the session closed to the hub, but each device must first trust the key of the hub, and RA-077 is not built. | Decided (R-1001, operator, 2026-12-31): (A), as recommended. |
+| OD-CMD14 | How does the command of step 1 get its one-time code? LNK-008 and Section 8.1 of hosted-mode.md keep the code out of command lines and out of the history of the shell. (A) The command that a person copies from Anima.ing holds the code and gives it to the script on standard input. (B) The command holds no code, and the person approves the device on a phone (HM-T70). | (A) when the person copies the command from Anima.ing, and (B) for the public command. (A) gives four steps and (B) gives five. The code of (A) works one time and for 15 minutes, and it is not in the list of processes. Weakness: it is in the history of the shell and in the clipboard. A person who sees it before it is used can join a different computer with the name of this device. | Open |
+| OD-CMD15 | Must the bridge carry the forward from a port of the device to the computer of the person (`ssh -R`)? Codex opens one for its desktop tools, and CMD-050 refuses it. (A) Refuse it. (B) Permit it only to a loopback port of the computer. | (A). The graphical program of Codex connects and completes a task without it (SC0). Its desktop tools are not tested. With (B), a program on the device can reach that port of the computer. | Open |
+| OD-CMD13 | What keeps the list current when no Anima.ing program is open? (A) A small timer of the person (a `LaunchAgent` or a systemd user timer). (B) Only a run of `anima` and the open application. | (A). With (B), a new device is not in the list of a different program until the person runs `anima`. Weakness: one more background unit. | Open |
+
+### 19.6 Tasks
+
+| Task | Work | State | Evidence |
+| --- | --- | --- | --- |
+| SC0 | A test with a real device and a prototype of the bridge that does not merge: Codex, Claude Code, Herdr and T3 Code. Record which channels each uses, how many connections it opens, if it accepts `ProxyCommand` and `Include`, and the time to the first answer against plain `ssh`. | In progress | [sc0-bridge.md](../research/ssh-programs/sc0-bridge.md): the bridge works with no change of the hub, Herdr works completely, and the graphical program of Codex completed a task (operator, 2026-12-31). Those of Claude Code and T3 Code are not run; the operator left them for later |
+| SC1 | The hub and K4: many channels, SFTP and the loopback forward in one session (CMD-050, CON-001) | Not started | Agent: 19.2 is approved (R-1001). SC0 has the results that this task needs |
+| SC2 | The bridge in `anima` (CMD-049 to CMD-051, CMD-065), with the security review of 19.4 | Not started | Waits for SC1. The direct path of CMD-065 waits for DRS-T7 of [direct-sessions-plan.md](direct-sessions-plan.md) |
+| SC3 | The files, the names, the default and the commands (CMD-046 to CMD-048, CMD-052 to CMD-054) | Not started | Waits for SC2 and OD-CMD13 |
+| SC4 | The MCP tools (MCP-062), then the switch and the notice in the desktop application | Not started | Waits for SC3 |
+| SC5 | The join opens SSH and sets up the key of the hub, with one approval (CMD-055 to CMD-057), with the security review of 19.4 | Not started | Waits for HM-T70, OD-CMD14 and the approval of 19.2.1 |
+| SC6 | The join vouches for the host key: the hub, K4 and SEC-006 (CMD-058, CON-001), with the security review of 19.4 | Not started | Waits for SC5 |
+| SC7 | The coding tools in the join and the servers in the cloud (CMD-059, CMD-060) | Not started | Waits for SC6 |
+| SC8 | Many devices: the setup, the choice of what the programs show, the pack and the list of sign-ins (CMD-061 to CMD-064) | Not started | Waits for SC7, the build of DEV-033 and LNK-016 |
+
+The function is complete when a person does the four steps of 19.2.1 on a new device and gets a session in the program, with
+no other step and no question. SC3 and SC7 add this as a human check for each program in 19.3, with a count of the steps.

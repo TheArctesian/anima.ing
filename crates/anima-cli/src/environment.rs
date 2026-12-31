@@ -8,12 +8,18 @@ use zeroize::Zeroizing;
 
 use crate::output::look::{Look, Symbols};
 
+/// Holds a one-time secret, so each program that `anima` starts on the way runs without it.
+pub(crate) const INSTALL_CODE: &str = "ANIMA_INSTALL_CODE";
+
 /// `Debug` is not derived: `token` is a secret.
 pub struct Environment {
     /// `ANIMA_HUB` (CMD-013).
     pub hub: Option<String>,
     /// `ANIMA_TOKEN`, used before the stored token (CMD-013).
     pub token: Option<Zeroizing<String>>,
+    /// `ANIMA_INSTALL_CODE`: the one-time code of `createComputerInstall`, which other users of the
+    /// computer could read in an argument (LNK-008).
+    pub install_code: Option<Zeroizing<String>>,
     /// `ANIMA_TOKEN_STORE=file`: keep the token in the 0600 file, not the OS key store.
     pub token_file: bool,
     /// Unix: `$XDG_CONFIG_HOME/anima` or `~/.config/anima`; Windows: `%LOCALAPPDATA%/Anima/cli`.
@@ -38,11 +44,15 @@ impl Environment {
     #[must_use]
     pub fn from_process() -> Self {
         let value = variable;
+        let secret = |name| {
+            value(name)
+                .and_then(|value| value.into_string().ok())
+                .map(Zeroizing::new)
+        };
         Self {
             hub: value("ANIMA_HUB").and_then(|value| value.into_string().ok()),
-            token: value("ANIMA_TOKEN")
-                .and_then(|value| value.into_string().ok())
-                .map(Zeroizing::new),
+            token: secret("ANIMA_TOKEN"),
+            install_code: secret(INSTALL_CODE),
             token_file: value("ANIMA_TOKEN_STORE").is_some_and(|value| value == "file"),
             config_dir: process_config_dir(),
             no_colour: value("NO_COLOR").is_some(),

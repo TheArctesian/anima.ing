@@ -115,7 +115,8 @@ impl CloudServers {
         desk: &Desk,
         server: &CloudServer,
     ) -> Result<Admission, Error> {
-        let admission = desk.admit(&server.name).await.map_err(Error::Link)?;
+        // The first start of a rented server can take minutes, so its code lives as long as an invite.
+        let admission = (desk.admit(&server.name, None).await).map_err(Error::Link)?;
         store::add_claim(&self.db, server.id, &admission.claim_sha256()).await?;
         Ok(admission)
     }

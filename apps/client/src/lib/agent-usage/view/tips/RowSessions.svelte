@@ -92,8 +92,9 @@
   .panel {
     box-sizing: border-box;
     inline-size: max-content;
-    max-inline-size: calc(var(--space-16) * 7);
-    max-block-size: calc(var(--space-16) * 6);
+    max-inline-size: min(calc(var(--space-16) * 7), 100vw - 2 * var(--space-2));
+    overflow-wrap: anywhere;
+    max-block-size: min(calc(var(--space-16) * 6), 100dvh - 2 * var(--space-2));
     overflow-y: auto;
     padding: var(--space-3);
     border-radius: var(--radius-md);
@@ -129,6 +130,7 @@
   }
 
   .recent {
+    margin-inline-start: var(--space-1);
     color: var(--status-up-text);
   }
 

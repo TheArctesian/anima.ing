@@ -1,4 +1,4 @@
-use super::{MAX_REQUEST, serve_one, tell_ready};
+use super::{MAX_REQUEST, receive, send, tell_ready};
 use crate::Request;
 use serde_json::{Value, json};
 use std::{
@@ -12,10 +12,13 @@ fn exchange(sent: &[u8], owner: u32) -> (bool, String) {
     near.write_all(sent).unwrap();
     near.shutdown(Shutdown::Write).unwrap();
     let mut asked = false;
-    let served = serve_one(&far, owner, |request| {
-        asked = true;
-        assert_eq!(request, Request::List {});
-        Ok(json!({ "folders": [] }))
+    let served = receive(&far, owner).and_then(|request| {
+        let answer = request.unwrap().map(|request| {
+            asked = true;
+            assert_eq!(request, Request::List {});
+            json!({ "folders": [] })
+        });
+        send(&far, answer)
     });
     drop(far);
     // A refused caller can see a reset after the reply, because the broker left its text unread.
@@ -79,12 +82,7 @@ fn a_request_whose_caller_gave_up_is_not_carried_out() {
         let (mut near, far) = UnixStream::pair().unwrap();
         near.write_all(sent).unwrap();
         drop(near);
-        let mut asked = false;
-        let served = serve_one(&far, own(), |_| {
-            asked = true;
-            Ok(json!({}))
-        });
-        assert!(!asked && served.is_ok());
+        assert!(receive(&far, own()).unwrap().is_none());
     }
 }
 

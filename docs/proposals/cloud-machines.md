@@ -477,6 +477,9 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
 | CVM-T3 | The import of servers that an own cloud account has already (CVM-033; operator, 2026-12-23, in chat: "build the import of existing servers next") | In progress. Built on the branch `cloud/own-import`, on top of CVM-T2; the check on a real account is HT-519 |
 | CVM-T4 | A new install command for a server that Anima ordered and that did not join (CVM-030; operator, 2026-12-23, in chat) | In progress. Built on the branch `cloud/own-install-code`, on top of CVM-T3; the check on a real account is step 10 of HT-517 |
 | CVM-T5 | Microsoft Azure and Google Cloud as providers of the person's own cloud accounts (CVM-030, R-971) | In progress. Built on the branch `cloud/own-azure-google`, on top of CVM-T4; the check on real accounts is HT-531 |
+| CVM-T6 | Several servers in one order: hub, command, MCP tools and client (operator, 2026-12-31, in chat) | In progress. The requirements, the API text and the work are on the branch `feat/own-cloud-several` |
+| CVM-T7 | A new server that is easy to find and quick to order (operator, 2026-12-31, in chat) | In progress. The requirements, the API text and the work are on the branch `feat/own-cloud-several` |
+| CVM-T8 | A shorter connection of an account (operator, 2026-12-31, in chat) | In progress. The requirements, the API text and the work are on the branch `feat/own-cloud-several` |
 
 Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
 machines from it (`docs/machines/pools.mdx@2ef7f95:12-15`). It gives each failure of the check of
