@@ -41,6 +41,10 @@ pub enum Control {
     Limits,
     /// The list of the models.
     Models,
+    /// A control of a newer runner that this version has no name for: it must not make the whole
+    /// answer unreadable.
+    #[serde(other)]
+    Unknown,
 }
 
 /// One control that a program has.
@@ -112,11 +116,16 @@ impl Program {
     /// hold is refused, never widened (TH119).
     #[must_use]
     pub fn holds(self, mode: Mode) -> bool {
-        match self.protocol() {
-            Protocol::StreamJson => true,
+        // Each mode is named, so that a new one is not held before someone decides it.
+        match (self.protocol(), mode) {
+            (Protocol::Acp(agent), _) => agent.holds(mode),
+            (
+                Protocol::StreamJson | Protocol::AppServer,
+                Mode::FullAccess | Mode::AcceptEdits | Mode::Ask,
+            )
+            | (Protocol::StreamJson, Mode::Plan) => true,
             // Codex 0.170 has no plan mode that a start can set (TH105).
-            Protocol::AppServer => mode != Mode::Plan,
-            Protocol::Acp(agent) => agent.holds(mode),
+            (Protocol::AppServer, Mode::Plan) => false,
         }
     }
 

@@ -137,3 +137,14 @@ fn thr_214_the_record_names_only_the_modes_that_a_start_takes() {
     );
     assert_eq!(modes(Program::Grok), [Mode::Ask, Mode::FullAccess]);
 }
+
+#[test]
+fn thr_214_a_control_of_a_newer_runner_does_not_hide_the_others() {
+    let read: Capabilities = serde_json::from_value(serde_json::json!({
+        "modes": ["ask"],
+        "controls": [{"control": "made_up_later"}, {"control": "images", "seen_at": "1.0"}],
+    }))
+    .expect("a record with an unknown control");
+    let controls: Vec<Control> = read.controls.iter().map(|held| held.control).collect();
+    assert_eq!(controls, [Control::Unknown, Control::Images]);
+}

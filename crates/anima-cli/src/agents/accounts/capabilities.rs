@@ -23,6 +23,7 @@ fn controls(can: &Capabilities) -> String {
     let words: Vec<String> = can
         .controls
         .iter()
+        .filter(|held| held.control != Control::Unknown)
         .map(|held| {
             let seen = held
                 .seen_at
@@ -53,5 +54,6 @@ const fn control_words(control: Control) -> &'static str {
         Control::Images => "images",
         Control::Limits => "limits",
         Control::Models => "models",
+        Control::Unknown => "a newer control",
     }
 }
