@@ -130,7 +130,7 @@
 {/snippet}
 
 <!-- The sheet of a bot (THR-293; mockup code-bots version 8): the name, what it does, three choices and when it runs; the workers under "More". -->
-<Modal {solid} headerActions={solid ? fromTemplate : undefined} open={bots.editing !== null} title={editing === undefined ? 'New bot' : `Change ${editing.name}`} onClose={close} preset="md" lowered>
+<Modal solid headerActions={solid ? fromTemplate : undefined} open={bots.editing !== null} title={editing === undefined ? 'New bot' : `Change ${editing.name}`} onClose={close} preset="md" lowered>
   <form id="{id}-bot" class="sheet" class:phone-bot-editor={solid} onsubmit={save} novalidate>
     <div class="identity">
       <span class="mark" aria-hidden="true">{#if initial === ''}<CodeIcon name="bot" />{:else}{initial}{/if}</span>
@@ -168,7 +168,7 @@
       <!-- Cancel and Create stay together at the end; on a narrow sheet they go to a line of their own. -->
       <span class="end">
         <FormButton tone="secondary" onclick={close}>Cancel</FormButton>
-        <FormButton tone="primary" type="submit" form="{id}-bot" disabled={busy}>{editing === undefined ? 'Create' : 'Save'}<span class="keys"><Kbd keys={mac ? '⌘↵' : 'Ctrl ↵'} /></span></FormButton>
+        <FormButton tone="primary" type="submit" form="{id}-bot" {busy}>{editing === undefined ? 'Create' : 'Save'}<span class="keys"><Kbd keys={mac ? '⌘↵' : 'Ctrl ↵'} /></span></FormButton>
       </span>
     </div>
   {/snippet}
