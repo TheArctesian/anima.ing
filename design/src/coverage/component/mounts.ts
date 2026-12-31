@@ -59,8 +59,8 @@ function completed(body: ts.ConciseBody, call: ts.CallExpression) {
   return ts.isAwaitExpression(call.parent);
 }
 
-function mountedView(call: ts.CallExpression, resolve: Resolve) {
-  if (!imported(call.expression, resolve, 'mount', 'svelte')) return;
+function mountedView(call: ts.CallExpression, resolve: Resolve, screen: boolean) {
+  if (!screen && !imported(call.expression, resolve, 'mount', 'svelte')) return;
   const arg = call.arguments[0];
   if (!arg) return;
   const id = ts.isExpressionWithTypeArguments(arg) ? arg.expression : arg;
@@ -78,7 +78,7 @@ function earlyReturn(node: ts.Node): boolean {
 
 // Conservative straight-line calls only. A callback, conditional or reference to a
 // helper is not a mount. Unsupported patterns stay unbound until independently proven.
-export function mounts(body: ts.ConciseBody, resolve: Resolve) {
+export function mounts(body: ts.ConciseBody, resolve: Resolve, screens: ReadonlySet<ts.Declaration>) {
   const roots = new Set<string>();
   const seen = new Set<ts.ConciseBody>();
   function expression(node?: ts.Expression) {
@@ -92,7 +92,7 @@ export function mounts(body: ts.ConciseBody, resolve: Resolve) {
     if (!fn) return;
     const nested = helper(fn);
     if (nested && completed(nested, node)) visit(nested);
-    const source = mountedView(node, resolve);
+    const source = mountedView(node, resolve, screens.has(fn));
     if (source) roots.add(source);
   }
   function visit(block: ts.ConciseBody) {

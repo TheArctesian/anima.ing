@@ -34,7 +34,7 @@ export function mocked(file: ts.SourceFile, tree: Snapshot, graph: Map<string, s
     if (ts.isCallExpression(node)) {
       const name = method(node.expression);
       if (name === 'mock' || name === 'doMock') exclude(node.arguments[0]);
-      if (name === 'spyOn' && moduleName(node.arguments[1]) === 'mount') uncertain = true;
+      if (name === 'spyOn' && ['mount', 'useScreen'].includes(moduleName(node.arguments[1]) ?? '')) uncertain = true;
     }
     node.forEachChild(visit);
   }

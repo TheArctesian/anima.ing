@@ -9,13 +9,14 @@ const view = lib + 'code/mobile/bots/Bots.svelte';
 const wrapper = lib + 'code/screen.fixture.ts';
 const actual = readFileSync(new URL('../../../' + wrapper, import.meta.url), 'utf8');
 
-function eligible(body: string, source = actual, specifier = '$lib/code/screen.fixture') {
+function eligible(body: string, source = actual, specifier = '$lib/code/screen.fixture', collision = false) {
   const text = `import { it, vi } from 'vitest';
     import { useScreen } from '${specifier}';
     import Bots from './Bots.svelte';
     const show = useScreen();
     ${body}`;
   const blobs = new Map([[path, text], [view, 'component'], [wrapper, source]]);
+  if (collision) blobs.set(lib + 'code/screen.fixture.js', 'fake');
   const tree = { blobs, sha: 'demo', read: (p: string) => blobs.get(p) ?? '' };
   const catalogue = namedScenarios([path], tree.read);
   const targets = componentTargets(tree, catalogue, { [path]: [view, wrapper] });
@@ -34,6 +35,7 @@ test('a shadow, fake source, alternate module or spy cannot claim a wrapper moun
   expect(eligible("it('shadow', () => { const show = () => {}; show(Bots, {}); });")).toEqual([[]]);
   expect(eligible(mount, actual.replace('mount(screen, { target, props })', '{}'))).toEqual([[]]);
   expect(eligible(mount, actual, './other')).toEqual([[]]);
+  expect(eligible(mount, actual, '../../screen.fixture', true)).toEqual([[]]);
   expect(eligible("vi.spyOn(runtime, 'useScreen');" + mount)).toEqual([[]]);
   expect(eligible("vi.mock('../../screen.fixture');" + mount)).toEqual([[]]);
   expect(eligible("vi.mock('svelte');" + mount)).toEqual([[]]);
