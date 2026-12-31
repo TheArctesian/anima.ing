@@ -1874,7 +1874,8 @@ the host key of the device (K4 Section 8.3). Thus the bridge needs no new key an
   computer, as the other programs do. It must test the terminal, a command, SFTP and a forward, and must show the time to
   the first answer. It must say if `claude`, `codex` and `herdr` are on the `PATH` of the login shell of the device.
 - **MCP-062.** The read tool `anima_ssh_config_status` and the change tool `anima_ssh_config_set` (on or off). They return
-  no secret and open no session (MCP-005, MCP-006). `anima_cloud_server_create` and the reads of a device must give the
+  no secret and open no session (MCP-005, MCP-006). The change tool must also
+  show and hide many devices (CMD-062). `anima_cloud_server_create` and the reads of a device must give the
   SSH name when there is one, so that an agent can tell the person which machine to select.
 
 ### 19.2.1 From a new device to a session in four steps (R-NEW-fourstepjoin; the text of the requirements is not approved)
@@ -1911,6 +1912,28 @@ documents, not a measured run.
   of a tool from one computer to a different one.
 - **CMD-060.** A server that Anima.ing makes in the cloud (CVM-030) must do steps 1 and 2 at its first start. The person then
   does only steps 3 and 4.
+
+**Many devices at one time.** The operator asked for this on 2026-12-31: "should be able to mass pick of slecet multiple
+devices as well". The text of these requirements is not approved.
+
+- **CMD-061.** Set up many devices that Anima.ing has already. The person selects devices with the bulk selection of DEV-033,
+  or with `anima ssh-config setup --ids ... --count N`, `--tag <tag>` or `--all`. One confirmation starts the work for all
+  of them. For each device, Anima.ing must install the selected coding tools through the SSH session that it can already
+  open, with no visit to the device. A device whose SSH is off, or whose host key is not accepted, must stay unchanged, and
+  its line must give the command of step 1. The result must have one line for each device: ready, needs a step, or failed
+  with the cause. A failure must not stop the other devices, and a second run must do only what is missing. This is a bulk
+  action that runs a command on a device, which DEV-034 leaves out, so SC8 needs its own security review.
+- **CMD-062.** Select which devices the programs show. All devices that can open SSH are shown at first (CMD-046). The person
+  can show or hide many devices in one action: `anima ssh-config show` and `hide`, with the selectors of CMD-061. A hidden
+  device must stay hidden after a new sign-in. The choice is for the person, so that each of their computers has it.
+- **CMD-063.** Join many new devices. The person gives a number and a template for the names, and gets the pack of LNK-016:
+  one command for each device, in one list to copy or in one file with the mode 0600. Each code must work for one device
+  only. The coding tools and the tags must apply to the whole pack. The list must show which devices joined.
+- **CMD-064.** The sign-in of step 3 stays one for each device and tool. After CMD-061 or CMD-063, Anima.ing must show one list
+  of the devices that need it, and must open the sign-in of the next device when one ends.
+
+A program selects the machine of a session itself. Codex and Claude Code show one selection for each session, and Anima.ing
+cannot change that. One prompt for many devices is a function of the Code page, not of this section.
 
 The one-line installation is Section 8.1 of [hosted-mode.md](../proposals/hosted-mode.md) (HM-T33), its short form is HM-T70
 and the setup of SSH is HM-T41. These requirements extend that work and must not make a second installer. When SC6 is
@@ -1962,6 +1985,7 @@ review of CMD-056 to CMD-059 is necessary before SC5 or SC6 merges.
 | SC5 | The join opens SSH and sets up the key of the hub, with one approval (CMD-055 to CMD-057), with the security review of 19.4 | Not started | Waits for HM-T70, OD-CMD14 and the approval of 19.2.1 |
 | SC6 | The join vouches for the host key: the hub, K4 and SEC-006 (CMD-058, CON-001), with the security review of 19.4 | Not started | Waits for SC5 |
 | SC7 | The coding tools in the join and the servers in the cloud (CMD-059, CMD-060) | Not started | Waits for SC6 |
+| SC8 | Many devices: the setup, the choice of what the programs show, the pack and the list of sign-ins (CMD-061 to CMD-064) | Not started | Waits for SC7, the build of DEV-033 and LNK-016 |
 
 The function is complete when a person does the four steps of 19.2.1 on a new device and gets a session in the program, with
 no other step and no question. SC3 and SC7 add this as a human check for each program in 19.3, with a count of the steps.
