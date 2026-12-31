@@ -42,8 +42,14 @@ async function reveal(control: Locator) {
   await expect(control).toBeInViewport({ ratio: 1 });
   await expect.poll(() => control.evaluate(node => {
     const box = node.getBoundingClientRect();
-    return [0.1, 0.9].every(x => [0.1, 0.9].every(y =>
-      node.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y))));
+    const hit = (x: number, y: number) =>
+      node.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y));
+    // The switch has transparent corners. Sample the inset arcs and all four axis extremes.
+    if (node.matches('[role="switch"]')) {
+      return [0.1, 0.9].every(x => hit(x, 0.25) && hit(x, 0.5) && hit(x, 0.75))
+        && hit(0.5, 0.1) && hit(0.5, 0.5) && hit(0.5, 0.9);
+    }
+    return [0.1, 0.9].every(x => [0.1, 0.9].every(y => hit(x, y)));
   })).toBe(true);
 }
 
