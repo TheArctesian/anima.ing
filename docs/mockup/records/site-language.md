@@ -130,3 +130,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The cloud form explains that automatic deletion includes the disk. Choosing to keep the server removes the warning. The invalid name explanation stays associated with the field.
 
 - Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The incoming Settings specimen adds a watch callback without changing the device list. Larger mobile controls apply only inside cloud setup. Devices keeps its existing navigation and search actions.
+
+- Compared: `e667f9f61789f65112d758766105dfd14b2d1fe9` (2026-12-31, RA-036), by source. In Device Settings, Sessions and files, the session limit input fits inside the border shared with the two step buttons. The stepper keeps its original height. The browser checks compare both vertical edges and require full input visibility.

@@ -116,6 +116,8 @@
 
   input {
     box-sizing: border-box;
+    /* SettingRow sizes standalone fields to the full control height. This field sits inside the stepper border. */
+    max-block-size: 100%;
     inline-size: calc(var(--space-16) + var(--space-2));
     padding: 0 var(--space-1);
     border: 0;
