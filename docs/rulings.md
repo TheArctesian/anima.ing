@@ -11107,3 +11107,29 @@ link to the page of the account where a card is added or changed. The card numbe
 application, `anima billing` and the MCP tool never take card data.
 
 It does not decide: a different layout of the account panel, the history of charges, or a release.
+
+## R-NEW-dnswrite — Anima connects Cloudflare with one token that can read and change DNS
+
+Operator, 2026-12-31, in chat, to the question "May Anima connect Cloudflare with a read-only token, without independent proof of its limits?":
+"Read and Write please as much perms as possible".
+
+It decides OD-HOST-147, wider than its option A, and under CON-001 the text of K1, K2 and K3 that the connection needs:
+
+1. **One token that can read and change, for all domains.** A person connects a Cloudflare account one time. The link of
+   Anima fills in the permissions to change for each area of a domain that Cloudflare lets a link name. It replaces, for
+   this connection, the words "Scope access to the selected zone" of point 3 of R-815 and the gate of the H115 contract.
+2. **No independent verifier.** The connection does not wait for OD-HOST-117 to OD-HOST-119. Anima says that it cannot
+   see which permissions the token has.
+3. **DNS changes are authorized (point 3 of R-815).** This is the separate authorization for changes to live DNS, for
+   this connection only. OD-HOST-89 does not stop it, because no hostname hold is used.
+
+What the answer did not change, so it stays: a person approves each exact change before Anima writes it (point 3 of
+R-815); the consent at the machine for a public application (R-390, point 2 of R-815); a token is typed only by a
+person and is never in a tool, a log or an answer (MCP-004, LOG-007); and Anima changes only the records that it made.
+
+Two limits that the session set, and that the operator can change: the link does not ask for rights over the
+Cloudflare account itself (billing, members, API tokens), because a stolen token could then make more tokens; and Anima
+uses only the DNS permission today. A person who can open the sealed data of the hub can use the token at Cloudflare for all that it allows, until
+the person revokes it there.
+
+It does not decide: a merge into `dev`, a release, the layout of the Routes page (H353), or a different provider (H356).

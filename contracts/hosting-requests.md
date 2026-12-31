@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Document | K1 and K10 Hosting additions under CON-001 |
-| Version | 1.1 |
-| Date | 2026-12-11 |
-| Status | Approved by the operator in R-831, R-830, R-832 and R-870. Hosting action executors and Cloudflare credential scope evidence need the reviews below. |
+| Version | 1.2 |
+| Date | 2026-12-31 |
+| Status | Approved by the operator in R-831, R-830, R-832 and R-870. R-NEW-dnswrite approves the DNS accounts. Hosting action executors need the reviews below. |
 
 ## H65 operator handoff
 
@@ -145,21 +145,44 @@ tenant. The agent never submits a provider credential. Status returns the
 selected zone, account when available, observed capabilities, most recent
 verification, expiry when known and reconnect reason.
 
-Cloudflare enrollment can open only once security review accepts evidence
-that the provider credential is scoped to the selected zone. Provider
-verification separately checks token lifecycle, account and zone identity,
-and the operational read of the DNS records. Use the Hub vault sealing
-primitive with separate custody bound to the tenant, connection and
-credential revision. Keep the credential out of any general key read,
-daemon delivery or ACME path. Reconnect and capability updates must reject
-results from superseded credential revisions. A failed provider check has a
-fixed reason. DNS write capability, OAuth enrollment, connector credentials
-and serving actions are outside H115.
+`prepareHostingDomainConnection` stays the manual path. A Cloudflare account is connected
+as the next section says (R-NEW-dnswrite).
 
 CLI `domain connect/zones/status` and MCP `anima_domain_connect`,
 `anima_domain_zones` and `anima_domain_status` call those Hub operations. All
 clients use the same scoped status. The browser handles enrollment. Later
 steps keep provider change approval and public route consent separate.
+
+## DNS accounts and exact changes
+
+R-NEW-dnswrite approves this section (HOST-076, tasks H354 and H357). It replaces the
+Cloudflare gate of H115.
+
+`connectDnsAccount` takes the token of one provider account from a signed-in
+person: a login, browser or command-line token, never an API key. The Hub lists
+the domains with it first and then keeps it sealed. No answer, error, log or
+audit entry holds the token. The Global API Key of Cloudflare is refused. The
+Hub cannot see the permissions of a token and says so. `disconnectDnsAccount`
+forgets the token; the records stay at the provider.
+
+`dnsAccounts`, `dnsDomains` and `dnsRecords` read. The last two ask the provider
+at each call, so a new domain is there with no set-up. A key needs write scope
+and the permission `DNS`. A record says whether Anima made it.
+
+`prepareDnsChange` proposes one change: create, replace or remove one `A`,
+`AAAA`, `CNAME` or `TXT` record of one domain. Replace and remove accept only a
+record that Anima made. Create is refused when a different record holds the same
+name in conflict. The answer holds the exact record before and after, a digest
+and an expiry of 30 minutes. A key with `DNS` can prepare and read; it never
+approves.
+
+`approveDnsChange` takes the ID and the digest that the person saw, from a
+signed-in person, never from an API key. The Hub claims the change one time,
+reads the records of the name again and refuses when they differ from those of
+the proposal. Then it sends one write. A lost answer is not sent again: the Hub
+reads the domain and keeps the change as `UNKNOWN` until a read shows the
+result. Each approval and result has an audit entry. MCP has no tool that
+connects, disconnects or approves (MCP-004, MCP-005).
 
 ## H116 manual ingress guidance
 
