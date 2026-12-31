@@ -77,3 +77,17 @@ test('evidence transfer requires a matching comparison linked to both revisions'
   record.revalidated.evidence = put({ ...source, commit, kind: 'revalidation', reviewer: 'Sam', sha, reason: 'Docs only' });
   expect(check()).toMatchObject({ design: true, regression: true });
 });
+
+test('component declarations cannot fill application cases or certify rendered output', () => {
+  const { check, inventory, item, record } = example();
+  const id = 'component:apps/client/src/lib/demo.test.ts:focus';
+  inventory.scenarios.set(id, record.bindings[0].blob);
+  record.bindings[0].scenario = id;
+  item.scenario = id;
+  expect(check()).toMatchObject({ scenarios: false, design: false, regression: false });
+  record.configurations = ['Vitest component fixture'];
+  item.configuration = record.configurations[0];
+  expect(check()).toMatchObject({ scenarios: true, design: false, regression: false });
+  Object.assign(item, { engine: 'webkit' });
+  expect(check()).toMatchObject({ scenarios: false, design: false, regression: false });
+});

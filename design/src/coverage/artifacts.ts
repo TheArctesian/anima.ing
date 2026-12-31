@@ -27,6 +27,7 @@ function commit(value: unknown): boolean {
 
 function subject(record: Review, item: Case) {
   const binding = record.bindings.find(row => row.scenario === item.scenario);
+  if (item.scenario.startsWith('component:')) return;
   if (!binding || !commit(record.commit)) return;
   return {
     path: record.path, commit: record.commit, fingerprint: record.fingerprint, platform: record.platform,

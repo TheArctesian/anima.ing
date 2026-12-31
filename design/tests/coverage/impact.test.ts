@@ -98,3 +98,46 @@ test('standalone Vite windows depend on their host document, startup code, style
     expect(affected(unrelated, edit)).toBe(false);
   }
 });
+
+test('component signatures follow fixtures and view imports without changing production dependencies', () => {
+  const lib = 'apps/client/src/lib/widget/';
+  const root = lib + 'panel.svelte.test.ts';
+  const view = lib + 'Panel.svelte';
+  const source = {
+    [view]: "import './render'",
+    [lib + 'render.ts']: 'render',
+    [lib + 'other.ts']: 'other',
+    'apps/client/vite.config.ts': 'config',
+  };
+  const baseline = fixture(source).before;
+  const { before, affected } = fixture({
+    ...source,
+    [root]: "import Panel from '$lib/widget/Panel.svelte'; import { data } from './fixture'",
+    [lib + 'fixture.ts']: "export { data } from './input'",
+    [lib + 'input.ts']: "import './fixture'",
+  });
+  expect(before.fingerprint(view)).toBe(baseline.fingerprint(view));
+  expect(before.graph[root]).toContain(view);
+  for (const change of [root, view, lib + 'render.ts', lib + 'fixture.ts', lib + 'input.ts', 'apps/client/vite.config.ts']) {
+    expect(affected(root, change)).toBe(true);
+  }
+  expect(affected(root, lib + 'other.ts')).toBe(false);
+  expect(affected(view, lib + 'input.ts')).toBe(false);
+});
+
+test('isolated client tests include local config, replacement components and nested fixture imports', () => {
+  const dir = 'apps/client/tests/mac-profiles/';
+  const root = dir + 'profiles.test.ts';
+  const { affected } = fixture({
+    [root]: "import Fixture from './Fixture.svelte'",
+    [dir + 'Fixture.svelte']: "import './synthetic'",
+    [dir + 'synthetic.ts']: 'mock',
+    [dir + 'vite.config.ts']: "const alias = { replacement: path('Omitted.svelte') }",
+    [dir + 'Omitted.svelte']: 'replacement',
+    [dir + 'unrelated.ts']: 'other',
+  });
+  for (const change of ['Fixture.svelte', 'synthetic.ts', 'vite.config.ts', 'Omitted.svelte']) {
+    expect(affected(root, dir + change)).toBe(true);
+  }
+  expect(affected(root, dir + 'unrelated.ts')).toBe(false);
+});

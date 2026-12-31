@@ -70,6 +70,8 @@ function missingCases(review: Review, known: Map<string, string>): string[] {
   const covered = new Set<string>();
   for (const item of review.cases) {
     const binding = review.bindings.find(link => link.scenario === item.scenario);
+    if (item.scenario.startsWith('component:') &&
+        (item.configuration !== 'Vitest component fixture' || 'engine' in item)) continue;
     if (!binding || !binding.steps.trim() || !binding.blob || known.get(item.scenario) !== binding.blob) continue;
     if (item.expected.trim()) covered.add(JSON.stringify([item.state, item.configuration]));
   }

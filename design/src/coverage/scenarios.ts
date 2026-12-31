@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import { componentDeclarations, componentTests } from './component.ts';
 import { swiftDeclarations, swiftTests } from './native/swift.ts';
 import { screenNames } from './screen-names.ts';
 
@@ -8,7 +9,7 @@ const browser = 'apps/client/browser/';
 const files = new Bun.Glob(browser + '**/*.{spec,gallery}.ts');
 const design = new Bun.Glob(browser + 'design/**/{capture,*.scene}.ts');
 const screens = new Bun.Glob(browser + 'gallery/**/screens{,-*}.ts');
-const sources = [files, screens, design, ...swiftTests];
+const sources = [files, screens, design, ...swiftTests, componentTests];
 
 /**
  * DS-00 source inventory, never execution or design evidence. A screen is a named gallery or board
@@ -20,7 +21,7 @@ export interface Scenario {
   id: string;
   path: string;
   line: number;
-  kind: 'screen' | 'gallery' | 'browser' | 'swift' | 'unresolved';
+  kind: 'screen' | 'gallery' | 'browser' | 'swift' | 'component' | 'unresolved';
   title: string;
   /** A template, loop or parameterized test that needs a runtime listing to enumerate its cases. */
   dynamic: boolean;
@@ -93,6 +94,7 @@ function catalogue(path: string, source: string): Scenario[] {
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
   const kind: Scenario['kind'] = path.endsWith('.gallery.ts') ? 'gallery' : path.endsWith('.spec.ts') ? 'browser' : 'screen';
   const keys = switches(file);
+  if (componentTests.match(path)) return identify(path, keys, componentDeclarations(file));
   const declarations = kind === 'screen' ? [] : tests(file).map((row) => ({ ...row, kind }));
   const inputs = kind === 'browser' ? [] : screenNames(file).map((row) => ({ ...row, kind: 'screen' as const }));
   const rows = [...inputs, ...declarations];

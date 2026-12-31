@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { dirname, posix } from 'node:path';
+import { componentTests } from './component.ts';
 import type { Snapshot } from './revision.ts';
 
 const client = 'apps/client/src/';
@@ -111,14 +112,56 @@ function familyKeys(paths: string[], graph: Map<string,string[]>, blobs: Map<str
   };
 }
 
+function* componentInputs(path: string, source: string, blobs: Map<string, string>) {
+  if (componentTests.match(path)) {
+    const folder = path.startsWith(client) ? 'apps/client' : dirname(path);
+    for (const name of ['vite.config.ts', 'vitest.config.ts']) {
+      const config = folder + '/' + name;
+      if (blobs.has(config)) yield config;
+    }
+  }
+  // Isolated profiles use a local path helper for Vite alias replacements.
+  if (path.endsWith('/vite.config.ts')) {
+    for (const match of source.matchAll(/\breplacement:\s*path\(['"]([^'"]+)['"]\)/g)) {
+      const target = local(path, './' + match[1], blobs);
+      if (target) yield target;
+    }
+  }
+}
+
+// Extend only component scenario closures. Never introduce test dependencies into
+// production signatures, even if a source happens to point into a fixture tree.
+function componentGraph({ blobs, read }: Snapshot, production: Map<string, string[]>) {
+  const graph = new Map(production);
+  const pending = new Set<string>();
+  for (const path of blobs.keys()) {
+    if (componentTests.match(path)) pending.add(path);
+  }
+  for (const path of pending) {
+    const known = production.get(path);
+    if (known) {
+      for (const link of known) pending.add(link);
+      continue;
+    }
+    if (!path.startsWith('apps/client/') || !/\.(ts|svelte|css|m?js)$/.test(path)) continue;
+    const source = read(path);
+    const links = new Set(dependencies(path, source, blobs));
+    for (const link of componentInputs(path, source, blobs)) links.add(link);
+    graph.set(path, [...links].sort());
+    for (const link of links) pending.add(link);
+  }
+  return graph;
+}
+
 export function impact(snapshot: Snapshot) {
   const paths = [...snapshot.blobs.keys()];
-  const graph = moduleGraph(snapshot, paths);
-  const family = familyKeys(paths, graph, snapshot.blobs);
+  const production = moduleGraph(snapshot, paths);
+  const family = familyKeys(paths, production, snapshot.blobs);
+  const graph = componentGraph(snapshot, production);
   return {
     graph: Object.fromEntries(graph),
     fingerprint(path: string) {
-      return family(path) + '.' + digest(closure(path, graph), snapshot.blobs);
+      return family(path) + '.' + digest(closure(path, componentTests.match(path) ? graph : production), snapshot.blobs);
     },
   };
 }
