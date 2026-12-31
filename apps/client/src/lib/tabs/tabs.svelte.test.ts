@@ -111,23 +111,23 @@ describe('Tabs (UI redesign, DEV-020)', () => {
   });
 });
 
+function measure(strip: HTMLElement, client: number, content: number): void {
+  Object.defineProperty(strip, 'clientWidth', { value: client, configurable: true });
+  Object.defineProperty(strip, 'scrollWidth', { value: content, configurable: true });
+  strip.dispatchEvent(new Event('scroll'));
+  flushSync();
+}
+
+function strip(items: readonly TabSpec[]): HTMLElement {
+  app = mount(Tabs, { target: document.body, props: { items, selected: 'overview', onSelect: vi.fn(), label: 'Device', idPrefix: 'device', preference: { reduced: true } } });
+  flushSync();
+  const list = document.querySelector<HTMLElement>('[role="tablist"]');
+  if (list === null) throw new Error('no tablist');
+  return list;
+}
+
 describe('a strip too narrow for its tabs (NAV-005, UI-003)', () => {
   const ICONS: readonly TabSpec[] = ITEMS.map((item) => ({ ...item, icon: 'carbon:dashboard' }));
-
-  function measure(strip: HTMLElement, client: number, content: number): void {
-    Object.defineProperty(strip, 'clientWidth', { value: client, configurable: true });
-    Object.defineProperty(strip, 'scrollWidth', { value: content, configurable: true });
-    strip.dispatchEvent(new Event('scroll'));
-    flushSync();
-  }
-
-  function strip(items: readonly TabSpec[]): HTMLElement {
-    app = mount(Tabs, { target: document.body, props: { items, selected: 'overview', onSelect: vi.fn(), label: 'Device', idPrefix: 'device', preference: { reduced: true } } });
-    flushSync();
-    const list = document.querySelector<HTMLElement>('[role="tablist"]');
-    if (list === null) throw new Error('no tablist');
-    return list;
-  }
 
   it('UI-003: the icons go first and the words stay; with room again the icons come back', () => {
     const list = strip(ICONS);
