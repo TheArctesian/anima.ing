@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-linkcheckbusy | A busy Mac keeps its metrics: the daemon checks the link in its own process (K8 Section 1, HMD-054) | The MacBook Pro with a release application of this change, signed in to the hosted hub | Open |
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
 | HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
 | HT-550 | Sharing on the home network with real computers (OS3-R38) | An Anima OS computer with a screen and an image that holds OS3-R38, a Mac, a Windows computer and a phone on the home network, a second Wi-Fi with another router, and a backup drive | Open |
@@ -3845,8 +3846,8 @@ replaces it.
 
 Built: on the branch `hosted/daemon-socket-peer` (R-317). Before each request on the socket of the link, the
 daemon reads the user and the process of the peer from the kernel (`crates/daemon/src/hub/peer.rs`,
-`hub/unix.rs`). The user must be its own. On macOS a daemon with a Developer ID signature also runs
-`/usr/bin/codesign` on the process of the peer: it must be `anima-link` (signing identifier) with the Developer ID
+`hub/unix.rs`). The user must be its own. On macOS a daemon with a Developer ID signature also asks
+the Security framework about the process of the peer: it must be `anima-link` (signing identifier) with the Developer ID
 requirement of the daemon's own team, and its file must be the program that runs; a
 peer that fails gets no byte, and the push fails with "the program at the socket of anima-link is not the Anima
 link, so nothing was sent to it". A daemon with no Developer ID signature (a build for development) and each
@@ -3893,8 +3894,8 @@ terminal; `python3` (in the Command Line Tools). For step 5, `pop-os` with an Ap
    `anima-link.previous`, and the row of this Mac shows metrics with no gap longer than about one minute. What you
    see: the metrics go on; at most one or two pushes fail while the unit starts again.
 8. If step 1 fails: run `codesign -dv ~/Library/Application\ Support/ing.anima.desktop/link/program/anima-link
-   2>&1 | grep '^Identifier'` and report the line. The daemon accepts only `anima-link` or `anima-link-` and hex
-   digits; a different identifier of the release is a defect of this branch.
+   2>&1 | grep '^Identifier'` and report the line. The daemon accepts only `anima-link`; a different identifier
+   of the release is a defect.
 ### HT-104: Connect GitHub on a hosted hub through the gateway (HMD-068, HMD-069; task HM-T29)
 
 Built on the branch `hosted/hm-t29-github-hosted`. The hub tells the application whether the browser flow can start:
@@ -15572,5 +15573,28 @@ card.
    digits, and no month.
 5. In an agent with `anima mcp`, ask for the plan. Expected: it says that a card is saved, and gives no digit of the card.
 6. Open the hosted hub in the iPhone application, then "Plan and billing". Expected: no row "Payment method".
+
+Result: Open.
+
+## HT-NEW-linkcheckbusy — A busy Mac keeps its metrics (K8 Section 1, HMD-054)
+
+Status: Open. Correction of a defect found on the MacBook Pro on 2026-12-31.
+
+What is built: before each request the daemon of a Mac checks the signature of the link in its own process, with the Security
+framework (`crates/daemon/src/hub/peer/signature.rs`). Before, it started `codesign` two times for each request. macOS gives a
+program in the background little processor time, so on a busy Mac the two programs passed their limit, the push failed, and
+the log said that the program at the socket was not the link. A check with no answer in 5 seconds now has its own error text.
+
+What was measured on that Mac, in a background job, at a load of 35 to 40 on 18 cores: the two `codesign` programs took up to
+13.6 seconds and the check in the process up to 2.1 seconds. What the gates did not cover: a release daemon and a release link
+(Developer ID), and a day of real load.
+
+1. Install the desktop application of this change on the MacBook Pro and open it. Expected: metrics come in one minute.
+2. Work for one hour with large builds, so that `uptime` shows a load above 20.
+3. In Terminal, run `grep -c "not the Anima link" ~/Library/Logs/Anima/anima-daemon.log` at the start and at the end of the hour.
+   Expected: the two numbers are the same.
+4. Run `grep -c "too busy to check" ~/Library/Logs/Anima/anima-daemon.log`. Expected: 0, or a small number. Write it in the result.
+5. Look at the device on the hub. Expected: no "metrics are stale" event in the hour.
+6. Do step 3 of HT-111. Expected: `0 bytes`. A program in the place of the link still gets nothing.
 
 Result: Open.

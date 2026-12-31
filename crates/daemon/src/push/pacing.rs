@@ -137,7 +137,12 @@ mod tests {
             Action::Stop(RefusalCode::WrongDevice)
         );
         assert_eq!(refused(RefusalCode::Unavailable), Action::Wait);
-        for cause in [Cause::Network, Cause::Timeout, Cause::Status(503)] {
+        for cause in [
+            Cause::Network,
+            Cause::Timeout,
+            Cause::LinkUnchecked,
+            Cause::Status(503),
+        ] {
             assert_eq!(action(&Answer::<()>::Failed(cause)), Action::Wait);
         }
     }

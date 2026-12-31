@@ -117,8 +117,10 @@ This contract and the work route contract K10 ([work-route.md](work-route.md); a
     and before it writes a byte, the daemon reads the peer of the connection from the kernel (R-317):
     the user of the peer must be the user that runs the daemon; on macOS, a daemon with a Developer ID
     signature also requires that the process of the peer is `anima-link` (its signing identifier) with a valid
-    Developer ID signature of the same team, and that its file is the program that runs (`codesign --verify`
-    with the requirement of the release). The daemon takes its own team from its own signature only when
+    Developer ID signature of the same team, and that its file is the program that runs. The
+    daemon asks the Security framework of macOS in its own process, anew for each request, with the requirement
+    of the release, and starts no `codesign` program for it. A check with no answer in 5 seconds sends nothing
+    also, and its error says that the computer was too busy, not that the program is a different one. The daemon takes its own team from its own signature only when
     `codesign --verify` of the running daemon agrees, so a file put in the place of the daemon stops it with an
     error; it does not make it a daemon with no signature. If the peer fails, the daemon closes the
     connection, sends nothing, and the request fails (Section 7). A daemon with no Developer ID signature (a

@@ -6,7 +6,7 @@ use super::{
     Call,
     answer::{Answer, Cause, answer},
     body::Body,
-    peer::{Expected, Peer},
+    peer::{Expected, Peer, PeerError},
 };
 use bytes::Bytes;
 use daemon_core::device_key::HEADER;
@@ -233,7 +233,10 @@ pub(super) async fn checked(socket: &Path, expected: &Expected) -> Result<UnixSt
     expected
         .admit(peer(&stream)?)
         .await
-        .map_err(|_| Cause::NotTheLink)?;
+        .map_err(|error| match error {
+            PeerError::SignatureTimeout => Cause::LinkUnchecked,
+            _ => Cause::NotTheLink,
+        })?;
     Ok(stream)
 }
 

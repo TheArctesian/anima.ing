@@ -1,4 +1,4 @@
-//! Code signatures on macOS through `codesign`; each `-d` answer is checked again by `--verify`, as the file of a running process can be replaced.
+//! Code signatures on macOS: the link through the Security framework, the daemon itself also through `codesign`, whose `-d` answer is checked again by `--verify`, as the file of a running process can be replaced.
 
 use super::{PeerError, Program};
 #[cfg(target_os = "macos")]
@@ -15,7 +15,7 @@ const CODESIGN: &str = "/usr/bin/codesign";
 #[cfg(target_os = "macos")]
 const SIGNATURE_LIMIT: Duration = Duration::from_secs(5);
 
-/// The link program's signing identifier, alone or with the `-<hex>` suffix that a signature with no bundle can add.
+/// The link program's signing identifier. Only an ad hoc signature adds a `-<hex>` suffix, and that one has no Developer ID.
 #[cfg_attr(
     all(not(target_os = "macos"), not(test)),
     expect(dead_code, reason = "read only on macOS and by its tests")
@@ -81,22 +81,38 @@ fn runs_with_no_developer_id() -> bool {
         .is_ok()
 }
 
+/// Looks at the process anew for each call: a kept answer could be for a process whose number a
+/// different program has now.
 #[cfg(target_os = "macos")]
 pub(super) async fn is_the_link(process: i32, team: &TeamId) -> Result<bool, PeerError> {
-    if process <= 0 {
-        return Ok(false);
+    let requirement = link_requirement(LINK, team);
+    let check = tokio::task::spawn_blocking(move || satisfies(process, &requirement));
+    match tokio::time::timeout(SIGNATURE_LIMIT, check).await {
+        Ok(checked) => Ok(checked.map_err(io::Error::from)?),
+        Err(_) => Err(PeerError::SignatureTimeout),
     }
-    let pid = process.to_string();
-    let Some((shown, text)) = codesign(&["-d", "--verbose=2", &pid]).await? else {
-        return Ok(false);
+}
+
+/// Whether the running program of `process` is valid, is the program of its file and meets
+/// `requirement`. In this process, with no `codesign` program: a daemon in the background of a
+/// busy Mac waits seconds for each one that it starts. Each error is `false`.
+#[cfg(target_os = "macos")]
+fn satisfies(process: i32, requirement: &str) -> bool {
+    use security_framework::os::macos::code_signing::{
+        Flags, GuestAttributes, SecCode, SecRequirement,
     };
-    let Some(identifier) = shown.then(|| link_identifier(&text)).flatten() else {
-        return Ok(false);
-    };
-    let requirement = format!("-R={}", link_requirement(identifier, team));
-    Ok(codesign(&["--verify", &requirement, &pid])
-        .await?
-        .is_some_and(|(verified, _)| verified))
+    if process <= 0 {
+        return false;
+    }
+    let mut guest = GuestAttributes::new();
+    guest.set_pid(process);
+    requirement
+        .parse::<SecRequirement>()
+        .and_then(|requirement| {
+            SecCode::copy_guest_with_attribues(None, &guest, Flags::NONE)?
+                .check_validity(Flags::NONE, &requirement)
+        })
+        .is_ok()
 }
 
 /// No signature is read outside macOS, so [`Program::SignedBy`] admits nothing there.
@@ -104,26 +120,6 @@ pub(super) async fn is_the_link(process: i32, team: &TeamId) -> Result<bool, Pee
 #[expect(clippy::unused_async, reason = "the same signature as the macOS check")]
 pub(super) async fn is_the_link(_process: i32, _team: &TeamId) -> Result<bool, PeerError> {
     Ok(false)
-}
-
-#[cfg(target_os = "macos")]
-async fn codesign(args: &[&str]) -> io::Result<Option<(bool, String)>> {
-    let mut command = tokio::process::Command::new(CODESIGN);
-    command
-        .args(args)
-        .env_clear()
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true);
-    match tokio::time::timeout(SIGNATURE_LIMIT, command.output()).await {
-        Ok(output) => {
-            let output = output?;
-            let text = String::from_utf8_lossy(&output.stderr).into_owned();
-            Ok(Some((output.status.success(), text)))
-        }
-        Err(_) => Ok(None),
-    }
 }
 
 #[cfg(target_os = "macos")]
@@ -194,14 +190,6 @@ fn own_requirement(program: &Program) -> String {
     }
 }
 
-#[cfg_attr(
-    all(not(target_os = "macos"), not(test)),
-    expect(dead_code, reason = "read only on macOS and by its tests")
-)]
-fn link_identifier(shown: &str) -> Option<&str> {
-    named_identifier(shown, LINK)
-}
-
 #[cfg(target_os = "macos")]
 pub(crate) fn daemon_requirement(process: u32) -> Option<String> {
     let (shown, text) =
@@ -228,6 +216,10 @@ pub(crate) fn daemon_requirement(process: u32) -> Option<String> {
     ))
 }
 
+#[cfg_attr(
+    all(not(target_os = "macos"), not(test)),
+    expect(dead_code, reason = "read only on macOS and by its tests")
+)]
 fn named_identifier<'a>(shown: &'a str, name: &str) -> Option<&'a str> {
     let identifier = shown
         .lines()

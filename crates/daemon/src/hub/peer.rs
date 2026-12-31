@@ -41,6 +41,8 @@ pub enum PeerError {
     OtherUser,
     #[error("the program at the socket of anima-link is not the signed anima-link")]
     NotTheLink,
+    #[error("the signature of the program at the socket of anima-link was not checked in time")]
+    SignatureTimeout,
     #[error("the program at the socket of anima-link cannot be identified: {0}")]
     Io(#[from] io::Error),
     #[error(
@@ -83,7 +85,8 @@ impl Expected {
     }
 
     /// # Errors
-    /// [`PeerError::OtherUser`] or [`PeerError::NotTheLink`]; the caller then writes no request.
+    /// [`PeerError::OtherUser`], [`PeerError::NotTheLink`] or, with no answer about the program,
+    /// [`PeerError::SignatureTimeout`] or [`PeerError::Io`]; the caller then writes no request.
     pub async fn admit(&self, peer: Peer) -> Result<(), PeerError> {
         if peer.user != self.user {
             return Err(PeerError::OtherUser);

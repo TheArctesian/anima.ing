@@ -30,9 +30,12 @@ fn replaced_copy() {
     let Some(other) = std::env::var_os("ANIMA_TEST_REPLACEMENT") else {
         return;
     };
+    let me = i32::try_from(std::process::id()).expect("a process number");
     assert!(runs_with_no_developer_id(), "before the replacement");
+    assert!(satisfies(me, "! anchor apple generic"), "a peer before");
     std::fs::rename(other, std::env::current_exe().expect("a path")).expect("replaced");
     assert!(!runs_with_no_developer_id(), "after the replacement");
+    assert!(!satisfies(me, "! anchor apple generic"), "a peer after");
     assert!(matches!(own_program(), Err(PeerError::OwnSignature)));
 }
 
@@ -60,6 +63,23 @@ fn a_daemon_whose_file_was_replaced_is_not_taken_for_an_unsigned_one() {
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(output.status.success(), "{text}");
     assert!(text.contains("1 passed"), "{text}");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_running_program_passes_only_the_requirement_of_its_own_signature() {
+    let mut other = Command::new("/bin/sleep").arg("60").spawn().expect("sleep");
+    let process = i32::try_from(other.id()).expect("a process number");
+    let own = satisfies(process, "identifier \"com.apple.sleep\" and anchor apple");
+    let different = satisfies(process, "identifier \"anima-link\" and anchor apple");
+    let release = satisfies(process, &link_requirement(LINK, &team()));
+    let unread = satisfies(process, "not a requirement");
+    other.kill().expect("killed");
+    other.wait().expect("ended");
+    assert!(own);
+    assert!(!different && !release && !unread);
+    assert!(!satisfies(process, "anchor apple"), "an ended process");
+    assert!(!satisfies(0, "anchor apple") && !satisfies(-1, "anchor apple"));
 }
 
 #[test]
@@ -98,22 +118,32 @@ fn a_daemon_that_shows_no_signature_must_run_with_no_apple_anchor() {
 }
 
 #[test]
-fn only_the_identifier_of_the_link_program_is_accepted_and_goes_into_the_requirement() {
+fn only_the_identifier_of_the_program_is_accepted_and_goes_into_the_requirement() {
     let shown = |id: &str| format!("Executable=/x\nIdentifier={id}\nTeamIdentifier=ABCDE12345\n");
-    assert_eq!(link_identifier(&shown("anima-link")), Some("anima-link"));
     assert_eq!(
-        link_identifier(&shown("anima-link-5555494489debf33")),
-        Some("anima-link-5555494489debf33")
+        named_identifier(&shown("anima-daemon"), "anima-daemon"),
+        Some("anima-daemon")
+    );
+    assert_eq!(
+        named_identifier(&shown("anima-daemon-5555494489debf33"), "anima-daemon"),
+        Some("anima-daemon-5555494489debf33")
     );
     for other in [
-        "anima-daemon",
-        "anima-linker",
-        "anima-link-",
-        "anima-link-xyz",
-        "anima-link\" or anchor apple",
+        "anima-link",
+        "anima-daemons",
+        "anima-daemon-",
+        "anima-daemon-xyz",
+        "anima-daemon\" or anchor apple",
     ] {
-        assert_eq!(link_identifier(&shown(other)), None, "{other}");
+        assert_eq!(
+            named_identifier(&shown(other), "anima-daemon"),
+            None,
+            "{other}"
+        );
     }
-    assert_eq!(link_identifier("TeamIdentifier=ABCDE12345\n"), None);
-    assert!(link_requirement("anima-link", &team()).starts_with("identifier \"anima-link\" and "));
+    assert_eq!(
+        named_identifier("TeamIdentifier=ABCDE12345\n", "anima-daemon"),
+        None
+    );
+    assert!(link_requirement(LINK, &team()).starts_with("identifier \"anima-link\" and "));
 }

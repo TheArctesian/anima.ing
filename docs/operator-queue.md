@@ -363,7 +363,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (521)
+## 4. Checks that only the operator can do (522)
 
 | Check | What |
 | --- | --- |
@@ -852,6 +852,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) |
 | HT-545-repair | A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113) |
 | HT-548 | The payment card of a real account in Settings, the command line and MCP (HM-T71) |
+| HT-NEW-linkcheckbusy | A busy Mac keeps its metrics (K8 Section 1, HMD-054) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

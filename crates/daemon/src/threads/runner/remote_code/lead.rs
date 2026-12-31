@@ -154,6 +154,7 @@ fn said(answer: Answer<LeadReply>) -> thread_mcp::Answer {
             Cause::Network
             | Cause::Timeout
             | Cause::NotTheLink
+            | Cause::LinkUnchecked
             | Cause::Unsigned
             | Cause::Status(500..=599),
         )

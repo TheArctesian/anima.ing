@@ -30,6 +30,11 @@ pub enum Cause {
         "the program at the socket of anima-link is not the Anima link, so nothing was sent to it"
     )]
     NotTheLink,
+    /// No answer about the program at the socket, so not [`Cause::NotTheLink`]: a busy Mac.
+    #[error(
+        "this computer was too busy to check the program at the socket of anima-link within 5 seconds, so nothing was sent to it"
+    )]
+    LinkUnchecked,
     /// The key of the device gave no signature (K10 Section 15.3): the request was not sent.
     #[error("the device key did not sign the request, so it was not sent")]
     Unsigned,
