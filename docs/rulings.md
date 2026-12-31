@@ -11127,9 +11127,10 @@ What the answer did not change, so it stays: a person approves each exact change
 R-815); the consent at the machine for a public application (R-390, point 2 of R-815); a token is typed only by a
 person and is never in a tool, a log or an answer (MCP-004, LOG-007); and Anima changes only the records that it made.
 
-Two limits that the session set, and that the operator can change: the link does not ask for rights over the
-Cloudflare account itself (billing, members, API tokens), because a stolen token could then make more tokens; and Anima
-uses only the DNS permission today. A person who can open the sealed data of the hub can use the token at Cloudflare for all that it allows, until
+Three limits that the session set, and that the operator can change: the link does not ask for rights over the
+Cloudflare account itself (billing, members, API tokens), because a stolen token could then make more tokens; Anima
+uses only the DNS permission today; and an approval in the desktop application or the command needs a new code of the second
+factor each time (a browser needs none), because an agent on the same computer can use the sign-in of the command. A person who can open the sealed data of the hub can use the token at Cloudflare for all that it allows, until
 the person revokes it there.
 
 It does not decide: a merge into `dev`, a release, the layout of the Routes page (H353), or a different provider (H356).
