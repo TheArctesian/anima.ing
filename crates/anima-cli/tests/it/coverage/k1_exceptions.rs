@@ -142,6 +142,10 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "the account site only: a cloud-authorized browser approval (SGN-NEW-hosted)",
     ),
     (
+        "Mutation.hostedComputerInstall",
+        "the Anima.ing cloud only: takes the cloud key, a secret (HM-T70)",
+    ),
+    (
         "Mutation.signInBrowser",
         "browser only: sets the __Host-anima cookie (K7)",
     ),

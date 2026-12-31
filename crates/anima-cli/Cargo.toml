@@ -33,6 +33,8 @@ whoami.workspace = true
 remote-login = { path = "../remote-login" }
 # One body type for every request: the serialised document is wiped when it drops.
 bytes.workspace = true
+# The QR code of `anima daemon install --hosted`, drawn in the terminal; no image format (HM-T70).
+qrcode = { version = "0.15", default-features = false }
 # API-key expiry from a number of days (`key create --expires 90d`).
 chrono.workspace = true
 clap.workspace = true
@@ -110,7 +112,7 @@ russh-sftp.workspace = true
 sha1.workspace = true
 # Each end-to-end test gets its own migrated database on the throwaway server (R-009, R-019).
 sqlx.workspace = true
-tokio = { workspace = true, features = ["process"] }
+tokio = { workspace = true, features = ["process", "test-util"] }
 
 [target.'cfg(unix)'.dependencies]
 # `O_NOFOLLOW` for other programs' configuration files (MCP-034); the user ID of the process for session files.

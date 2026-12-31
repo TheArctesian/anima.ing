@@ -61,6 +61,44 @@ async fn met_012_enrol_posts_the_code_and_stores_the_token_the_device_and_the_hu
     assert_eq!(config.device_name, "pop-os");
 }
 
+/// HM-T70: a setup asks the program, before it changes anything, which hub this computer is at.
+#[cfg(unix)]
+#[tokio::test]
+async fn met_012_hub_prints_the_hub_of_the_enrolment_and_nothing_without_one() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let home = Home::at(dir.path().join("daemon"));
+    let said = || {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_anima-daemon"))
+            .arg("hub")
+            .env("ANIMA_DAEMON_HOME", home.dir())
+            .output()
+            .expect("the daemon runs");
+        assert!(output.status.success());
+        String::from_utf8(output.stdout).expect("text")
+    };
+    assert_eq!(said(), "");
+    assert!(!home.dir().exists(), "a question makes no folder");
+
+    let hub = FakeHub::start().await;
+    hub.queue_enrol(enrolled(4));
+    let store = TokenStore::open(&home);
+    let client = HubClient::new(hub.url.clone(), TIMEOUT).expect("a client");
+    Enrolment {
+        hub: &client,
+        origin: Origin::parse("https://hub.example").expect("an origin"),
+        home: &home,
+        store: &store,
+        now: crate::kit::at(0),
+    }
+    .spend(code())
+    .await
+    .expect("enrolled");
+    assert_eq!(said(), "https://hub.example\n");
+
+    store.forget().expect("forgotten");
+    assert_eq!(said(), "", "what `uninstall` leaves is no enrolment");
+}
+
 #[tokio::test]
 async fn met_012_a_refused_code_gives_the_fixed_sentence_and_stores_nothing() {
     let hub = FakeHub::start().await;

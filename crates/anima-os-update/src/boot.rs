@@ -4,6 +4,7 @@ pub mod retention;
 mod tests;
 
 use crate::{Error, Result, command, feed, state};
+use anima_os_hardware::safe_graphics;
 pub use anima_os_maintenance::cutover::BOOT_ENTRIES as ENTRIES;
 use anima_os_maintenance::cutover::require_entry;
 use std::{
@@ -37,6 +38,8 @@ pub fn pin(name: &str, system: &str) -> Result<()> {
     Ok(())
 }
 
+/// Write the boot entry of a system. It keeps the safe graphics of the running system: without them
+/// the screen of this computer can stay black after the restart.
 fn entry(system: &str, name: &str, title: &str, version: u8) -> Result<()> {
     if !feed::valid_system(system) {
         return Err(Error::Refused("The boot system path is invalid."));
@@ -55,6 +58,11 @@ fn entry(system: &str, name: &str, title: &str, version: u8) -> Result<()> {
     fs::File::open(&destination)?.sync_all()?;
     let params = String::from_utf8(state::read_bounded(&source.join("kernel-params"), 65536)?)
         .map_err(|_| Error::Refused("The kernel parameters are invalid."))?;
+    let params = if safe_graphics::active()? {
+        safe_graphics::added_to(&params)
+    } else {
+        params
+    };
     let body = format!(
         "title {title}\nsort-key zz-anima\nversion {version}\nlinux /EFI/anima/{hash}/kernel\ninitrd /EFI/anima/{hash}/initrd\noptions init={system}/init {}\n",
         params.trim()

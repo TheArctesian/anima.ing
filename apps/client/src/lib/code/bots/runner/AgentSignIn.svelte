@@ -1,10 +1,13 @@
 <script lang="ts">
+  import PanelSummary from '$lib/forms/disclosure/PanelSummary.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import { programName } from '$lib/agent-threads/thread';
   import type { AgentThreadLaunchProgram } from '../api';
   import type { BotsState } from '../bots.svelte';
+  import type { LinkOpening } from '$lib/sources/connect/browser';
   import OwnSignInFlow from './own/OwnSignInFlow.svelte';
+  import type { Visit } from './own/visit';
   import { placeOf } from './runner';
   import type { HubSignIns } from './sign-ins.svelte';
   import SignInSources from './SignInSources.svelte';
@@ -13,51 +16,60 @@
     bots: BotsState;
     signIns: HubSignIns;
     program: AgentThreadLaunchProgram;
+    /** The click that led here started the sign-in already. */
+    begun?: Visit | undefined;
+    opener?: (() => LinkOpening) | undefined;
+    /** The hub had no sign-in of this program, and has one now. */
+    onsigned?: () => void;
   }
 
-  const { bots, signIns, program }: Props = $props();
+  const { bots, signIns, program, begun, opener, onsigned }: Props = $props();
   let removing = $state(false);
-  /** The nodes show to replace a copy that the hub has. */
-  let again = $state(false);
+  let copying = $state(false);
   const signIn = $derived(signIns.list?.find((each) => each.program === program));
   const name = $derived(programName(program));
 
   const own = $derived(signIn?.deviceId === null);
 
   async function changed(): Promise<void> {
+    const first = signIn === undefined;
     await Promise.all([signIns.load(), bots.load()]);
+    if (first) onsigned?.();
   }
 
   async function copied(): Promise<void> {
-    again = false;
+    const first = signIn === undefined;
+    copying = false;
     await signIns.load();
+    if (first) onsigned?.();
   }
 </script>
 
-<!-- The sign-in of one program on the hub: its own, or a copy from a node (THR-264, ITG-012, IT-3). -->
+<!-- The sign-in of one program on the hub: its own, or a copy from a computer (THR-264, ITG-012, IT-3, IT-9). -->
 <div class="sign-in">
   {#if signIns.list === null}
     <p role="status">{signIns.problem ?? 'Reading the sign-ins of the hub…'}</p>
-  {:else if signIn === undefined}
-    <strong>The hub is not signed in to {name}</strong>
-    <p>Bots and sessions on the hub need a sign-in. Your computers use the one that they have.</p>
-    {@render flow(false)}
-    <SignInSources {bots} {program} {name} onCopied={copied} />
   {:else}
-    <strong>{placeOf(signIn, bots.nodes)}</strong>
-    <p>{new Date(signIn.copiedAt).toLocaleString()}</p>
-    {@render flow(true)}
-    <div class="acts">
-      <FormButton size="sm" aria-expanded={again} onclick={() => (again = !again)}>{own ? 'Copy from a computer' : 'Copy again'}</FormButton>
-      <FormButton size="sm" tone="danger" onclick={() => (removing = true)}>{own ? 'Remove the sign-in' : 'Remove the copy'}</FormButton>
-    </div>
-    {#if again}<SignInSources {bots} {program} {name} onCopied={copied} />{/if}
+    {#if signIn !== undefined}
+      <div class="account">
+        <div class="words">
+          <strong>{placeOf(signIn, bots.nodes)}</strong>
+          <p>{new Date(signIn.copiedAt).toLocaleString()}</p>
+        </div>
+        <FormButton size="sm" tone="danger" onclick={() => (removing = true)}>{own ? 'Remove the sign-in' : 'Remove the copy'}</FormButton>
+      </div>
+    {:else}
+      <p>Your bots and sessions on the hub use this sign-in. Your computers keep their own.</p>
+    {/if}
+    {#key program}
+      <OwnSignInFlow {program} {name} {begun} {opener} replaces={signIn !== undefined} onSignedIn={changed} />
+      <details bind:open={copying}>
+        <PanelSummary label={signIn === undefined || own ? 'Copy from a computer' : 'Copy again'} />
+        {#if copying}<SignInSources {bots} {program} {name} onCopied={copied} />{/if}
+      </details>
+    {/key}
   {/if}
 </div>
-
-{#snippet flow(replaces: boolean)}
-  {#key program}<OwnSignInFlow {program} {name} {replaces} onSignedIn={changed} />{/key}
-{/snippet}
 
 <ConfirmModal
   open={removing}
@@ -77,10 +89,24 @@
 
 <style>
   .sign-in {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    display: grid;
+    gap: var(--space-3);
     font-size: var(--text-sm);
+  }
+
+  .account {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-control);
+    background: var(--surface-base);
+  }
+
+  .words {
+    flex: 1 1 calc(var(--space-16) * 2.5);
+    min-inline-size: 0;
   }
 
   strong {
@@ -93,9 +119,8 @@
     color: var(--text-secondary);
   }
 
-  .acts {
-    display: flex;
-    flex-wrap: wrap;
+  details[open] {
+    display: grid;
     gap: var(--space-2);
   }
 </style>

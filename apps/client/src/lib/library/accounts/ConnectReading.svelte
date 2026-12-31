@@ -4,25 +4,35 @@
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import type { ReadingAccounts } from './reading.svelte';
-  import { type Route, routesOf } from './providers';
+  import { isFeedOf, type Route, routesOf } from './providers';
 
   const { reading, service }: { reading: ReadingAccounts; service: string } = $props();
   let picked = $state<Route | null>(null);
-  let label = $state('');
   let value = $state('');
   let failure = $state('');
   const routes = $derived(routesOf(service));
   const route = $derived(picked ?? routes[0]);
-  const complete = $derived(label.trim() !== '' && (route === 'browser' || value.trim() !== ''));
+  const complete = $derived(route === 'browser' || value.trim() !== '');
+  /** The service gives the name; a second account gets its number, so the person types none. */
+  const label = $derived.by(() => {
+    const taken = new Set(reading.list?.filter((account) => account.provider === service).map((account) => account.label));
+    let name = service;
+    for (let number = 2; taken.has(name); number += 1) name = `${service} ${String(number)}`;
+    return name;
+  });
   const WORDS: Readonly<Record<Route, string>> = { feed: 'RSS feed', approval: 'Approval', browser: 'Local browser' };
 
-  async function connect(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
+  function received(event: Event): void {
+    if (event instanceof InputEvent && event.inputType === 'insertFromPaste' && isFeedOf(service, value)) void connect();
+  }
+
+  async function connect(event?: SubmitEvent): Promise<void> {
+    event?.preventDefault();
     if (reading.busy || !complete) return;
     failure = '';
-    const named = { provider: service, label: label.trim() };
+    const named = { provider: service, label };
     const answer = await reading.manage(route === 'browser' ? { action: 'browser', ...named } : { action: 'connect', ...named, value: value.trim() });
-    if (answer.ok) label = value = '';
+    if (answer.ok) value = '';
     else failure = answer.error.message;
   }
 </script>
@@ -40,7 +50,7 @@
   {/if}
   {#if route === 'feed'}
     <Field label="{service} RSS feed URL" constraint="The hub keeps the address encrypted and reads it every six hours.">
-      {#snippet children(link)}<Input {...link} type="password" autocomplete="off" autocapitalize="off" spellcheck="false" bind:value />{/snippet}
+      {#snippet children(link)}<Input {...link} type="password" autocomplete="off" autocapitalize="off" spellcheck="false" bind:value oninput={received} />{/snippet}
     </Field>
   {:else if route === 'approval'}
     <Field label="Public OAuth client ID" constraint="From your application at {service}. You then get a code to enter there.">
@@ -50,9 +60,6 @@
     <p>Experimental. It needs the companion on your computer and a sign-in there. Check the number of records before you send them to your hub.</p>
     {#if service === 'Audible'}<p>Use Audible US in a browser of its own, or a named profile of the unofficial audible-cli.</p>{/if}
   {/if}
-  <Field label="Account name">
-    {#snippet children(link)}<Input {...link} maxlength={100} bind:value={label} />{/snippet}
-  </Field>
   {#if failure !== ''}<p class="fault" role="alert">{failure}</p>{/if}
   <div>
     <FormButton type="submit" tone="primary" busy={reading.busy} aria-disabled={!complete}>

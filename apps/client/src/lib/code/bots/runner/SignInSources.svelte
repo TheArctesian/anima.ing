@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CopyText from '$lib/forms/copy/CopyText.svelte';
+  import PanelSummary from '$lib/forms/disclosure/PanelSummary.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import type { AgentThreadLaunchProgram, SignInSource } from '../api';
@@ -19,6 +21,8 @@
   let problem = $state<string | null>(null);
   let chosen = $state<SourceChoice | null>(null);
   const choices = $derived(sources === null ? [] : sourceChoices(sources, program, name, bots.nodes));
+  const able = $derived(choices.filter((choice) => choice.enabled));
+  const unable = $derived(choices.filter((choice) => !choice.enabled));
 
   async function load(): Promise<void> {
     const read = await bots.api.sources(program);
@@ -31,23 +35,36 @@
   });
 </script>
 
-<!-- The chooser of the node from which the hub copies the sign-in of a program (THR-264, K8 Section 14, R-770). -->
+<!-- The computers from which the hub can copy the sign-in of a program (THR-264, K8 Section 14, R-770). -->
 <div class="sources">
-  {#if sources !== null && choices.length === 0}
-    <span>You can also copy a sign-in from a computer. No node reports {name} yet: sign in to {name} on a node that runs the Anima daemon.</span>
-  {:else}
-    <span>Or copy the sign-in from a node where you are signed in to {name}:</span>
+  {#if problem !== null}
+    <p class="problem" role="alert">{problem}</p>
+    <div><FormButton size="sm" onclick={() => void load()}>Try again</FormButton></div>
+  {:else if sources === null}
+    <p role="status">Asking your computers…</p>
+  {:else if choices.length === 0}
+    <p>No computer reports {name}. Sign in to it on a computer that runs the Anima daemon.</p>
+  {/if}
+  {#if able.length > 0}
     <ul>
-      {#each choices as choice (choice.device)}
-        <li class:off={!choice.enabled}>
-          <span class="node">{choice.node}</span>
-          {#if choice.reason !== null}<span class="reason">{choice.reason}</span>{/if}
-          <FormButton size="sm" aria-disabled={!choice.enabled} onclick={() => (chosen = choice)}>Copy</FormButton>
-        </li>
+      {#each able as choice (choice.device)}
+        <li><span>{choice.node}</span><FormButton size="sm" onclick={() => (chosen = choice)}>Copy</FormButton></li>
       {/each}
     </ul>
   {/if}
-  {#if problem !== null}<p class="problem" role="status">{problem}</p>{/if}
+  {#if unable.length > 0}
+    <details>
+      <PanelSummary label="{unable.length} {unable.length === 1 ? 'computer' : 'computers'} cannot give a sign-in" />
+      <ul>
+        {#each unable as choice (choice.device)}
+          <li class="off">
+            <span>{choice.node}</span>
+            {#if choice.command === null}<p>{choice.reason}</p>{:else}<CopyText label={choice.reason ?? ''} text={choice.command} />{/if}
+          </li>
+        {/each}
+      </ul>
+    </details>
+  {/if}
 </div>
 
 <ConfirmModal
@@ -67,46 +84,47 @@
 />
 
 <style>
-  .sources {
-    display: flex;
-    flex-direction: column;
+  .sources,
+  ul {
+    display: grid;
     gap: var(--space-2);
   }
 
   ul {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   li {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: var(--space-1) var(--space-3);
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-control);
+    background: var(--surface-base);
   }
 
-  li.off .node,
-  .reason {
+  li.off {
+    display: grid;
+    justify-content: stretch;
+    gap: var(--space-1);
+  }
+
+  li > span {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font-weight: var(--weight-medium);
+  }
+
+  p {
+    margin: 0;
     color: var(--text-secondary);
-  }
-
-  .reason {
-    grid-column: 1;
     font-size: var(--text-sm);
-  }
-
-  li :global(button) {
-    grid-row: 1 / span 2;
-    grid-column: 2;
   }
 
   .problem {
-    margin: 0;
     color: var(--status-down-text);
-    font-size: var(--text-sm);
   }
 </style>

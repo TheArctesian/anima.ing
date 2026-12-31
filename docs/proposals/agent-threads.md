@@ -3122,6 +3122,13 @@ No task of Sections 6.18 to 6.22 can start before a ruling names it (PLN-007). T
 | TH258 | The command and the MCP tools (THR-349). | TH255 to TH257 | The coverage test of CMD-031 passes. No tool takes or returns a key. | Not started; the list, the label, the default, `anima_code_accounts` and the account of a bot, a session and a copy are built with TH255, and `anima code account test` and `anima_code_account_test` with TH256 |
 | TH259 | The separate security review of TH255 to TH258 before they merge. | TH255 to TH258 | No High finding is open. | In progress; the review of TH255 and TH256 (2026-12-31) found no High, four Medium and eight Low. Three Medium and seven Low are corrected on `int-agents-accounts`. The same reviewer read the corrections and found no High and no Medium; its eight remarks are corrected too, and that last part was not read again. Open: a refusal of a run that holds an older revision of the same sign-in marks the account (Section 7.7 of [hub-runner.md](../../contracts/hub-runner.md) permits it), and tests have no limit for a day |
 
+### 6.24 Agent programs from the ACP registry (tasks TH260 and TH261)
+
+| Task | Does | Needs | Pass | State |
+| --- | --- | --- | --- | --- |
+| TH260 | A checked copy of the public ACP registry in the build, the script that writes it, and a check of its form. The requirements and the ruling of the operator (2027-01-01) are on the branch `int-agents-registry`. | The ruling | An entry with an unknown kind, an address that is not `https` or an identifier that is there twice fails the check. No other program reads the registry. | In progress |
+| TH261 | GitHub Copilot as an agent program: the terms row, recorded lines, the driver entry, the pin, and Install and Sign in on a computer. The requirements are on the branch `int-agents-registry`. | TH260; TH119 | Its own security review has no open High finding. A mode that the lines do not prove is refused. | In progress |
+
 ## 7. Requirements of the drive side (stages 1b to 4; not approved)
 
 - **THR-030.** An approval is bound to one request of one live process of one thread. The runner gives each request an ID, keeps the reference of the program, and writes both to its record, so that the ID is the same after a restart of the daemon while the holder keeps the process. It accepts one answer for an ID while that process lives; a second answer, an answer to an ID that it did not make, or an answer after the process ended is refused and logged (THR-044). "Allow for the session" sends to the program only a rule that the request itself offered; the runner writes no rule of its own and no file of the program.

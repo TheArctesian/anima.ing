@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (268)
+## 2. Open decisions (271)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -65,6 +65,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI2 | Which agents are in the first build: the eight of 12.2? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI3 | May the command run the own program of an agent (`claude`, `codex`, `gemini`) to set it up, or must it only write files? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
+| OD-CMD14 | How does the command of step 1 get its one-time code? LNK-008 and Section 8.1 of hosted-mode.md keep the code out of command lines and out of the history of the… | Open | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
+| OD-CMD15 | Must the bridge carry the forward from a port of the device to the computer of the person (`ssh -R`)? Codex opens one for its desktop tools, and CMD-050 refuses… | Open | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
+| OD-CMD13 | What keeps the list current when no Anima.ing program is open? (A) A small timer of the person (a `LaunchAgent` or a systemd user timer). (B) Only a run of `ani… | Open | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-DRS6 | The patents of H.264. The gateway has an encoder that Anima.ing builds. The licence that Cisco pays covers only the file that Cisco itself gives out. The patent… | Open. The session proposes a question to a lawyer first, as this row is no legal advice. | [plans/direct-sessions-plan.md](plans/direct-sessions-plan.md) |
@@ -364,6 +367,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
 ## 4. Checks that only the operator can do (522)
+## 4. Checks that only the operator can do (526)
 
 | Check | What |
 | --- | --- |
@@ -436,6 +440,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-061 | sign in to a hosted hub, and the metrics of this computer appear (HMD-053, HMD-054; tasks HM-T17 to HM-T19) |
 | HT-059 | the application hands its link to a unit of the user on a hosted hub (HMD-058, task HM-T24 parts b and c) |
 | HT-083 | the sign-out of a hosted hub takes the daemon off this computer and revokes it (HMD-056; task HM-T21) |
+| HT-552 | one command and a QR code add a computer with no application (task HM-T70) |
 | HT-129 | the one-line installation of the link and of the daemon on a computer with no application (task HM-T33, R-240 c) |
 | HT-112 | a newer application replaces the daemon of this computer and keeps its enrolment (HMD-055; task HM-T20) |
 | HT-117 | the daemon of this Mac waits for the person in the Keychain and does not stop (MET-013, MET-019; R-322) |
@@ -748,6 +753,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-443 | The guard of the runner on a Mac after the process lines (THR-049, R-315, FAS-008) |
 | HT-439 | The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008) |
 | HT-440 | Start Code from a phone on an enrolled computer (TH232) |
+| HT-554 | A project made from a phone stays after a restart of the Mac (TH232, THR-129) |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23, CH24) |
 | HT-445 | First Chat registration on desktop (CH22) |
 | HT-441 | Additional local runners (C3-RUNNERS) |
@@ -841,6 +847,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-538 | An agent builds, installs and browses in a managed workspace (OS3-R29) |
 | HT-542 | Drive health on real drives (OS3-R32) |
 | HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) |
+| HT-555 | Daily restore points on a real hard drive (OS3-R39) |
 | HT-550 | Sharing on the home network with real computers (OS3-R38) |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) |
@@ -853,6 +860,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-545-repair | A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113) |
 | HT-548 | The payment card of a real account in Settings, the command line and MCP (HM-T71) |
 | HT-NEW-accounthealth | A real refusal and a real test of an account of the hub (TH256) |
+| HT-553 | One click connects Claude Code, Codex and GitHub |
+| HT-556 | The talk key starts a speech model that stopped |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

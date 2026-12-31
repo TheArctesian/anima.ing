@@ -4,21 +4,26 @@
 //! has committed the erase. So after a power loss each subvolume of ours is in the record, and an unknown one is never ours to delete.
 mod differences;
 mod erase;
+mod facts;
 mod files;
+mod held;
 mod nested;
 mod points;
+mod room;
+mod saved;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-mod trial;
+pub mod trial;
 
+pub use facts::Facts;
 pub use files::Shown;
 
 use crate::{
     Error, Result,
     budget::ERASE_TIME,
     known::{self, Known},
-    record::{Folder, Record, Removed, Right, Who},
+    record::{Folder, Record, Removed, Right, Who, notes::Notes},
     volumes::Volumes,
 };
 use nested::NESTED;
@@ -31,12 +36,18 @@ use std::{
 use uuid::Uuid;
 
 const MINIMUM_LIMIT: u64 = 1 << 30;
+/// Beside the record.
+const NOTES: &str = "daily.json";
 const FULL: &str = "The drive has too little free space above the part that the server keeps.";
 
 pub struct Folders<V> {
     root: PathBuf,
     record_path: PathBuf,
     record: Record,
+    notes: Notes,
+    notes_path: PathBuf,
+    /// The drive had no space for the last record, so it still names points that are gone.
+    unsaved: bool,
     volumes: V,
     /// For one request.
     erase_time: Duration,
@@ -79,17 +90,21 @@ enum Origin<'a> {
 
 impl<V: Volumes> Folders<V> {
     pub fn open(root: &Path, record_path: &Path, volumes: V) -> Result<Self> {
+        let notes_path = record_path.with_file_name(NOTES);
         Ok(Self {
             root: root.into(),
             record_path: record_path.into(),
             record: Record::load(record_path)?,
+            notes: Notes::load(&notes_path),
+            notes_path,
+            unsaved: false,
             volumes,
             erase_time: ERASE_TIME,
         })
     }
 
-    pub fn record(&self) -> &Record {
-        &self.record
+    pub fn volumes(&self) -> &V {
+        &self.volumes
     }
 
     pub fn known(&self) -> Vec<Known> {
@@ -196,7 +211,7 @@ impl<V: Volumes> Folders<V> {
     fn change(&mut self, edit: impl FnOnce(&mut Record) -> Result<()>) -> Result<()> {
         let mut next = self.record.clone();
         edit(&mut next)?;
-        next.save(&self.record_path)?;
+        self.save(&next)?;
         self.record = next;
         Ok(())
     }

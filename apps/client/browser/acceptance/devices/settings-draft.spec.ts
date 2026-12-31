@@ -2,20 +2,30 @@ import type { Locator, Page } from '@playwright/test';
 import { ANDROID, expectPhoneFrame } from '../../gallery/code-phone/phone-frame';
 import { onOperations } from '../../gallery/steps';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { expect, test } from '../../test-hub';
+import { expect, test as base } from '../../test-hub';
 import { DEVICE_IDS } from '../screens';
 
 const id = DEVICE_IDS.macMini;
 const refused = { data: null, errors: [{ message: 'Could not save this change.', extensions: { code: 'INTERNAL' } }] };
 
+interface Transfer { upload: boolean; download: boolean; copy: boolean; paste: boolean }
+
+// Each synthetic hub owns its flags. A reload must read the last accepted write from that hub.
+const test = base.extend<{ transfer: Transfer }>({
+  transfer: async ({ context }, use) => {
+    void context;
+    await use({ upload: true, download: true, copy: true, paste: false });
+  },
+});
+
 test.use({
   reducedMotion: 'reduce',
-  hub: async ({ context }, use) => {
+  hub: async ({ context, transfer }, use) => {
     const hub = await installSyntheticHub(context, {
       fixtures: loaded => ({
         ...loaded,
         devices: loaded.devices.map(device => device.id !== id ? device : {
-          ...device,
+          ...device, transfer,
           ssh: { enabled: false, port: 22, username: '', auth: 'PASSWORD', credentialStored: false },
           rdp: { enabled: false, port: 3389, security: 'NLA', resizeMethod: 'DISPLAY_UPDATE' },
         }),
@@ -32,8 +42,14 @@ async function reveal(control: Locator) {
   await expect(control).toBeInViewport({ ratio: 1 });
   await expect.poll(() => control.evaluate(node => {
     const box = node.getBoundingClientRect();
-    return [0.1, 0.9].every(x => [0.1, 0.9].every(y =>
-      node.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y))));
+    const hit = (x: number, y: number) =>
+      node.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y));
+    // The switch has transparent corners. Sample the inset arcs and all four axis extremes.
+    if (node.matches('[role="switch"]')) {
+      return [0.1, 0.9].every(x => hit(x, 0.25) && hit(x, 0.5) && hit(x, 0.75))
+        && hit(0.5, 0.1) && hit(0.5, 0.5) && hit(0.5, 0.9);
+    }
+    return [0.1, 0.9].every(x => [0.1, 0.9].every(y => hit(x, y)));
   })).toBe(true);
 }
 
@@ -193,6 +209,57 @@ async function rdpSettings(page: Page, phone: boolean) {
   await expect(security).toHaveValue('NLA');
 }
 
+async function transfers(page: Page, phone: boolean, transfer: Transfer) {
+  const answer = page.waitForResponse(response => /query\s+Device\s*\(/.test(response.request().postData() ?? ''));
+  await open(page, phone, 'general');
+  const { data: { device } } = await (await answer).json() as { data: { device: { id: string; transfer: Transfer } } };
+  expect(device.id).toBe(id);
+  const writes: unknown[] = [];
+  await onOperations(page, ['UpdateDevice'], async route => {
+    const { variables } = route.request().postDataJSON() as { variables: { input: { transfer: Transfer } } };
+    writes.push(variables);
+    if (writes.length === 1) return route.fulfill({ json: refused });
+    Object.assign(transfer, variables.input.transfer);
+    await route.fulfill({ json: { data: { updateDevice: { ...device, transfer } } } });
+  });
+
+  const sessions = page.getByRole('region', { name: 'Sessions and files' });
+  const flags = { upload: 'Upload', download: 'Download', copy: 'Copy from it', paste: 'Paste to it' };
+  const toggle = (flag: keyof Transfer) => sessions.getByRole('switch', { name: flags[flag], exact: true });
+  const mark = (flag: keyof Transfer) => sessions.locator('.row')
+    .filter({ has: page.getByRole('switch', { name: flags[flag], exact: true }) }).getByRole('status');
+  const expected = { upload: true, download: true, copy: true, paste: false };
+  async function verify() {
+    for (const flag of ['upload', 'download', 'copy', 'paste'] as const) {
+      await expect(toggle(flag)).toHaveAttribute('aria-checked', String(expected[flag]));
+    }
+  }
+  await verify();
+  await press(toggle('upload'), phone);
+  await expect(toggle('upload')).toHaveAttribute('aria-checked', 'false');
+  await expect(mark('upload')).toHaveText('Not saved');
+  await capture(mark('upload'), 'files-refused');
+  const requests = [{ id, input: { transfer: { ...expected, upload: false } } }];
+  expect(writes).toEqual(requests);
+  await page.reload();
+  await verify();
+  await expect(sessions.getByText('Not saved', { exact: true })).toHaveCount(0);
+
+  for (const flag of ['upload', 'copy', 'download', 'paste'] as const) {
+    await press(toggle(flag), phone);
+    expected[flag] = !expected[flag];
+    requests.push({ id, input: { transfer: { ...expected } } });
+    await expect.poll(() => writes).toEqual(requests);
+    await expect(mark(flag)).toHaveText('Saved');
+    await verify();
+  }
+  await page.reload();
+  await verify();
+  await capture(toggle('paste'), 'transfer-reloaded');
+  expect(writes).toEqual(requests);
+  if (phone) await expectPhoneFrame(page);
+}
+
 for (const width of [320, 1280]) {
   const phone = width === 320;
   test.describe('Device settings at ' + String(width) + 'px', () => {
@@ -224,6 +291,11 @@ for (const width of [320, 1280]) {
       await policy(page, phone, limits);
       expect(loads).toBe(2);
       expect(changes).toEqual([{ id, input: { tags: ['mac', 'wake-relay', 'lab'] } }]);
+    });
+
+    test('RA-033 D17: discard a refused Files edit and persist each Files and Clipboard direction across reload', async ({ page, hub, transfer }) => {
+      await transfers(page, phone, transfer);
+      expect(hub.recording.where({ operation: 'SetDevicePolicy' })).toHaveLength(0);
     });
 
     test('DEV-013 RA-020: recover SSH setup, test saved VNC and inspect RDP warnings without connecting', async ({ page }) => {

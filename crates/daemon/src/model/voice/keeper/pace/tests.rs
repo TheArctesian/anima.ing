@@ -31,3 +31,13 @@ fn voc_045_a_busy_memory_waits_a_minute_and_an_other_failure_longer() {
     assert_eq!(pace.not_before, 1000 + 2 * FIRST_INTERVAL);
     assert_eq!(pace.waiting, Some(Reason::LoadFailed));
 }
+
+#[test]
+fn voc_045_a_person_who_asks_ends_the_wait_but_not_its_growth() {
+    let mut pace = Pace::default();
+    pace.failed(Cause::Listener, 100);
+    pace.asked();
+    assert_eq!(pace.not_before, 0);
+    pace.failed(Cause::Listener, 200);
+    assert_eq!(pace.not_before, 200 + 2 * FIRST_INTERVAL);
+}

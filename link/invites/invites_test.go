@@ -143,6 +143,28 @@ func TestLNK003AnInviteIsOpenFor15MinutesAndForOneUse(t *testing.T) {
 	}
 }
 
+func TestLNK003AnInviteMayEndSoonerButNeverLaterThan15Minutes(t *testing.T) {
+	store, _ := openStore(t, filepath.Join(t.TempDir(), "s"))
+	hub := hubAddress(t)
+	until := func(end time.Time) (invites.Invite, error) {
+		invite, _, err := store.MakeUntil(hub, invites.Record{Name: "server", Expires: end}, noon, &counted{fill: 1})
+		return invite, err
+	}
+	invite, err := until(noon.Add(10 * time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := invite.TemporaryKey().Public()
+	if !store.Admits(key, noon.Add(10*time.Minute-time.Second)) || store.Admits(key, noon.Add(10*time.Minute)) {
+		t.Error("the invite must be open until 10 minutes, and not at 10 minutes")
+	}
+	for _, end := range []time.Time{noon, noon.Add(-time.Minute), noon.Add(15*time.Minute + time.Second)} {
+		if _, err := until(end); !errors.Is(err, invites.ErrBadInvite) {
+			t.Errorf("an invite that ends at %v: err = %v, want ErrBadInvite", end, err)
+		}
+	}
+}
+
 func TestLNK003AUsedInviteStaysUsedAndAnOpenOneStaysOpenAfterARestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "s")
 	store, dir := openStore(t, path)

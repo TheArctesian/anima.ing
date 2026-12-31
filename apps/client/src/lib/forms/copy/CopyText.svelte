@@ -7,9 +7,11 @@
     text: string;
     shown?: string;
     buttonLabel?: string;
+    /** The clipboard refused the text: an owner that covers a part of it shows it now, so that it can be selected. */
+    onfailed?: () => void;
   }
 
-  const { label, text, shown = text, buttonLabel = 'Copy' }: Props = $props();
+  const { label, text, shown = text, buttonLabel = 'Copy', onfailed }: Props = $props();
   const id = $props.id();
   let copy = $state<'idle' | 'copied' | 'failed'>('idle');
 
@@ -20,6 +22,7 @@
     } catch {
       // No clipboard, or the system refused it; the text stays selectable.
       copy = 'failed';
+      onfailed?.();
     }
   }
 </script>

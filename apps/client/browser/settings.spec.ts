@@ -31,9 +31,8 @@ test('PRJ-039: GitHub connection guidance and actions fit at narrow and medium w
       account: null,
     } } } });
   });
-  await openSettings(page, 'Integrations');
+  await page.goto('/settings?integration=source-github#settings-integrations');
   const integrations = page.getByRole('region', { name: 'Integrations' });
-  await integrations.locator('.list').getByRole('button', { name: 'GitHub' }).click();
   const hint = integrations.getByText('Makes a GitHub App in your account', { exact: false });
   const waiting = integrations.getByText('Waiting for you on GitHub', { exact: false });
   const actions = ['Continue in browser', 'Cancel', 'Use key file'];
