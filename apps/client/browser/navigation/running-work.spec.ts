@@ -39,7 +39,7 @@ async function openWork(page: Page, theme: string) {
   const links = list.getByRole('link');
   await expect(links).toHaveCount(5);
   await page.evaluate(async () => { await document.fonts.ready; });
-  await expect(links).toHaveText([/^docs\s*Finishing/, /^editor\s*Building/, /^index\s*Starting/, /^assets\s*Starting/, /^older\s*Waiting/]);
+  await expect(links).toHaveText([/^\s*docs\s*Finishing/, /^\s*editor\s*Building/, /^\s*index\s*Starting/, /^\s*assets\s*Starting/, /^\s*older\s*Waiting/]);
   await expect(list.getByText('1 more', { exact: true })).toBeVisible();
   await expect(list.getByText('newer')).toHaveCount(0);
   await expect(links.last()).toHaveAttribute('href', '/projects');
