@@ -91,9 +91,15 @@ async function activate(control: Locator, phone: boolean) {
   else await control.press('Enter');
 }
 
-async function capture(target: Locator, name: string) {
+async function capture(target: Locator, name: string, image: Locator = target) {
   const page = target.page();
-  await target.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  // Keep the entire photograph in view with the sliders and the save result.
+  await image.evaluate(node => {
+    const heading = node.closest('details')?.querySelector('summary');
+    (heading ?? node).scrollIntoView({ block: 'start', behavior: 'instant' });
+  });
+  await target.evaluate(node => node.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+  await expect(image).toBeInViewport({ ratio: 1 });
   await expect(target).toBeInViewport({ ratio: 1 });
   await expect.poll(() => target.evaluate(node => {
     const box = node.getBoundingClientRect();
@@ -103,6 +109,19 @@ async function capture(target: Locator, name: string) {
 }
 
 async function expectBounds(dialog: Locator, bounds: number[]) {
+  const overlay = dialog.locator('.photograph .region');
+  await expect(overlay).toHaveCSS('pointer-events', 'none');
+  await expect(overlay).toHaveCSS('outline-style', 'solid');
+  await expect(overlay).toHaveCSS('background-image', 'none');
+  // Resolve the computed colour in the browser regardless of its CSS colour syntax.
+  expect(await overlay.evaluate(node => {
+    const style = getComputedStyle(node);
+    const pixel = document.createElement('canvas').getContext('2d');
+    if (!pixel) throw new Error('Cannot sample shelf highlight');
+    pixel.fillStyle = style.backgroundColor;
+    pixel.fillRect(0, 0, 1, 1);
+    return { transparent: pixel.getImageData(0, 0, 1, 1).data[3] === 0, outlined: parseFloat(style.outlineWidth) > 0 };
+  })).toEqual({ transparent: true, outlined: true });
   await expect.poll(() => dialog.locator('.photograph').evaluate(node => {
     const image = node.querySelector('img')?.getBoundingClientRect();
     const box = node.querySelector('.region')?.getBoundingClientRect();
@@ -134,7 +153,17 @@ async function adjust(dialog: Locator, phone: boolean, saves: unknown[]) {
   const input = { ...region, bounds, previous: original };
   expect(saves).toEqual([input]);
   await expect(left).toHaveValue('0');
-  await capture(status, 'refused');
+  const image = dialog.getByRole('img', { name: 'Shelf at the time of scanning' });
+  if (!phone) {
+    const tab = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await dialog.getByRole('slider', { name: 'Bottom' }).press(tab);
+    await expect(save).toBeFocused();
+    await expect.poll(() => save.evaluate(node => {
+      const style = getComputedStyle(node);
+      return node.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+    })).toBe(true);
+  }
+  await capture(status, 'refused', image);
   await activate(save, phone);
   await expect(status).toHaveText('Position saved.');
   expect(saves).toEqual([input, input]);
@@ -144,7 +173,7 @@ async function adjust(dialog: Locator, phone: boolean, saves: unknown[]) {
   await expect(left).toHaveValue('0');
   await expectBounds(dialog, bounds);
   expect(saves).toHaveLength(2);
-  await capture(status, 'saved');
+  await capture(status, 'saved', image);
 }
 
 for (const width of [390, 1280]) {
