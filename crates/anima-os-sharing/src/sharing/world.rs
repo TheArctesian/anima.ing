@@ -186,6 +186,9 @@ impl Host for World {
 
     fn load_gate(&self, rules: &str) -> Result<()> {
         self.step("nft")?;
+        if rules.starts_with("delete ") && !self.has_gate() {
+            return Err(Error::Command("nft"));
+        }
         *self.rules.borrow_mut() = Some(rules.to_owned());
         self.age.set(0);
         Ok(())

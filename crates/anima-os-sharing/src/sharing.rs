@@ -189,7 +189,13 @@ impl<H: Host> Sharing<H> {
             }
         } else {
             // Nothing passes until the router said who it is. Connections wait for that moment.
-            self.load_gate(gate::rules(None))?;
+            let closed = gate::rules(None);
+            let is_open = matches!(self.running, Running::Plan(_));
+            if is_open && self.renew_gate(closed.clone()).is_err() {
+                // Samba ran without a table, so each connection ends.
+                self.running = Running::Unknown;
+            }
+            self.load_gate(closed)?;
             if self.ask_router(&link)?.as_ref() != Some(&home.router) {
                 return Ok(None);
             }
@@ -212,21 +218,24 @@ impl<H: Host> Sharing<H> {
 
     fn run(&mut self, plan: Plan) -> Result<()> {
         let rules = gate::rules(Some(&plan.place));
-        // Without our table only the firewall of NixOS is in front of Samba.
-        let stands = self.host.has_gate() && self.host.runs() && self.has_own_keys();
+        let stands = self.host.runs() && self.has_own_keys();
         let old = match &self.running {
             Running::Plan(old) if stands => Some(old),
             _ => None,
         };
-        if old.is_some_and(|old| plan.only_adds_to(old)) {
-            if old != Some(&plan) {
+        let (adds, is_same) = (
+            old.is_some_and(|old| plan.only_adds_to(old)),
+            old == Some(&plan),
+        );
+        // Also when the gate is open already, because it closes by itself. Without our table only the
+        // firewall of NixOS was in front of Samba, and who came then has to go.
+        if adds && self.renew_gate(rules.clone()).is_ok() {
+            if !is_same {
                 self.write(&plan)?;
                 self.host.reload()?;
                 self.running = Running::Plan(plan);
             }
-            // Also when it is open already, because it closes by itself.
-            self.gate = None;
-            return self.load_gate(rules);
+            return Ok(());
         }
         // What was taken away can be open in a connection, so each connection ends.
         self.close()?;
@@ -265,6 +274,15 @@ impl<H: Host> Sharing<H> {
         self.require_clean()?;
         self.running = Running::Nothing;
         shut
+    }
+
+    /// # Errors
+    /// The table is gone, or nothing can be loaded.
+    fn renew_gate(&mut self, rules: String) -> Result<()> {
+        self.gate = None;
+        self.host.load_gate(&gate::renewal(&rules))?;
+        self.gate = Some(rules);
+        Ok(())
     }
 
     fn load_gate(&mut self, rules: String) -> Result<()> {

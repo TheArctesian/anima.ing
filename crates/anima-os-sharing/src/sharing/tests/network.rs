@@ -164,6 +164,28 @@ fn a_missing_table_ends_samba_and_comes_back_first() {
     );
 }
 
+/// New rules also come when the router has to say again who it is. They must not hide that there
+/// were none.
+#[test]
+fn a_missing_table_ends_samba_also_when_the_link_or_the_choice_is_new() {
+    let (mut house, _) = House::with_anna();
+    let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
+    house.world.cards.borrow_mut()[0].2 += 1;
+    *house.world.rules.borrow_mut() = None;
+    assert_eq!(house.sharing.follow().unwrap(), State::On);
+    assert!(house.world.has_samba() && !house.world.is_open(&connection));
+
+    let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
+    *house.world.rules.borrow_mut() = None;
+    house.choose_network();
+    assert!(house.world.has_samba() && !house.world.is_open(&connection));
+    // With the table a new link ends nothing.
+    let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
+    house.world.cards.borrow_mut()[0].2 += 1;
+    assert_eq!(house.sharing.follow().unwrap(), State::On);
+    assert!(house.world.is_open(&connection));
+}
+
 /// Another network behind the same switch: the link does not change.
 #[test]
 fn a_strange_router_with_no_change_of_the_link_closes_all() {

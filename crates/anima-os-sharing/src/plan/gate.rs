@@ -21,6 +21,12 @@ const OLD: [&str; 2] = ["tcp dport 139", "udp dport { 137, 138 }"];
 /// Seconds. A look comes each 15 seconds, or later when Samba stops or starts between two.
 const OPEN: u32 = 60;
 
+/// The same rules in place of a table that stands. When it is gone, `delete` fails, and nothing of
+/// the rest is loaded. So new rules never hide that Samba ran without a table.
+pub fn renewal(rules: &str) -> String {
+    rules.replacen("destroy", "delete", 1)
+}
+
 /// The gate for one place, or for none.
 pub fn rules(open: Option<&Place>) -> String {
     let mut cards = String::new();

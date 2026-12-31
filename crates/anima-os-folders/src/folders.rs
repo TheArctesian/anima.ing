@@ -255,7 +255,7 @@ impl<V: Volumes> Folders<V> {
         }
         let files = self.files(folder.id);
         self.volumes.limit(&files, folder.limit_bytes)?;
-        self.volumes.share(&files)?;
+        self.volumes.share(&files, true)?;
         let open = folder.removed.is_none();
         self.volumes.enclose(&self.directory(folder.id), open)
     }

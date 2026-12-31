@@ -30,7 +30,7 @@ let
   raw = pkgs.writeText "raw.py" ''
     import sys, uuid
     from smbprotocol.connection import Connection
-    from smbprotocol.exceptions import SMBResponseException
+    from smbprotocol.exceptions import SMBLinkRedirectionError, SMBResponseException
     from smbprotocol.open import CreateDisposition, FileAttributes, FilePipePrinterAccessMask, ImpersonationLevel, Open, ShareAccess
     from smbprotocol.session import Session
     from smbprotocol.tree import TreeConnect
@@ -46,7 +46,8 @@ let
             Open(tree, path).create(
                 ImpersonationLevel.Impersonation, FilePipePrinterAccessMask.FILE_READ_DATA,
                 FileAttributes.FILE_ATTRIBUTE_NORMAL, ShareAccess.FILE_SHARE_READ, how, 0)
-        except SMBResponseException as error:
+        # The second one: the server opened nothing and said that there is a link, and where it leads.
+        except (SMBResponseException, SMBLinkRedirectionError) as error:
             print(path, error)
             return False
         return True
@@ -95,6 +96,8 @@ let
   computer = network: {
     virtualisation.vlans = [ network ];
     networking.firewall.enable = false;
+    # As root, smbpasswd first opens a file of its own here, and ends without it.
+    systemd.tmpfiles.rules = [ "d /var/lib/samba/private 0700 root root -" ];
     boot.supportedFilesystems = [ "cifs" ];
     # Without this file smbpasswd ends before it asks the server.
     environment.etc."samba/smb.conf".text = "[global]\n";
@@ -425,10 +428,13 @@ in pkgs.testers.runNixOSTest {
     def no_change_of_password():
         new = "a-new-one-from-the-laptop"
         kept = server.succeed("cat /run/anima-sharing/keys/smbpasswd")
-        status, text = laptop.execute(f"printf '%s\\n' {ANNA[1]} {new} {new} | timeout 30 smbpasswd -s -r {HOME} -U Anna 2>&1")
-        # Samba knew the old password and refused the new one. Another error proves nothing.
+        # Only the server gives this answer, and only to a person who knows the old password.
         refusals = ("NT_STATUS_PASSWORD_RESTRICTION", "password update rule has been violated")
-        assert status != 0 and any(refusal in text for refusal in refusals), text
+        for old, is_known in (("a-wrong-old-password", False), (ANNA[1], True)):
+            status, text = laptop.execute(f"printf '%s\\n' {old} {new} {new} | timeout 30 smbpasswd -s -r {HOME} -U Anna 2>&1")
+            print(text)
+            assert status != 0 and HOME in text and "secrets.tdb" not in text, text
+            assert any(refusal in text for refusal in refusals) == is_known, (old, text)
         assert kept == server.succeed("cat /run/anima-sharing/keys/smbpasswd")
         refused(smb("Films", ("Anna", new), "ls"))
         laptop.succeed(smb("Films", ANNA, "ls"))
@@ -607,7 +613,7 @@ in pkgs.testers.runNixOSTest {
         state("on")
         only_home()
 
-    @part("no table, no Samba")
+    @part("no table, no Samba", FILLED)
     def table():
         server.succeed("systemctl kill --signal=STOP --kill-whom=main anima-sharing-broker.service")
         server.succeed("systemctl restart anima-samba.service")
@@ -620,8 +626,16 @@ in pkgs.testers.runNixOSTest {
         state("on")
         # The program sees that the table is gone, ends Samba and starts it behind a new table.
         first = main_process("anima-samba")
+        mounted(ANNA)
         server.succeed("nft delete table inet anima_shares")
-        samba_is_new(first)
+        attempt(server, "nft list tables")
+        try:
+            samba_is_new(first)
+        finally:
+            attempt(server, "nft list tables")
+        # The laptop may come back, but through the new table.
+        assert not connections() & connected, connected
+        attempt(laptop, "systemctl stop hold", "umount -fl /mnt")
         server.succeed("nft list table inet anima_shares | grep eth1")
         state("on")
         only_home()
