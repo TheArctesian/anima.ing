@@ -369,9 +369,18 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .frameless .dlg { inset-block-start: calc(var(--titlebar-block-size) + 5%); }
 .v2 .dlg-head { display: flex; align-items: center; gap: var(--space-2); min-height: var(--space-8); }
 .v2 .dlg-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--space-6); align-items: start; overflow: hidden; }
-.v2 .tip { position: absolute; z-index: 2; inline-size: 420px; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--surface-overlay); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); box-shadow: 0 8px 32px var(--shadow); font-size: var(--t-sm); }
+.v2 .tip {
+  position: absolute;
+  z-index: 2;
+  inline-size: max-content;
+  max-inline-size: min(calc(var(--space-16) * 7), 100vw - 2 * var(--space-2));
+  max-block-size: min(calc(var(--space-16) * 6), 100dvh - 2 * var(--space-2));
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--surface-overlay); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); box-shadow: 0 8px 32px var(--shadow); font-size: var(--t-sm); }
 .v2 .tip li { display: flex; flex-direction: column; }
 .v2 .tip .sec { font-size: var(--t-xs); }
+.v2 .tip .sec span { margin-inline-start: var(--space-1); }
 .v2 .tabs.split-tabs { gap: var(--space-4); border-bottom: var(--border-thin) solid var(--border-subtle); }
 .v2 .count { text-decoration: underline dotted; text-underline-offset: 3px; }
 
@@ -454,7 +463,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div style="display: flex; gap: var(--space-4); color: var(--text-secondary); font-size: var(--t-sm)"><span>All devices ⌄</span><span>All programs ⌄</span></div>
   <div class="tabs split-tabs" role="tablist" aria-label="Split the use"><a href="#" role="tab" class="on" aria-selected="true">Model <span class="n">6</span></a><a href="#" role="tab">Device <span class="n">3</span></a><a href="#" role="tab">Repository <span class="n">15</span></a></div>
 </div>
-<figcaption>Frame 4, dark, a phone (390 px): the dialog fills the screen. The header holds the title, Refresh and Close; the choices stand under the chart in two rows (the two segmented choices share one row that scrolls sideways, the Device and Program menus the row under it); the tabs follow them, and the tables of a tab scroll inside it. No panel has a fill.</figcaption>
+<figcaption>Frame 4, dark, a phone (390 px): the dialog fills the screen. The header holds the title, Refresh and Close; the choices stand under the chart in two rows (the two segmented choices share one row that scrolls sideways, the Device and Program menus the row under it); the tabs follow them, and the tables of a tab scroll inside it. When open, the sessions tip from Frame 1 fits between the screen edges with an 8 px gap on each side. Long names wrap and the list scrolls vertically. No panel has a fill.</figcaption>
 </figure>
 </body>
 </html>

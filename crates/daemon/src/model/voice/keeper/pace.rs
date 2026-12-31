@@ -42,6 +42,12 @@ impl Pace {
         self.lost = false;
     }
 
+    /// A person asks for the model now, so the next load does not wait. The interval stays: if this load fails too, the
+    /// daemon waits longer by itself.
+    pub(super) fn asked(&mut self) {
+        self.not_before = 0;
+    }
+
     /// A different load took the memory, or the server ended: the copy comes back by the rules of a pin.
     pub(super) fn lost(&mut self, copy: Uuid, now: u64) {
         let last = self.returned_at.map(|at| (at, self.interval));

@@ -3,9 +3,15 @@ let
   folders = import ../packages/folders-package.nix { inherit pkgs workspaceRoot; };
   confine = import ./confinement.nix { inherit lib; };
 in {
-  options.services.anima-folders.dailyRestorePoints = lib.mkEnableOption ''
-    the daily restore point of each shared folder, the removal of outdated daily points and the
-    erase of folders that were in Removed for 30 days'';
+  options.services.anima-folders.dailyRestorePoints = lib.mkOption {
+    type = lib.types.bool;
+    # Also a server from before this option gets it with its update.
+    default = true;
+    description = ''
+      Whether the server makes a restore point of each shared folder every day, removes daily points
+      that are outdated, removes the oldest ones when the drive is nearly full, and erases folders
+      that were in Removed for 30 days.'';
+  };
 
   config = {
     environment.systemPackages = [ folders ];
@@ -62,8 +68,8 @@ in {
       description = "Daily restore points of the shared folders";
       requires = [ "anima-folders-broker.service" ];
       after = [ "anima-folders-broker.service" ];
-      # One run waits up to half an hour for maintenance to end or for a time server. A day with
-      # no time server gets no point and counts no day in Removed.
+      # One run waits up to half an hour for maintenance or a copy to end or for a time server. A
+      # day with no time server gets no point and counts no day in Removed.
       unitConfig = { StartLimitIntervalSec = "12h"; StartLimitBurst = 6; };
       serviceConfig = confine { } // {
         Type = "oneshot";
@@ -72,6 +78,24 @@ in {
         Restart = "on-failure";
         RestartSec = "1h";
       };
+    };
+    systemd.services.anima-folders-room = {
+      description = "Free space on the drive of the shared folders";
+      # It never starts the broker: a server that repairs its drive can have stopped it.
+      after = [ "anima-folders-broker.service" ];
+      unitConfig.ConditionPathExists = "/run/anima-folders/broker.sock";
+      serviceConfig = confine { } // {
+        Type = "oneshot";
+        ExecStart = "${folders}/bin/anima-os-folders make-room";
+        # It waits up to half an hour for the space of deleted points, and one request can wait for
+        # an erase.
+        TimeoutStartSec = "2h";
+      };
+    };
+    systemd.timers.anima-folders-room = lib.mkIf config.services.anima-folders.dailyRestorePoints {
+      wantedBy = [ "timers.target" ];
+      # A copy can fill the drive long before the next daily run.
+      timerConfig = { OnCalendar = "*:7/15"; RandomizedDelaySec = "1min"; };
     };
     systemd.timers.anima-folders-daily = lib.mkIf config.services.anima-folders.dailyRestorePoints {
       wantedBy = [ "timers.target" ];

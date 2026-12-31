@@ -19,6 +19,10 @@ let package = Package(
       ],
       swiftSettings: [.swiftLanguageMode(.v6), .defaultIsolation(MainActor.self)]
     ),
-    .testTarget(name: "RemoteDisplayTests", dependencies: ["RemoteDisplay"], path: "Tests"),
+    .testTarget(
+      name: "RemoteDisplayTests",
+      dependencies: ["RemoteDisplay", .product(name: "rootshellVNC", package: "rootshellVNC")],
+      path: "Tests"
+    ),
   ]
 )

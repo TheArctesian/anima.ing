@@ -16,6 +16,15 @@ const ROUTES: Readonly<Record<string, readonly Route[]>> = {
 /** The ways to connect `service` here; none for one that only the command line connects. */
 export const routesOf = (service: string): readonly Route[] => ROUTES[service] ?? [];
 
+const FEED_HOSTS: Readonly<Record<string, string>> = { Goodreads: 'goodreads.com', Letterboxd: 'letterboxd.com' };
+
+/** A paste that is an address of the service itself, so it can connect with no button. */
+export function isFeedOf(service: string, text: string): boolean {
+  const host = FEED_HOSTS[service];
+  const url = URL.parse(text.trim());
+  return host !== undefined && url?.protocol === 'https:' && (url.hostname === host || url.hostname.endsWith(`.${host}`)) && url.pathname.includes('rss');
+}
+
 /** Each service that can be connected here, and each other one that has an account. */
 export function servicesOf(accounts: readonly ReadingAccount[]): readonly string[] {
   return [...new Set([...Object.keys(ROUTES), ...accounts.map((account) => account.provider)])];

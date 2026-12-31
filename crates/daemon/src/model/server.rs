@@ -44,6 +44,19 @@ impl Drop for Launch {
     }
 }
 
+/// The main process runs outside the tree of its server. It is an escape, not a list that did not read.
+#[derive(Debug, thiserror::Error)]
+#[error("the main process left the tree of its server")]
+pub(super) struct Escaped;
+
+impl Escaped {
+    pub(super) fn is(error: &io::Error) -> bool {
+        error
+            .get_ref()
+            .is_some_and(<dyn std::error::Error + Send + Sync>::is::<Self>)
+    }
+}
+
 /// A running server; its drop ends the whole tree, so no process outlives the daemon's record.
 pub struct Running {
     pub child: Child,
@@ -169,14 +182,16 @@ impl Running {
             super::tree::walk::descendants(&table, &roots)
         };
         let running = matches!(self.child.try_wait(), Ok(None));
-        if running && members.is_empty() {
-            return Err(io::Error::other("the main process runs outside its tree"));
-        }
         // A delegated cgroup lets a runtime move itself out; a running leader outside it has left (T1).
         #[cfg(target_os = "linux")]
         if running && !members.contains(&self.leader) {
+            return Err(io::Error::other(Escaped));
+        }
+        // A process cannot leave the walk from its own identity, so here the list of `ps` was not whole.
+        #[cfg(not(target_os = "linux"))]
+        if running && members.is_empty() {
             return Err(io::Error::other(
-                "the main process left the cgroup of its server",
+                "the process list does not name the main process",
             ));
         }
         self.known.clone_from(&members);

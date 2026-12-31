@@ -21,4 +21,4 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Anima copies the colour marks of Lobe Icons from the npm package `@lobehub/icons-static-svg` 1.107.0
-(repository lobehub/lobe-icons) into `shapes.ts` with `design/bin/icons.ts`.
+(repository lobehub/lobe-icons) into `brand-shapes.ts` with `design/bin/icons.ts`.

@@ -253,7 +253,7 @@ export default tseslint.config(
   {
     // The icon table is generated; its hex colours are the colours of brand marks, not design values (UI-014).
     files: clientFiles,
-    ignores: ['apps/client/src/lib/motion/tokens.ts', 'apps/client/src/lib/icons/shapes.ts', '**/*.test.ts'],
+    ignores: ['apps/client/src/lib/motion/tokens.ts', 'apps/client/src/lib/icons/shapes.ts', 'apps/client/src/lib/icons/brand-shapes.ts', '**/*.test.ts'],
     rules: { 'no-restricted-syntax': ['error', ...tokenLiterals, ...guacamoleDynamicImports, ...computedImports] },
   },
   {

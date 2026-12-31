@@ -1,6 +1,11 @@
 use crate::{Machine, NOW, draft, name, progress, source};
 use anima_os_jobs::{AfterRestart, Job, Journal, Row, State, read};
-use std::{fs, os::unix::fs::PermissionsExt as _, time::Instant};
+use std::{
+    fs,
+    os::unix::fs::PermissionsExt as _,
+    sync::atomic::{AtomicBool, Ordering},
+    time::Instant,
+};
 use uuid::Uuid;
 
 fn jobs(rows: &[Row]) -> Vec<&Job> {
@@ -52,6 +57,28 @@ fn running_work_has_progress_only_for_its_present_step() {
     let nonsense = crate::progress(11, Some(10));
     worker.progress(nonsense, Instant::now()).expect("progress");
     assert_eq!(jobs(&machine.rows())[0].progress, None);
+}
+
+#[test]
+fn a_job_is_in_each_list_while_its_record_is_replaced() {
+    let machine = Machine::new();
+    let id = machine.queued(AfterRestart::None);
+    let path = machine.record(id);
+    let bytes = fs::read(&path).expect("record");
+    let ends = AtomicBool::new(false);
+    std::thread::scope(|threads| {
+        threads.spawn(|| {
+            while !ends.load(Ordering::Relaxed) {
+                let pending = path.with_extension("pending");
+                fs::write(&pending, &bytes).expect("pending");
+                fs::set_permissions(&pending, fs::Permissions::from_mode(0o600)).expect("mode");
+                fs::rename(&pending, &path).expect("replace");
+            }
+        });
+        let missed = (0..5000).find(|_| jobs(&machine.rows()).len() != 1);
+        ends.store(true, Ordering::Relaxed);
+        assert_eq!(missed, None);
+    });
 }
 
 #[test]

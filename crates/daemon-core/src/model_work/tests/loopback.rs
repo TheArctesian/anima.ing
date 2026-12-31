@@ -1,7 +1,8 @@
 use std::net::IpAddr;
 
 use crate::model_work::loopback::{
-    Protocol, Socket, Verdict, is_loopback, listens, read_lsof, read_proc_net, verdict,
+    Protocol, Socket, UNREAD_LIMIT, Verdict, Watch, is_loopback, listens, read_lsof, read_proc_net,
+    verdict,
 };
 
 fn ip(text: &str) -> IpAddr {
@@ -94,4 +95,30 @@ fn the_edges_of_the_lsof_output_read() {
     assert!(read[..2].iter().all(|socket| !is_loopback(socket.address)));
     assert_eq!(read[2].address, ip("127.0.0.1"));
     assert_eq!(read_lsof(""), []);
+}
+
+#[test]
+fn rtc_006_an_exposed_server_ends_at_once_and_an_unread_one_only_after_the_limit() {
+    let exposed = Verdict::Exposed(Socket {
+        protocol: Protocol::Tcp,
+        address: ip("0.0.0.0"),
+        port: 41000,
+    });
+    assert!(Watch::default().must_end(Some(exposed), 100));
+
+    let mut watch = Watch::default();
+    assert!(!watch.must_end(None, 100));
+    assert!(!watch.must_end(None, 99 + UNREAD_LIMIT));
+    assert!(watch.must_end(None, 100 + UNREAD_LIMIT));
+
+    let mut watch = Watch::default();
+    assert!(!watch.must_end(None, 100));
+    assert!(watch.must_end(Some(exposed), 101), "unread, then exposed");
+    let mut watch = Watch::default();
+    assert!(!watch.must_end(None, 100));
+    assert!(!watch.must_end(Some(Verdict::Loopback), 115));
+    assert!(
+        !watch.must_end(None, 100 + UNREAD_LIMIT),
+        "a read in between starts the time again"
+    );
 }

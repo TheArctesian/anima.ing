@@ -38,6 +38,34 @@ pub fn verdict(sockets: &[Socket]) -> Verdict {
         .map_or(Verdict::Loopback, |socket| Verdict::Exposed(*socket))
 }
 
+/// How long the socket table of a server may stay unread before the daemon ends the server, in seconds.
+pub const UNREAD_LIMIT: u64 = 30;
+
+/// Whether a server may go on after each read of its socket table. The time is that of a clock that only goes forward.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Watch {
+    unread_since: Option<u64>,
+}
+
+impl Watch {
+    #[must_use]
+    pub const fn is_unread(&self) -> bool {
+        self.unread_since.is_some()
+    }
+
+    /// `true` when the server must end: it listens off loopback, or its table did not read for [`UNREAD_LIMIT`].
+    /// `None` is a table that did not read: a busy machine is not an exposed server.
+    pub fn must_end(&mut self, read: Option<Verdict>, now: u64) -> bool {
+        if let Some(verdict) = read {
+            self.unread_since = None;
+            verdict != Verdict::Loopback
+        } else {
+            let since = *self.unread_since.get_or_insert(now);
+            now.saturating_sub(since) >= UNREAD_LIMIT
+        }
+    }
+}
+
 /// A loopback TCP listener on `port` means the server is ready and the listener belongs to its tree.
 #[must_use]
 pub fn listens(sockets: &[Socket], port: u16) -> bool {

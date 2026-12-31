@@ -985,12 +985,13 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
     warnings: [], words: {special: 'It is not an ordinary file.', link: 'It is a link to another place.', bad_path: 'Its name or its place cannot be used here.'}, ...rest});
 
   fixture.useFolders = (name = 'few') => {
-    const few = [photos(), folder('Films', 2000, 1912.5, {list: [point(4)]}), folder('Papers', 50, 1.2)];
+    const few = [photos(), folder('Films', 2000, 1912.5, {list: [point(4, 'daily')]}), folder('Papers', 50, 1.2)];
     const old = folder('Old scans', 100, 14.2, {removed: {at: today(-200), lastDay: null, days: 0, eraseBegan: false}});
-    const lists = {few: [...few, old], none: [], busy: [...few, folder('Music', 200, 61.9, {list: [point(-30)]}), old],
+    const lists = {few: [...few, old], none: [], busy: [...few, folder('Music', 200, 61.9, {list: [point(-30, 'daily')]}), old],
       many: Array.from({length: 100}, (_, at) => folder(`Folder ${String(at + 1).padStart(3, '0')}`, 100, at % 7 ? at : null))};
     delete fixture.lateFolders;
-    fixture.folders = {all: lists[name], calls: [], jobs: [], signIns: [], page: 200, signIn: true, goes: 0, passwordCodes: [],
+    fixture.folders = {all: lists[name], calls: [], jobs: [], signIns: [], page: 200, signIn: true, goes: 0, changeSeconds: null,
+      room: {state: 'enough', since: today(-300), freeBytes: Math.round(1287.6 * GIB), lowBelowBytes: 50 * GIB, enoughAboveBytes: Math.round(62.5 * GIB)}, passwordCodes: [],
       drives: [{id: 'usb-1', name: 'Red drive', filesystem: 'ntfs', bytes: 2000 * GIB, model: 'WD Elements', usable: true, reason: null},
         {id: 'usb-2', name: '', filesystem: 'exfat', bytes: 64 * GIB, model: null, usable: true, reason: null},
         {id: 'usb-3', name: 'Backup', filesystem: 'apfs', bytes: 1000 * GIB, model: 'Samsung T7', usable: false, reason: 'This server cannot read a drive that a Mac formatted this way.'}],
@@ -1007,8 +1008,9 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
 
   const folderOf = id => fixture.folders.all.find(entry => entry.id === id) ?? refuse('This is no longer there. Refresh the page.');
   const jobOf = id => fixture.folders.jobs.find(entry => entry.id === id) ?? refuse('This is no longer there. Refresh the page.');
-  const view = ({list, top, requestId, ...entry}) => ({...entry, path: `/persist/folders/${entry.id}/data`, filesId: 60600, access: [], points: list.length,
-    ...fixture.folders.oldList ? {} : {lastPointAt: list.length ? Math.max(...list.map(entry => entry.createdAt ?? 0)) || null : null}});
+  const newest = list => Math.max(0, ...list.map(entry => entry.createdAt ?? 0)) || null;
+  const view = ({list, top, requestId, daily, ...entry}) => ({...entry, path: `/persist/folders/${entry.id}/data`, filesId: 60600, access: [], points: list.length,
+    ...fixture.folders.oldList ? {} : {lastPointAt: newest(list), daily: {lastAt: newest(list.filter(entry => entry.kind === 'daily')), missed: null, removedForSpace: 0, removedForSpaceAt: null, ...daily}}});
   const confirmed = (args, name) => args.confirmed === true && args.confirm === name || refuse('The typed name is not the same. Type it again.');
   /** A large folder can need more than one go. */
   const unfinished = words => { if (fixture.folders.goes-- > 0) refuse(`Part of it is erased. ${words} again to go on.`); };
@@ -1037,7 +1039,8 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
   const move = (state, rest = {}) => args => { if (jobOf(args.job).cancelling) notNow(); Object.assign(jobOf(args.job), {state, ...rest}); return {}; };
 
   const answers = {
-    folders: () => ({folders: fixture.folders.all.map(view)}),
+    // While a change runs, the list has the folders as they were before it.
+    folders: () => ({folders: (fixture.folders.shown ?? fixture.folders.all).map(view), ...fixture.folders.oldList ? {} : {room: fixture.folders.room, changeSeconds: fixture.folders.changeSeconds}}),
     'folder-details': args => ({folder: view(folderOf(args.folder)), points: folderOf(args.folder).list}),
     'folder-files'({folder: id, path, after}) {
       const at = enter(folderOf(id).top, path);
@@ -4229,6 +4232,88 @@ window.AnimaFolderWords = (() => {
   return {join, above, last, inside, visible, several, at, since, filled, lastPoint};
 })();
 </script><script>
+/* What the server does with the folders by itself, as sentences: a change that a list does not show yet, the space of the drive, and the daily restore points. */
+window.AnimaFolderState = (() => {
+  const {html, notice} = AnimaParts;
+  const {at, several} = AnimaFolderWords;
+  /** A change ends long before this, also on a slow drive. */
+  const LONG = 10 * 60;
+  const RECENT = 30 * 86_400;
+
+  /** An older system does not give the number. Zero is a change that just began. */
+  const isChanging = value => Number.isFinite(value?.changeSeconds);
+
+  /** `late` is the last change of this person when its answer did not come, or when sharing did not follow it. */
+  function changing(value, late, what = 'list') {
+    if (!isChanging(value)) return '';
+    const [title, line] = late?.saved ? [`Your change is saved, but this ${what} may show the folder as it was before.`, 'Sharing on the home network does not follow the change yet. The server tries again by itself.']
+      : late ? ['Your last change may still come.', 'Wait until this notice goes before you make the same change again.']
+        : ['The server is still making a change, or it waits for sharing on the home network.', `This ${what} may not show the last change yet, or it may show an old name or a removed folder. The page looks again by itself.`];
+    return html`<div data-folders-changing>${notice({tone: value.changeSeconds >= LONG ? 'warning' : 'info', live: true, title, line: `${line}${value.changeSeconds >= LONG ? ' This takes longer than expected. If this notice stays, restart the server.' : ''}`})}</div>`;
+  }
+
+  const LOW = 'The drive has little free space.';
+  const rooms = {
+    removing: ['info', 'The server removes its oldest daily restore points until enough is free. You do not have to do anything.'],
+    other_files: ['warning', 'Restore points do not fill it, so the server keeps them. Erase files that you do not need, or folders in Removed.'],
+    kept_points: ['warning', 'Restore points that the server does not remove by itself can hold the space: the newest ones, and those made by hand. Open a folder and remove the ones that you do not need, or erase folders in Removed.'],
+    no_more_points: ['warning', 'The server has no more restore points that it may remove by itself. Erase files that you do not need, folders in Removed, or restore points made by hand.'],
+  };
+  const OTHER = ['warning', 'Erase files that you do not need, folders in Removed, or restore points made by hand.'];
+
+  /** The state is from the last look of the server, and the free space is of now. So space that came back since then needs no words. */
+  function room(value, size) {
+    const {state, freeBytes, lowBelowBytes, enoughAboveBytes} = value?.room ?? {};
+    const free = Number.isFinite(freeBytes);
+    const known = Object.hasOwn(rooms, state ?? '');
+    const low = free && Number.isFinite(lowBelowBytes) && freeBytes < lowBelowBytes;
+    const enough = free && Number.isFinite(enoughAboveBytes) && freeBytes >= enoughAboveBytes;
+    if (known ? enough : !low) return '';
+    const [tone, line] = known ? rooms[state] : OTHER;
+    return html`<div data-folders-room="${known ? state : 'low'}">${notice({tone, title: LOW, line: `${free ? `${AnimaBackupWords.amount(freeBytes, size)} is free. ` : ''}${line}`})}</div>`;
+  }
+
+  /** The first two go away without a person. */
+  const passing = {
+    busy: 'The server was busy with maintenance.',
+    copying: 'A backup read this folder at that time, or Bring over filled it.',
+  };
+  const needs = {
+    clock_not_set: 'The clock of the server was not set. Connect the server to the internet, so that it reaches a time server.',
+    no_space: 'The drive had too little free space. Erase folders in Removed, or restore points made by hand that you do not need.',
+    missing: 'The files of this folder are not on the drive. Bring them back from a restore point or from a backup.',
+  };
+  const FAILED = 'The server could not make it. If this happens again, restart the server.';
+  const missedOf = folder => typeof folder?.daily?.missed?.code === 'string' ? folder.daily.missed : null;
+
+  /** The list of all folders says only what a person must look at. */
+  function rowNote(folder) {
+    const missed = missedOf(folder);
+    return missed && !Object.hasOwn(passing, missed.code) ? ' · the last daily one was not made' : '';
+  }
+
+  function missedNote({code, at: when}) {
+    const title = `The last daily restore point was not made${Number.isFinite(when) ? ` (${at(when)})` : ''}.`;
+    if (Object.hasOwn(passing, code)) return html`<p data-missed="${code}">${title} ${passing[code]} The next daily run tries again.</p>`;
+    return html`<div data-missed="${code}">${notice({tone: 'warning', title, line: Object.hasOwn(needs, code) ? needs[code] : FAILED})}</div>`;
+  }
+
+  /** The daily points can be switched off, so nothing here promises the next one. */
+  function daily({folder, points}) {
+    const facts = folder.daily;
+    if (!facts || typeof facts !== 'object' || folder.removed) return '';
+    const missed = missedOf(folder);
+    const last = Number.isFinite(facts.lastAt) ? `Last daily restore point: ${at(facts.lastAt)}.` : points.some(point => point.kind === 'daily') ? '' : 'There is no daily restore point.';
+    const {removedForSpace: count, removedForSpaceAt: gone} = facts;
+    const recent = !Number.isFinite(gone) || Date.now() / 1000 - gone < RECENT;
+    const removed = Number.isSafeInteger(count) && count > 0 && recent
+      ? `To make space, the server removed ${several(count, 'daily restore point', 'daily restore points')}${Number.isFinite(gone) ? `, the last one ${at(gone)}` : ''}. The files in the folder did not change.` : '';
+    return html`<div data-daily>${last ? html`<p>${last}</p>` : ''}${missed ? missedNote(missed) : ''}${removed ? html`<p>${removed}</p>` : ''}</div>`;
+  }
+
+  return {isChanging, changing, room, rowNote, daily};
+})();
+</script><script>
 /* The words of sharing on the home network. What a state means comes from the session (sharing/words.rs). */
 window.AnimaSharingWords = (() => {
   const {several, visible} = AnimaFolderWords;
@@ -4638,6 +4723,7 @@ window.AnimaFolderChanges = {
 window.AnimaFolderPage = (() => {
   const {action, html, icon, linkRow, notice, row, section, trusted} = AnimaParts;
   const {at, filled, lastPoint, several, since, visible} = AnimaFolderWords;
+  const {changing, daily, room, rowNote} = AnimaFolderState;
   const SHOWN = 6;
   const UNSUPPORTED = 'This version of Anima OS does not have shared folders.';
   const button = (label, name, key, tone, data = {}, ariaLabel) => action({label, action: name, glyph: null, data: {key, ...data}, tone, ariaLabel});
@@ -4658,7 +4744,7 @@ window.AnimaFolderPage = (() => {
 
   function folderRow(folder, {can, size}) {
     const used = filled(folder, size);
-    const inner = html`<span class="folder-name">${icon('Folders')}<strong>${visible(folder.name)}</strong></span><span class="folder-used">${bar(used)}<small>${used.text}</small></span><small class="folder-point">${lastPoint(folder)}</small>`;
+    const inner = html`<span class="folder-name">${icon('Folders')}<strong>${visible(folder.name)}</strong></span><span class="folder-used">${bar(used)}<small>${used.text}</small></span><small class="folder-point">${lastPoint(folder)}${rowNote(folder)}</small>`;
     return html`<li>${can('folder-details') ? html`<button type="button" class="folder-row" data-action="folder-open" data-key="${folder.id}">${inner}${icon('arrow-right')}</button>` : html`<div class="folder-row">${inner}</div>`}</li>`;
   }
 
@@ -4682,12 +4768,12 @@ window.AnimaFolderPage = (() => {
       : html`<div class="card" data-no-folders><strong>No folders yet</strong><p>Make a folder for files that you want to keep on this server.</p>${can('folder-create') ? action({label: 'New folder', action: 'folder-create', glyph: 'add', tone: 'primary'}) : ''}</div>`;
     const side = html`${sharing}${can('bring-status') ? bringLink() : ''}${removed(gone, view)}`;
     return html`${top({title: 'Folders', detail: active.length ? several(active.length, 'folder', 'folders') : '', actions: html`${
-      can('folder-create') && active.length ? action({label: 'New folder', action: 'folder-create', glyph: 'add', tone: 'primary'}) : ''}${refresh(loading)}`})}${told(view.told)}${old(view)}${
+      can('folder-create') && active.length ? action({label: 'New folder', action: 'folder-create', glyph: 'add', tone: 'primary'}) : ''}${refresh(loading)}`})}${told(view.told)}${old(view)}${changing(value, view.late)}${room(value, view.size)}${
       can('folder-create') ? '' : notice({title: 'This version of Anima OS can show the folders and cannot change them.'})}<div class="home-grid backup-grid"><div class="home-main">${work}${
       section({title: 'On this server', children: list})}</div><div class="home-side">${side}</div></div>`;
   }
 
-  function points(detail, {can, all}) {
+  function points(detail, {can, all, held}) {
     const {folder} = detail;
     const newest = [...detail.points].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
     const shown = all ? newest : newest.slice(0, SHOWN);
@@ -4698,8 +4784,9 @@ window.AnimaFolderPage = (() => {
       actions: html`${can('folder-point-restore') ? button('Restore', 'folder-point-restore', point.id, 'default', {folder: folder.id}, `Restore the files of ${when}`) : ''}${
         can('folder-point-remove') ? button('Remove', 'folder-point-remove', point.id, 'default', {folder: folder.id}, `Remove the restore point of ${when}`) : ''}`});
     });
-    return section({title: 'Restore points', attributes: {'data-points': true}, children: html`<div class="card"><p>On the same drive, so this is not a backup.</p>${
-      can('folder-point-add') ? action({label: 'Add a restore point', action: 'folder-point-add', glyph: 'add', data: {key: folder.id}}) : ''}${
+    return section({title: 'Restore points', attributes: {'data-points': true}, children: html`<div class="card"><p>On the same drive, so this is not a backup.</p>${daily(detail)}${
+      can('folder-point-add') ? action({label: 'Add a restore point', action: 'folder-point-add', glyph: 'add', busy: held, data: {key: folder.id}}) : ''}${
+      held ? html`<p data-point-held>The restore point that you asked for may still come. You can add another one when this page is up to date again.</p>` : ''}${
       rows.length ? rows : html`<p class="empty-state">There is no restore point yet.</p>`}${newest.length > shown.length ? button(`Show all ${newest.length}`, 'folder-points-all', folder.id) : ''}</div>`});
   }
 
@@ -4716,7 +4803,7 @@ window.AnimaFolderPage = (() => {
       ? notice({tone: 'warning', live: true, title: 'This folder could not be read.', line: view.problem}) : html`<p role="status">Reading the folder…</p>`;
     return html`${top({title: shown ? visible(shown.name) : 'Folder', back: true, actions: html`${
       shown ? html`${change('Rename', 'folder-rename')}${change('Change the limit', 'folder-limit')}` : ''}${refresh(loading)}${shown ? change('Remove', 'folder-remove', 'danger') : ''}`})}${told(view.told)}${
-      detail ? old(view) : ''}<div class="home-grid backup-grid"><div class="home-main">${files}</div><div class="home-side">${side}</div></div>`;
+      detail ? old(view) : ''}${changing(view.listed, view.late, 'page')}<div class="home-grid backup-grid"><div class="home-main">${files}</div><div class="home-side">${side}</div></div>`;
   }
 
   /** Nothing was read yet: a failure says so, and it never looks like an empty list. A copy goes on without the list. */
@@ -5884,28 +5971,58 @@ window.AnimaFolders = {
     let problem = '';
     let told = '';
     let every = false;
+    /** The last change whose answer did not come (or that sharing did not follow), until a list has every change. */
+    let late = null;
+    /** The folder that may still get a restore point. One more click would make a second one. */
+    let held = null;
+    let changing = false;
+    /** A change of this person was not seen in the open directory yet. */
+    let unseen = false;
+    let timer;
+    const AGAIN = 3000;
 
     /** These sentences of the session (owner.rs and folders/words.rs, letter for letter) say that a change can be made, whole or in part. */
-    const PERHAPS = ['This takes longer than expected and may still finish. Look at the list before you try again.',
-      'Part of it is erased. Remove it again to go on.', 'Part of it is erased. Choose Erase now again to go on.',
-      'The change is saved, but the server could not make sure that sharing on the home network follows it. Restart the server, so that nobody keeps access.'];
+    const LATE = 'This takes longer than expected and may still finish. Look at the list before you try again.';
+    const SAVED = 'The change is saved, but sharing on the home network does not follow it yet. The server tries again by itself, and you can try again too. Until then the list may show the folder as it was before. If this takes more than some minutes, restart the server, so that nobody keeps access.';
+    const PERHAPS = [LATE, SAVED,
+      'Part of it is erased. Remove it again to go on.', 'Part of it is erased. Choose Erase now again to go on.'];
     const READS = ['folders', 'folder-details', 'folder-files', 'bring-status', 'bring-sources', 'bring-probe', 'bring-browse', 'sharing-list', 'sharing-suggest-password'];
     const call = (op, args) => request(op, args).catch(error => {
-      if (PERHAPS.includes(error.message) && !READS.includes(op)) void readAgain();
+      if (PERHAPS.includes(error.message) && !READS.includes(op)) void readAgain(() => remember(op, args, error.message));
       throw error;
     });
+    function remember(op, args, message) {
+      if (!unlocked() || !op.startsWith('folder-') || ![LATE, SAVED].includes(message)) return;
+      late = {saved: message === SAVED};
+      unseen = true;
+      if (op === 'folder-point-add' && message === LATE) held = args.folder;
+    }
     /** A read that started before the change could still show the old state. */
-    async function readAgain() {
-      if (list.loading) await list.refresh();
+    async function readAgain(note) {
+      note();
+      if (list.loading) { await list.refresh(); note(); }
       if (unlocked()) await Promise.all([bring.settled(), sharing.settled(), refresh({visit: view.name === 'folder'})]);
     }
 
     const sized = bytes => Number.isFinite(bytes) ? AnimaBackupWords.amount(bytes, size) : 'Size not known';
     const watching = asked => (op, args) => call(op, args).catch(error => { asked(error.message); throw error; });
-    const list = AnimaReading.create({call: watching(text => { problem = text; }), op: 'folders', keepOnFailure: true, changed, accept(value) {
+    const list = AnimaReading.create({call: watching(text => { problem = text; }), op: 'folders', keepOnFailure: true, changed: listed, accept(value) {
       if (!Array.isArray(value?.folders)) throw Error('Unknown reading.');
+      if (!AnimaFolderState.isChanging(value)) late = null;
       return value;
     }});
+    /** While a list lacks a change it is read again every few seconds. With the whole list the open page is read again too. */
+    function listed() {
+      changed();
+      clearTimeout(timer);
+      const before = changing;
+      changing = AnimaFolderState.isChanging(list.value);
+      if (changing) timer = setTimeout(() => { if (unlocked() && onPage()) void list.refresh(); }, AGAIN);
+      else {
+        if (before && unlocked() && onPage()) void refresh({visit: unseen && view.name === 'folder'});
+        unseen = false;
+      }
+    }
     const folderOf = id => detail?.id === id && detail.reading.value?.folder || list.value?.folders.find(folder => folder.id === id);
     const forms = AnimaFolderForms.create({dialog, unlocked});
     const heading = selector => (document.querySelector(`.page-content ${selector}`) ?? document.querySelector('.page-content h1'))?.focus();
@@ -5925,6 +6042,8 @@ window.AnimaFolders = {
       const entry = {id, problem: ''};
       entry.reading = AnimaReading.create({call: watching(text => { entry.problem = text; }), op: 'folder-details', args: {folder: id}, keepOnFailure: true, changed, accept(value) {
         if (!value?.folder || !Array.isArray(value.points)) throw Error('Unknown reading.');
+        // The program answers this after each change that came before it, so a late restore point is in it.
+        if (held === id) held = late = null;
         return value;
       }});
       return entry;
@@ -5988,7 +6107,7 @@ window.AnimaFolders = {
       await refresh({visit: view.name === 'list'});
     }
 
-    const clicks = {...files.clicks, ...changes.clicks, ...bring.clicks, ...sharing.clicks, 'sharing-open': openSharing, 'folder-home': home, 'folder-open': data => openFolder(data.key),
+    const clicks = {...files.clicks, ...changes.clicks, ...bring.clicks, ...sharing.clicks, 'sharing-open': openSharing, 'folder-home': home, 'folder-point-add': data => data.key === held ? undefined : changes.clicks['folder-point-add'](data), 'folder-open': data => openFolder(data.key),
       'folder-points-all': () => { every = true; changed(); }, 'folders-refresh': () => { told = ''; return refresh({visit: true}); }};
     const submits = {...files.submits, ...changes.submits, ...bring.submits, ...sharing.submits};
     const named = (map, key, value) => supports('folders') && Object.hasOwn(map, key ?? '') ? Promise.resolve().then(() => map[key](value)) : null;
@@ -5996,7 +6115,7 @@ window.AnimaFolders = {
     function render() {
       if (!supports('folders') || list.failed && !list.value && problem === AnimaFolderPage.UNSUPPORTED) return AnimaFolderPage.unsupported();
       const active = (list.value?.folders ?? []).filter(folder => !folder.removed);
-      const shown = {can: op => supports(op) && !(op.startsWith('bring-') && bring.absent()), size, sized, told,
+      const shown = {can: op => supports(op) && !(op.startsWith('bring-') && bring.absent()), size, sized, told, late, listed: list.value,
         folders: active, folderName: id => folderOf(id)?.name, listRead: !!list.value, failed: list.failed, readAt: list.observedAt, loading: list.loading || bring.busy()};
       if (view.name === 'bring') return bring.render(shown);
       if (view.name === 'sharing') return sharing.render(shown);
@@ -6004,7 +6123,7 @@ window.AnimaFolders = {
         const {reading} = detail;
         const known = folderOf(view.id);
         return AnimaFolderPage.folder({...shown, detail: reading.value, known, problem: reading.failed ? detail.problem : '', failed: reading.failed, readAt: reading.observedAt,
-          all: every, access: sharing.access(view.id), files: files.render(known?.name ?? 'Folder'), loading: reading.loading || files.loading});
+          all: every, held: held === view.id, access: sharing.access(view.id), files: files.render(known?.name ?? 'Folder'), loading: reading.loading || files.loading});
       }
       const work = shown.can('bring-status') ? bring.jobs(shown) : '';
       if (!list.value) return AnimaFolderPage.waiting({...shown, problem, work});
@@ -6030,6 +6149,9 @@ window.AnimaFolders = {
         sharing.clear();
         show({name: 'list'});
         problem = '';
+        late = held = null;
+        changing = unseen = false;
+        clearTimeout(timer);
       },
     };
   },

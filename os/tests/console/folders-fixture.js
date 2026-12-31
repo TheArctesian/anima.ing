@@ -37,12 +37,13 @@
     warnings: [], words: {special: 'It is not an ordinary file.', link: 'It is a link to another place.', bad_path: 'Its name or its place cannot be used here.'}, ...rest});
 
   fixture.useFolders = (name = 'few') => {
-    const few = [photos(), folder('Films', 2000, 1912.5, {list: [point(4)]}), folder('Papers', 50, 1.2)];
+    const few = [photos(), folder('Films', 2000, 1912.5, {list: [point(4, 'daily')]}), folder('Papers', 50, 1.2)];
     const old = folder('Old scans', 100, 14.2, {removed: {at: today(-200), lastDay: null, days: 0, eraseBegan: false}});
-    const lists = {few: [...few, old], none: [], busy: [...few, folder('Music', 200, 61.9, {list: [point(-30)]}), old],
+    const lists = {few: [...few, old], none: [], busy: [...few, folder('Music', 200, 61.9, {list: [point(-30, 'daily')]}), old],
       many: Array.from({length: 100}, (_, at) => folder(`Folder ${String(at + 1).padStart(3, '0')}`, 100, at % 7 ? at : null))};
     delete fixture.lateFolders;
-    fixture.folders = {all: lists[name], calls: [], jobs: [], signIns: [], page: 200, signIn: true, goes: 0, passwordCodes: [],
+    fixture.folders = {all: lists[name], calls: [], jobs: [], signIns: [], page: 200, signIn: true, goes: 0, changeSeconds: null,
+      room: {state: 'enough', since: today(-300), freeBytes: Math.round(1287.6 * GIB), lowBelowBytes: 50 * GIB, enoughAboveBytes: Math.round(62.5 * GIB)}, passwordCodes: [],
       drives: [{id: 'usb-1', name: 'Red drive', filesystem: 'ntfs', bytes: 2000 * GIB, model: 'WD Elements', usable: true, reason: null},
         {id: 'usb-2', name: '', filesystem: 'exfat', bytes: 64 * GIB, model: null, usable: true, reason: null},
         {id: 'usb-3', name: 'Backup', filesystem: 'apfs', bytes: 1000 * GIB, model: 'Samsung T7', usable: false, reason: 'This server cannot read a drive that a Mac formatted this way.'}],
@@ -59,8 +60,9 @@
 
   const folderOf = id => fixture.folders.all.find(entry => entry.id === id) ?? refuse('This is no longer there. Refresh the page.');
   const jobOf = id => fixture.folders.jobs.find(entry => entry.id === id) ?? refuse('This is no longer there. Refresh the page.');
-  const view = ({list, top, requestId, ...entry}) => ({...entry, path: `/persist/folders/${entry.id}/data`, filesId: 60600, access: [], points: list.length,
-    ...fixture.folders.oldList ? {} : {lastPointAt: list.length ? Math.max(...list.map(entry => entry.createdAt ?? 0)) || null : null}});
+  const newest = list => Math.max(0, ...list.map(entry => entry.createdAt ?? 0)) || null;
+  const view = ({list, top, requestId, daily, ...entry}) => ({...entry, path: `/persist/folders/${entry.id}/data`, filesId: 60600, access: [], points: list.length,
+    ...fixture.folders.oldList ? {} : {lastPointAt: newest(list), daily: {lastAt: newest(list.filter(entry => entry.kind === 'daily')), missed: null, removedForSpace: 0, removedForSpaceAt: null, ...daily}}});
   const confirmed = (args, name) => args.confirmed === true && args.confirm === name || refuse('The typed name is not the same. Type it again.');
   /** A large folder can need more than one go. */
   const unfinished = words => { if (fixture.folders.goes-- > 0) refuse(`Part of it is erased. ${words} again to go on.`); };
@@ -89,7 +91,8 @@
   const move = (state, rest = {}) => args => { if (jobOf(args.job).cancelling) notNow(); Object.assign(jobOf(args.job), {state, ...rest}); return {}; };
 
   const answers = {
-    folders: () => ({folders: fixture.folders.all.map(view)}),
+    // While a change runs, the list has the folders as they were before it.
+    folders: () => ({folders: (fixture.folders.shown ?? fixture.folders.all).map(view), ...fixture.folders.oldList ? {} : {room: fixture.folders.room, changeSeconds: fixture.folders.changeSeconds}}),
     'folder-details': args => ({folder: view(folderOf(args.folder)), points: folderOf(args.folder).list}),
     'folder-files'({folder: id, path, after}) {
       const at = enter(folderOf(id).top, path);
