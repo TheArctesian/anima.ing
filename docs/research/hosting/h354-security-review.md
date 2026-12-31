@@ -37,7 +37,8 @@ that proves the rule.
 
 The same reviewer then read these corrections. The two High findings are closed, and so are the others but the limit of the requests:
 it counted the calls of the hub and not the requests to the provider, and `dnsChange` had none. It now counts each request, at the one
-place where a request of a program leaves the hub. No reviewer has read that last correction; the tests check it.
+place where a request of a program leaves the hub. The reviewer read that correction too (commit `f27c550fc3`): closed, and nothing new.
+Nothing of the review is open.
 
 The reviewer names two things that stay:
 
