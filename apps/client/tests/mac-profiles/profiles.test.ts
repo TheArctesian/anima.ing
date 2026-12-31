@@ -8,11 +8,14 @@ vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); 
 const network = vi.fn(() => { throw new Error('No network'); });
 vi.stubGlobal('fetch', network);
 vi.stubGlobal('WebSocket', network);
-let app: ReturnType<typeof mount>;
+let app: ReturnType<typeof mount> | undefined;
 
 afterEach(async () => {
   release();
-  if (app) await unmount(app);
+  if (app) {
+    await unmount(app);
+    app = undefined;
+  }
   document.body.replaceChildren();
   expect(network).not.toHaveBeenCalled();
   expect(trace).not.toContain('blocked');
