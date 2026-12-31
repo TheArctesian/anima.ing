@@ -99,3 +99,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device overview remains behind the Add device flow. The invalid import name shows a correction inside the dialog without interference from device rows beneath it.
 
 - Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The mobile cloud setup dialog uses touch sizing below 768px. The incoming daemon controls are confined to Settings. Neither changes the metric cards or resource trend hierarchy in Overview.
+
+- Compared: `1eab0446f0b13758823e1cedc9f834ac46d296d8` (2026-12-31), by source. The Code tools example shows a missing package with the Install and repair button. It has no review error. The new space between the error and the Review again button applies only in device Settings. The Overview cards keep their layout.

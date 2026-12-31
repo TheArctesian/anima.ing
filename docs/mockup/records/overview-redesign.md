@@ -95,3 +95,5 @@
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. Device cards stay behind both cloud dialogs. The location and size controls use a single column on the narrow profile, and the unavailable location disables creation.
 
 - Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The mobile cloud setup dialog uses touch sizing below 768px. The incoming daemon controls are confined to Settings. Neither changes the metric cards or resource trend hierarchy in Overview.
+
+- Compared: `1eab0446f0b13758823e1cedc9f834ac46d296d8` (2026-12-31), by source. Only device Settings shows the Code tools review error and the Review again button. The extra space between them leaves the Overview metric cards and resource trends unchanged.
