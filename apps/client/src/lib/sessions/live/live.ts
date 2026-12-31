@@ -63,5 +63,7 @@ export function placeBesideBar(node: HTMLElement, control: () => HTMLButtonEleme
     rail?.removeEventListener('scroll', place);
     window.removeEventListener('resize', place);
     watch?.disconnect();
+    // The phone layout can unmount the entire rail while the panel is still in the body.
+    node.remove();
   };
 }
