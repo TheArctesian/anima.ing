@@ -1,8 +1,9 @@
 //! The K1 roots of bots of Code that TH189 serves (contracts/schema.graphql; THR-261 to THR-285,
 //! R-768). Each mutation writes its change and its audit entry in one transaction.
-//! `runBot` is [`by_hand`] (TH193), and `botRuns` is [`runs`] (TH234). The roots of the sign-ins of the hub are
+//! `runBot` is [`by_hand`] (TH193), and `botRuns` is [`runs`] (TH234). The accounts of the hub are [`accounts`] (TH255). The roots of the sign-ins of the hub are
 //! [`sign_ins`] (TH204), and the sign-in that the hub makes itself is [`hub_sign_in`] (IT-3). `botImportPreview` and `botExport` are [`import`] (TH222).
 
+pub mod accounts;
 pub mod by_hand;
 mod error;
 pub mod hub_sign_in;
@@ -53,6 +54,9 @@ fn bot_id(id: &ID) -> Result<BotId> {
 async fn checked(ctx: &Context<'_>, input: BotInput) -> Result<Definition> {
     let definition = definition::check(input.into()).map_err(|refusals| refused(&refusals))?;
     let definition = this_computer::placed(ctx, definition).await?;
+    super::accounts::verify(pool(ctx)?, &definition)
+        .await
+        .map_err(to_graphql)?;
     super::verify(pool(ctx)?, &definition)
         .await
         .map_err(to_graphql)?;
@@ -96,6 +100,7 @@ fn cursor(encoded: &str) -> Result<(DateTime<Utc>, Uuid)> {
 #[derive(async_graphql::MergedObject, Default)]
 pub struct Queries(
     Query,
+    accounts::Query,
     import::Query,
     runner::Query,
     runs::Query,

@@ -10,10 +10,11 @@ use anima_hub::{
         bots::{
             model::Program,
             runner::{refreshes::Keeping, start_sign_in},
-            sign_ins::{self, Refreshed, Removal},
+            sign_ins::{self, Refreshed},
         },
         events::{Bus, process_log},
     },
+    ids::AgentAccountId,
 };
 use anima_runner_channel::{
     message::{
@@ -56,33 +57,46 @@ fn refresh(copy: u64, bytes: &[u8]) -> Refresh {
 }
 
 async fn revision(pool: &PgPool) -> i64 {
-    sqlx::query_scalar("SELECT copy FROM bots.hub_sign_ins WHERE program = 'codex'")
+    sqlx::query_scalar("SELECT copy FROM bots.agent_account_values")
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+/// The default account of Codex, which [`plant`] gave the sign-in.
+async fn codex(pool: &PgPool) -> AgentAccountId {
+    sqlx::query_scalar("SELECT id FROM bots.agent_accounts WHERE program = 'codex' AND is_default")
         .fetch_one(pool)
         .await
         .unwrap()
 }
 
 async fn entries(pool: &PgPool, action: &str) -> Vec<Value> {
-    sqlx::query_scalar("SELECT change FROM events.audit_log WHERE change->>'action' = $1")
-        .bind(action)
-        .fetch_all(pool)
-        .await
-        .unwrap()
+    sqlx::query_scalar(
+        "SELECT change - 'accountId' FROM events.audit_log WHERE change->>'action' = $1",
+    )
+    .bind(action)
+    .fetch_all(pool)
+    .await
+    .unwrap()
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th218_the_first_refresh_of_a_revision_wins_and_the_next_run_gets_it(pool: PgPool) {
     plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
     let keeping = keeping(&pool);
+    let account = codex(&pool).await;
     let first = format!("{{\"token\":\"{MARKER}\"}}");
 
-    let kept = keeping.refresh(refresh(1, first.as_bytes())).await;
+    let kept = keeping.refresh(account, refresh(1, first.as_bytes())).await;
     assert!(matches!(kept, Refreshed::Kept { copy: 2, .. }), "{kept:?}");
-    let late = keeping.refresh(refresh(1, b"{\"second\":1}")).await;
+    let late = keeping
+        .refresh(account, refresh(1, b"{\"second\":1}"))
+        .await;
     assert_eq!(late, Refreshed::Stale, "a different run refreshed first");
     assert_eq!(revision(&pool).await, 2);
 
-    let next = start_sign_in(&pool, &test_vault(), Program::Codex)
+    let next = start_sign_in(&pool, &test_vault(), (Program::Codex, None))
         .await
         .unwrap();
     assert_eq!(next.copy, 2);
@@ -101,6 +115,7 @@ async fn th218_the_first_refresh_of_a_revision_wins_and_the_next_run_gets_it(poo
 async fn th218_a_hostile_refresh_is_refused_and_the_copy_stays(pool: PgPool) {
     plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
     let keeping = keeping(&pool);
+    let account = codex(&pool).await;
     for (copy, bytes) in [
         (1, &b"[1, 2]"[..]),
         (1, b"{\"a\":1} trailing"),
@@ -108,20 +123,20 @@ async fn th218_a_hostile_refresh_is_refused_and_the_copy_stays(pool: PgPool) {
         (1, b"{\"open\":"),
         (9, b"{\"ahead\":1}"),
     ] {
-        let outcome = keeping.refresh(refresh(copy, bytes)).await;
+        let outcome = keeping.refresh(account, refresh(copy, bytes)).await;
         assert_eq!(outcome, Refreshed::Refused, "{bytes:?} at {copy}");
     }
     assert_eq!(revision(&pool).await, 1);
-    let copy = start_sign_in(&pool, &test_vault(), Program::Codex)
+    let copy = start_sign_in(&pool, &test_vault(), (Program::Codex, None))
         .await
         .unwrap();
     assert_eq!(copy.bytes.expose(), b"{\"old\":1}");
 
-    sqlx::query("DELETE FROM bots.hub_sign_ins")
+    sqlx::query("DELETE FROM bots.agent_account_values")
         .execute(&pool)
         .await
         .unwrap();
-    let removed = keeping.refresh(refresh(1, b"{\"after\":1}")).await;
+    let removed = keeping.refresh(account, refresh(1, b"{\"after\":1}")).await;
     assert_eq!(removed, Refreshed::Refused, "a removed copy");
     assert_eq!(
         entries(&pool, "agent.sign_in.refresh").await,
@@ -145,7 +160,7 @@ async fn th218_a_revoke_of_the_daemon_token_removes_the_copy_of_that_node(pool: 
         revoked["data"]["revokeDaemonToken"]["id"], DEVICE,
         "{revoked}"
     );
-    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM bots.hub_sign_ins")
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM bots.agent_account_values")
         .fetch_one(&pool)
         .await
         .unwrap();
@@ -167,12 +182,15 @@ async fn th218_no_log_or_audit_entry_holds_a_refreshed_sign_in(pool: PgPool) {
     let _default = tracing::subscriber::set_default(subscriber);
     plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
     let keeping = keeping(&pool);
+    let account = codex(&pool).await;
     let bytes = format!("{{\"token\":\"{MARKER}\"}}");
     for copy in [1, 1, 7] {
-        keeping.refresh(refresh(copy, bytes.as_bytes())).await;
+        keeping
+            .refresh(account, refresh(copy, bytes.as_bytes()))
+            .await;
     }
     keeping
-        .refresh(refresh(2, format!("[\"{MARKER}\"]").as_bytes()))
+        .refresh(account, refresh(2, format!("[\"{MARKER}\"]").as_bytes()))
         .await;
 
     let mut written = capture.text();
@@ -196,7 +214,7 @@ async fn th218_no_log_or_audit_entry_holds_a_refreshed_sign_in(pool: PgPool) {
         !written.contains(MARKER),
         "a log line or entry holds the sign-in"
     );
-    let sealed: Vec<u8> = sqlx::query_scalar("SELECT ciphertext FROM bots.hub_sign_ins")
+    let sealed: Vec<u8> = sqlx::query_scalar("SELECT ciphertext FROM bots.agent_account_values")
         .fetch_one(&pool)
         .await
         .unwrap();
@@ -214,21 +232,25 @@ async fn th218_two_refreshes_of_one_run_are_kept_in_order_and_an_old_revision_is
 ) {
     plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
     let keeping = keeping(&pool);
-    let Refreshed::Kept { copy: second, .. } = keeping.refresh(refresh(1, b"{\"a\":1}")).await
+    let account = codex(&pool).await;
+    let Refreshed::Kept { copy: second, .. } =
+        keeping.refresh(account, refresh(1, b"{\"a\":1}")).await
     else {
         panic!("the first refresh of the run is kept");
     };
-    let Refreshed::Kept { copy: third, .. } = keeping.refresh(refresh(second, b"{\"b\":2}")).await
+    let Refreshed::Kept { copy: third, .. } = keeping
+        .refresh(account, refresh(second, b"{\"b\":2}"))
+        .await
     else {
         panic!("its second refresh, at the revision of the first, is kept too");
     };
     assert!(third > second, "{third} after {second}");
     assert_eq!(
-        keeping.refresh(refresh(1, b"{\"c\":3}")).await,
+        keeping.refresh(account, refresh(1, b"{\"c\":3}")).await,
         Refreshed::Stale,
         "a different run that still holds the first revision"
     );
-    let next = start_sign_in(&pool, &test_vault(), Program::Codex)
+    let next = start_sign_in(&pool, &test_vault(), (Program::Codex, None))
         .await
         .unwrap();
     assert_eq!(
@@ -241,13 +263,17 @@ async fn th218_two_refreshes_of_one_run_are_kept_in_order_and_an_old_revision_is
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th218_a_new_copy_after_a_removal_never_takes_an_old_revision(pool: PgPool) {
     plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
-    let mut conn = pool.acquire().await.unwrap();
-    let removed = sign_ins::remove(&mut conn, Program::Codex, (Removal::Person, None))
-        .await
-        .unwrap()
-        .expect("a copy");
+    let account = codex(&pool).await;
+    let removed = sign_ins::remove_from_device(
+        &mut pool.acquire().await.unwrap(),
+        DEVICE.parse().unwrap(),
+        None,
+    )
+    .await
+    .unwrap()
+    .remove(0);
     plant(&pool, Program::Codex, DEVICE, b"{\"new\":1}").await;
-    let again = start_sign_in(&pool, &test_vault(), Program::Codex)
+    let again = start_sign_in(&pool, &test_vault(), (Program::Codex, None))
         .await
         .unwrap();
     assert!(
@@ -258,7 +284,7 @@ async fn th218_a_new_copy_after_a_removal_never_takes_an_old_revision(pool: PgPo
     );
     assert_eq!(
         keeping(&pool)
-            .refresh(refresh(removed.copy, b"{\"late\":1}"))
+            .refresh(account, refresh(removed.copy, b"{\"late\":1}"))
             .await,
         Refreshed::Stale,
         "a late refresh of the removed copy changes nothing"

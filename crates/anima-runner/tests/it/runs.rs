@@ -139,7 +139,7 @@ async fn k12_5_4_a_start_over_the_slots_is_refused_with_slots_full() {
     assert_eq!(refused.state, RunState::Refused);
     assert_eq!(refused.cause.as_ref().map(Code::as_str), Some("slots_full"));
     runner
-        .send(&json!({"type": "forgetSignIn", "program": "codex", "copy": 7}))
+        .send(&json!({"type": "forgetSignIn", "account": given::ACCOUNT, "copy": 7}))
         .await;
     for _ in runs {
         let FromRunner::Ended(ended) = runner.next_frame().await else {

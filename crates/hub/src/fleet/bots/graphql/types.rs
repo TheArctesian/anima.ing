@@ -44,6 +44,8 @@ pub(super) struct Bot {
     project_id: ID,
     repository_id: ID,
     place: BotPlace,
+    /// The account of the hub that the bot names; null for the default (THR-342).
+    account: Option<ID>,
     instructions: String,
     schedule: Option<BotSchedule>,
     events: Vec<EventKind>,
@@ -87,6 +89,7 @@ impl Bot {
             project_id: id(&definition.project),
             repository_id: id(&definition.repository),
             place: (&definition.place).into(),
+            account: definition.account.as_ref().map(id),
             instructions: definition.instructions,
             schedule: definition.schedule.map(Into::into),
             events: definition.events,
@@ -239,6 +242,8 @@ pub(super) struct BotInput {
     place: Option<BotPlaceInput>,
     #[graphql(default)]
     any_device: bool,
+    /// An account of the hub (THR-342); null for the default of the program. Not with a computer.
+    account: Option<ID>,
     instructions: String,
     schedule: Option<BotScheduleInput>,
     #[graphql(default)]
@@ -270,6 +275,7 @@ impl From<BotInput> for Draft {
             repository: input.repository_id.0,
             place: input.place.map(|place| (place.device_id.0, place.folder)),
             any_device: input.any_device,
+            account: input.account.map(|account| account.0),
             instructions: input.instructions,
             schedule: input.schedule.map(|schedule| DraftSchedule {
                 time: schedule.time,

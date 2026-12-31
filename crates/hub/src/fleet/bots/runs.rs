@@ -215,7 +215,7 @@ impl Starter {
         node: Option<DeviceId>,
         now: DateTime<Utc>,
     ) -> Result<bool, Error> {
-        let Some(limited) = self.limited(bot.definition.program, node, now).await? else {
+        let Some(limited) = self.limited(bot, node, now).await? else {
             return Ok(true);
         };
         let change = if limited {
@@ -227,23 +227,24 @@ impl Starter {
         Ok(limited)
     }
 
-    /// Whether the account of `program` on `node` is Limited at `now`. The account is the one of
-    /// the node, or, on the hub (`None`), of the node that the copy of the hub came from; no node reports
+    /// Whether the account that `bot` uses on `node` is Limited at `now`. The account is the one of
+    /// the node, or, on the hub (`None`), of the node that the account of the bot was copied from; no node reports
     /// the limits of a sign-in that the hub made itself, so it is never Limited here. `None`
     /// when the facts cannot be read: the trigger waits for the next round.
     async fn limited(
         &self,
-        program: Program,
+        bot: &Bot,
         node: Option<DeviceId>,
         now: DateTime<Utc>,
     ) -> Result<Option<bool>, Error> {
+        let program = bot.definition.program;
         let device = if node.is_some() {
             node
         } else {
-            let mut tx = self.running.pool.begin().await?;
-            store::sign_ins::current(&mut tx, program)
+            let account = (program, bot.definition.account);
+            store::sign_ins::usable(&self.running.pool, account)
                 .await?
-                .and_then(|(device, _)| device)
+                .and_then(|(_, device)| device)
         };
         let Some(device) = device else {
             return Ok(Some(false));

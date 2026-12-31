@@ -69,6 +69,8 @@ pub(super) async fn placed(
             any_device: false,
             device: Some(ID(device.to_string())),
             folder: Some(folder),
+            // The profile of that computer applies there (R-784).
+            account: None,
             ..input
         },
     })
@@ -87,7 +89,8 @@ async fn pick(
         program: program_of(input.program),
     };
     let mut candidates = Vec::new();
-    if let Some(load) = hub_load(ctx, &pair).await? {
+    let named = input.account.as_ref().map(uuid).transpose()?;
+    if let Some(load) = hub_load(ctx, &pair, named).await? {
         candidates.push(Candidate {
             machine: Machine::Hub,
             can_take: true,
@@ -144,7 +147,7 @@ async fn confirmed(
 
 /// The load of the runner of the hub when it can take the start; `None` on a one-click hub, whose
 /// node is one of the nodes, and when the runner cannot take it.
-async fn hub_load(ctx: &Context<'_>, pair: &Pair) -> Result<Option<u32>> {
+async fn hub_load(ctx: &Context<'_>, pair: &Pair, account: Option<Uuid>) -> Result<Option<u32>> {
     let daemon = schema_dependency::<std::sync::Arc<Config>>(ctx)?
         .this_computer_daemon
         .clone();
@@ -157,5 +160,5 @@ async fn hub_load(ctx: &Context<'_>, pair: &Pair) -> Result<Option<u32>> {
     let Some(runner) = ctx.data_opt::<HubPlace>().and_then(HubPlace::get) else {
         return Ok(None);
     };
-    Ok(runner.load(pair.program).await)
+    Ok(runner.load(pair.program, account).await)
 }

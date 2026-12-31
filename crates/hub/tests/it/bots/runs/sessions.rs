@@ -14,6 +14,7 @@ use sqlx::PgPool;
 use super::{Scene, started};
 use crate::bots::github::GIT_TOKEN;
 
+mod accounts;
 mod security;
 
 const START: &str = "mutation($input: AgentSessionStartInput!) { startAgentSession(input: $input) \
@@ -229,7 +230,7 @@ async fn th210_a_start_on_the_hub_has_the_gates_of_a_run_of_a_bot(pool: PgPool) 
     unknown["input"]["project"] = json!("github.com/acme/none");
     assert_eq!(code(&scene.bots.post(START, unknown).await), "VALIDATION");
 
-    sqlx::query("DELETE FROM bots.hub_sign_ins")
+    sqlx::query("DELETE FROM bots.agent_account_values")
         .execute(&pool)
         .await
         .unwrap();

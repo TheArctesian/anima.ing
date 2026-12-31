@@ -65,7 +65,7 @@ async fn candidates(
     let hub_can_take = match choice::hub_lacks(bot, &view) {
         // The runner of the hub cannot give the tools of a lead (WKS-049).
         _ if for_lead => false,
-        None => bot.hub_sign_in && starter.limited(program, None, now).await? == Some(false),
+        None => bot.hub_sign_in && starter.limited(bot, None, now).await? == Some(false),
         Some(choice::Lack::Program) => {
             starter.ask_install(program, now);
             false

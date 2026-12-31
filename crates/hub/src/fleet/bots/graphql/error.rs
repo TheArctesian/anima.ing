@@ -49,6 +49,7 @@ pub(super) fn to_graphql(error: Error) -> GraphQlError {
             "This request started a run of a different bot.",
             ErrorCode::Conflict,
         ),
+        Error::NoAccount => coded("No account has this ID.", ErrorCode::NotFound),
         Error::NoHubSignIn => coded(
             "The hub holds no copy of the sign-in of this program.",
             ErrorCode::NotFound,

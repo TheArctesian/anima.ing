@@ -14,6 +14,7 @@ fn definition(schedule: DraftSchedule, events: Vec<EventKind>) -> Definition {
         name: "nightly-fixer".to_owned(),
         program: Program::Codex,
         local_model: None,
+        account: None,
         project: Uuid::now_v7().to_string(),
         repository: Uuid::now_v7().to_string(),
         place: Some((Uuid::now_v7().to_string(), "/srv/repo".to_owned())),

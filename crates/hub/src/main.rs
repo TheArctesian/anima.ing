@@ -31,8 +31,9 @@ use anima_hub::{
     engine::{files, locations, reminders},
     fleet::{
         access::{self, listen},
-        bots::{runner::channel::Link, sign_ins::requests::CopyRequests},
+        bots::{accounts, runner::channel::Link, sign_ins::requests::CopyRequests},
         builds, cloud_servers,
+        credentials::Vault,
         events::{self, Bus, process_log},
         link, metrics, sessions,
         targets::AddressPolicy,
@@ -202,6 +203,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let pool = database(&config).await?;
     let policy = address_policy(&config);
     let live = open_sessions(&pool, clock.now(), &policy).await?;
+    move_sign_ins(&pool, &vault).await?;
     tracing::info!(listen = %listening.local_addr()?, "hub started");
     let bus = Bus::new(BUS_CAPACITY);
     // A hosted hub's own checks are ready before the scheduler runs.
@@ -274,6 +276,18 @@ async fn open_sessions(
     let (live, ended) = sessions::open(pool, now).await?;
     tracing::info!(ended, "stale sessions ended");
     Ok(live.denying(policy.clone()))
+}
+
+/// Makes an account of each sign-in that a hub of before the accounts kept (THR-343), before a run can
+/// start.
+async fn move_sign_ins(pool: &PgPool, vault: &Vault) -> Result<(), StartError> {
+    let moved = accounts::move_earlier(pool, vault)
+        .await
+        .map_err(StartError::AgentAccounts)?;
+    if moved > 0 {
+        tracing::info!(moved, "sign-ins of agent programs are accounts now");
+    }
+    Ok(())
 }
 
 fn source_reach(

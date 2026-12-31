@@ -11,7 +11,7 @@ use crate::{
     fleet::{
         access::Authenticated,
         bots::{
-            runner::{channel::Link, on_channel},
+            runner::channel::Link,
             sign_ins::{self as bot_sign_ins, Removal},
         },
         devices::Device,
@@ -34,7 +34,7 @@ impl TokenRevocation {
         let runner = ctx.data_opt::<Link>();
         let mut tx = begin(ctx).await?;
         let device = revoke_daemon_token(ctx, &mut tx, &device_id).await?;
-        let copies = bot_sign_ins::remove_from_device(&mut tx, device.id)
+        let copies = bot_sign_ins::remove_from_device(&mut tx, device.id, None)
             .await
             .map_err(internal)?;
         for copy in &copies {
@@ -48,7 +48,7 @@ impl TokenRevocation {
         commit(tx).await?;
         if let Some(runner) = runner {
             for copy in &copies {
-                runner.forget_sign_in(on_channel(copy.program), copy.copy);
+                runner.forget_sign_in(copy.account, copy.copy);
             }
         }
         Ok(device)

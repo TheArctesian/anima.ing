@@ -52,6 +52,7 @@ fn fields(definition: &Definition) -> serde_json::Map<String, Value> {
         "projectId": definition.project.to_string(),
         "repositoryId": definition.repository.to_string(),
         "place": place(&definition.place),
+        "accountId": definition.account.map(|account| account.to_string()),
         "schedule": schedule(definition.schedule.as_ref()),
         "events": definition.events.iter().map(|event| event.as_str()).collect::<Vec<_>>(),
         "workers": definition.workers,

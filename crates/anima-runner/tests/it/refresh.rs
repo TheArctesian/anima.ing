@@ -144,7 +144,7 @@ async fn th218_after_forget_sign_in_the_run_ends_and_sends_no_refresh() {
     let mut runner = running(Change::Twice).await;
     assert!(matches!(runner.next_frame().await, FromRunner::Refresh(_)));
     runner
-        .send(&json!({"type": "forgetSignIn", "program": "codex", "copy": 7}))
+        .send(&json!({"type": "forgetSignIn", "account": given::ACCOUNT, "copy": 7}))
         .await;
     let FromRunner::Ended(ended) = runner.next_frame().await else {
         panic!("ended, with no refresh")

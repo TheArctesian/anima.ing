@@ -2,7 +2,7 @@
 //! and TH218). The channel hands it each `refresh` that passed its checks and each `installed`,
 //! through a bounded queue ([`channel::Link::store_frames`]); a full queue gives `refused` to a
 //! refresh at once. For a refresh the task checks that the bytes are one JSON object, seals them
-//! for the node of the copy, keeps them when the run's revision is still the current one (the
+//! for the account of the run, keeps them when the run's revision is still the current one (the
 //! first refresh of a revision wins, OD-THR156), writes `agent.sign_in.refresh` in the same
 //! transaction and answers `refreshAck` with the new revision. The bytes are wiped when the
 //! refresh is dropped. For an install it writes `agent.install` ([`super::installs`]).
@@ -21,6 +21,7 @@ use tokio::sync::mpsc;
 use super::{
     super::{
         Error,
+        model::Program,
         sign_ins::{self, Refreshed},
         trail::HUB_CLIENT,
     },
@@ -32,6 +33,7 @@ use crate::{
         credentials::Vault,
         events::{Bus, Operator, Trail},
     },
+    ids::AgentAccountId,
 };
 
 /// What the task needs of the hub.
@@ -49,15 +51,15 @@ pub async fn serve(
     keeping: Keeping,
 ) {
     while let Some(frame) = frames.recv().await {
-        let refresh = match frame {
-            channel::StoreFrame::Refresh(refresh) => refresh,
+        let (account, refresh) = match frame {
+            channel::StoreFrame::Refresh(account, refresh) => (account, refresh),
             channel::StoreFrame::Installed(installed) => {
                 keeping.installed(&installed).await;
                 continue;
             }
         };
         let run = refresh.run;
-        let answer = match keeping.refresh(refresh).await {
+        let answer = match keeping.refresh(account, refresh).await {
             Refreshed::Kept { copy, .. } => (RefreshOutcome::Kept, Some(copy)),
             Refreshed::Stale => (RefreshOutcome::Stale, None),
             Refreshed::Refused => (RefreshOutcome::Refused, None),
@@ -69,8 +71,8 @@ pub async fn serve(
 }
 
 impl Keeping {
-    /// What became of one refresh. A fault of the store gives `refused`: the hub keeps its copy.
-    pub async fn refresh(&self, refresh: Refresh) -> Refreshed {
+    /// What became of one refresh by a run of `account`. A fault of the store gives `refused`: the hub keeps its copy.
+    pub async fn refresh(&self, account: AgentAccountId, refresh: Refresh) -> Refreshed {
         let Refresh {
             program,
             copy,
@@ -80,7 +82,7 @@ impl Keeping {
         let Some(sign_in) = plain(&sign_in) else {
             return Refreshed::Refused;
         };
-        self.keep(from_channel(program), copy, &sign_in)
+        self.keep((account, from_channel(program)), copy, &sign_in)
             .await
             .unwrap_or_else(|error| {
                 tracing::warn!(job = "runner", fault = %error, "a refreshed sign-in was not kept");
@@ -90,15 +92,16 @@ impl Keeping {
 
     async fn keep(
         &self,
-        program: super::super::model::Program,
+        (account, program): (AgentAccountId, Program),
         copy: u64,
         sign_in: &SignIn,
     ) -> Result<Refreshed, Error> {
         let now = self.clock.now();
         let mut tx = self.db.begin().await?;
-        let refreshed = sign_ins::refresh(&mut tx, (&self.vault, sign_in), (program, copy)).await?;
+        let refreshed =
+            sign_ins::refresh(&mut tx, (&self.vault, sign_in), (account, program, copy)).await?;
         if let Refreshed::Kept { device, copy } = refreshed {
-            let entry = sign_ins::refreshed_entry(program, (device, copy));
+            let entry = sign_ins::refreshed_entry((account, program), (device, copy));
             Trail::new(&self.bus, (Operator::hub(), HUB_CLIENT), now)
                 .write(&mut tx, entry)
                 .await

@@ -103,7 +103,7 @@ async fn k12_6_an_install_with_no_recipe_fails_with_its_cause() {
 async fn k12_4_3_a_second_hello_closes_the_channel_as_malformed() {
     let mut runner = given::runner_with(given::vendor(&[]), RESTRICTED);
     runner.next().await;
-    runner.send(&json!({"type": "hello", "protocol": 2, "challenge": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})).await;
+    runner.send(&json!({"type": "hello", "protocol": 3, "challenge": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})).await;
     assert_eq!(runner.served.await.expect("served"), Close::Malformed);
 }
 

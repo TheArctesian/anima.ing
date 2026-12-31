@@ -26,9 +26,10 @@ use crate::{
         ErrorCode, FieldError, begin, coded, commit, internal, invalid, pool, schema_dependency,
     },
     fleet::{
-        access::{Authenticated, person_only},
+        access::Authenticated,
         agent_threads::graphql::LaunchProgram,
         bots::{
+            accounts::{self, Target},
             model::Program,
             runner::SignIn,
             sign_ins::{
@@ -39,7 +40,7 @@ use crate::{
         },
         credentials::Vault,
         devices::{self, Device, OperatingSystem},
-        events::{ActorKind, Operator, Trail},
+        events::Trail,
     },
     ids::DeviceId,
 };
@@ -96,14 +97,10 @@ impl From<SignInSource> for AgentSignInSource {
 /// Refuses an API key, a builder token and a request that declares an AI agent; keeps a login,
 /// browser or command-line token (R-771, decision 3).
 fn person_asks(ctx: &Context<'_>) -> Result<()> {
-    person_only(ctx)?;
-    if schema_dependency::<Operator>(ctx)?.actor.kind() == ActorKind::Agent {
-        return Err(coded(
-            "An AI agent cannot copy or read the sign-ins of nodes. Ask the person.",
-            ErrorCode::Forbidden,
-        ));
-    }
-    Ok(())
+    super::person::asks(
+        ctx,
+        "An AI agent cannot copy or read the sign-ins of nodes. Ask the person.",
+    )
 }
 
 /// The name of a program in a sentence.
@@ -191,6 +188,22 @@ async fn ask(ctx: &Context<'_>, node: &Device, program: Program) -> Result<SignI
     }
 }
 
+/// The account that a new sign-in of `program` goes to, by the arguments `account` and `label`.
+pub(super) async fn destination(
+    ctx: &Context<'_>,
+    program: Program,
+    (account, label): (Option<&ID>, Option<&str>),
+) -> Result<accounts::Destination> {
+    let account = account
+        .map(|id| super::accounts::account_id(id, "account"))
+        .transpose()?;
+    let target = Target::from_input(account, label).map_err(to_graphql)?;
+    let mut conn = pool(ctx)?.acquire().await.map_err(internal)?;
+    accounts::destination(&mut conn, program, target)
+        .await
+        .map_err(to_graphql)
+}
+
 #[derive(Default)]
 pub struct Query;
 
@@ -219,35 +232,36 @@ pub struct Mutation;
 impl Mutation {
     /// Copies the sign-in of `program` from the node `device` to the hub (THR-264, K8 Section 14):
     /// the node must be up and its switch must permit the program. It waits at most 20 seconds.
-    /// It replaces an earlier copy of that program. Person only, also from the
+    /// It gives a new value to `account`, or makes an account with `label`; with neither it is for
+    /// the default account of the program, or makes the first one (THR-348). Person only, also from the
     /// command line (R-771); no MCP tool.
     #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the K1 root takes these arguments"
+    )]
     async fn copy_agent_sign_in_to_hub(
         &self,
         ctx: &Context<'_>,
         program: LaunchProgram,
         device: ID,
+        account: Option<ID>,
+        label: Option<String>,
     ) -> Result<HubAgentSignIn> {
         person_asks(ctx)?;
         let program = bot_program(program);
         let node = node(ctx, &device).await?;
+        let to = destination(ctx, program, (account.as_ref(), label.as_deref())).await?;
         let sign_in = ask(ctx, &node, program).await?;
         let trail = Trail::from_context(ctx)?;
         let vault = schema_dependency::<Vault>(ctx)?;
         let mut tx = begin(ctx).await?;
-        let copy = sign_ins::keep(
-            &mut tx,
-            (vault, &sign_in),
-            (program, Some(node.id)),
-            trail.now,
-        )
-        .await
-        .map_err(to_graphql)?;
+        let (copy, entry) =
+            sign_ins::keep(&mut tx, (vault, &sign_in), (&to, Some(node.id)), trail.now)
+                .await
+                .map_err(to_graphql)?;
         drop(sign_in);
-        trail
-            .write(&mut tx, sign_ins::copied_entry(&copy))
-            .await
-            .map_err(internal)?;
+        trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;
         Ok(copy.into())
     }

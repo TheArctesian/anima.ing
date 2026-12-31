@@ -4,12 +4,13 @@
 //! This domain keeps the record of a bot and serves its K1 roots: make, change, pause, resume,
 //! stop, delete, "Who may ask", the confirmation of the terms and the reads. It reads the
 //! events of GitHub that start a run ([`events`], TH191) and the times of the schedule
-//! ([`schedule`], TH190), and keeps them waiting until [`runs`] starts them (TH193). The copies of the
-//! sign-ins that the hub keeps are [`sign_ins`], and the runner of the hub that reads them is
+//! ([`schedule`], TH190), and keeps them waiting until [`runs`] starts them (TH193). The accounts
+//! of agent programs on the hub are [`accounts`] (TH255), their sign-ins are [`sign_ins`], and the runner of the hub that reads them is
 //! [`runner`] (TH204). The import of the bots of other apps and the Anima bot file are
 //! [`import`] (TH222). Each change writes its audit entry in its own
 //! transaction ([`trail`]). No error, no entry and no log holds the instructions (THR-280).
 
+pub mod accounts;
 pub mod askers;
 pub mod definition;
 pub mod events;
@@ -73,6 +74,8 @@ pub enum Error {
     Devices(#[source] devices::Error),
     #[error("the audit entry could not be written")]
     Audit(#[source] crate::fleet::events::Error),
+    #[error("no account of an agent program has this ID")]
+    NoAccount,
     #[error("the hub holds no copy of the sign-in of the program")]
     NoHubSignIn,
     /// The source names the fault of the key or of the value, never a byte of the sign-in.

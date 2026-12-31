@@ -26,7 +26,7 @@ use sqlx::PgExecutor;
 use zeroize::Zeroizing;
 
 use super::{Error, model::Program, store::sign_ins as store};
-use crate::fleet::credentials::Vault;
+use crate::{fleet::credentials::Vault, ids::AgentAccountId};
 
 pub use sign_in::{LARGEST, Refused, SignIn};
 
@@ -58,23 +58,27 @@ pub const fn from_channel(program: ChannelProgram) -> Program {
     }
 }
 
-/// The copy of the sign-in of `program`, opened for the frame `start` of one run, with the
-/// revision that the run starts with (K12 Sections 5.4 and 8, TH218). The hub opens it again for
+/// The sign-in of `account`, or of the default account of `program`, opened for the frame `start` of
+/// one run, with the revision that the run starts with (K12 Sections 5.4 and 8, TH218). The hub opens it again for
 /// each run; the plain bytes leave its memory when the frame is written. TH193 is the one caller.
 ///
 /// # Errors
-/// `NoHubSignIn` when the hub holds no copy; `Sealing` when the copy does not open; `Database` or
+/// `NoHubSignIn` when the hub holds no sign-in of that account, or it needs a new one; `Sealing` when the copy does not open; `Database` or
 /// `Unreadable`.
 pub async fn start_sign_in(
     conn: impl PgExecutor<'_>,
     vault: &Vault,
-    program: Program,
+    (program, account): (Program, Option<AgentAccountId>),
 ) -> Result<SignInCopy, Error> {
-    let (device, copy, sealed) = store::sealed(conn, program)
+    let (id, kind, copy, sealed) = store::sealed(conn, (program, account))
         .await?
         .ok_or(Error::NoHubSignIn)?;
-    let opened = sign_in::open(vault, &sealed, (program, device)).map_err(Error::Sealing)?;
+    let opened = sign_in::open(vault, &sealed, (id, program, kind)).map_err(Error::Sealing)?;
     let bytes =
         secret::SignIn::new(Zeroizing::new(opened.expose().to_vec())).ok_or(Error::Unreadable)?;
-    Ok(SignInCopy { copy, bytes })
+    Ok(SignInCopy {
+        account: id.into(),
+        copy,
+        bytes,
+    })
 }

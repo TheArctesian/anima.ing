@@ -48,6 +48,8 @@ pub struct Commanded {
 
 struct Entry {
     program: Program,
+    /// The account of the hub whose sign-in the run holds.
+    account: Uuid,
     /// The revision that the run holds: the one of `start`, or of its last `kept` refresh.
     copy: u64,
     state: RunState,
@@ -146,6 +148,7 @@ impl Runs {
         };
         let entry = Entry {
             program: start.program,
+            account: start.sign_in.account,
             copy: start.sign_in.copy,
             state: RunState::Preparing,
             stop: Some(stop),
@@ -236,11 +239,11 @@ impl Runs {
 
     /// Stops each run of `program` that holds revision `copy` or an older one
     /// (`forgetSignIn`, OD-THR157), and gives them.
-    pub fn forget(&mut self, program: Program, copy: u64) -> Vec<Uuid> {
+    pub fn forget(&mut self, account: Uuid, copy: u64) -> Vec<Uuid> {
         let runs: Vec<Uuid> = self
             .entries
             .iter_mut()
-            .filter(|(_, entry)| entry.program == program && entry.copy <= copy)
+            .filter(|(_, entry)| entry.account == account && entry.copy <= copy)
             .map(|(run, entry)| {
                 entry.refreshes = false;
                 *run

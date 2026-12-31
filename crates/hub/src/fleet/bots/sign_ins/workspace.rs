@@ -1,4 +1,4 @@
-use super::super::{model::Program, runner, sign_ins};
+use super::super::{accounts, model::Program, runner, sign_ins};
 use crate::{
     api_errors::schema_dependency,
     fleet::{
@@ -51,19 +51,16 @@ impl WorkspaceSignIn for Sender {
             permitted(pool, source, program).await?;
             return delivery.write(bytes.expose()).await;
         }
-        let selected = sign_ins::list(pool)
+        let selected = accounts::list(pool, Some(program))
             .await
             .map_err(|_| ())?
             .into_iter()
-            .find(|s| s.program == program && s.device == Some(source))
+            .find(|used| used.account.device == Some(source))
             .ok_or(())?;
         let vault = schema_dependency::<Vault>(ctx).map_err(|_| ())?;
-        let copy = runner::start_sign_in(pool, vault, program)
+        let copy = runner::start_sign_in(pool, vault, (program, Some(selected.account.id)))
             .await
             .map_err(|_| ())?;
-        if copy.copy != selected.copy {
-            return Err(());
-        }
         permitted(pool, source, program).await?;
         delivery.write(copy.bytes.expose()).await
     }

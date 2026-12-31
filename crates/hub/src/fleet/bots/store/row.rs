@@ -10,7 +10,7 @@ use super::super::model::{
     Asker, Bot, Definition, EventKind, HubPause, PauseCause, Place, Program, RunReason, Schedule,
     Terms, Weekday, When,
 };
-use crate::ids::{BotId, DeviceId};
+use crate::ids::{AgentAccountId, BotId, DeviceId};
 
 #[derive(FromRow)]
 #[expect(
@@ -50,6 +50,7 @@ pub(super) struct Row {
     pub(super) revision: i32,
     pub(super) created_at: DateTime<Utc>,
     pub(super) changed_at: DateTime<Utc>,
+    pub(super) account_id: Option<AgentAccountId>,
     pub(super) hub_sign_in: bool,
 }
 
@@ -136,6 +137,7 @@ impl Row {
                 project: self.project_id.into(),
                 repository: self.repository_id.into(),
                 place: place(self.device_id, self.folder, self.any_device)?,
+                account: self.account_id,
                 instructions: self.instructions,
                 schedule,
                 events,

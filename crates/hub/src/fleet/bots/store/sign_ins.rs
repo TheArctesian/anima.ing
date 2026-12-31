@@ -1,25 +1,30 @@
-//! The only SQL of `bots.hub_sign_ins`: the copies of the sign-ins that the hub keeps (THR-264).
-//! A read for a list gives the program, the node, the time and the revision only; the sealed value
-//! is read by [`sealed`] alone, for the runner.
+//! The SQL of `bots.agent_account_values`: the sealed values of the accounts (THR-264, THR-341), and
+//! the read of `bots.hub_sign_ins`, where a hub of before the accounts kept them. A read for a list
+//! gives no value; [`sealed`] alone reads one, for the runner.
 
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgExecutor};
 
-use super::super::{Error, model::Program, sign_ins::CopiedSignIn};
-use crate::{fleet::credentials::Sealed, ids::DeviceId};
+use super::super::{Error, accounts::Kind, model::Program, sign_ins::CopiedSignIn};
+use crate::{
+    fleet::credentials::Sealed,
+    ids::{AgentAccountId, DeviceId},
+};
 
-/// The columns of a copy that a read may give: never the sealed value.
-const COPY: &str = "program, device_id, copied_at, copy";
+/// The account that a run on the hub uses: the named one, or the default of the program. It must be
+/// of the program, hold a value and not need a new sign-in; `$1` is the program and `$2` the account.
+const USABLE: &str = "FROM bots.agent_accounts AS account JOIN bots.agent_account_values AS value \
+    ON value.account_id = account.id WHERE account.program = $1 \
+    AND account.state <> 'needs_sign_in' \
+    AND (account.id = $2 OR ($2::uuid IS NULL AND account.is_default))";
 
-type Row = (String, Option<DeviceId>, DateTime<Utc>, i64);
-/// The node (none for a sign-in that the hub made itself), the revision, and the key ID, nonce and ciphertext of a sealed copy.
-type SealedRow = (Option<DeviceId>, i64, String, Vec<u8>, Vec<u8>);
+/// The key ID, the nonce and the ciphertext of a sealed value.
+type Parts = (String, Vec<u8>, Vec<u8>);
+type Row = (AgentAccountId, String, Option<DeviceId>, DateTime<Utc>, i64);
 
-/// The node of a copy and its revision.
-type Place = (Option<DeviceId>, u64);
-
-fn copied((program, device, copied_at, copy): Row) -> Result<CopiedSignIn, Error> {
+fn copied((account, program, device, copied_at, copy): Row) -> Result<CopiedSignIn, Error> {
     Ok(CopiedSignIn {
+        account,
         program: Program::parse(&program).ok_or(Error::Unreadable)?,
         device,
         copied_at,
@@ -36,35 +41,40 @@ fn stored(copy: u64) -> i64 {
     i64::try_from(copy).unwrap_or(i64::MAX)
 }
 
-/// Each copy, by program; no sealed value.
-pub(in crate::fleet::bots) async fn list(
+fn unsealed((key_id, nonce, ciphertext): Parts) -> Result<Sealed, Error> {
+    Sealed::from_parts(&nonce, ciphertext, key_id).map_err(|_| Error::Unreadable)
+}
+
+/// The sign-in of each default account that holds one, by program; no value and no API key.
+pub(in crate::fleet::bots) async fn defaults(
     conn: impl PgExecutor<'_>,
 ) -> Result<Vec<CopiedSignIn>, Error> {
-    let rows: Vec<Row> = sqlx::query_as(&format!(
-        "SELECT {COPY} FROM bots.hub_sign_ins ORDER BY program"
-    ))
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT account.id, account.program, account.device_id, account.signed_in_at, value.copy \
+         FROM bots.agent_accounts AS account JOIN bots.agent_account_values AS value \
+         ON value.account_id = account.id WHERE account.is_default AND account.kind <> 'api_key' \
+         AND account.program = ANY($1) ORDER BY account.program",
+    )
+    .bind(Program::ALL.map(Program::as_str).as_slice())
     .fetch_all(conn)
     .await?;
     rows.into_iter().map(copied).collect()
 }
 
-/// Keeps the sealed copy of `program`; it replaces an earlier copy of that program and takes the
-/// next revision of the sequence, which never repeats (K12 Section 8.1). Returns the revision.
+/// Keeps the sealed value of `account` in place of its earlier one, with the next revision of the
+/// sequence, which never repeats (K12 Section 8.1). Returns the revision.
 pub(in crate::fleet::bots) async fn keep(
     conn: &mut PgConnection,
-    (program, device): (Program, Option<DeviceId>),
+    account: AgentAccountId,
     sealed: &Sealed,
-    now: DateTime<Utc>,
 ) -> Result<u64, Error> {
     let copy: i64 = sqlx::query_scalar(
-        "INSERT INTO bots.hub_sign_ins (program, device_id, copied_at, key_id, nonce, ciphertext) \
-         VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (program) DO UPDATE SET \
-         device_id = $2, copied_at = $3, key_id = $4, nonce = $5, ciphertext = $6, \
-         copy = nextval('bots.hub_sign_in_copies') RETURNING copy",
+        "INSERT INTO bots.agent_account_values (account_id, key_id, nonce, ciphertext) \
+         VALUES ($1, $2, $3, $4) ON CONFLICT (account_id) DO UPDATE SET \
+         key_id = $2, nonce = $3, ciphertext = $4, copy = nextval('bots.hub_sign_in_copies') \
+         RETURNING copy",
     )
-    .bind(program.as_str())
-    .bind(device)
-    .bind(now)
+    .bind(account)
     .bind(sealed.key_id())
     .bind(sealed.nonce())
     .bind(sealed.ciphertext())
@@ -73,36 +83,34 @@ pub(in crate::fleet::bots) async fn keep(
     revision(copy)
 }
 
-/// The node and the revision of the copy of `program`, locked until the end of the transaction,
-/// so two refreshes of one revision cannot both pass (K12 Section 8.2). `None` when the hub holds
-/// none.
+/// The revision of the value of `account`, locked until the end of the transaction, so two refreshes
+/// of one revision cannot both pass (K12 Section 8.2). `None` when it holds none.
 pub(in crate::fleet::bots) async fn current(
     conn: &mut PgConnection,
-    program: Program,
-) -> Result<Option<Place>, Error> {
-    let row: Option<(Option<DeviceId>, i64)> = sqlx::query_as(
-        "SELECT device_id, copy FROM bots.hub_sign_ins WHERE program = $1 FOR UPDATE",
+    account: AgentAccountId,
+) -> Result<Option<u64>, Error> {
+    let copy: Option<i64> = sqlx::query_scalar(
+        "SELECT copy FROM bots.agent_account_values WHERE account_id = $1 FOR UPDATE",
     )
-    .bind(program.as_str())
+    .bind(account)
     .fetch_optional(conn)
     .await?;
-    row.map(|(device, copy)| Ok((device, revision(copy)?)))
-        .transpose()
+    copy.map(revision).transpose()
 }
 
-/// Replaces the sealed value of the copy of `program` at revision `copy` and gives it the next
-/// revision of the sequence. Returns the new revision; `None` when the row is no longer at `copy`.
+/// Replaces the value of `account` at revision `copy` and gives it the next revision. Returns the new
+/// revision; `None` when the row is no longer at `copy`.
 pub(in crate::fleet::bots) async fn refresh(
     conn: &mut PgConnection,
-    (program, copy): (Program, u64),
+    (account, copy): (AgentAccountId, u64),
     sealed: &Sealed,
 ) -> Result<Option<u64>, Error> {
     let next: Option<i64> = sqlx::query_scalar(
-        "UPDATE bots.hub_sign_ins SET key_id = $3, nonce = $4, ciphertext = $5, \
+        "UPDATE bots.agent_account_values SET key_id = $3, nonce = $4, ciphertext = $5, \
          copy = nextval('bots.hub_sign_in_copies') \
-         WHERE program = $1 AND copy = $2 RETURNING copy",
+         WHERE account_id = $1 AND copy = $2 RETURNING copy",
     )
-    .bind(program.as_str())
+    .bind(account)
     .bind(stored(copy))
     .bind(sealed.key_id())
     .bind(sealed.nonce())
@@ -112,55 +120,117 @@ pub(in crate::fleet::bots) async fn refresh(
     next.map(revision).transpose()
 }
 
-/// Deletes the copy of `program`; with `device`, only a copy that came from that node. Returns
-/// the deleted copy.
-pub(in crate::fleet::bots) async fn remove(
+/// Deletes the value of each account that is a copy from `device`, of `program` only when it is set.
+/// The accounts stay, and need a new sign-in (THR-348). Returns the deleted copies.
+pub(in crate::fleet::bots) async fn forget_device(
     conn: &mut PgConnection,
-    program: Program,
-    device: Option<DeviceId>,
-) -> Result<Option<CopiedSignIn>, Error> {
-    let row: Option<Row> = sqlx::query_as(&format!(
-        "DELETE FROM bots.hub_sign_ins WHERE program = $1 \
-         AND ($2::uuid IS NULL OR device_id = $2) RETURNING {COPY}"
-    ))
-    .bind(program.as_str())
-    .bind(device)
-    .fetch_optional(conn)
-    .await?;
-    row.map(copied).transpose()
-}
-
-/// Deletes each copy that came from `device`. Returns the deleted copies.
-pub(in crate::fleet::bots) async fn remove_from_device(
-    conn: &mut PgConnection,
-    device: DeviceId,
+    (device, program): (DeviceId, Option<Program>),
 ) -> Result<Vec<CopiedSignIn>, Error> {
-    let rows: Vec<Row> = sqlx::query_as(&format!(
-        "DELETE FROM bots.hub_sign_ins WHERE device_id = $1 RETURNING {COPY}"
-    ))
+    let rows: Vec<Row> = sqlx::query_as(
+        "WITH gone AS (DELETE FROM bots.agent_account_values AS value \
+         USING bots.agent_accounts AS account \
+         WHERE account.id = value.account_id AND account.device_id = $1 \
+         AND account.program = ANY($2) RETURNING value.account_id, value.copy) \
+         UPDATE bots.agent_accounts AS account \
+         SET state = 'needs_sign_in', failure = 'computer_signed_out' \
+         FROM gone WHERE account.id = gone.account_id \
+         RETURNING account.id, account.program, account.device_id, account.signed_in_at, gone.copy",
+    )
     .bind(device)
+    .bind(
+        Program::ALL
+            .into_iter()
+            .filter(|known| program.is_none_or(|program| program == *known))
+            .map(Program::as_str)
+            .collect::<Vec<_>>(),
+    )
     .fetch_all(conn)
     .await?;
     rows.into_iter().map(copied).collect()
 }
 
-/// The node and the revision of the copy of `program`, and its sealed value; `None` when the hub
-/// holds none.
+/// The account that a run of `program` on the hub uses, and the computer of its copy; `None` when no
+/// run can start.
+pub(in crate::fleet::bots) async fn usable(
+    conn: impl PgExecutor<'_>,
+    (program, account): (Program, Option<AgentAccountId>),
+) -> Result<Option<(AgentAccountId, Option<DeviceId>)>, Error> {
+    let sql = format!("SELECT account.id, account.device_id {USABLE}");
+    Ok(sqlx::query_as(&sql)
+        .bind(program.as_str())
+        .bind(account)
+        .fetch_optional(conn)
+        .await?)
+}
+
+/// The account that a run of `program` on the hub uses, with its kind, its revision and its value.
 pub(in crate::fleet::bots) async fn sealed(
     conn: impl PgExecutor<'_>,
-    program: Program,
-) -> Result<Option<(Option<DeviceId>, u64, Sealed)>, Error> {
-    let row: Option<SealedRow> = sqlx::query_as(
-        "SELECT device_id, copy, key_id, nonce, ciphertext FROM bots.hub_sign_ins \
-         WHERE program = $1",
-    )
-    .bind(program.as_str())
-    .fetch_optional(conn)
-    .await?;
-    row.map(|(device, copy, key_id, nonce, ciphertext)| {
-        let sealed =
-            Sealed::from_parts(&nonce, ciphertext, key_id).map_err(|_| Error::Unreadable)?;
-        Ok((device, revision(copy)?, sealed))
+    (program, account): (Program, Option<AgentAccountId>),
+) -> Result<Option<(AgentAccountId, Kind, u64, Sealed)>, Error> {
+    let sql = format!(
+        "SELECT account.id, account.kind, value.copy, value.key_id, value.nonce, value.ciphertext \
+         {USABLE}"
+    );
+    let row: Option<(AgentAccountId, String, i64, String, Vec<u8>, Vec<u8>)> = sqlx::query_as(&sql)
+        .bind(program.as_str())
+        .bind(account)
+        .fetch_optional(conn)
+        .await?;
+    row.map(|(id, kind, copy, key_id, nonce, ciphertext)| {
+        let sealed = unsealed((key_id, nonce, ciphertext))?;
+        let kind = Kind::parse(&kind).ok_or(Error::Unreadable)?;
+        Ok((id, kind, revision(copy)?, sealed))
     })
     .transpose()
+}
+
+/// A sign-in that a hub of before the accounts kept.
+pub(in crate::fleet::bots) struct Earlier {
+    pub program: Program,
+    pub device: Option<DeviceId>,
+    pub copied_at: DateTime<Utc>,
+    pub sealed: Sealed,
+}
+
+/// Each sign-in of before the accounts, locked until the end of the transaction.
+pub(in crate::fleet::bots) async fn earlier(
+    conn: &mut PgConnection,
+) -> Result<Vec<Earlier>, Error> {
+    type EarlierRow = (
+        String,
+        Option<DeviceId>,
+        DateTime<Utc>,
+        String,
+        Vec<u8>,
+        Vec<u8>,
+    );
+    let rows: Vec<EarlierRow> = sqlx::query_as(
+        "SELECT program, device_id, copied_at, key_id, nonce, ciphertext FROM bots.hub_sign_ins \
+         ORDER BY program FOR UPDATE",
+    )
+    .fetch_all(conn)
+    .await?;
+    rows.into_iter()
+        .map(|(program, device, copied_at, key_id, nonce, ciphertext)| {
+            Ok(Earlier {
+                program: Program::parse(&program).ok_or(Error::Unreadable)?,
+                device,
+                copied_at,
+                sealed: unsealed((key_id, nonce, ciphertext))?,
+            })
+        })
+        .collect()
+}
+
+/// Deletes the sign-in of `program` of before the accounts.
+pub(in crate::fleet::bots) async fn drop_earlier(
+    conn: &mut PgConnection,
+    program: Program,
+) -> Result<(), Error> {
+    sqlx::query("DELETE FROM bots.hub_sign_ins WHERE program = $1")
+        .bind(program.as_str())
+        .execute(conn)
+        .await?;
+    Ok(())
 }

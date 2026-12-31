@@ -19,7 +19,7 @@ use anima_runner_channel::{
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
-use super::super::super::{Error, model::Program, runner, store};
+use super::super::super::{Error, accounts, model::Program, runner, store};
 use super::super::{
     choice::{self, Lack},
     compose,
@@ -35,7 +35,7 @@ use crate::{
             hub::{self, HubRefusal, HubRequest},
         },
     },
-    ids::RepositoryId,
+    ids::{AgentAccountId, RepositoryId},
     work::projects,
 };
 
@@ -65,7 +65,8 @@ pub(super) async fn start(
     }
     hub::spend(pace, request.account, &request.start)?;
     let program = program_of(request.start.program);
-    gates(sessions, program, request.hub_load).await?;
+    let account = (program, request.start.agent_account.map(Into::into));
+    gates(sessions, account, request.hub_load).await?;
     let ready = prepare(sessions, &request).await?;
     match commit(sessions, &request, program, &ready).await {
         Ok(Committed::Started(receipt, reports)) => {
@@ -99,18 +100,18 @@ const fn program_of(program: remote::Program) -> Program {
 
 /// The active runs of the runner when it passes the gates of a session of `program` but the warning
 /// of THR-290, which the start checks: the load of the hub in the pick of "any device" (THR-291).
-pub(super) async fn load(sessions: &HubSessions, program: remote::Program) -> Option<u32> {
+pub(super) async fn load(
+    sessions: &HubSessions,
+    (program, account): (remote::Program, Option<Uuid>),
+) -> Option<u32> {
     let running = &sessions.running;
     let program = program_of(program);
     let view = running.link.view();
     if choice::runner_lacks(program, &view).is_some() {
         return None;
     }
-    let copied = match running.pool.acquire().await {
-        Ok(mut conn) => store::sign_ins::current(&mut conn, program).await,
-        Err(error) => Err(error.into()),
-    };
-    match copied {
+    let account = account.map(Into::into);
+    match store::sign_ins::usable(&running.pool, (program, account)).await {
         Ok(copy) => copy.map(|_| view.active_runs),
         Err(error) => {
             tracing::warn!(job = "bot_runs", %error, "the copy of a sign-in on the hub was not read");
@@ -120,8 +121,12 @@ pub(super) async fn load(sessions: &HubSessions, program: remote::Program) -> Op
 }
 
 /// The gates of a run of a bot on the hub (R-780 item 2), in the order of K12: the
-/// runner, the program, the copy of the sign-in, the warning of THR-290.
-async fn gates(sessions: &HubSessions, program: Program, hub_load: bool) -> Result<(), HubRefusal> {
+/// runner, the program, the account and its sign-in, the warning of THR-290.
+async fn gates(
+    sessions: &HubSessions,
+    (program, account): (Program, Option<AgentAccountId>),
+    hub_load: bool,
+) -> Result<(), HubRefusal> {
     let running = &sessions.running;
     match choice::runner_lacks(program, &running.link.view()) {
         Some(Lack::Runner) => return Err(HubRefusal::RunnerNotReady),
@@ -136,11 +141,17 @@ async fn gates(sessions: &HubSessions, program: Program, hub_load: bool) -> Resu
         }
         None => {}
     }
-    let mut tx = running.pool.begin().await.map_err(remote::Error::from)?;
-    let copied = store::sign_ins::current(&mut tx, program)
+    if let Some(id) = account {
+        match accounts::of_program(&running.pool, (program, id)).await {
+            Ok(_) => {}
+            Err(Error::Invalid(_)) => return Err(HubRefusal::Account),
+            Err(error) => return Err(failed(&error)),
+        }
+    }
+    let usable = store::sign_ins::usable(&running.pool, (program, account))
         .await
         .map_err(|error| failed(&error))?;
-    if copied.is_none() {
+    if usable.is_none() {
         return Err(HubRefusal::SignInMissing);
     }
     if running.link.load_warning() && !hub_load {
@@ -220,7 +231,8 @@ async fn commit(
     }
     let launch = (request.account, &request.start, ready.run);
     let receipt = hub::admit_start(&mut tx, launch, request.actor.clone()).await?;
-    let sign_in = runner::start_sign_in(&mut *tx, &running.vault, program)
+    let account = (program, request.start.agent_account.map(Into::into));
+    let sign_in = runner::start_sign_in(&mut *tx, &running.vault, account)
         .await
         .map_err(|error| match error {
             Error::NoHubSignIn => HubRefusal::SignInMissing,

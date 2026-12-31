@@ -24,6 +24,16 @@ pub(super) struct Refusal {
     pub agent: &'static str,
 }
 
+/// Refuses an API key, a builder token and a request that declares an AI agent, with FORBIDDEN; keeps
+/// a login, browser or command-line token. `agent` is what an agent reads.
+pub(super) fn asks(ctx: &Context<'_>, agent: &'static str) -> Result<()> {
+    person_only(ctx)?;
+    if schema_dependency::<Operator>(ctx)?.actor.kind() == ActorKind::Agent {
+        return Err(coded(agent, ErrorCode::Forbidden));
+    }
+    Ok(())
+}
+
 /// Refuses each caller that is not the person in the app or a browser, with FORBIDDEN.
 pub(super) fn in_app(ctx: &Context<'_>, refusal: &Refusal) -> Result<()> {
     let identity = person_only(ctx)?;

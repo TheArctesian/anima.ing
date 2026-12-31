@@ -248,7 +248,8 @@ fn on_refresh(
     }))];
     match verdict {
         // A refresh that no task can take is dropped, and its bytes are wiped.
-        RefreshVerdict::Keep => match link.to_store(StoreFrame::Refresh(refresh)) {
+        RefreshVerdict::Keep(account) => match link.to_store(StoreFrame::Refresh(account, refresh))
+        {
             Ok(()) => Vec::new(),
             Err(_) => refused,
         },

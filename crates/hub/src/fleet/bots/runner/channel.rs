@@ -44,7 +44,7 @@ use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use self::{record::Record, runs::Runs};
-use crate::fleet::agent_threads::HubPlace;
+use crate::{fleet::agent_threads::HubPlace, ids::AgentAccountId};
 /// The figures of a runner, for [`Link::reported`].
 pub use anima_runner_channel::message::Limits;
 
@@ -106,8 +106,9 @@ struct Shared {
 /// A frame of the runner that the hub writes to its store, through the one task that does it
 /// ([`super::refreshes::serve`]).
 pub enum StoreFrame {
-    /// A refreshed sign-in that passed the checks of the channel (K12 Section 8.2).
-    Refresh(Refresh),
+    /// A refreshed sign-in that passed the checks of the channel, and the account of its run (K12
+    /// Section 8.2).
+    Refresh(AgentAccountId, Refresh),
     /// The end of an install, for the audit entry `agent.install` (BOT-062).
     Installed(Installed),
 }
@@ -230,13 +231,14 @@ impl Link {
     /// [`Unavailable`]: no channel, a full queue, or a run that the hub started already.
     pub fn start(&self, start: Start) -> Result<mpsc::Receiver<RunReport>, Unavailable> {
         self.send_forgets()?;
-        let (run, program, copy) = (start.run, start.program, start.sign_in.copy);
+        let (run, account) = (start.run, start.sign_in.account.into());
+        let held = (start.program, account, start.sign_in.copy);
         let reports = {
             let mut runs = self.runs();
             if runs.knows(run) {
                 return Err(Unavailable::Started);
             }
-            runs.begin(run, (program, copy))
+            runs.begin(run, held)
         };
         if let Err(unavailable) = self.queue(FromHub::Start(Box::new(start))) {
             self.runs().feed(run, true);
@@ -279,18 +281,14 @@ impl Link {
         self.queue(FromHub::Install(Install { request, program }))
     }
 
-    /// Ends each run of `program` that started with revision `copy` or before, after the hub
-    /// removed that copy (K12 Section 8.3, OD-THR157 A). From now on the hub refuses a refresh of
+    /// Ends each run of `account` that started with revision `copy` or before, after the hub
+    /// removed that value (K12 Section 8.3, OD-THR157 A). From now on the hub refuses a refresh of
     /// such a run. With no channel, or a full queue, the frame waits and goes first on the next
     /// channel, before any `start`.
-    pub fn forget_sign_in(&self, program: Program, copy: u64) {
-        self.runs().forget(program, copy);
+    pub fn forget_sign_in(&self, account: AgentAccountId, copy: u64) {
+        self.runs().forget(account, copy);
         if self.send_forgets().is_err() {
-            tracing::info!(
-                job = "runner",
-                program = program.as_str(),
-                "forgetSignIn waits for the channel"
-            );
+            tracing::info!(job = "runner", %account, "forgetSignIn waits for the channel");
         }
     }
 
@@ -298,10 +296,13 @@ impl Link {
     fn send_forgets(&self) -> Result<(), Unavailable> {
         let waiting = self.runs().take_forgets();
         let mut outcome = Ok(());
-        for (program, copy) in waiting {
-            let forget = FromHub::ForgetSignIn(ForgetSignIn { program, copy });
+        for (account, copy) in waiting {
+            let forget = FromHub::ForgetSignIn(ForgetSignIn {
+                account: account.into(),
+                copy,
+            });
             if let Err(unavailable) = outcome.and_then(|()| self.queue(forget)) {
-                self.runs().forget(program, copy);
+                self.runs().forget(account, copy);
                 outcome = Err(unavailable);
             }
         }
@@ -314,7 +315,10 @@ impl Link {
         self.runs()
             .take_forgets()
             .into_iter()
-            .map(|(program, copy)| ForgetSignIn { program, copy })
+            .map(|(account, copy)| ForgetSignIn {
+                account: account.into(),
+                copy,
+            })
             .collect()
     }
 

@@ -129,8 +129,8 @@ impl OnHub for HubSessions {
             .filter(Offer::valid)
     }
 
-    async fn load(&self, program: remote::Program) -> Option<u32> {
-        start::load(self, program).await
+    async fn load(&self, program: remote::Program, account: Option<Uuid>) -> Option<u32> {
+        start::load(self, (program, account)).await
     }
 }
 

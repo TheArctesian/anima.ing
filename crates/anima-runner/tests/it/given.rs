@@ -48,6 +48,8 @@ pub const RESTRICTED: Surroundings = Surroundings {
 pub const REFRESH_EVERY: Duration = Duration::from_millis(100);
 
 pub const RUN: &str = "0190a000-0000-7000-8000-0000000000a1";
+/// The account of the hub whose sign-in a run holds.
+pub const ACCOUNT: &str = "0190a000-0000-7000-8000-00000000acc0";
 pub const SIGN_IN: &[u8] = b"{\"tokens\":\"zq-sign-in-marker\"}";
 
 /// The start of a run with no repository.
@@ -55,7 +57,7 @@ pub fn start(run: &str) -> Value {
     use base64::Engine as _;
     json!({
         "type": "start", "run": run, "program": "codex", "kind": "bot_run", "access": "full",
-        "prompt": "zq-prompt-marker", "signIn": {"copy": 7, "bytes": base64::engine::general_purpose::STANDARD.encode(SIGN_IN)},
+        "prompt": "zq-prompt-marker", "signIn": {"account": ACCOUNT, "copy": 7, "bytes": base64::engine::general_purpose::STANDARD.encode(SIGN_IN)},
         "limits": {"seconds": 14400}
     })
 }
