@@ -70,8 +70,9 @@ impl Delivery {
         let first = self.hub.thread_tools(token, from, call).await;
         let again = matches!(
             first,
-            Answer::Failed(Cause::Network | Cause::Timeout | Cause::Status(503))
-                | Answer::Refused(RefusalCode::Unavailable)
+            Answer::Failed(
+                Cause::Network | Cause::Timeout | Cause::LinkUnchecked | Cause::Status(503)
+            ) | Answer::Refused(RefusalCode::Unavailable)
         );
         if !again {
             return self.observed(first);

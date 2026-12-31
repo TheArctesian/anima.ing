@@ -4,6 +4,7 @@
 
 mod signature;
 
+use super::answer::Cause;
 use std::io;
 
 pub use signature::TeamId;
@@ -51,6 +52,18 @@ pub enum PeerError {
     OwnSignature,
 }
 
+impl From<PeerError> for Cause {
+    fn from(error: PeerError) -> Self {
+        match error {
+            PeerError::SignatureTimeout => Self::LinkUnchecked,
+            PeerError::OtherUser
+            | PeerError::NotTheLink
+            | PeerError::Io(_)
+            | PeerError::OwnSignature => Self::NotTheLink,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Program {
     /// An unsigned daemon, and each daemon on Linux, where the token file is open to the user
@@ -85,8 +98,8 @@ impl Expected {
     }
 
     /// # Errors
-    /// [`PeerError::OtherUser`], [`PeerError::NotTheLink`] or, with no answer about the program,
-    /// [`PeerError::SignatureTimeout`] or [`PeerError::Io`]; the caller then writes no request.
+    /// [`PeerError::OtherUser`], [`PeerError::NotTheLink`], [`PeerError::SignatureTimeout`] with no
+    /// answer in time, or [`PeerError::Io`]; the caller then writes no request.
     pub async fn admit(&self, peer: Peer) -> Result<(), PeerError> {
         if peer.user != self.user {
             return Err(PeerError::OtherUser);

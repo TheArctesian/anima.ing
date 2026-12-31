@@ -1,4 +1,5 @@
 use super::*;
+use crate::hub::answer::Cause;
 
 fn team() -> TeamId {
     TeamId::parse("ABCDE12345").expect("a team")
@@ -80,6 +81,34 @@ fn a_running_program_passes_only_the_requirement_of_its_own_signature() {
     assert!(!different && !release && !unread);
     assert!(!satisfies(process, "anchor apple"), "an ended process");
     assert!(!satisfies(0, "anchor apple") && !satisfies(-1, "anchor apple"));
+}
+
+#[tokio::test]
+async fn a_check_with_no_answer_in_time_admits_nothing_and_keeps_its_place_until_it_ends() {
+    static ONE: Semaphore = Semaphore::const_new(1);
+    let soon = Duration::from_millis(50);
+    let (end, ended) = std::sync::mpsc::channel::<()>();
+    let stuck = answered(soon, &ONE, move || ended.recv().is_ok()).await;
+    let error = stuck.expect_err("no answer in time");
+    assert!(matches!(error, PeerError::SignatureTimeout));
+    assert_eq!(Cause::from(error), Cause::LinkUnchecked);
+
+    let waiting = answered(soon, &ONE, || panic!("a check with no place ran")).await;
+    assert!(matches!(waiting, Err(PeerError::SignatureTimeout)));
+
+    end.send(()).expect("the first check still waits");
+    let long = Duration::from_secs(10);
+    assert!(answered(long, &ONE, || true).await.expect("an answer"));
+    assert!(!answered(long, &ONE, || false).await.expect("an answer"));
+}
+
+#[tokio::test]
+async fn a_check_that_breaks_admits_nothing_and_gives_its_place_back() {
+    static ONE: Semaphore = Semaphore::const_new(1);
+    let long = Duration::from_secs(10);
+    let broken = answered(long, &ONE, || panic!("the check broke")).await;
+    assert!(matches!(broken, Err(PeerError::Io(_))));
+    assert!(answered(long, &ONE, || true).await.expect("an answer"));
 }
 
 #[test]

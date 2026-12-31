@@ -1,12 +1,16 @@
 //! Code signatures on macOS: the link through the Security framework, the daemon itself also through `codesign`, whose `-d` answer is checked again by `--verify`, as the file of a running process can be replaced.
 
 use super::{PeerError, Program};
+#[cfg(any(target_os = "macos", test))]
+use std::{io, time::Duration};
 #[cfg(target_os = "macos")]
 use std::{
-    io::{self, Read as _, Seek as _},
+    io::{Read as _, Seek as _},
     process::{Command, ExitStatus, Stdio},
-    time::{Duration, Instant},
+    time::Instant,
 };
+#[cfg(any(target_os = "macos", test))]
+use tokio::sync::Semaphore;
 
 /// By its full path, as the daemon runs it with an empty environment.
 #[cfg(target_os = "macos")]
@@ -14,6 +18,10 @@ const CODESIGN: &str = "/usr/bin/codesign";
 
 #[cfg(target_os = "macos")]
 const SIGNATURE_LIMIT: Duration = Duration::from_secs(5);
+
+/// The checks of the link that run at one time.
+#[cfg(target_os = "macos")]
+static CHECKS: Semaphore = Semaphore::const_new(4);
 
 /// The link program's signing identifier. Only an ad hoc signature adds a `-<hex>` suffix, and that one has no Developer ID.
 #[cfg_attr(
@@ -86,11 +94,34 @@ fn runs_with_no_developer_id() -> bool {
 #[cfg(target_os = "macos")]
 pub(super) async fn is_the_link(process: i32, team: &TeamId) -> Result<bool, PeerError> {
     let requirement = link_requirement(LINK, team);
-    let check = tokio::task::spawn_blocking(move || satisfies(process, &requirement));
-    match tokio::time::timeout(SIGNATURE_LIMIT, check).await {
-        Ok(checked) => Ok(checked.map_err(io::Error::from)?),
-        Err(_) => Err(PeerError::SignatureTimeout),
-    }
+    let check = move || satisfies(process, &requirement);
+    answered(SIGNATURE_LIMIT, &CHECKS, check).await
+}
+
+/// The answer of `check` within `limit`, the wait for one of `places` included. The check has a
+/// thread of its own, which does not hold up the end of the daemon, and keeps its place until it
+/// ends, so checks that macOS never answers cannot pile up.
+#[cfg(any(target_os = "macos", test))]
+async fn answered(
+    limit: Duration,
+    places: &'static Semaphore,
+    check: impl FnOnce() -> bool + Send + 'static,
+) -> Result<bool, PeerError> {
+    let answer = async {
+        let place = places.acquire().await.map_err(io::Error::other)?;
+        let (tell, told) = tokio::sync::oneshot::channel();
+        std::thread::Builder::new()
+            .name("link-signature".to_owned())
+            .spawn(move || {
+                let _place = place;
+                // The caller can have reached its limit; then nobody waits for the answer.
+                let _ = tell.send(check());
+            })?;
+        Ok(told.await.map_err(io::Error::other)?)
+    };
+    tokio::time::timeout(limit, answer)
+        .await
+        .unwrap_or(Err(PeerError::SignatureTimeout))
 }
 
 /// Whether the running program of `process` is valid, is the program of its file and meets
