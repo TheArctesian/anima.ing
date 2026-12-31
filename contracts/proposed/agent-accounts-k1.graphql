@@ -1,0 +1,108 @@
+# K1 text PROPOSED (2026-12-31), NOT approved (CON-001): the accounts of agent programs on the hub (THR-341 to THR-350).
+# Do not build the hub from it before a ruling. The other parts (K2, K3 storage, K12) are in agent-accounts.md beside this file.
+# The task that serves a definition moves it into schema.graphql in the same commit.
+#
+# "Person only": a login, browser or command-line token. Never an API key. FORBIDDEN also for a request that declares an AI agent
+# (LOG-016), so that no MCP tool can call it. "In the app or a browser": as person only, and never a command-line token (R-771).
+# No field, error, event, audit entry or tool gives a key, a login file, a path or the name of the account at the vendor
+# (MCP-004, LOG-007).
+#
+# Commands and tools (CMD-030):
+# - agentAccounts: `anima code account list`; MCP read tool anima_agent_accounts, which leaves deviceId out (THR-281).
+# - testAgentAccount: `anima code account test <account>`; MCP change tool anima_agent_account_test.
+# - addAgentAccountKey: `anima code account add-key <program>`, which reads the key from standard input or a hidden prompt, never
+#   from an argument. No MCP tool (MCP-004).
+# - renameAgentAccount, setDefaultAgentAccount: `anima code account rename|default`. No MCP tool (a trust decision, MCP-005).
+# - removeAgentAccount: no command that removes (R-771); `anima code account remove` prints where to do it, as `sign-in` does today.
+
+"How the hub holds an account."
+enum AgentAccountKind {
+  "The hub signed in itself, with the program of the vendor (K12 Section 8.4)."
+  HUB_SIGN_IN
+  "A copy of the sign-in of one computer (K8 Section 14)."
+  COMPUTER_COPY
+  "A key that the person gave. The vendor bills its use."
+  API_KEY
+}
+
+"What the last use of an account showed. Only a run, a session, a test or a sign-out changes it; time alone does not."
+enum AgentAccountState {
+  "No run used it since it was added or signed in again."
+  NOT_USED
+  "The last use that reached the vendor worked."
+  WORKING
+  "The vendor refused the sign-in or the key, the computer signed out, or a restored hub holds no value. A run does not start with it."
+  NEEDS_SIGN_IN
+}
+
+"Why an account needs a new sign-in."
+enum AgentAccountFailure {
+  "The vendor refused the sign-in or the key."
+  REFUSED
+  "The computer that the copy came from signed out, was removed, or lost its daemon token."
+  COMPUTER_SIGNED_OUT
+  "The hub holds the account but no value for it, for example after a restore of a backup (THR-264)."
+  VALUE_MISSING
+}
+
+"One account of one program that the hub holds for the bots and sessions that run on the hub."
+type AgentAccount {
+  id: ID!
+  "The identifier of the program in the catalogue, for example claude_code. Text, not an enum: a new program changes no type."
+  program: String!
+  "1 to 40 characters, unique for the program. The person writes it; the hub proposes 'Account 1'. It is data, never an instruction (MCP-008)."
+  label: String!
+  kind: AgentAccountKind!
+  "With COMPUTER_COPY only. Null for a caller that is not a person (THR-281)."
+  deviceId: ID
+  "A bot or a session that names no account uses the default of its program. At most one for each program."
+  isDefault: Boolean!
+  state: AgentAccountState!
+  "Set exactly when state is NEEDS_SIGN_IN."
+  failure: AgentAccountFailure
+  "The last time that the vendor took it. It stays when the account fails later."
+  lastWorkedAt: DateTime
+  "The last time that the vendor refused it."
+  lastFailedAt: DateTime
+  "A test runs now."
+  testing: Boolean!
+  addedAt: DateTime!
+  "The last new value from the person: a sign-in, a copy or a key. A refresh by the program does not change it."
+  signedInAt: DateTime!
+  "The bots that use it now, by name, also through the default."
+  bots: [String!]!
+}
+
+extend type Query {
+  "The accounts of the hub, by program and then by label, the default first. Any token; deviceId is for a person only."
+  agentAccounts(program: String): [AgentAccount!]!
+}
+
+extend type Mutation {
+  "Keep a key as an account. With account, it replaces the key of that account, which must be an API_KEY. VALIDATION for a program that takes no key on the hub, a taken label, or a key that is empty, over 4 KiB or not printable ASCII. The hub does not test it: call testAgentAccount. The first account of a program becomes its default. Tier confirm. Person only."
+  addAgentAccountKey(program: String!, key: String!, label: String, account: ID): AgentAccount!
+  "Person only."
+  renameAgentAccount(id: ID!, label: String!): AgentAccount!
+  "Each bot that names no account uses this one from its next run, so the answer lists them in bots. A run that lives keeps its account. Tier confirm. Person only."
+  setDefaultAgentAccount(id: ID!): AgentAccount!
+  "Stops each run that uses the account, then deletes it and its value. A bot that used it is BROKEN with HUB_SIGN_IN_MISSING. The hub never moves a bot to a different account (THR-342). False when it was gone. Tier confirm. Person only, in the app or a browser."
+  removeAgentAccount(id: ID!): Boolean!
+  "Start one short run with a fixed prompt and no project, to see if the vendor takes the account. It uses a little of the account. It answers at once with testing true; read agentAccounts for the result. CONFLICT while a test of it runs or within one minute of the last. UNAVAILABLE when the hub has no runner that is ready. Write: also an API key and an MCP tool."
+  testAgentAccount(id: ID!): AgentAccount!
+}
+
+# Changes of definitions that exist. Each new argument is optional, so a client of today works as before.
+#
+# extend input BotInput              account: ID   "Null: the default account of the program. VALIDATION with a place that is a
+#                                                   computer: the profile of that computer applies there (R-784)."
+# extend type Bot                    account: ID   "The account that the bot names; null for the default."
+# extend input AgentSessionStartInput account: ID  "As BotInput.account."
+# copyAgentSignInToHub(program, device, account: ID, label: String)
+# subscription hubAgentSignIn(program, account: ID, label: String)
+#     "With account: a new value for that account, of the same program, or VALIDATION. With label: a new account. With neither: the
+#      default account, or the first one when the program has none (the behaviour of today)."
+# hubAgentSignIns, removeHubAgentSignIn(program): deprecated. They read and remove the default account of the program only, and
+#     do not show an API_KEY. A later release deletes them.
+# enum NotificationKind              AGENT_ACCOUNT "An account of an agent program needs a new sign-in (THR-346). It names the program,
+#                                                   the label and the bots that wait, and goes to each channel that is on by default."
+# enum BotRunReason                  SIGN_IN_REFUSED "The vendor refused the account of the run."
