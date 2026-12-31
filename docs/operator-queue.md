@@ -366,7 +366,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (523)
+## 4. Checks that only the operator can do (524)
 
 | Check | What |
 | --- | --- |
@@ -752,6 +752,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-443 | The guard of the runner on a Mac after the process lines (THR-049, R-315, FAS-008) |
 | HT-439 | The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008) |
 | HT-440 | Start Code from a phone on an enrolled computer (TH232) |
+| HT-554 | A project made from a phone stays after a restart of the Mac (TH232, THR-129) |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23, CH24) |
 | HT-445 | First Chat registration on desktop (CH22) |
 | HT-441 | Additional local runners (C3-RUNNERS) |

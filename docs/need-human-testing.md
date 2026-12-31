@@ -61,6 +61,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-449 | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
 | HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23, CH24) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
+| HT-554 | A project made from a phone stays after a restart that changes the device number of the volume (TH232, THR-129) | A Mac with the daemon of this change, a phone, a hub that has the Mac | Open |
 | HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
@@ -13056,6 +13057,25 @@ must leave the existing file intact. After local expiry verify file absence,
 denied startup and explicit renewal without inspecting credential contents.
 Disconnect before the computer list loads, return to the app and confirm
 the original device and draft are recovered without another prompt.
+
+## HT-554 — A project made from a phone stays after a restart of the Mac (TH232, THR-129)
+
+Status: Open. Correction of a defect found by reading the code on 2026-12-28. No lost project was observed.
+
+What is built: the daemon keeps a record for each project that a phone makes. The record is now compared by the inode of the folder,
+and no longer by the device number of the volume (`crates/daemon/src/remote_code/policy/projects.rs`). macOS can change that number
+at a restart.
+
+What the gates did not cover: a real restart of a Mac. The tests write a record with a different device number.
+
+1. On the phone, open Code and start a thread in a new project on the Mac. Expected: the project is in the list of projects.
+2. In Terminal on the Mac, run `stat -f '%d %i' "$HOME/Anima-Workspaces"/*` and write the numbers down. If the daemon made a folder
+   with a number after its name, for example `Anima-Workspaces-501`, use that folder.
+3. Restart the Mac and sign in. Expected: the project is in the list on the phone again, and a new thread starts in it.
+4. Run the command of step 2 again and write the numbers in the result. If the first number is the same, do step 3 again, at most
+   three times. Expected: the project stays also after a restart that changed the first number.
+
+Result: Open.
 
 ## HT-446 — Local Chat and Code in the desktop model picker (CH23, CH24)
 
