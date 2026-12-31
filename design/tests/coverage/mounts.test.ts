@@ -68,3 +68,19 @@ test('generator callbacks, detached async helpers and overwritten functions cann
     it('waited', async () => { await later(); });
   `)).toEqual([[], [], [], [a]]);
 });
+
+test('logical assignment invalidates a previously callable helper', () => {
+  expect(eligible("function via(){show(A)} via &&= () => {}; it('changed', () => via());")).toEqual([[]]);
+});
+
+test('mocking Svelte invalidates all mount calls even with an alias', () => {
+  expect(eligible("import {vi} from 'vitest'; vi.mock('svelte', () => ({mount: () => ({})})); it('fake', () => show(A));")).toEqual([[]]);
+});
+
+test('mocking a view invalidates its mount but keeps independent real imports', () => {
+  expect(eligible(`
+    import {vi} from 'vitest';
+    vi.mock('./A.svelte', () => ({default: () => {}}));
+    it('fake', () => show(A)); it('real', () => show(B));
+  `)).toEqual([[], [b]]);
+});
