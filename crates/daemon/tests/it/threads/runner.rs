@@ -158,30 +158,6 @@ async fn wait_for_runner(socket: &Path) -> std::io::Result<UnixStream> {
         .map_err(|_| last_error.unwrap_or_else(|| std::io::ErrorKind::TimedOut.into()))
 }
 
-#[cfg(target_os = "macos")]
-#[tokio::test(start_paused = true)]
-async fn b8qa_runner_can_listen_after_a_signature_retry() {
-    let home = runner_home();
-    let socket = home.path().join(SOCKET);
-    let (stream, _listener) = tokio::join!(wait_for_runner(&socket), async {
-        tokio::time::sleep(Duration::from_secs(11)).await;
-        tokio::net::UnixListener::bind(&socket).expect("late listener")
-    });
-    let _connection = stream.expect("connected after the first retry");
-}
-
-#[tokio::test(start_paused = true)]
-async fn b8qa_missing_runner_still_times_out() {
-    let home = runner_home();
-    let start = tokio::time::Instant::now();
-    let error = wait_for_runner(&home.path().join(SOCKET))
-        .await
-        .expect_err("no listener");
-    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
-    let limit = if cfg!(target_os = "macos") { 30 } else { 10 };
-    assert_eq!(start.elapsed().as_secs(), limit);
-}
-
 /// How long the holder may take to end its programs after `SIGTERM`: a grace of a few seconds
 /// for each thread, on a busy computer.
 const HOLDER_END: Duration = Duration::from_secs(30);

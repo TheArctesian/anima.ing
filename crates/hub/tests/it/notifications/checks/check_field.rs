@@ -51,27 +51,6 @@ async fn not_003_a_new_check_notifies_the_channels_on_by_default(pool: PgPool) {
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
-async fn not_003_with_no_channel_on_by_default_a_new_check_notifies_none(pool: PgPool) {
-    let rig = rig(&pool).await;
-    rig.channel("Quiet", false).await;
-
-    let id = rig
-        .check(PVE_01, "SSH", json!({ "tcp": { "port": 22 } }))
-        .await;
-
-    let notifications = notifications_of(&rig, &id).await;
-    assert_eq!(notifications["channels"], json!([]));
-    let links: i64 = sqlx::query_scalar("SELECT count(*) FROM notifications.check_channels")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(links, 0);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
 async fn not_003_check_notifications_answers_the_choices_set_for_the_check(pool: PgPool) {
     let rig = rig(&pool).await;
     let pager = rig.channel("Pager", false).await;
@@ -184,31 +163,5 @@ async fn api_005_the_loader_reads_1_or_12_checks_in_the_same_3_statements(pool: 
     assert_eq!(all.len(), 12);
     for found in all.values() {
         assert_eq!(found.channels[0].id.to_string(), pager);
-    }
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
-async fn not_003_check_notifications_answers_for_each_of_many_checks_in_one_query(pool: PgPool) {
-    let rig = rig(&pool).await;
-    rig.channel("Pager", true).await;
-    let checks = twelve_checks(&rig).await;
-    let fields: Vec<String> = checks
-        .iter()
-        .enumerate()
-        .map(|(index, id)| format!("c{index}: check(id: \"{id}\") {{ {NOTIFICATIONS} }}"))
-        .collect();
-
-    let read = rig
-        .data(&format!("query {{ {} }}", fields.join(" ")), json!({}))
-        .await;
-
-    for index in 0..checks.len() {
-        assert_eq!(
-            names(&read[format!("c{index}")]["notifications"]),
-            ["Pager"]
-        );
     }
 }

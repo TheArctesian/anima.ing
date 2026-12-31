@@ -12,8 +12,7 @@ use daemon_core::wire::{MOST_SESSION_REFERENCES, SessionReference};
 use crate::{Source, TITLE_LENGTH, Thread};
 
 /// The name of a program on the wire (`program` of K8 Section 13).
-#[must_use]
-pub const fn program_name(source: Source) -> &'static str {
+const fn program_name(source: Source) -> &'static str {
     match source {
         Source::ClaudeCode => "claude_code",
         Source::Codex => "codex",

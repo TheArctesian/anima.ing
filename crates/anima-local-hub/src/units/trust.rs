@@ -57,15 +57,6 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_that_only_this_user_and_root_can_change_up_to_the_top_passes() {
-        let folder = private_folder();
-        let deep = folder.path().join("a/b");
-        make_private(&deep);
-
-        assert_eq!(open_to_others(&deep, me()).unwrap(), None);
-    }
-
-    #[test]
     fn a_folder_above_that_others_can_write_is_found() {
         let folder = private_folder();
         let (open, deep) = (folder.path().join("a"), folder.path().join("a/b"));

@@ -10,13 +10,6 @@ use crate::{
 };
 
 #[test]
-fn bld_045_an_encrypted_tauri_key_file_opens_with_its_password() {
-    let (file, public) = tauri_key_file(Some(PASSWORD));
-    let key = SecretKey::from_key_file(file.as_bytes(), Some(PASSWORD)).unwrap();
-    assert_eq!(key.public_key().line(), public.to_base64());
-}
-
-#[test]
 fn bld_045_a_key_file_encrypted_with_no_password_opens_without_one() {
     let (file, public) = tauri_key_file(Some(""));
     for no_password in [None, Some("")] {

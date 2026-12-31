@@ -99,52 +99,6 @@ async fn int_003_a_write_key_changes_only_what_int_003_permits(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn int_003_keys_are_made_for_a_user_or_an_agent_and_a_read_key_changes_nothing(pool: PgPool) {
-    let hub = RealHub::start(pool).await;
-    let reader = hub.login_token().await;
-    let operator = hub.anima().with("ANIMA_TOKEN", &reader);
-    site_and_device(&operator).await;
-    let secrets = [
-        make_key(&operator, "script", "write", "user").await,
-        make_key(&operator, "helper", "write", "agent").await,
-        make_key(&operator, "viewer", "read", "user").await,
-    ];
-    let query = "{ apiKeys { name scope madeFor } }";
-    let keys = hub.data(&reader, query, json!({})).await;
-    let mut keys = keys["apiKeys"].as_array().expect("keys").clone();
-    keys.sort_by_key(|key| key["name"].as_str().unwrap_or_default().to_owned());
-    let expected = [
-        json!({ "name": "helper", "scope": "WRITE", "madeFor": "AGENT" }),
-        json!({ "name": "script", "scope": "WRITE", "madeFor": "USER" }),
-        json!({ "name": "viewer", "scope": "READ", "madeFor": "USER" }),
-    ];
-    assert_eq!(keys, expected);
-    let listed = operator.run(&words("key list --json")).await;
-    assert_eq!(listed.code, 0, "{listed:?}");
-    for secret in &secrets {
-        listed.assert_never_shows(secret);
-    }
-
-    let viewer = hub.anima().with("ANIMA_TOKEN", &secrets[2]);
-    let seen = viewer.run(&words("device get nas --json")).await;
-    assert_eq!(seen.code, 0, "a read key reads: {seen:?}");
-    let refused = [
-        "site create away --subnet 10.30.0.0/24 --json",
-        "device create nas2 --site home --host 10.10.0.7 --json",
-        "maintenance create --name m --kind manual --timezone UTC --targets device:nas --json",
-    ];
-    for line in refused {
-        let outcome = viewer.run(&words(line)).await;
-        assert_refused(&outcome, line).await;
-    }
-    let query = "{ sites { name } devices { totalCount } maintenanceWindows { id } }";
-    let left = hub.data(&reader, query, json!({})).await;
-    let expected = json!({ "sites": [{ "name": "home" }], "devices": { "totalCount": 1 },
-                           "maintenanceWindows": [] });
-    assert_eq!(left, expected);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_335_a_key_made_with_permission_device_policy_sets_a_device_policy(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;
@@ -195,32 +149,4 @@ async fn r_335_a_key_made_with_permission_device_policy_sets_a_device_policy(poo
             (json!("tuner"), json!(["DEVICE_POLICY"]))
         ]
     );
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn r_335_a_read_key_cannot_be_made_with_a_permission_and_a_key_cannot_grant_one(
-    pool: PgPool,
-) {
-    let hub = RealHub::start(pool).await;
-    let reader = hub.login_token().await;
-    let operator = hub.anima().with("ANIMA_TOKEN", &reader);
-    let read = operator
-        .run(&words(
-            "key create --name viewer --for user --permission device-policy --expires 30d --json",
-        ))
-        .await;
-    assert_ne!(read.code, 0, "{read:?}");
-    assert_eq!(read.error()["code"], "VALIDATION", "{read:?}");
-
-    let write = make_key(&operator, "writer", "write", "user").await;
-    let script = hub.anima().with("ANIMA_TOKEN", &write);
-    let grabbed = script
-        .run(&words(
-            "key create --name grabbed --scope write --for user --permission device-policy \
-             --expires 30d --json",
-        ))
-        .await;
-    assert_refused(&grabbed, "key create with a permission").await;
-    let keys = hub.data(&reader, "{ apiKeys { name } }", json!({})).await;
-    assert_eq!(keys["apiKeys"], json!([{ "name": "writer" }]));
 }

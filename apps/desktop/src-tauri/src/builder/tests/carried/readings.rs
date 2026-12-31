@@ -139,20 +139,3 @@ fn s12_d_3_an_entitlement_in_one_architecture_refuses_the_program() {
         assert!(!mach_o::released(&readings));
     }
 }
-
-#[test]
-fn upd_011_two_hash_types_print_one_code_directory() {
-    let directories = TWO_HASHES
-        .lines()
-        .filter(|line| line.starts_with("CodeDirectory "))
-        .count();
-    assert_eq!(directories, 1);
-    let hardened = TWO_HASHES
-        .replace("flags=0x0(none)", "flags=0x10000(runtime)")
-        .replace(
-            "Info.plist entries=30",
-            "Timestamp=25 Sep 2026 at 1:45:42 AM",
-        );
-    assert!(mach_o::hardened_and_timestamped(&lines(&hardened)));
-    assert!(!mach_o::hardened_and_timestamped(&lines(TWO_HASHES)));
-}

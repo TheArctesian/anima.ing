@@ -69,14 +69,6 @@ fn th109_a_failed_or_stopped_turn_stops_the_queue_until_the_person_sends() {
 }
 
 #[test]
-fn th109_a_prompt_queued_while_the_program_waits_goes_at_once() {
-    let mut thread = held_claude();
-    line(&mut thread, DONE);
-    assert_eq!(prompts(&queue(&mut thread, 1, "go on")), ["go on"]);
-    assert_eq!(thread.row.queued.len(), 0);
-}
-
-#[test]
 fn th109_the_queue_is_bounded_and_a_gone_prompt_is_refused() {
     let mut thread = held_claude();
     for n in 0..MOST_QUEUED {

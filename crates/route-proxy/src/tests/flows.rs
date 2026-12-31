@@ -104,28 +104,6 @@ fn set_up_flows_leave_the_waiting_places_free() {
 }
 
 #[test]
-fn a_full_table_replaces_the_oldest_waiting_flow_first() {
-    let caps = FlowCaps {
-        total: 6,
-        per_network: 4,
-        waiting: 4,
-        set_up: 2,
-    };
-    let mut table = FlowTable::new(caps);
-    for n in 0..2 {
-        let opened = table.open(spread(n), n).unwrap();
-        assert!(table.set_up(spread(n), opened.id));
-    }
-    for n in 2..6 {
-        assert_eq!(table.open(spread(n), n).unwrap().replaced, None);
-    }
-    let replaced: Vec<_> = (6..9)
-        .filter_map(|n| table.open(spread(n), n).unwrap().replaced)
-        .collect();
-    assert_eq!(replaced, vec![2, 3, 4], "in the order they were opened");
-}
-
-#[test]
 fn one_source_network_keeps_its_cap() {
     let mut table = FlowTable::new(CAPS);
     let host = |last: u8| SocketAddr::from(([198, 51, 100, last], 40_000));

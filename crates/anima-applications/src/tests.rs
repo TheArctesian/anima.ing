@@ -36,7 +36,7 @@ struct World {
     paths: Paths,
     inventory: Inventory,
     records: Records,
-    pair: Option<PairRecord>,
+    pair: PairRecord,
     machine: Machine,
     busy: bool,
 }
@@ -110,11 +110,11 @@ impl World {
                     pulled: vec![format!("example/tracks@{DIGEST}")],
                 }],
             },
-            pair: Some(PairRecord {
+            pair: PairRecord {
                 set_on_at: SET_ON_AT,
                 first: pair(),
                 different_seen: false,
-            }),
+            },
             machine: Machine {
                 memory_bytes: 8 << 30,
                 processors: 4,
@@ -131,7 +131,7 @@ impl World {
             paths: &self.paths,
             inventory: &self.inventory,
             records: &self.records,
-            pair: self.pair.as_ref().map_or(PairFile::Missing, PairFile::Read),
+            pair: PairFile::Read(&self.pair),
             machine: &self.machine,
             busy: self.busy,
         }

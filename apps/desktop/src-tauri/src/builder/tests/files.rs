@@ -75,6 +75,11 @@ fn upd_010_stabilize_names_renames_tauri_output_to_the_stable_anima_prefix() {
     );
     assert!(dmg_to.is_file());
     assert!(!dmg_from.exists());
+    assert_eq!(
+        artifact::dmg_file(&clone, Target::LinuxX86_64, &version),
+        None,
+        "the dmg is a macOS file only (BLD-063)"
+    );
 }
 
 #[test]

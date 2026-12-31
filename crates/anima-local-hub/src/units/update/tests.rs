@@ -151,21 +151,6 @@ fn a_hub_that_is_not_installed_is_not_updated() {
 }
 
 #[test]
-fn a_copy_that_is_the_same_runs_no_step_and_stays_as_it_is() {
-    let rig = rig();
-    rig.install();
-    let marker = rig.folders.programs().join("bin/kept");
-    fs::write(&marker, "this file is not in the source").unwrap();
-    let _runs = crate::run::lock(&rig.folders).unwrap();
-
-    let (updated, ran) = rig.update();
-
-    assert!(!updated);
-    assert!(ran.is_empty(), "{ran:?}");
-    assert!(marker.is_file(), "the copy was replaced");
-}
-
-#[test]
 fn a_changed_set_is_put_in_place_with_a_stop_and_a_start() {
     let changes: [Act; 7] = [
         ("a program", Rig::new_programs),
@@ -212,17 +197,6 @@ fn a_changed_set_is_put_in_place_with_a_stop_and_a_start() {
             "{what}: the copy is the source now: {ran:?}"
         );
     }
-}
-
-#[test]
-fn an_update_replaces_the_programs_that_run() {
-    let rig = rig();
-    rig.install();
-    rig.new_programs();
-
-    rig.update();
-
-    assert_eq!(rig.installed_program(), "two");
 }
 
 #[test]

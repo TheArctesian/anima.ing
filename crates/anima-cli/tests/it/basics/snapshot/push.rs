@@ -148,6 +148,7 @@ async fn job_018_a_refusal_names_twenty_paths_and_counts_the_rest() {
         run.stderr.contains("k19.key") && !run.stderr.contains("k20.key"),
         "{run:?}"
     );
+    assert!(run.stderr.contains("k00.key, k01.key"), "{run:?}");
     assert!(run.stderr.contains("and 5 more"), "{run:?}");
 }
 

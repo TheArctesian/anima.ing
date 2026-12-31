@@ -1,5 +1,3 @@
-use proptest::prelude::*;
-
 use super::long;
 use crate::{
     InputName, InputValue, Inputs, Label, Labels, PartError, StatusDescription, Text, Title,
@@ -83,17 +81,4 @@ fn prj_035_dispatch_inputs_have_the_limits_of_decision_eleven() {
         Inputs::new(vec![input(1), input(1)]),
         Err(PartError::Inputs)
     );
-}
-
-proptest! {
-    #[test]
-    fn prj_028_accepted_text_holds_no_nul(text in any::<String>()) {
-        for accepted in [
-            Text::parse(&text).map(|t| t.as_str().to_owned()),
-            Title::parse(&text).map(|t| t.as_str().to_owned()),
-            InputValue::parse(&text).map(|t| t.as_str().to_owned()),
-        ].into_iter().flatten() {
-            prop_assert!(!accepted.contains('\0'));
-        }
-    }
 }

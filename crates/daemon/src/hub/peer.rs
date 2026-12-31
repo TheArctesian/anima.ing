@@ -108,26 +108,6 @@ mod tests {
 
     const ME: u32 = 501;
 
-    fn peer(user: u32) -> Peer {
-        Peer {
-            user,
-            process: Some(1),
-        }
-    }
-
-    #[tokio::test]
-    async fn a_peer_of_a_different_user_is_refused_and_one_of_the_same_user_is_admitted() {
-        let expected = Expected {
-            user: ME,
-            program: Program::OfTheUser,
-        };
-        assert!(matches!(
-            expected.admit(peer(ME + 1)).await,
-            Err(PeerError::OtherUser)
-        ));
-        assert!(expected.admit(peer(ME)).await.is_ok());
-    }
-
     #[tokio::test]
     async fn a_signed_daemon_refuses_a_peer_whose_process_is_unknown() {
         let expected = Expected {

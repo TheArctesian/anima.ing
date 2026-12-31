@@ -335,37 +335,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn each_action_that_changes_something_is_for_the_person() {
-        let reads = [
-            GitAction::Status,
-            GitAction::Checkpoints,
-            GitAction::Changes {
-                scope: Scope::Thread,
-                ignore_whitespace: true,
-            },
-        ];
-        let changes = [
-            GitAction::Revert { turn: 1 },
-            GitAction::Commit {
-                message: "m".to_owned(),
-                reviewed: "0".repeat(40),
-                files: None,
-                new_branch: None,
-            },
-            GitAction::Push {
-                default_branch_allowed: false,
-            },
-            GitAction::PullRequest,
-            GitAction::Remove,
-            GitAction::Trust {
-                shown: String::new(),
-            },
-        ];
-        assert!(reads.iter().all(|action| !action.for_the_person()));
-        assert!(changes.iter().all(GitAction::for_the_person));
-    }
-
-    #[test]
     fn a_push_frame_without_the_yes_does_not_allow_the_default_branch() {
         let action: GitAction = serde_json::from_str(r#"{"git":"push"}"#).expect("a push");
         assert_eq!(

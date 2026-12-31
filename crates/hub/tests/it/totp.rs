@@ -86,15 +86,6 @@ fn assert_refused_like_a_wrong_password(response: &Value) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn sec_002_an_enrolled_operator_signs_in_with_password_and_current_code(pool: PgPool) {
-    let secret = enrol(&pool).await;
-    let hub = Hub::new(&pool, start());
-    let response = login(&hub, PASSWORD, Some(&code(&secret, start()))).await;
-    assert!(signed_in(&response), "{response}");
-    assert_eq!(response["data"]["login"]["operator"]["totpEnabled"], true);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_without_totp_the_password_alone_signs_in_and_a_code_is_ignored(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -132,9 +123,9 @@ async fn sec_002_a_missing_wrong_or_malformed_code_is_refused_like_a_wrong_passw
 async fn sec_002_a_code_works_once_and_never_after_a_later_step(pool: PgPool) {
     let secret = enrol(&pool).await;
     let first = code(&secret, start());
-    assert!(signed_in(
-        &login(&Hub::new(&pool, start()), PASSWORD, Some(&first)).await
-    ));
+    let response = login(&Hub::new(&pool, start()), PASSWORD, Some(&first)).await;
+    assert!(signed_in(&response), "{response}");
+    assert_eq!(response["data"]["login"]["operator"]["totpEnabled"], true);
 
     let same_step = Hub::new(&pool, start() + TimeDelta::seconds(10));
     assert_refused_like_a_wrong_password(&login(&same_step, PASSWORD, Some(&first)).await);

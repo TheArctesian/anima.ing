@@ -1,5 +1,5 @@
 //! A builder token reaches only the builder fields, from the address it enrolled from; an
-//! operator token never reaches them (BLD-022 to BLD-024, API-003, D-1).
+//! operator token never reaches them (BLD-022 to BLD-024, API-003, D-1, THR-149).
 
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::json;
@@ -26,6 +26,7 @@ async fn bld_022_a_builder_token_is_refused_on_every_operator_field(pool: PgPool
         "{ me { id } }",
         "{ devices { id } }",
         "{ releases { edges { cursor } } }",
+        "{ agentUsage { accounts { key address } } }",
         "mutation { revokeBuilder(id: \"0190a000-0000-7000-8009-000000000001\") }",
         "mutation { claimBuildJob(platform: { os: LINUX, arch: X86_64 }) { id } \
          logout }",

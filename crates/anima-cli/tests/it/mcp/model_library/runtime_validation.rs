@@ -1,9 +1,9 @@
-//! H99 runtime validation and the same optional outcome reason through the CLI and MCP.
+//! H99 runtime validation and the same optional outcome reason through the CLI and MCP (PULL-011, RTC-007).
 
 use serde_json::{Value, json};
 
 use crate::kit::fake_hub::{FakeHub, data};
-use crate::mcp::session::{Desk, LOGIN_TOKEN, assert_protocol_only, hub};
+use crate::mcp::session::{API_KEY, Desk, assert_protocol_only, hub};
 
 use super::anima;
 
@@ -74,13 +74,13 @@ async fn h99_validation_and_detailed_combinations_follow_the_exact_copy() {
     assert_eq!(rows[1]["validatedAt"], AT);
     assert_eq!(rows[1]["reason"], Value::Null);
 
-    let (mut session, _) = Desk::new()
-        .start(&hub, LOGIN_TOKEN, &["--allow-write"])
-        .await;
+    let (mut session, _) = Desk::new().start(&hub, API_KEY, &["--allow-write"]).await;
     let requested = session
         .call("anima_model_validate", json!({ "copy": COPY }))
         .await;
     assert_eq!(requested["structuredContent"]["copy"], copy);
+    let plain = session.call("anima_model_combinations", json!({})).await;
+    assert_eq!(plain["structuredContent"]["combinations"], legacy.json());
     let result = session
         .call("anima_model_combinations", json!({ "detail": true }))
         .await;
@@ -100,5 +100,5 @@ async fn h99_validation_and_detailed_combinations_follow_the_exact_copy() {
             .all(|call| call.variables == json!({ "id": COPY }))
     );
     let (printed, stderr) = session.finish().await;
-    assert_protocol_only(&printed, &stderr, LOGIN_TOKEN);
+    assert_protocol_only(&printed, &stderr, API_KEY);
 }

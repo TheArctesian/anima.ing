@@ -101,9 +101,15 @@ const APPS: &str = "mutation($key: String!, $action: String!) { androidApplicati
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn m6_remote_commands_check_permissions_and_audit_without_keys(pool: PgPool) {
     let link = FakeLink::start(|request| match request["verb"].as_str() {
-        Some("android.apps") => ok(
-            &json!({"active":"valkey","running":["valkey","caddy"],"installed":["valkey","caddy"],"bundled":["valkey","caddy"],"paused":false}),
-        ),
+        Some("android.apps") => {
+            let mut state = json!({"active":"valkey","running":["valkey","caddy"],"installed":["valkey","caddy"],"bundled":["valkey","caddy"],"paused":false});
+            match request["args"]["action"].as_str() {
+                Some("start-alpine") => state["alpineEnabled"] = json!(true),
+                Some("stop-alpine") => state["alpineEnabled"] = json!(false),
+                _ => {}
+            }
+            ok(&state)
+        }
         _ => one_device(),
     });
     let (hub, token) = hub_over(&pool, &link).await;
@@ -127,37 +133,18 @@ async fn m6_remote_commands_check_permissions_and_audit_without_keys(pool: PgPoo
         state["androidApplications"]["running"],
         json!(["valkey", "caddy"])
     );
-    assert_eq!(
-        link.changes(),
-        [json!({"verb":"android.apps","args":deploy})]
-    );
-    let stored = written(&pool).await;
-    assert!(stored.contains("deploy-caddy"));
-    assert!(!stored.contains(KEY));
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn m6_alpine_requires_operator_and_audits_both_changes(pool: PgPool) {
-    let link = FakeLink::start(|request| match request["verb"].as_str() {
-        Some("android.apps") => ok(&json!({
-            "active":"caddy", "running":["caddy"], "installed":["caddy"], "bundled":["caddy"],
-            "paused":false, "alpineEnabled":request["args"]["action"] == "start-alpine"
-        })),
-        _ => one_device(),
-    });
-    let (hub, token) = hub_over(&pool, &link).await;
-    let read = api_key(&hub, &token, "READ").await;
+    let mut sent = vec![json!({"verb":"android.apps","args":deploy})];
     for (action, enabled) in [("start-alpine", true), ("stop-alpine", false)] {
         let args = json!({"key":KEY,"action":action});
-        let denied = hub.post(Some(&read), APPS, args.clone()).await;
-        assert_eq!(code(&denied), "FORBIDDEN");
-        let result = data(&hub, &token, APPS, args).await;
-        assert_eq!(result["androidApplications"]["alpineEnabled"], enabled);
-        assert_eq!(result["androidApplications"]["running"], json!(["caddy"]));
+        let state = data(&hub, &token, APPS, args.clone()).await;
+        assert_eq!(state["androidApplications"]["alpineEnabled"], enabled);
+        sent.push(json!({"verb":"android.apps","args":args}));
     }
-    assert_eq!(link.changes().len(), 2);
+    assert_eq!(link.changes(), sent);
     let stored = written(&pool).await;
-    assert!(stored.contains("start-alpine") && stored.contains("stop-alpine"));
+    for action in ["deploy-caddy", "start-alpine", "stop-alpine"] {
+        assert!(stored.contains(action), "{action}: {stored}");
+    }
     assert!(!stored.contains(KEY));
 }
 

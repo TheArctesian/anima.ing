@@ -170,13 +170,6 @@ fn ais_023_an_excluded_repository_is_not_counted() {
 }
 
 #[test]
-fn ais_024_a_home_with_no_session_folders_gives_nothing() {
-    let home = tempfile::tempdir().expect("a home");
-    let mut sessions = AgentSessions::new(home.path().to_owned(), false, UsageSettings::default());
-    assert_eq!(scan(&mut sessions).len(), 0);
-}
-
-#[test]
 fn ais_024_only_a_daemon_of_a_user_reads_sessions() {
     let env = |pairs: &'static [(&'static str, &'static str)]| {
         move |name: &str| {

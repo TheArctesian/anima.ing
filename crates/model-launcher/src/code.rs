@@ -42,10 +42,4 @@ impl Step {
             Self::NotSigned => 125,
         }
     }
-
-    /// The step of an exit code.
-    #[must_use]
-    pub fn of_code(code: i32) -> Option<Self> {
-        Self::ALL.into_iter().find(|step| step.code() == code)
-    }
 }

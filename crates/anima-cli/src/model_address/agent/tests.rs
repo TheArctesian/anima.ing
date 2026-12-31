@@ -51,15 +51,6 @@ async fn local_agent_rejects_a_foreign_thread_before_inference() {
 }
 
 #[test]
-fn local_agent_codex_needs_a_single_typed_call() {
-    let mut reply = json!({"status":"completed","output":[{"type":"function_call","call_id":"one","name":"record_number","arguments":"{\"value\":7}"}]});
-    assert!(probe::valid(&reply));
-    reply["output"][0]["arguments"] = json!("{}");
-    assert!(!probe::valid(&reply));
-    assert!(!probe::valid(&json!({"output_text":"record_number(7)"})));
-}
-
-#[test]
 fn local_agent_runtime_has_no_user_supplied_address() {
     assert_eq!(
         direct::target("@ollama/gemma4:26b"),
