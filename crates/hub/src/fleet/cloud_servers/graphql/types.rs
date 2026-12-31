@@ -10,7 +10,7 @@ use crate::{
             CloudServers,
             limits::Standing,
             model::{self, AccountState, Stage},
-            providers::{Field, Image, Offer, Price, Provider, ServerType},
+            providers::{Field, Image, Offer, Price, Provider, ServerType, Setup},
             store,
         },
         devices::{Device, DevicesById},
@@ -35,14 +35,49 @@ impl CloudProvider {
         self.0.fields().iter().map(CloudProviderField::of).collect()
     }
 
+    async fn setups(&self) -> Vec<CloudProviderSetup> {
+        self.0.setups().iter().map(CloudProviderSetup::of).collect()
+    }
+
     /// Whether a new server gets cores, memory and disk by hand, and no type.
     async fn sized_by_hand(&self) -> bool {
         self.0.sized_by_hand()
     }
 }
 
+/// The shortest way to the credentials of a provider.
+#[derive(SimpleObject)]
+pub struct CloudProviderSetup {
+    /// The value of a field with choices that this way is for; null for each value.
+    choice: Option<&'static str>,
+    /// The exact page; null for a server of your own, whose address the hub does not know.
+    page: Option<&'static str>,
+    steps: Vec<&'static str>,
+    /// The names of the rights, as the provider writes them.
+    rights: Vec<&'static str>,
+    /// One line for the shell of the provider. It makes credentials with only these rights, and prints
+    /// what `pasted` takes.
+    command: Option<&'static str>,
+}
+
+impl CloudProviderSetup {
+    fn of(setup: &Setup) -> Self {
+        Self {
+            choice: setup.choice,
+            page: setup.page,
+            steps: setup.steps.to_vec(),
+            rights: setup.rights.to_vec(),
+            command: setup.command,
+        }
+    }
+}
+
 /// One value that a person types to connect an account.
 #[derive(SimpleObject)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the shape of K1: each flag is a field of the contract"
+)]
 pub struct CloudProviderField {
     key: &'static str,
     label: &'static str,
@@ -51,6 +86,8 @@ pub struct CloudProviderField {
     /// Whether the value is the text of a whole file.
     file: bool,
     required: bool,
+    /// Whether the hub finds this value in `ConnectCloudAccountInput.pasted`.
+    pasted: bool,
     /// Where to get it.
     help: &'static str,
     /// The page of the provider where it is made.
@@ -77,6 +114,7 @@ impl CloudProviderField {
             secret: field.secret,
             file: field.file,
             required: field.required,
+            pasted: field.is_pasted(),
             help: field.help,
             link: field.link,
             choices: choices.collect(),

@@ -49,6 +49,10 @@ pub struct ConnectCloudAccountInput {
     credentials: Vec<CloudCredentialInput>,
     /// An account that gets these credentials in place of its own.
     replaces: Option<ID>,
+    /// What the provider showed, as it is: a token, a table of keys or the output of the command. The
+    /// hub finds the values in it and keeps nothing else of it.
+    #[graphql(secret)]
+    pasted: Option<String>,
 }
 
 #[derive(InputObject)]
@@ -277,10 +281,15 @@ fn connecting(input: ConnectCloudAccountInput) -> Result<Connecting, Error> {
         .credentials
         .into_iter()
         .map(|one| (one.key, Zeroizing::new(one.value)));
+    let typed = Credentials::new(values);
+    let credentials = match input.pasted.map(Zeroizing::new) {
+        Some(text) => typed.or(Credentials::pasted(provider, &text)),
+        None => typed,
+    };
     Ok(Connecting {
         provider,
         label: input.label,
-        credentials: Credentials::new(values),
+        credentials,
         replaces: input.replaces.as_ref().map(account_id).transpose()?,
     })
 }

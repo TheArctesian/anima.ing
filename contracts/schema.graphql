@@ -9086,8 +9086,25 @@ type CloudProvider {
   key: String!
   name: String!
   fields: [CloudProviderField!]!
+  setups: [CloudProviderSetup!]!
   """Whether a new server gets cores, memory and disk by hand, and no type."""
   sizedByHand: Boolean!
+}
+
+"""The shortest way to the credentials of a provider."""
+type CloudProviderSetup {
+  """The value of a field with choices that this way is for; null for each value."""
+  choice: String
+  """The exact page; null for a server of your own, whose address the hub does not know."""
+  page: String
+  steps: [String!]!
+  """The names of the rights, as the provider writes them."""
+  rights: [String!]!
+  """
+  One line for the shell of the provider. It makes credentials with only these rights, and prints
+  what `pasted` takes.
+  """
+  command: String
 }
 
 """One value that a person types to connect an account."""
@@ -9099,6 +9116,8 @@ type CloudProviderField {
   """Whether the value is the text of a whole file."""
   file: Boolean!
   required: Boolean!
+  """Whether the hub finds this value in `ConnectCloudAccountInput.pasted`."""
+  pasted: Boolean!
   """Where to get it."""
   help: String!
   """The page of the provider where it is made."""
@@ -9394,6 +9413,11 @@ input ConnectCloudAccountInput {
   credentials: [CloudCredentialInput!]!
   """An account that gets these credentials in place of its own."""
   replaces: ID
+  """
+  What the provider showed, as it is: a token, a table of keys or the output of the command. The
+  hub finds the values in it and keeps nothing else of it.
+  """
+  pasted: String
 }
 
 input CreateCloudServerInput {

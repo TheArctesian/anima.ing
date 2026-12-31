@@ -34,7 +34,8 @@ pub struct CloudAccountOptions;
 #[graphql(
     schema_path = "schema.graphql",
     query_path = "src/cloud/account/connect.graphql",
-    response_derives = "Debug, Serialize"
+    response_derives = "Debug, Serialize",
+    skip_serializing_none
 )]
 pub struct CloudConnect;
 
@@ -154,3 +155,12 @@ pub struct CloudServersRetry;
     variables_derives = "Debug"
 )]
 pub struct CloudServersOrder;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/account/setup/setups.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CloudSetups;
