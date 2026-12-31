@@ -65,6 +65,7 @@ mod accounts;
 mod rows;
 pub(super) use rows::row;
 mod commands;
+mod copilot;
 mod ends;
 mod grok;
 mod kept;

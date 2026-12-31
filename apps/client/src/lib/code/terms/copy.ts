@@ -2,7 +2,7 @@ import type { AgentTermsProgram, AgentTermsVerdict } from '$lib/hub/generated/gr
 
 // The text of the confirmation: Section 4.19.5 of agent-threads.md owns it. Change both in one commit.
 
-export const AGENT_NAMES: Readonly<Record<AgentTermsProgram, string>> = { claude_code: 'Claude Code', codex: 'Codex', grok: 'Grok' };
+export const AGENT_NAMES: Readonly<Record<AgentTermsProgram, string>> = { claude_code: 'Claude Code', codex: 'Codex', grok: 'Grok', copilot: 'GitHub Copilot' };
 
 export const VERDICTS: Readonly<Record<AgentTermsVerdict, string>> = { allowed: 'Allowed', restricted: 'Restricted', unclear: 'Unclear' };
 
@@ -38,6 +38,14 @@ export const TERMS_COPY: Readonly<Record<AgentTermsProgram, TermsCopy>> = {
     lead: 'Anima.ing will start the official grok program on this device with the account signed in here, through xAI’s documented agent interface.',
     confirms: ['This is your own account, and only you use it.'],
     notes: [],
+  },
+  copilot: {
+    lead: 'Anima.ing will start the official copilot program on this device with the account signed in here, through GitHub’s documented agent interface.',
+    confirms: [
+      'This is your own GitHub account, and only you use it.',
+      'If your work or school pays for Copilot, its rules allow this use.',
+    ],
+    notes: ['GitHub calls this interface a preview, and its terms do not say whether another app may start Copilot.'],
   },
 };
 

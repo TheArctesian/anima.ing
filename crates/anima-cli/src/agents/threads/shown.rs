@@ -19,6 +19,7 @@ pub fn program_words(program: &str) -> &'static str {
         "claude_code" => "Claude Code",
         "codex" => "Codex",
         "grok" => "Grok",
+        "copilot" => "GitHub Copilot",
         _ => "Other",
     }
 }

@@ -15,12 +15,18 @@ use super::chosen_folder;
 use crate::threads::wire;
 use agent_threads::control::Refusal;
 
-pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Codex>) -> Thread {
+pub(super) fn thread_for_start(
+    new: &NewThread,
+    copy: &Path,
+    row: ThreadRow,
+    codex: Option<Codex>,
+) -> Thread {
     let codex = codex.map(|codex| match &new.side_chat {
         Some(side) => codex.for_side_chat(side.source.clone()),
         None => codex,
     });
     let mut thread = Thread::new(row, new.effort, codex);
+    thread.starts_from(copy);
     if new.managed_id.is_none()
         && new.side_chat.is_none()
         && new.provider_address.is_none()
@@ -230,6 +236,7 @@ impl Runner {
         path: &Path,
     ) -> Result<(ThreadRow, wire::Action), Refusal> {
         let folder = chosen_folder(&new.folder, self.dir.parent().unwrap_or(&self.dir))?;
+        super::hook_files::checked(new.program, new.mode, &folder)?;
         let model = new.model.as_deref().map(Model::new).transpose();
         let model = model.map_err(|_| Refusal::BadValue)?;
         let launch = new.launch(id, path, model.clone());
@@ -300,7 +307,7 @@ impl Runner {
             tracing::warn!(%error, %id, "the temporary folder of a thread could not be made");
             Refusal::FolderNotPermitted
         })?;
-        let env = login::with_folder_of(self.env.clone(), path);
+        let env = login::taken(program, login::with_folder_of(self.env.clone(), path));
         let mut env = super::private_tmp::with_tmp(env, &tmp);
         #[cfg(target_os = "linux")]
         crate::workspace_auth::bind(program, &mut env).map_err(|_| Refusal::Profile {

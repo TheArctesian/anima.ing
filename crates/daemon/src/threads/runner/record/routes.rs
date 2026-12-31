@@ -31,7 +31,7 @@ impl Routes {
         let program = match row.program {
             Program::ClaudeCode => "claude_code",
             Program::Codex => "codex",
-            Program::Grok => return,
+            Program::Grok | Program::Copilot => return,
         };
         let key = format!("{program}/{session}");
         if self

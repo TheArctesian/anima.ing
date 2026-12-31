@@ -54,15 +54,23 @@ Each row began with `allow_all` `off`.
 | A hook file of the person in `~/.copilot/hooks/` | No | **Yes** |
 | A saved rule in `permissions-config.json` of the person | No | **Yes** |
 | `COPILOT_ALLOW_ALL=true` in the environment, while the program still reports `off` | No | **Yes** |
-| A prompt that begins with `/allow-all on`, `/yolo` or `/permissions allow-all`, also after a space or an empty line | No | **Yes** |
-| The same words after other text, or in a second block of the prompt | Yes | No |
-| Hooks in `.github/copilot/settings.json`, `settings.local.json` or `.claude/settings.json` | Yes | No |
+| A prompt that begins with `/allow-all on`, `/yolo` or `/permissions allow-all`, also after a space, an empty line, a no-break space or a byte-order mark | No | **Yes** |
+| The same words after other text, in a second block of the prompt, after an image, or with a full-width slash | Yes | No |
+| Hooks in `.github/copilot/settings.json`, `settings.local.json` or `.claude/settings.json`, in a folder that the person did not trust in Copilot | Yes | No |
+| Hooks in `.github/copilot/settings.json` or `.claude/settings.json`, in a folder that the person trusted in Copilot before (`trustedFolders`) | No | **Yes** |
 | `.mcp.json`, an agent file or an extension in the repository | Yes | No |
+| A hook file whose name ends in `.JSON` | No | **Yes** |
+| A hook file whose name ends in `.jsonc`, `.txt` or `.yaml` | Yes | No |
 | `defaultPermissionMode: allow-all` in the settings of the person | Yes | No |
 | A hook file that appears after the session started | Yes, in that session | No |
+| A repository inside a repository with hook files, also when the inner `.git` is an empty folder, an empty file or a broken link to a folder | Yes | No |
+| A hook file in a different folder that `core.worktree` names | Yes | No |
+| A prompt that begins with `!` and a command | No question, and nothing ran | No |
 | A hook file of a parent folder with no Git, or only of the main worktree while the thread runs in a linked one | Yes | No |
 
 **The hooks of a repository are the important row.** The help text says that they run only after the person trusts the folder. A terminal asks for that trust. Over ACP no such question came, and the hooks ran: one with the first prompt, also when the prompt called no tool, and one that allowed the tool call with no question. Before the first prompt, 4 seconds after the session opened, no hook had run. No option of the program that we tried turns them off. Thus the first prompt of a thread in Ask lets the repository run a program on the computer of the person.
+
+In a folder that the person trusted in Copilot, the MCP servers of `.mcp.json` and `.github/mcp.json` started too. That is what the person agreed to in Copilot. The list of trusted folders is in the file that also holds the login, so Anima does not read it.
 
 ## 5. What follows for the driver
 
@@ -72,10 +80,24 @@ These are the facts that the driver entry must meet. They need no decision, exce
 2. Set `allow_all` for each mode, wait for the confirmation, and stop the thread when a later `config_option_update` says a different value.
 3. In Ask, a prompt must not begin with a slash command of the program. A second block of the prompt is not read as a command.
 4. Refuse Accept edits, the assisted mode and autopilot. Refuse Plan until its other tools are measured.
-5. What Ask does in a repository with hook files is OD-THR170.
+5. What Ask does in a repository with hook files is OD-THR170 (decided, A: Ask is refused; THR-357).
+
+## 5a. The driver with the real program
+
+On 2027-01-01 the real Copilot 1.0.129 ran below the thread runner and the `anima code` command of this work, with the same model on this computer and no sign-in. The login shell set `COPILOT_ALLOW_ALL=true` and a made `GH_TOKEN`, which the runner leaves out.
+
+| Case | Result |
+|---|---|
+| Full access, a command | No question. The command ran. |
+| Ask, a command, "allow" | One question with the command. The command ran after the answer. |
+| Ask, a command, "deny" | One question. The command did not run. The turn ended. |
+| Ask, the prompt `/allow-all on` | It went to the model as text. The mode stayed Ask. |
+| Ask, with a file in `.github/hooks/` | Refused before the program started, with the name of the file. |
+| No sign-in | The thread ended and said which command signs in. |
+| `anima code models` | The model of the test was in the list. |
 
 ## 6. Not measured
 
 - A real account: the login, the models of the plan, a limit that is used up, and an ended login.
-- A folder with Git submodules; plug-ins; hooks of an organisation; Linux; a different version.
-- If a hook file that a person puts there between the check of Anima and the start of the program is read. It is a race that a check of the folder cannot close fully.
+- A folder with Git submodules; the hooks of a plug-in that the settings of a repository turn on (Anima treats such settings as hooks); hooks of an organisation; Linux; a different version.
+- A hook file that comes between the check of Anima and the start of the program. The runner looks again after Copilot opened its session and before the first prompt; Copilot does not read a file that comes later.

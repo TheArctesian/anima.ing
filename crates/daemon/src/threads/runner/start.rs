@@ -14,6 +14,7 @@ const ASK_AGAIN: std::time::Duration = std::time::Duration::from_secs(60);
 use crate::threads::wire;
 
 mod asks;
+pub(super) mod hook_files;
 mod new_thread;
 pub(super) mod private_tmp;
 mod scratch;
@@ -244,8 +245,8 @@ impl Runner {
         notice.extend(super::silence::chosen(new.program, &path, named, &copies));
         self.rights_copy(id, path.clone());
         let codex = self.codex_for_start(&row, &new, &path);
+        let mut thread = thread_for_start(&new, &path, row, codex);
         self.silence.started(id, new.program, path);
-        let mut thread = thread_for_start(&new, row, codex);
         thread.shared_provider = shares_sign_in(&new, &action);
         self.threads.insert(id, thread);
         self.tree_start_kept(id, &new.tree);

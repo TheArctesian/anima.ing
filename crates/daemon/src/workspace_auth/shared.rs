@@ -24,7 +24,7 @@ fn profile(program: Program) -> Option<(&'static str, &'static str, &'static str
             "/run/anima-claude",
             ".credentials.json",
         ),
-        Program::Grok => return None,
+        Program::Grok | Program::Copilot => return None,
     })
 }
 
@@ -131,7 +131,7 @@ pub(super) async fn receive(program: Program) -> io::Result<()> {
         staging.path().to_str().ok_or_else(invalid)?.into(),
     ));
     let (provider, executable) = match program {
-        Program::Grok => return Err(invalid()),
+        Program::Grok | Program::Copilot => return Err(invalid()),
         Program::Codex => (crate::sign_ins::Program::Codex, "/bin/codex"),
         Program::ClaudeCode => (crate::sign_ins::Program::ClaudeCode, "/bin/claude"),
     };
