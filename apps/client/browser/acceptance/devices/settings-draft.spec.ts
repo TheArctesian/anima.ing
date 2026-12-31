@@ -108,11 +108,17 @@ async function policy(page: Page, phone: boolean, sent: unknown[]) {
   await expect(limit).toHaveAttribute('aria-invalid', 'true');
   await expect(limit).toHaveAccessibleDescription(/Use a whole number from 1 to 100/);
   await capture(limit, 'policy-invalid');
+  const step = sessions.getByRole('button', { name: 'One more' });
+  const edges = (control: Locator) => control.evaluate(node => {
+    const { top, bottom } = node.getBoundingClientRect();
+    return { top, bottom };
+  });
+  expect(await edges(limit)).toEqual(await edges(step));
   expect(sent).toEqual([]);
   await limit.fill('2');
   await limit.press('Enter');
   await expect(limit).not.toHaveAttribute('aria-invalid', 'true');
-  await press(sessions.getByRole('button', { name: 'One more' }), phone);
+  await press(step, phone);
   await expect(limit).toHaveValue('3');
   await expect(sessions.getByRole('status').filter({ hasText: 'Saved' })).toHaveCount(1);
   expect(sent).toEqual([{ id, input: { sessionLimit: 3 } }]);
