@@ -34,4 +34,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `cac82a030d021d0394538c9c29a4a4dfeedf7bd5` (2026-12-31, AU-14). By source, Frame 3 keeps the upper gutter below the frameless window strip. Modal reserves the strip height before applying its safe insets and gutters. Frames 1 and 2 have no strip. Frame 4 still fills the phone screen. Rendered checks remain pending.
 
+- Compared: `838a5bca2208caf5b22af689a08b5dc3bddd7ccf` (2026-12-31, AU-14). By source, RowSessions limits the tip to the window, wraps text and adds space before Recent. In Chromium in both themes the Frame 1 tip measured 448 px at 1280 px and 374 px when placed in Frame 4 at 390 px. At 390 px the Device tip in the application pictures from `6ff08c8798` in Chromium, Firefox and WebKit also leaves 8 px on each side. The repository and model appear above the session details. Recent is separate from the time. The longer device list extends below the visible part of the tip. Scrolling and the merged application still need a rendered check.
+
 - Compared: `393090d3ab1553cd7e1e269cfdd1463fd16621ff` (2026-12-31, AU-14). Measured the dialog in WebKit at 390 and 320 px. Below 768 px the target of Close is 44 px. It keeps 8 px from Refresh and sits 6 px higher than Refresh. Wider windows do not change. All 13 Agent usage checks passed in WebKit.
+
+- Compared: `2ffde25f8f2765bf36d57d83f82bf12a87325929` (2026-12-31). AU-14. The board shows Agent usage over Devices. The route now keeps keyboard focus in the dialog when Devices finishes loading. The redirect changes neither the dialog layout nor the underlying page. The Device tab stayed selected in the WebKit battery check.

@@ -60,6 +60,8 @@ pub enum Error {
     Busy,
     #[error("{0}")]
     BadRequest(&'static str),
+    #[error("A copy reads or fills this folder now.")]
+    Copying,
     #[error("No time server has set the clock yet. Try again soon.")]
     Clock,
     #[error("The files are not on the drive. Run the folder check.")]
@@ -91,6 +93,7 @@ impl Error {
             Self::StillShared => "still_shared",
             Self::Busy => "busy",
             Self::BadRequest(_) | Self::Json(_) => "bad_request",
+            Self::Copying => "copying",
             Self::Clock => "clock_not_set",
             Self::Missing => "missing",
             Self::Storage(_) | Self::Io(_) => "failed",

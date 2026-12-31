@@ -121,6 +121,8 @@ in pkgs.testers.runNixOSTest {
       # The test makes the drive of the system first.
       systemd.services.anima-folders-broker.wantedBy = lib.mkForce [ ];
       systemd.services.anima-sharing-broker.wantedBy = lib.mkForce [ ];
+      # The daily run would start the broker before the drive is there.
+      services.anima-folders.dailyRestorePoints = false;
       # A port that is open to everybody. A machine that reaches it, and not the port of Samba at the
       # same address, shows that the way is there and that a rule closed the port.
       networking.firewall.allowedTCPPorts = [ 8099 ];
@@ -813,9 +815,14 @@ in pkgs.testers.runNixOSTest {
     def not_known():
         server.succeed("systemctl kill --signal=STOP --kill-whom=main anima-sharing-broker.service")
         folders(f"rename {films} Cinema", "still_shared")
+        seen = folders("list")
+        assert "Films" in [folder["name"] for folder in seen["folders"]], seen
+        assert seen["changeSeconds"] is not None, seen
         server.succeed("systemctl kill --signal=CONT --kill-whom=main anima-sharing-broker.service")
         state("on")
         laptop.wait_until_succeeds(smb("Cinema", ANNA, "ls"), timeout=30)
+        # The folder broker asks again by itself.
+        retry(lambda _: "Cinema" in [folder["name"] for folder in folders("list")["folders"]], 120)
         folders(f"rename {films} Films")
 
     @part("a restart opens the same shares", FILLED)

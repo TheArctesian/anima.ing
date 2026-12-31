@@ -3093,11 +3093,13 @@ No task of Sections 6.18 to 6.22 can start before a ruling names it (PLN-007). T
 | TH253 | Client: the findings in the diff, put aside, and "Correct these" (THR-336), with the mockup. | TH252; TH247 | The person can read the ones that were put aside. | Not started |
 | TH254 | Hub: the post of a review and the counts (THR-335, THR-337). | TH252; OD-THR167; a change of K1 and K-E1 | The head commit moves before the post: nothing is posted. No answer of GitHub: it is not posted again. | Not started |
 
-### 6.23 Accounts of agent programs on the hub (task TH255)
+### 6.23 Accounts of agent programs on the hub (tasks TH255 to TH257)
 
 | Task | Does | Needs | Pass | State |
 | --- | --- | --- | --- | --- |
 | TH255 | Hub: the tables of the accounts of agent programs, the move of the rows that exist, and the reads and changes of an account. The requirements and the ruling of the operator (2026-12-31) are on the branch `int-agents-accounts`. | The ruling | A hub with a row of today starts, and its bot runs with the same account. A bot whose account is removed is Broken and does not use a different one. No backup holds a value. | In progress |
+| TH256 | Runner and hub: the cause `sign_in_refused`, the state of an account from the results of its runs, one notification, and a test that a person starts. The requirements are on the branch `int-agents-accounts`. | TH255 | A recorded refusal of each program gives one notification. A time-out changes nothing. A late failure of an old value does not mark a new one. | In progress |
+| TH257 | Hub, runner and command: an API key as an account. The person gives it in the command, and only the runs of that account get it. The requirements are on the branch `int-agents-accounts`. | TH255; TH256 | A test key is in no log, answer, argument, audit entry or backup. | In progress |
 
 ## 7. Requirements of the drive side (stages 1b to 4; not approved)
 

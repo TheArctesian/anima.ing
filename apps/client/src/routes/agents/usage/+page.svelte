@@ -14,7 +14,8 @@
     const search = page.url.searchParams;
     untrack(() => {
       usageDialog.show(search.size === 0 ? undefined : parseUsageQuery(search));
-      void goto(resolve('/devices'), { replaceState: true });
+      // The dialog can already have keyboard focus while the Devices route loads.
+      void goto(resolve('/devices'), { replaceState: true, keepFocus: true });
     });
   });
 </script>

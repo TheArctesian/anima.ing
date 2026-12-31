@@ -4,6 +4,7 @@ use rustix::{
     io::Errno,
 };
 use std::{
+    collections::BTreeSet,
     fs::File,
     io::{self, Read as _},
     os::fd::OwnedFd,
@@ -13,6 +14,8 @@ use std::{
 
 const LOCK_LIMIT: Duration = Duration::from_secs(5);
 const LOCK_PAUSE: Duration = Duration::from_millis(10);
+/// An honest owner saves each file to the drive, so it cannot replace one this often in a moment.
+const OPEN_LIMIT: usize = 100;
 
 /// An open folder of one owner. All reads go through it, so a swapped folder has no effect.
 pub(crate) struct Folder {
@@ -32,6 +35,10 @@ impl Folder {
 
     /// The names of at most `limit` files, and whether there are more.
     pub(crate) fn names(&self, limit: usize) -> io::Result<(Vec<String>, bool)> {
+        joined(limit, || self.look(limit))
+    }
+
+    fn look(&self, limit: usize) -> io::Result<Vec<String>> {
         let mut names = Vec::new();
         for entry in Dir::read_from(&self.fd)? {
             let entry = entry?;
@@ -39,12 +46,12 @@ impl Folder {
             if name == "." || name == ".." {
                 continue;
             }
-            if names.len() == limit {
-                return Ok((names, true));
-            }
             names.push(name.into_owned());
+            if names.len() > limit {
+                break;
+            }
         }
-        Ok((names, false))
+        Ok(names)
     }
 
     /// # Errors
@@ -75,14 +82,35 @@ impl Folder {
     fn file(&self, name: &str) -> io::Result<File> {
         // Without `NONBLOCK`, a pipe in the place of the file would stop the reader.
         let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
-        let fd = openat(&self.fd, name, flags, Mode::empty())?;
-        let stat = fstat(&fd)?;
-        private(&stat, self.uid)?;
-        if FileType::from_raw_mode(stat.st_mode) != FileType::RegularFile || stat.st_nlink != 1 {
-            return Err(Errno::INVAL.into());
+        for _ in 0..OPEN_LIMIT {
+            let fd = openat(&self.fd, name, flags, Mode::empty())?;
+            let stat = fstat(&fd)?;
+            private(&stat, self.uid)?;
+            // The owner replaced it after the open, so the name leads to another file now.
+            if stat.st_nlink == 0 {
+                continue;
+            }
+            let is_file = FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile;
+            if !is_file || stat.st_nlink != 1 {
+                return Err(Errno::INVAL.into());
+            }
+            return Ok(File::from(fd));
         }
-        Ok(File::from(fd))
+        Err(Errno::BUSY.into())
     }
+}
+
+/// The names of two looks. Btrfs gives a replaced file a new place at the end of the folder, and a
+/// look that began before does not go there. A file is replaced once in such a short time, so the
+/// other look has it.
+fn joined(
+    limit: usize,
+    look: impl Fn() -> io::Result<Vec<String>>,
+) -> io::Result<(Vec<String>, bool)> {
+    let mut names: BTreeSet<_> = look()?.into_iter().collect();
+    names.extend(look()?);
+    let more = names.len() > limit;
+    Ok((names.into_iter().take(limit).collect(), more))
 }
 
 fn private(stat: &Stat, uid: u32) -> io::Result<()> {
@@ -121,4 +149,26 @@ pub(crate) fn wait_for_lock(path: &Path) -> io::Result<File> {
 fn lock_file(path: &Path) -> io::Result<File> {
     let flags = OFlags::RDWR | OFlags::CREATE | OFlags::NOFOLLOW | OFlags::CLOEXEC;
     Ok(openat(CWD, path, flags, Mode::RUSR | Mode::WUSR)?.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    #[test]
+    fn a_name_that_one_look_misses_is_in_the_list() {
+        let list = |limit, looks: [&[&str]; 2]| {
+            let looks = RefCell::new(looks.into_iter());
+            let look = || {
+                let names = looks.borrow_mut().next().expect("two looks");
+                Ok(names.iter().map(ToString::to_string).collect())
+            };
+            joined(limit, look).expect("names")
+        };
+        let both = vec!["a".to_owned(), "b".to_owned()];
+        assert_eq!(list(2, [&["a"], &["b", "a"]]), (both.clone(), false));
+        assert_eq!(list(2, [&["a", "b"], &["a"]]), (both.clone(), false));
+        assert_eq!(list(2, [&["a", "b"], &["c"]]), (both, true));
+    }
 }

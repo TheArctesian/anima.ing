@@ -1,5 +1,5 @@
 //! One request to the folder broker.
-use crate::record::{Right, Who};
+use crate::record::{Right, Who, notes::Why};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -82,6 +82,13 @@ pub enum Request {
     Daily {
         id: Uuid,
     },
+    /// One step towards enough free space: at most one daily point goes.
+    MakeRoom {},
+    /// Why the daily work of a folder was not done, for the person who asks later.
+    NoteMissed {
+        id: Uuid,
+        code: Why,
+    },
     /// Each path is relative to the folder. An empty one is its top.
     ListFiles {
         id: Uuid,
@@ -127,5 +134,11 @@ impl Request {
                 | Self::ListPoints { .. }
                 | Self::ListFiles { .. }
         )
+    }
+
+    /// It changes no folder, so it can come during maintenance, which can be what it tells about.
+    #[must_use]
+    pub fn only_notes(&self) -> bool {
+        matches!(self, Self::NoteMissed { .. })
     }
 }

@@ -60,6 +60,16 @@ pub fn turn_on(speech: Uuid, choice: Option<Uuid>) -> Result<(), VoiceError> {
     run(&args).map(drop).ok_or(VoiceError::Models)
 }
 
+/// Asks the daemon to load a stopped model now, in place of its wait. The person pressed the key in the application.
+///
+/// # Errors
+/// [`VoiceError::Models`] when the daemon program does not do it, for example one from before this order.
+pub fn ask_again() -> Result<(), VoiceError> {
+    run(&["voice-models", "again", "--application"])
+        .map(drop)
+        .ok_or(VoiceError::Models)
+}
+
 /// # Errors
 /// [`VoiceError::Models`] when the daemon program does not do it.
 pub fn turn_off() -> Result<(), VoiceError> {

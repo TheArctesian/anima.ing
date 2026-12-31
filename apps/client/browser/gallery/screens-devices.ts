@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { HUB_ORIGIN } from '../synthetic/access';
 import type { Screen } from './shots';
 import type { DevicesQuery, DevicesQueryVariables, EventsQueryVariables } from '../../src/lib/hub/generated/graphql';
 import { loadFixtures, type Fixtures } from '../synthetic/fixtures';
@@ -47,6 +48,27 @@ async function filterLogEvents(page: Page): Promise<void> {
     const rows = events.filter(event => !filter?.severity || filter.severity.some(level => event.severity === level));
     await route.fulfill({ json: { data: { events: connection(rows) } } });
   });
+}
+
+async function openCommand(page: Page): Promise<void> {
+  await page.goto(`${HUB_ORIGIN}/devices`);
+  await addDevice(page);
+  await page.getByRole('button', { name: /^(Enroll another device|Create an invite)$/ }).click();
+  await page.getByRole('radio', { name: 'Command line' }).click();
+  await expect(page.getByLabel('Computer name')).toBeVisible();
+}
+
+async function showCommand(page: Page): Promise<void> {
+  const answer = {
+    invite: `anima-invite.1.${'c3ludGhldGlj'.repeat(6)}.anima-link.1.hub.example`,
+    claim: 'c3ludGhldGljLWNsYWltLW9mLXRoZS1nYWxsZXJ5',
+    expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+  };
+  await onOperations(page, ['CreateComputerInstall'], (route) => route.fulfill({ json: { data: { createComputerInstall: answer } } }));
+  await openCommand(page);
+  await page.getByLabel('Computer name').fill('build-01');
+  await page.getByRole('button', { name: 'Make command' }).click();
+  await expect(page.getByText('Waiting for build-01.')).toBeVisible();
 }
 
 const filters = ['Status', 'Tags', 'Site', 'Sort'] as const;
@@ -122,6 +144,10 @@ async function expandLogs(page: Page) {
 
 async function openAddDevice(page: Page): Promise<void> {
   await openDevices(page);
+  await addDevice(page);
+}
+
+async function addDevice(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Add device', exact: true }).click();
   await openedDialog(page, 'Add device');
 }
@@ -243,4 +269,7 @@ export const DEVICE_LIST_SCREENS: readonly Screen[] = [
     },
     windowOnly: true,
   },
+  { name: 'enroll-command-form', open: openCommand, windowOnly: true },
+  { name: 'enroll-command', open: showCommand, windowOnly: true },
+  { name: 'enroll-command-phone', open: showCommand, layout: 'phone', windowOnly: true },
 ];

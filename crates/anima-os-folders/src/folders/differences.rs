@@ -117,7 +117,7 @@ impl<V: Volumes> Folders<V> {
             found.push(Difference::NestedVolumes { folder: id });
         }
         for point in &folder.points {
-            if !self.point_path(id, point.id).try_exists()? {
+            if !self.point_path(id, point.id).try_exists()? && !self.is_deleted(point.id) {
                 let point = point.id;
                 found.push(Difference::MissingPoint { folder: id, point });
             }

@@ -5,14 +5,14 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use daemon_core::model_work::cause::Cause;
-use daemon_core::model_work::loopback::{self, Verdict};
+use daemon_core::model_work::loopback::{self, Verdict, Watch};
 use daemon_core::model_work::names::Word as _;
 use daemon_core::model_work::releases::{Release, catalog::Bundle};
 use daemon_core::model_work::supervision::{Next, Supervision};
 use uuid::Uuid;
 
 use super::address::{self, Publication};
-use super::server::{self, Launch, Running};
+use super::server::{self, Escaped, Launch, Running};
 use super::{folders, sockets};
 
 pub const READY_SECONDS: u64 = 120;
@@ -51,6 +51,7 @@ pub struct Server {
     pub state: ServerState,
     pub since: u64,
     pub restart_at: Option<u64>,
+    pub(super) watch: Watch,
 }
 
 #[derive(Default)]
@@ -60,6 +61,12 @@ pub struct Servers {
     pub(super) automatic: Option<Uuid>,
     pub map: BTreeMap<Uuid, Server>,
     publication: Option<Publication>,
+}
+
+/// Why the sockets of a server gave no answer.
+enum Silent {
+    Ended(std::process::ExitStatus),
+    Unread(std::io::Error),
 }
 
 /// A tree or a table that does not read counts as exposed.
@@ -72,24 +79,29 @@ pub(super) async fn verdict_of(running: &mut Running, port: u16) -> (Verdict, bo
 /// The leader can exit between `try_wait` and the socket read. Only a confirmed
 /// exit with an empty tree is a crash. Never retry a detected exposure or
 /// treat an unreadable live tree as a start failure.
-async fn inspect(
-    running: &mut Running,
-    port: u16,
-) -> Result<(Verdict, bool), std::process::ExitStatus> {
+async fn inspect(running: &mut Running, port: u16) -> Result<(Verdict, bool), Silent> {
     running.listener_verified = false;
     if let Ok(Some(status)) = running.child.try_wait() {
-        return Err(status);
+        return Err(Silent::Ended(status));
     }
-    let Ok(members) = running.poll().await else {
-        return Ok((Verdict::Exposed(unreadable()), false));
-    };
-    let Ok(table) = sockets::table(&members).await else {
-        if let Ok(Some(status)) = running.child.try_wait()
-            && running.poll().await.is_ok_and(|tree| tree.is_empty())
-        {
-            return Err(status);
+    let members = match running.poll().await {
+        Ok(members) => members,
+        Err(error) if Escaped::is(&error) => {
+            crate::report::model_server_escaped(&error);
+            return Ok((Verdict::Exposed(unreadable()), false));
         }
-        return Ok((Verdict::Exposed(unreadable()), false));
+        Err(error) => return Err(Silent::Unread(error)),
+    };
+    let table = match sockets::table(&members).await {
+        Ok(table) => table,
+        Err(error) => {
+            if let Ok(Some(status)) = running.child.try_wait()
+                && running.poll().await.is_ok_and(|tree| tree.is_empty())
+            {
+                return Err(Silent::Ended(status));
+            }
+            return Err(Silent::Unread(error));
+        }
     };
     let answer = (loopback::verdict(&table), loopback::listens(&table, port));
     running.listener_verified = answer == (Verdict::Loopback, true);
@@ -110,6 +122,7 @@ impl Server {
         super::install::verify(&launch.program, self.bundle).await?;
         let running = server::spawn(&launch).await?;
         self.running = Some((running, port));
+        self.watch = Watch::default();
         self.state = ServerState::Starting;
         self.since = now;
         self.restart_at = None;
@@ -126,9 +139,15 @@ impl Server {
     /// `Some` when the server ended.
     async fn look(&mut self, now: u64, temporary_bytes: u64) -> Option<()> {
         let (running, port) = self.running.as_mut()?;
-        let (verdict, listens) = match inspect(running, *port).await {
-            Ok(answer) => answer,
-            Err(status) => {
+        let read = match inspect(running, *port).await {
+            Ok(answer) => Some(answer),
+            Err(Silent::Unread(error)) => {
+                if !self.watch.is_unread() {
+                    crate::report::model_sockets_unread(self.runtime, &error);
+                }
+                None
+            }
+            Err(Silent::Ended(status)) => {
                 let failure = running.launch_failure(status);
                 // The whole tree ends, so no child keeps a listener that the loopback check no longer reads.
                 if let Some((mut running, _)) = self.running.take() {
@@ -141,10 +160,18 @@ impl Server {
                 return Some(());
             }
         };
-        if let Verdict::Exposed(_) = verdict {
+        let verdict = read.map(|(verdict, _)| verdict);
+        if self.watch.must_end(verdict, now) {
+            if let Some(Verdict::Exposed(socket)) = verdict {
+                crate::report::model_server_exposed(self.runtime, &socket);
+            } else {
+                crate::report::model_server_unread(self.runtime);
+            }
             self.end(ServerState::Failed(Cause::Listener)).await;
             return None;
         }
+        // Nobody gets its address meanwhile: `inspect` took back that the listener is verified.
+        let (_, listens) = read?;
         if temporary_bytes > TEMPORARY_BYTES {
             self.end(ServerState::Failed(Cause::LimitDisk)).await;
             return None;
@@ -261,12 +288,23 @@ impl Servers {
     }
 
     /// The port of server `id` when its tree listens on that port and on loopback only (Section 9): the check of
-    /// the listener right before a probe sends the server key.
+    /// the listener right before a probe sends the server key. A table that does not read is read once more.
     pub async fn owned_port(&mut self, id: Uuid) -> Option<u16> {
         let server = self.map.get_mut(&id)?;
         let (running, port) = server.running.as_mut()?;
         let port = *port;
-        let (verdict, listens) = verdict_of(running, port).await;
+        let (verdict, listens) = match inspect(running, port).await {
+            Ok(answer) => answer,
+            Err(silent) => {
+                if let Silent::Unread(error) = silent {
+                    crate::report::model_sockets_unread(server.runtime, &error);
+                }
+                verdict_of(running, port).await
+            }
+        };
+        if verdict != Verdict::Loopback || !listens {
+            crate::report::model_server_refused(server.runtime, port);
+        }
         if let Some(publication) = &self.publication {
             publication.server(id, address_server(id, server));
         }

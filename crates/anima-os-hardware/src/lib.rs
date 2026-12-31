@@ -2,5 +2,6 @@
 
 pub mod pci;
 pub mod profiles;
+pub mod safe_graphics;
 
 pub use profiles::{Detection, Profile, ProfileSet, Warning, compare, detect};
