@@ -1012,6 +1012,10 @@ On macOS the check is `shasum -a 256 -c -`, as the install command of the daemon
 
 **What still needs evidence.** Publication code for `anima-link` alone and the script is in `release.yml`, the jobs `daemon` and `daemon-publish`. Its presence does not prove that a matching release artifact is available; this amendment publishes nothing. The page of the web client: it needs its mockup first (PLN-019). A pool hub needs no change of the private repositories: the two calls are calls of the hub.
 
+**The join in four steps (R-1000).** Section 19.2.1 of [cli-mcp-plan.md](../plans/cli-mcp-plan.md) (CMD-055 to
+CMD-060) adds SSH, the key of the hub, the host key and the coding tools to this installation. OD-CMD14 there asks if the
+line that a person copies from Anima.ing can hold the one-time code. Until it is decided, the code stays out of the line.
+
 ### 8.2 First installation and account sign-in on a VPS
 
 The operator requested this extension on 2026-11-23: a copy-and-paste installation

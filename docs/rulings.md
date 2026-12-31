@@ -11107,3 +11107,57 @@ link to the page of the account where a card is added or changed. The card numbe
 application, `anima billing` and the MCP tool never take card data.
 
 It does not decide: a different layout of the account panel, the history of charges, or a release.
+
+## R-1002 — The devices of a person are in their SSH programs by default
+
+Operator, 2026-12-31, first-hand in the session that records it. They asked if Anima.ing can give its machines to Claude Code
+and other multiplexers, "so we provide value as a machine connection hub even if people don't want" to use the application.
+The session proposed entries in the SSH configuration of the person. The operator: "Going beyond claude code or anything else
+this should be on by default" (spelling corrected). The session gave the limits below and asked if it should write this into the
+plan with that ruling. The answer: "Sure how can we ensure this is as smooth as possible".
+
+It decides the direction of Section 19 of [cli-mcp-plan.md](plans/cli-mcp-plan.md):
+
+1. A sign-in to Anima.ing writes an entry for each device that can open SSH, with no question first. It tells the person one
+   time, and one command turns it off. For these entries this replaces the yes-first rule of REP-025.
+2. The entries are for each program that uses SSH, not for one vendor.
+3. The default does not turn on SSH on a device, and an API key still opens no session (INT-003).
+
+It does not decide: how a program signs in to a device (OD-CMD12), what keeps the list current (OD-CMD13), a requirement of
+Section 19 or a change of a contract (PLN-007, CON-001).
+
+## R-1000 — A new device is ready in four steps, and the join vouches for its host key
+
+Operator, 2026-12-31, first-hand in the session that records it. After they read the first version of Section 19 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md): "that still sounds like a lot of friction". The session drew the steps: 12 today, 8 with
+that version and 4 with a join that does the setup. It named the risk of the host key: if someone changed the device or the
+command before it ran, Anima.ing would trust that device with no question. It asked if it should make the 4-step version the
+plan, "including letting the join command vouch for the device's host key". The answer: "yes make the 4-step version the plan".
+
+It decides the direction:
+
+1. The four steps of the person are: paste one command, approve one time, sign in to the coding tool, select the device. The
+   join does the other work: SSH, the sign-in of the hub, the host key and the coding tools.
+2. The join vouches for the host key of the device that runs it. This is an exception to the rule that a person accepts each
+   host key. A later change of the key still stops the connection and needs a person (SEC-007).
+3. Anima.ing does not copy the sign-in of a coding tool between computers.
+
+It does not decide: how the command gets its one-time code (OD-CMD14; the session found the rule of LNK-008 after the answer),
+OD-CMD12, OD-CMD13, the text of a requirement, a change of a contract (CON-001) or the start of a build (PLN-007).
+
+## R-1001 — The requirements of the SSH bridge are approved, and the work on its speed starts
+
+Operator, 2026-12-31, first-hand in the session that records it. The graphical program of Codex had completed a task on the PC
+through the prototype. The session named the design (connections go through Anima.ing with the sign-in that the person has, and
+not with a separate SSH certificate) and its weakness (the hub can read the session, as it can for `anima ssh`). It asked: "Do
+you approve the Section 19.2 requirements and the through-Anima design, so I can start on the speed work?" The answer:
+"Approve, start speed work".
+
+It decides:
+
+1. CMD-046 to CMD-054, CMD-065 and MCP-062 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 19.2 are approved.
+2. OD-CMD12 is (A): the bridge of Section 19.1.
+3. Task SC1 can start (PLN-007), with the change of K4 and of `startSession` that it needs (CON-001).
+
+It does not decide: Section 19.2.1 with CMD-055 to CMD-064 (the reference of MCP-062 to CMD-062 waits for that), OD-CMD13 to
+OD-CMD15, the security review that must come before SC2 merges (Section 19.4), or a release.
