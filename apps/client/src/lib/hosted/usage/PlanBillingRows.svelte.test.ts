@@ -9,11 +9,7 @@ import { POOL_ANSWER, withHub } from './usage.fixture';
 
 let app: ReturnType<typeof mount> | undefined;
 
-afterEach(async () => {
-  if (app) await unmount(app);
-  app = undefined;
-  document.body.replaceChildren();
-});
+afterEach(() => clear());
 
 const NOW = new Date('2026-11-20T08:05:00Z');
 const words = () => (document.body.textContent ?? '').replace(/\s+/g, ' ');
@@ -25,11 +21,33 @@ async function rows(answer: UsageAnswer, store: AppleStore | null = null): Promi
   flushSync();
 }
 
+/** The window gets the focus back, and what it asks for is answered. */
+async function comeBack(): Promise<void> {
+  window.dispatchEvent(new Event('focus'));
+  flushSync();
+  await tick();
+  await tick();
+  flushSync();
+}
+
 const figures = (answer: unknown = POOL_ANSWER): UsageAnswer => {
   const usage = parseUsage(answer);
   if (usage === undefined) throw new Error('the fixture must parse');
   return { state: 'figures', usage };
 };
+
+const APPLE: AppleStore = {
+  solo: () => Promise.resolve(answered({ state: 'offer', price: '¤1.00', period: 'month' })),
+  subscribe: () => Promise.resolve(answered('solo')),
+  restore: () => Promise.resolve(answered('nothing')),
+  manage: () => Promise.resolve(answered(true)),
+};
+
+async function clear(): Promise<void> {
+  if (app) await unmount(app);
+  app = undefined;
+  document.body.replaceChildren();
+}
 
 describe('Plan and billing in Settings on a hosted hub (HM-T68)', () => {
   it('shows the plan with its price, the use and amount of the month, how it is billed and the time of the figures', async () => {
@@ -93,14 +111,8 @@ describe('Plan and billing in Settings on a hosted hub (HM-T68)', () => {
 
 describe('Plan and billing with Solo bought through Apple (M5-10)', () => {
   it('M5-10: in the iPhone app sells Solo through Apple, and no link or text sends the person to pay elsewhere', async () => {
-    const store: AppleStore = {
-      solo: () => Promise.resolve(answered({ state: 'offer', price: '¤1.00', period: 'month' })),
-      subscribe: () => Promise.resolve(answered('solo')),
-      restore: () => Promise.resolve(answered('nothing')),
-      manage: () => Promise.resolve(answered(true)),
-    };
     const budget = { ...POOL_ANSWER.budget, state: 'paused', used_percent: 100, warning: 100 };
-    await rows(figures({ ...POOL_ANSWER, budget }), store);
+    await rows(figures({ ...POOL_ANSWER, budget }), APPLE);
     await tick();
     flushSync();
     expect(words()).toContain('Subscribe');
@@ -113,5 +125,70 @@ describe('Plan and billing with Solo bought through Apple (M5-10)', () => {
     expect(words()).toContain('Paid through Apple.');
     expect(words()).toContain('Apple charges your plan.');
     expect(words()).not.toContain('The invoice for');
+  });
+});
+
+describe('the payment card in Plan and billing (HM-T71)', () => {
+  const CARD = { brand: 'visa', last4: '4242', exp_month: 4, exp_year: 2028 };
+  const cardLink = () => document.querySelector<HTMLAnchorElement>('a[href="https://cloud.anima.ing/account/billing"]');
+
+  it('HM-T71: shows the card on file with its expiry and a link to change it, and keeps "Open account"', async () => {
+    await rows(figures({ ...POOL_ANSWER, card: CARD }));
+    expect(words()).toContain('Payment method');
+    expect(words()).toContain('Visa ending 4242');
+    expect(words()).toContain('Expires 04/2028');
+    expect([cardLink()?.textContent?.trim(), cardLink()?.target]).toEqual(['Change card', '_blank']);
+    expect(words()).toContain('Open account');
+  });
+
+  it('HM-T71: says that an old card has expired', async () => {
+    await rows(figures({ ...POOL_ANSWER, card: { ...CARD, exp_year: 2025 } }));
+    expect(words()).toContain('Expired 04/2025');
+  });
+
+  it('HM-T71: with no card, offers to add one', async () => {
+    await rows(figures({ ...POOL_ANSWER, card: null }));
+    expect(words()).toContain('No card');
+    expect(cardLink()?.textContent?.trim()).toBe('Add a card');
+  });
+
+  it('HM-T71: leaves the row out when the card is not known, through Apple, when another pays and in the iPhone app', async () => {
+    const cases: readonly (readonly [unknown, AppleStore | null])[] = [
+      [POOL_ANSWER, null],
+      [{ ...POOL_ANSWER, card: { brand: 'visa' } }, null],
+      [{ ...POOL_ANSWER, card: CARD, paid_through: 'apple' }, null],
+      [{ ...withHub({ paid_by_another: true }), card: null }, null],
+      [{ ...POOL_ANSWER, card: CARD }, APPLE],
+    ];
+    for (const [answer, shop] of cases) {
+      await rows(figures(answer), shop);
+      expect(words()).not.toContain('Payment method');
+      expect(cardLink()).toBeNull();
+      await clear();
+    }
+  });
+
+  it('HM-T71: reads the figures again each time the person comes back from the page of the card, until the card changes', async () => {
+    let asked = 0;
+    const read = () => {
+      asked += 1;
+      return Promise.resolve(figures({ ...POOL_ANSWER, card: asked < 3 ? null : CARD }));
+    };
+    app = mount(PlanBillingRows, { target: document.body, props: { read, now: () => NOW } });
+    await tick();
+    await tick();
+    flushSync();
+    window.dispatchEvent(new Event('focus'));
+    expect(asked).toBe(1);
+    cardLink()?.addEventListener('click', (event) => event.preventDefault());
+    cardLink()?.click();
+    await comeBack();
+    expect(asked).toBe(2);
+    expect(words()).toContain('No card');
+    await comeBack();
+    expect(asked).toBe(3);
+    expect(words()).toContain('Visa ending 4242');
+    await comeBack();
+    expect(asked).toBe(3);
   });
 });

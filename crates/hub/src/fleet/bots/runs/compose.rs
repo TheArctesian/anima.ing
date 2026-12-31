@@ -21,7 +21,7 @@ pub struct Given<'a> {
 
 /// What started the run, in one line of facts that the hub made. A reference of an event is
 /// `issue#3`, `pull#12` or `run#123456`, never text of GitHub.
-fn started_by(kind: TriggerKind, reference: &str) -> String {
+pub(super) fn started_by(kind: TriggerKind, reference: &str) -> String {
     let what = match kind {
         TriggerKind::Schedule => {
             return format!(
@@ -29,6 +29,9 @@ fn started_by(kind: TriggerKind, reference: &str) -> String {
             );
         }
         TriggerKind::Manual => return "This run was started by hand.".to_owned(),
+        TriggerKind::Workstream => {
+            return "This run was started because the workstream that you lead changed.".to_owned();
+        }
         TriggerKind::Mention => "a mention of the bot",
         TriggerKind::Label => "the label of the bot",
         TriggerKind::FailedWorkflowRun => "a failed workflow run",

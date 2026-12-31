@@ -41,6 +41,8 @@ fn child(runner: &'static str) -> Thread {
         id: String::new(),
         sent: 0,
         revision: 0,
+        tools: Value::Null,
+        prompt: Value::Null,
     }
 }
 
