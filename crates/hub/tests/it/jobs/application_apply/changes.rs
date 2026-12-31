@@ -1,23 +1,12 @@
-//! H179: application changes by installation. The tests whose name has `model` run a test model
-//! of a proposed check, not production code: the fixture `application_changes.sql` attaches a
-//! candidate preview check and an uncertain-outcome fence to the real queue transactions with
-//! triggers. Assumptions of the model: one row of `h179.approval` stands in for a preview ID in
-//! the mutation input; a preview is a row that the test makes from the real binding or adopted
-//! list; a refusal raises, so the Hub answers INTERNAL, and a sequence keeps the reason; the
-//! machine side of the proposal is not modelled; one Hub runs. Section 10 of
-//! docs/research/hosting/h179-change-review.md gives them all. Delete the model, the fixture and
-//! the model tests when the real preview receipt and outcome fence (T2 and T3 of that record) land
-//! with their own tests. The other tests run production code only.
-mod adopted;
+//! H179: application changes by installation. The tests run production code only. The review is in
+//! docs/research/hosting/h179-change-review.md.
 mod back;
 mod removal;
 mod settings;
 
-use chrono::{DateTime, Utc};
-
 use super::{
-    APPLICATION, Actor, PgPool, StatusCode, TimeDelta, Uuid, Value, Work, enqueue, final_report,
-    hosting, json, preparing, report_of,
+    APPLICATION, Actor, PgPool, StatusCode, TimeDelta, Value, Work, enqueue, final_report, hosting,
+    json, preparing, report_of,
 };
 
 const REMOVE: &str = "mutation($input: ApplicationRemoveInput!) {
@@ -103,92 +92,9 @@ async fn replaced(work: &Work, (daemon, from): (&str, &str), device: &str) -> St
     installed(work, device).await
 }
 
-/// The model: the preview of a removal of the current installation that the Hub would issue at
-/// `at`. It shows the flags `(images, volumes)`, in the order of `removal`.
-async fn removal_preview(
-    pool: &PgPool,
-    device: &str,
-    flags: (bool, bool),
-    at: DateTime<Utc>,
-) -> Uuid {
-    issue(pool, ("remove", device), Some(flags), at).await
-}
-
-/// The model: the preview of a rollback of the current installation that the Hub would issue at
-/// `at`.
-async fn back_preview(pool: &PgPool, device: &str, at: DateTime<Utc>) -> Uuid {
-    issue(pool, ("back", device), None, at).await
-}
-
-async fn issue(
-    pool: &PgPool,
-    (kind, device): (&str, &str),
-    flags: Option<(bool, bool)>,
-    at: DateTime<Utc>,
-) -> Uuid {
-    sqlx::query_scalar("SELECT h179.preview_installation($1, $2::uuid, $3::uuid, $4, $5, $6)")
-        .bind(kind)
-        .bind(APPLICATION)
-        .bind(device)
-        .bind(at)
-        .bind(flags.map(|(_, volumes)| volumes))
-        .bind(flags.map(|(images, _)| images))
-        .fetch_one(pool)
-        .await
-        .unwrap()
-}
-
-/// The model: the operator approves `preview` with this mutation. With no preview, the mutation
-/// is ordinary work of today and the model does not apply.
-async fn approve(work: &Work, preview: Option<Uuid>, (query, variables): (&str, Value)) -> Value {
-    sqlx::query("SELECT setval('h179.last_refusal', 1, false)")
-        .execute(&work.pool)
-        .await
-        .unwrap();
-    if let Some(preview) = preview {
-        sqlx::query("INSERT INTO h179.approval VALUES ($1)")
-            .bind(preview)
-            .execute(&work.pool)
-            .await
-            .unwrap();
-    }
-    let answer = work.daemons.operate(query, variables).await;
-    sqlx::query("DELETE FROM h179.approval")
-        .execute(&work.pool)
-        .await
-        .unwrap();
-    answer
-}
-
-/// The reason of the last refusal of the model, or `None`.
-async fn refusal(pool: &PgPool) -> Option<String> {
-    sqlx::query_scalar(
-        "SELECT CASE WHEN is_called THEN (h179.reasons())[last_value] END FROM h179.last_refusal",
-    )
-    .fetch_one(pool)
-    .await
-    .unwrap()
-}
-
-/// The model refused the approval, and the queue transaction left no job of `work_type`.
-async fn refused(work: &Work, answer: &Value, (reason, work_type, jobs): (&str, &str, i64)) {
-    assert_eq!(code(answer), "INTERNAL", "{answer}");
-    assert_eq!(refusal(&work.pool).await.as_deref(), Some(reason));
-    assert_eq!(count(&work.pool, work_type).await, jobs);
-}
-
 async fn count(pool: &PgPool, work_type: &str) -> i64 {
     sqlx::query_scalar("SELECT count(*) FROM jobs.jobs WHERE work_type = $1")
         .bind(work_type)
-        .fetch_one(pool)
-        .await
-        .unwrap()
-}
-
-/// The receipt of `preview`: the job that its one approval queued.
-async fn receipt(pool: &PgPool, preview: Uuid) -> Option<Uuid> {
-    sqlx::query_scalar("SELECT job_id FROM h179.previews WHERE id = $1")
-        .bind(preview)
         .fetch_one(pool)
         .await
         .unwrap()

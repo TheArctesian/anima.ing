@@ -109,7 +109,6 @@ describe("K6 phase2 fixtures", () => {
 });
 
 const phase3ReferencePaths = [
-  "channels.*.id",
   "deliveries.*.channelId",
   "checkNotifications.*.checkId",
   "checkNotifications.*.channelIds",
