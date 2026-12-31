@@ -2,6 +2,7 @@ import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { expect, test } from '../../test-hub';
+import { DEVICE_IDS } from '../screens';
 
 test.use({ signedIn: true, reducedMotion: 'reduce' });
 
@@ -57,5 +58,42 @@ test('MOT-007: startup loads the chosen interface font before rendering Devices'
   await expect(page.getByRole('link', { name: 'mac-mini', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-font-ui', 'opendyslexic');
   expect(await page.evaluate(() => sessionStorage.getItem('chosen-face-ready'))).toBe('before navigation');
+  expect(watch.pageErrors).toEqual([]);
+});
+
+test('NAV-004: the root supports keyboard entry to a device and Back restores Devices without a redirect loop', async ({ page, watch }) => {
+  await page.goto('/settings#settings-appearance');
+  const appearance = page.getByRole('heading', { name: 'Appearance', exact: true });
+  await expect(appearance).toBeVisible();
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/devices$/);
+  const device = page.getByRole('link', { name: 'mac-mini', exact: true });
+  await device.press('Enter');
+  await expect(page).toHaveURL(new RegExp('/devices/' + DEVICE_IDS.macMini));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/devices$/);
+  await expect(device).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/settings#settings-appearance$/);
+  await expect(appearance).toBeVisible();
+  expect(watch.pageErrors).toEqual([]);
+});
+
+test('NAV-004: Back and Forward across a Threads bookmark restore the previous device and the Code chooser', async ({ page, watch }) => {
+  const previous = '/devices/' + DEVICE_IDS.macMini + '?tab=checks';
+  await page.goto(previous);
+  const checks = page.locator('#device-panel-checks');
+  await expect(checks).toBeVisible();
+  await page.goto('/threads');
+  await expect(page).toHaveURL(/\/code$/);
+  const node = page.getByRole('region', { name: 'Code on a node' }).getByRole('combobox', { name: 'Node' });
+  await expect(node).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(HUB_ORIGIN + previous);
+  await expect(checks).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(/\/code$/);
+  await node.focus();
+  await expect(node).toBeFocused();
   expect(watch.pageErrors).toEqual([]);
 });
