@@ -123,7 +123,7 @@ it('THR-344: a pasted key is saved at once and leaves the page; other text waits
 });
 
 it('THR-348: a new key keeps the account, and a refusal stays beside the field', async () => {
-  const save = vi.fn(() => Promise.resolve({ ok: false as const, error: { code: 'VALIDATION' as const, message: 'This is not a key.' } }));
+  const save = vi.fn<NonNullable<AccountsApi['key']>['save']>(() => Promise.resolve({ ok: false as const, error: { code: 'VALIDATION' as const, message: 'This is not a key.', fields: [] } }));
   await open([KEY], { key: { programs: ['codex'], save } });
   await choose('Change the key');
   expect(document.activeElement).toBe(document.querySelector('form input'));
