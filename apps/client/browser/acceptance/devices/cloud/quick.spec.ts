@@ -17,7 +17,7 @@ const type = (id: string, memoryMb: number, monthly: number) => ({
 });
 const OPTIONS = {
   currency: 'EUR', locations: [{ id: 'fsn1', name: 'Falkenstein' }, { id: 'ash', name: 'Ashburn, VA' }],
-  types: [type('nano', 512, 2), type('small', 4096, 5), type('medium', 8192, 9), type('large', 16_384, 20)],
+  types: [type('cx13', 512, 2), type('cx23', 4096, 5), type('cx33', 8192, 9), type('cx43', 16_384, 20)],
   images: ['Debian 13', 'Ubuntu 24.04', 'Ubuntu 26.04'].map(name => ({ id: name, name, location: null })), sshKeys: [],
 };
 const PLAN = { order: 'o1', names: ['server-2'], monthlyEach: 5, monthly: 5, refusal: null, account: { currency: 'EUR', monthlyLimit: null } };
@@ -72,7 +72,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
       await make.click();
       await expect(detail.getByRole('button', { name: 'New server' })).toBeVisible();
       expect(orders).toEqual([{
-        account: 'a1', name: 'server-2', location: 'ash', type: 'small', image: 'Ubuntu 26.04', sshKeys: [], end: { deleteAfterHours: null, idleMinutes: null },
+        account: 'a1', name: 'server-2', location: 'ash', type: 'cx23', image: 'Ubuntu 26.04', sshKeys: [], end: { deleteAfterHours: null, idleMinutes: null },
       }]);
       expect(watch.pageErrors).toEqual([]);
     });
