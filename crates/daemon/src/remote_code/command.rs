@@ -77,6 +77,26 @@ pub enum Payload {
     Stop {
         target: Target,
     },
+    /// The end of the thread and of each thread below it, also when the thread itself ended before
+    /// (WKS-058). It names no process.
+    StopTree,
+}
+
+#[cfg(unix)]
+impl Payload {
+    pub(crate) const fn is_stop(&self) -> bool {
+        matches!(self, Self::Stop { .. } | Self::StopTree)
+    }
+
+    /// Whether the program of the thread is over when this command is done.
+    const fn ends(&self) -> bool {
+        matches!(
+            self,
+            Self::Stop {
+                target: Target::End { .. }
+            } | Self::StopTree
+        )
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]

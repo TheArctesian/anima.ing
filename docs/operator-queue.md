@@ -363,7 +363,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (520)
+## 4. Checks that only the operator can do (521)
 
 | Check | What |
 | --- | --- |
@@ -847,6 +847,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) |
 | HT-539 | A piece of a workstream follows a real pull request (WK3) |
 | HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) |
+| HT-551 | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) |
 | HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) |
 | HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) |
 | HT-545-repair | A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113) |

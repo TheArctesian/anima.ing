@@ -412,6 +412,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
 | HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) | A hub and a daemon of this work, a bot whose runs start (HT-356), and a notification channel | Open |
 | HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of WK5, which starts the lead | Open |
+| HT-551 | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) | A hub and daemons of this work, HT-549 done, and two computers | Open |
 | HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 
@@ -15448,6 +15449,30 @@ What the gates do not cover: a real Claude Code or Codex that uses the tools, a 
 5. Take the lead away from the workstream while it runs, then ask it to read the workstream. Expected: its tool does not work, and it says so.
 6. Look at the audit log. Expected: one entry for each change, by the bot, with no title, question or reason.
 7. Do step 1 again with the other agent program, and on a Mac.
+
+Result: Open.
+
+## HT-551 — Stop everything ends each agent of a workstream, also on a computer that was off (WK9)
+
+Status: Open. Task WK9 of [workstreams.md](proposals/workstreams.md), WKS-029 and WKS-054 to WKS-058. Do HT-549 first.
+
+What is built: `anima code stream stop <name>` pauses a workstream and ends each agent that the hub started for it. The hub keeps the stop for a
+computer that is off, with no end time.
+
+What the gates do not cover: a real agent program that ends in the middle of its work, and a real computer that sleeps for hours.
+
+1. In a workstream of the level Work, let the lead start agents on two computers. While both work, run `anima code stream stop <name>`.
+   Expected: the state is PAUSED and "Stop sent" names each thread. In one minute no agent program of the workstream runs on the two computers.
+2. Run the command again. Expected: each list says none.
+3. Make the workstream active. Expected: a new run of the lead can start, and no old agent goes on.
+4. Let two agents work again. Disconnect one computer from the network, wait one minute and run the command. Expected: "Waits for its
+   computer" names the thread of that computer.
+5. Leave it disconnected for more than 20 minutes, then connect it. Expected: in one minute its agent program ends.
+6. Start a thread yourself at a computer, link it to a piece, let it work and run the command. Expected: "Stop it at its computer" names it,
+   and it goes on.
+
+Not in these steps: the end of the threads below an agent (WKS-058). An agent that the hub starts does not have the tools that start them yet,
+so there is nothing to see. The task that gives it these tools (TH193) adds that step.
 
 Result: Open.
 

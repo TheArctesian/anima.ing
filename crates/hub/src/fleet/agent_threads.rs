@@ -192,6 +192,25 @@ pub async fn sweep_remote(db: &sqlx::PgPool) -> Result<(), sqlx::Error> {
     })
 }
 
+pub(crate) use remote::Stopping;
+
+/// Stops `launches` for good (WKS-054, WKS-055): one that no computer claimed never starts, and each other
+/// one ends when its computer shows its process, also after a long time. A repeat keeps the first stop.
+///
+/// # Errors
+/// Returns a store error if a stop cannot be written.
+pub(crate) async fn stop_launches(
+    conn: &mut PgConnection,
+    launches: &[uuid::Uuid],
+) -> Result<Stopping, sqlx::Error> {
+    remote::stop(conn, launches)
+        .await
+        .map_err(|error| match error {
+            remote::Error::Database(error) => error,
+            _ => sqlx::Error::Protocol("the stop of remote threads failed".to_owned()),
+        })
+}
+
 /// Whether the launch on `device` still may run the thread that its holder reserved: the person took
 /// neither the sharing nor the device away, and no evidence says that the thread did not start. It
 /// takes no lock (the call of a lead, WKS-014).
