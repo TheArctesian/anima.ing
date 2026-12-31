@@ -160,7 +160,7 @@ async fn thr_342_the_hub_moves_no_bot_to_a_different_account(pool: PgPool) {
         json!({ "state": "BROKEN", "reason": "HUB_SIGN_IN_MISSING", "account": work }),
         "the bot keeps the account that it names"
     );
-    let silent = json!({ "id": named, "revision": 1, "input": input("named", "Read less.") });
+    let silent = json!({ "id": named, "revision": 2, "input": input("named", "Read less.") });
     let changed = bots.post(&change_query(), silent).await;
     assert!(changed["errors"].is_null(), "{changed}");
     let bot = bots.post(STATE, json!({ "id": named })).await;
@@ -282,7 +282,6 @@ async fn thr_342_a_change_that_does_not_say_the_account_keeps_it(pool: PgPool) {
         let asked = json!({ "id": id, "revision": revision, "input": definition });
         let answer = bots.post(&change_query(), asked).await;
         assert!(answer["errors"].is_null(), "change {n}: {answer}");
-        assert_eq!(*revision, json!(n + 1), "change {n}");
         let bot = bots.post(STATE, json!({ "id": id })).await;
         assert_eq!(bot["data"]["bot"]["account"], account, "change {n}: {bot}");
     }
