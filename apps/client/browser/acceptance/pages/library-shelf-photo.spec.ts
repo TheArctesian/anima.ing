@@ -2,6 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../test-hub';
 import { expectPhoneFrame, IPHONE } from '../../gallery/code-phone/phone-frame';
 import { onOperations } from '../../gallery/steps';
+import { installDesktopShell } from '../../gallery/threads/desktop-shell';
+import { BEARER_TOKEN, HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 
 const book = {
@@ -15,6 +17,8 @@ const refusal = 'The shelf is busy. Try again.';
 
 test.use({
   hub: async ({ context }, use) => {
+    // GraphQL accepts browser sign-in, but the attachment transfer needs the synthetic shell's key store.
+    await installDesktopShell(context, { rows: [], threads: {}, running: [], listings: [], updates: [] });
     const hub = await installSyntheticHub(context, { fixtures: loaded => ({ ...loaded, extensionsOn: ['library'] }) });
     await hub.signIn();
     await use(hub);
@@ -64,9 +68,11 @@ async function installShelf(page: Page, moved: boolean) {
     const attachments = variables.owner === 'library_scan:' + scan.batchId ? [{ ...photo, key: 'other', id: 'wrong-key' }, photo] : [];
     return route.fulfill({ json: { data: { attachments } } });
   });
-  await page.route('**/files/v1/attachments/**', route => {
+  await page.route(HUB_ORIGIN + '/files/v1/attachments/**', async route => {
     const request = route.request();
     reads.push(request.method() + ' ' + new URL(request.url()).pathname);
+    const authorized = (await request.headerValue('authorization')) === 'Bearer ' + BEARER_TOKEN;
+    if (!authorized) return route.fulfill({ status: 401 });
     return route.fulfill({ contentType: photo.mediaType, body });
   });
   await onOperations(page, ['LibraryCorrect'], route => {
@@ -156,6 +162,7 @@ for (const width of [390, 1280]) {
         await activate(page.getByRole('button', { name: /Sea Glass/ }), phone);
         const dialog = page.getByRole('dialog', { name: 'Library' });
         await expect(dialog.getByRole('heading', { name: book.title })).toBeVisible();
+        await expect.poll(() => reads).toEqual([expected]);
         await activate(dialog.locator('summary').filter({ hasText: moved ? /^Previous shelf/ : /^Find on shelf/ }), phone);
         const image = dialog.getByRole('img', { name: 'Shelf at the time of scanning' });
         await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBe(600);
