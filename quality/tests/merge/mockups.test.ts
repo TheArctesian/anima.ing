@@ -120,28 +120,36 @@ describe("PLN-019 the records of the mockups at a merge", () => {
     expect(newerRecord(at("ccccccc"), recordText({ ...cells("x"), Compared: "Not compared" }), () => false)).toBe(at("ccccccc"));
   });
 
-  /** `dev` and a branch each change a layout file of one screen and write their own comparison. */
-  function bothCompared(devFile: string, branchFile: string, devCompares = true): string {
-    const root = repository();
-    const list = Array.from({ length: 30 }, (_, at) => `<p>${at}</p>\n`);
-    const first = commit(root, { [`${SCREEN}/List.svelte`]: list.join(""), [`${SCREEN}/Head.svelte`]: "<h2></h2>\n" }, "screen");
-    const start = recordText(cells(first));
-    commit(root, { [RECORD]: start, [MOCKUPS]: newIndex([{ path: RECORD, text: start }]) }, "record");
-    const change = (path: string, at: number, day: string, compares: boolean): void => {
-      const lines = readFileSync(join(root, SCREEN, path), "utf8").split("\n");
-      lines[at] = `<b>${day}</b>`;
-      const built = commit(root, { [`${SCREEN}/${path}`]: lines.join("\n") }, day);
-      if (compares) commit(root, { [RECORD]: `${start}\n- Compared: \`${built}\` (${day})\n` }, `compared ${day}`);
-    };
-    git(root, "switch", "--quiet", "-c", "ui/branch");
-    change(branchFile, 0, "branch", true);
-    git(root, "switch", "--quiet", "dev");
-    change(devFile, devFile === "List.svelte" ? 29 : 0, "dev", devCompares);
-    mergeStopped(root, "ui/branch");
-    settleMockups(root);
-    return root;
-  }
+  test("only the rows that a branch changed or added after the base become records", () => {
+    const base = oldIndex(cells("aaaaaaa"));
+    expect([...recordsFromTable(base, base).keys()]).toEqual([]);
+    expect([...recordsFromTable(oldIndex(cells("bbbbbbb")), base).keys()]).toEqual([RECORD]);
+  });
+});
 
+/** `dev` and a branch each change a layout file of one screen and write their own comparison. */
+function bothCompared(devFile: string, branchFile: string, devCompares = true): string {
+  const root = repository();
+  const list = Array.from({ length: 30 }, (_, at) => `<p>${at}</p>\n`);
+  const first = commit(root, { [`${SCREEN}/List.svelte`]: list.join(""), [`${SCREEN}/Head.svelte`]: "<h2></h2>\n" }, "screen");
+  const start = recordText(cells(first));
+  commit(root, { [RECORD]: start, [MOCKUPS]: newIndex([{ path: RECORD, text: start }]) }, "record");
+  const change = (path: string, at: number, day: string, compares: boolean): void => {
+    const lines = readFileSync(join(root, SCREEN, path), "utf8").split("\n");
+    lines[at] = `<b>${day}</b>`;
+    const built = commit(root, { [`${SCREEN}/${path}`]: lines.join("\n") }, day);
+    if (compares) commit(root, { [RECORD]: `${start}\n- Compared: \`${built}\` (${day})\n` }, `compared ${day}`);
+  };
+  git(root, "switch", "--quiet", "-c", "ui/branch");
+  change(branchFile, 0, "branch", true);
+  git(root, "switch", "--quiet", "dev");
+  change(devFile, devFile === "List.svelte" ? 29 : 0, "dev", devCompares);
+  mergeStopped(root, "ui/branch");
+  settleMockups(root);
+  return root;
+}
+
+describe("PLN-019 a mockup that both sides of a merge compared", () => {
   test("two branches that compared their own files of one screen merge, and both comparisons stay", () => {
     const root = bothCompared("Head.svelte", "List.svelte");
     const text = readFileSync(join(root, RECORD), "utf8");
@@ -177,10 +185,11 @@ describe("PLN-019 the records of the mockups at a merge", () => {
     expect(mergedRecord(base, ours, theirs, () => true)).toBe(ours);
   });
 
-  test("only the rows that a branch changed or added after the base become records", () => {
-    const base = oldIndex(cells("aaaaaaa"));
-    expect([...recordsFromTable(base, base).keys()]).toEqual([]);
-    expect([...recordsFromTable(oldIndex(cells("bbbbbbb")), base).keys()]).toEqual([RECORD]);
+  test("the indented notes below a comparison stay with it", () => {
+    const base = recordText(cells("aaaaaaa"));
+    const noted = "- Compared: `bbbbbbb` (dev)\n  - Frame 1 fits.\n";
+    const merged = mergedRecord(base, `${base}\n${noted}`, `${base}\n- Compared: \`ccccccc\` (branch)\n`, () => false);
+    expect(merged).toBe(`${base}\n${noted}\n- Compared: \`ccccccc\` (branch)\n`);
   });
 });
 

@@ -58,8 +58,10 @@ export function mergeIndex(base: string, ours: string, theirs: string): string |
 
 const CONFLICT = /^<{7} .*\n([^]*?)^={7}\n([^]*?)^>{7} .*\n/gm;
 
+/** Lines "Compared", each with the indented notes below it. */
 function onlyComparisons(text: string): boolean {
-  return text.split("\n").every((line) => line.trim() === "" || line.startsWith("- Compared:"));
+  const lines = text.split("\n").filter((line) => line.trim() !== "");
+  return !/^\s/.test(lines[0] ?? "") && lines.every((line) => line.startsWith("- Compared:") || /^\s/.test(line));
 }
 
 /**
@@ -112,8 +114,7 @@ export function settleMockups(root: string): Settled {
   }
   const conflicted = git(root, ["diff", "--name-only", "--diff-filter=U"]).out.split("\n").filter(isRecord);
   for (const path of conflicted) {
-    const [ours, theirs] = [show(`:2:${path}`), show(`:3:${path}`)];
-    const kept = ours === undefined || theirs === undefined ? (ours ?? theirs) : mergedRecord(show(`:1:${path}`) ?? "", ours, theirs, older);
+    const kept = keptRecord(show(`:1:${path}`), show(`:2:${path}`), show(`:3:${path}`), older);
     if (kept !== undefined) written.set(path, kept);
   }
   const index = settledIndex(show(`${base}:${MOCKUPS}`), [show(`HEAD:${MOCKUPS}`), show(`MERGE_HEAD:${MOCKUPS}`)]);
@@ -121,6 +122,11 @@ export function settleMockups(root: string): Settled {
   writeAll(root, written);
   if (index !== "conflict") return { written: [...written.keys()] };
   return { written: [...written.keys()], conflict: `a conflict in the part of ${MOCKUPS} that a person writes` };
+}
+
+function keptRecord(base: string | undefined, ours: string | undefined, theirs: string | undefined, older: (a: string, b: string) => boolean): string | undefined {
+  if (ours === undefined || theirs === undefined) return ours ?? theirs;
+  return mergedRecord(base ?? "", ours, theirs, older);
 }
 
 function writeAll(root: string, written: Map<string, string>): void {
