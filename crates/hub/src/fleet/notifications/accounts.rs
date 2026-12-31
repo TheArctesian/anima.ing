@@ -6,6 +6,9 @@ use sqlx::PgConnection;
 
 use super::{Error, NotificationKind, bots::queue};
 
+/// The most bots that one notification names.
+const NAMED: usize = 5;
+
 /// Why the account needs a new sign-in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AccountEnd {
@@ -33,7 +36,12 @@ impl AccountNotice {
         let waits = if self.bots.is_empty() {
             "No bot waits for it.".to_owned()
         } else {
-            format!("Bots that wait for it: {}.", self.bots.join(", "))
+            let named = self.bots.iter().take(NAMED).cloned().collect::<Vec<_>>();
+            let more = match self.bots.len() - named.len() {
+                0 => String::new(),
+                more => format!(" and {more} more"),
+            };
+            format!("Bots that wait for it: {}{more}.", named.join(", "))
         };
         let label = &self.label;
         let why = match self.end {
@@ -56,4 +64,26 @@ pub async fn queue_account_notice(
 ) -> Result<u32, Error> {
     let words = (notice.title(), notice.body());
     queue(conn, (NotificationKind::AgentAccount, words), now).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn thr_346_the_notice_names_a_few_bots_and_counts_the_others() {
+        let mut notice = AccountNotice {
+            program: "Codex",
+            label: "Work".to_owned(),
+            end: AccountEnd::Refused,
+            bots: (1..=7).map(|n| format!("b{n}")).collect(),
+        };
+        assert!(
+            notice.body().contains("b1, b2, b3, b4, b5 and 2 more."),
+            "{}",
+            notice.body()
+        );
+        notice.bots.truncate(1);
+        assert!(notice.body().contains("wait for it: b1."));
+    }
 }

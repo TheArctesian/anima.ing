@@ -6811,7 +6811,7 @@ input BotInput {
   place: BotPlaceInput
   "NEW (R-800). True: any device (THR-291). With a place, VALIDATION."
   anyDevice: Boolean! = false
-  "An account of the hub (THR-342). Null: the default account of the program. VALIDATION with a place that is a computer: the profile of that computer applies there (R-784)."
+  "An account of the hub (THR-342). Null: the default account of the program. Left out in changeBot: the bot keeps its account while its program and its place can use it. With anyDevice each run stays on the hub, because the hub holds the account. VALIDATION with a place that is a computer: the profile of that computer applies there (R-784)."
   account: ID
   instructions: String!
   schedule: BotScheduleInput
@@ -8763,7 +8763,7 @@ input AgentSessionStartInput {
   hubLoad: Boolean! = false
   "Keep the checkout for this account and repository between supervised sessions on the hub. Requires access ask and an explicit hub destination."
   persistWorkspace: Boolean = false
-  "As BotInput.account: an account of the hub (THR-342)."
+  "As BotInput.account: an account of the hub (THR-342). With anyDevice the session starts on the hub."
   account: ID
 }
 

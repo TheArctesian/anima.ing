@@ -28,6 +28,7 @@ mod session;
 mod tests;
 
 use std::{
+    collections::{HashMap, HashSet},
     sync::{Arc, Mutex, PoisonError},
     time::Duration,
 };
@@ -40,7 +41,7 @@ use anima_runner_channel::{
         from_runner::{Installed, Ready, Refresh},
     },
 };
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
@@ -92,13 +93,19 @@ pub enum Unavailable {
     Started,
 }
 
+/// The hub asks for one install of a program at most this often (K12 Section 6: an install takes at
+/// most 10 minutes).
+const INSTALL_EVERY: TimeDelta = TimeDelta::minutes(10);
+
 struct Shared {
     record: Mutex<Record>,
     runs: Mutex<Runs>,
     /// The sign-ins of the hub itself that a person has open (K12 Section 8.4).
     logins: Mutex<logins::Logins>,
     /// The accounts whose test runs now (THR-347).
-    checked: Mutex<std::collections::HashSet<AgentAccountId>>,
+    checked: Mutex<HashSet<AgentAccountId>>,
+    /// When the hub last asked for the install of each program.
+    installs: Mutex<HashMap<Program, DateTime<Utc>>>,
     /// The queue of the live session, if any.
     outbound: Mutex<Option<mpsc::Sender<FromHub>>>,
     /// The queue to the task that writes frames to the store, once it serves.
@@ -131,6 +138,7 @@ impl Link {
                 runs: Mutex::default(),
                 logins: Mutex::default(),
                 checked: Mutex::default(),
+                installs: Mutex::default(),
                 outbound: Mutex::default(),
                 to_store: Mutex::default(),
                 hub_place: HubPlace::default(),
@@ -284,6 +292,23 @@ impl Link {
     /// [`Unavailable`].
     pub fn install(&self, request: Uuid, program: Program) -> Result<(), Unavailable> {
         self.queue(FromHub::Install(Install { request, program }))
+    }
+
+    /// As [`Link::install`], at most once in [`INSTALL_EVERY`] for each program: for the runs of the
+    /// bots, the sessions on the hub and the tests of an account together.
+    pub fn ask_install(&self, program: Program, now: DateTime<Utc>) {
+        let mut installs = self
+            .shared
+            .installs
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let asked = installs.get(&program);
+        if asked.is_some_and(|asked| now - *asked < INSTALL_EVERY) {
+            return;
+        }
+        if self.install(Uuid::now_v7(), program).is_ok() {
+            installs.insert(program, now);
+        }
     }
 
     /// Ends each run of `account` that started with revision `copy` or before, after the hub

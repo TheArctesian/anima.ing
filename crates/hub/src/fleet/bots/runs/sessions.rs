@@ -23,7 +23,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::Value;
 use uuid::Uuid;
 
-use super::{Installs, Running};
+use super::Running;
 use crate::fleet::agent_threads::{
     MutationPace,
     remote::{
@@ -90,15 +90,13 @@ impl Live {
 /// The runner of the hub as the sessions on the hub use it.
 pub(super) struct HubSessions {
     running: Arc<Running>,
-    installs: Arc<Installs>,
     live: Arc<Live>,
 }
 
 impl HubSessions {
-    pub(super) fn new(running: &Arc<Running>, installs: &Arc<Installs>) -> Self {
+    pub(super) fn new(running: &Arc<Running>) -> Self {
         Self {
             running: Arc::clone(running),
-            installs: Arc::clone(installs),
             live: Arc::default(),
         }
     }
@@ -129,8 +127,8 @@ impl OnHub for HubSessions {
             .filter(Offer::valid)
     }
 
-    async fn load(&self, program: remote::Program, account: Option<Uuid>) -> Option<u32> {
-        start::load(self, (program, account)).await
+    async fn load(&self, program: remote::Program) -> Option<u32> {
+        start::load(self, program).await
     }
 }
 

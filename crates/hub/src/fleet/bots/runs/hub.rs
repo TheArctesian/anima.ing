@@ -7,7 +7,7 @@
 //! back, and the trigger waits. The sign-in, the token and the prompt live in the frame only, which
 //! wipes them when it is written.
 
-use std::sync::{Arc, PoisonError};
+use std::sync::Arc;
 
 use anima_runner_channel::{
     message::{
@@ -16,15 +16,15 @@ use anima_runner_channel::{
     },
     secret::{GitToken, Prompt},
 };
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
 use super::super::{
     Error,
     events::Mark,
-    model::{Bot, Program},
-    runner::{self, channel::Link, on_channel},
+    model::Bot,
+    runner::{self, on_channel},
     store::{
         self,
         active_run::{self, Claim},
@@ -34,7 +34,7 @@ use super::super::{
     trail,
 };
 use super::{
-    Installs, Running, Starter, audit,
+    Running, Starter, audit,
     choice::{self, Lack},
     compose::{self, HUB_PROMPT_MOST},
     follow::{self, Followed},
@@ -44,9 +44,6 @@ use super::{
 
 /// The longest time of a run (K12 Section 5.4: the default of the hub, 4 hours).
 pub(super) const RUN_SECONDS: u32 = 14_400;
-/// The hub asks for one install of a program at most this often (K12 Section 6: an install takes
-/// at most 10 minutes).
-const INSTALL_EVERY: TimeDelta = TimeDelta::minutes(10);
 
 /// What a start on the hub holds before its transaction.
 struct Ready {
@@ -67,7 +64,10 @@ pub(super) async fn start(starter: &Starter, bot: &Bot, now: DateTime<Utc>) -> R
     match choice::hub_lacks(bot, &running.link.view()) {
         Some(Lack::Runner) => return Ok(false),
         Some(Lack::Program) => {
-            starter.ask_install(bot.definition.program, now);
+            starter
+                .running
+                .link
+                .ask_install(on_channel(bot.definition.program), now);
             return Ok(false);
         }
         None => {}
@@ -76,29 +76,6 @@ pub(super) async fn start(starter: &Starter, bot: &Bot, now: DateTime<Utc>) -> R
         return Ok(false);
     };
     commit(starter, bot, ready, now).await
-}
-
-impl Starter {
-    /// Asks the runner to install `program`, at most once in [`INSTALL_EVERY`].
-    pub(super) fn ask_install(&self, program: Program, now: DateTime<Utc>) {
-        ask_install(&self.running.link, &self.installs, program, now);
-    }
-}
-
-/// Asks `link` to install `program`, at most once in [`INSTALL_EVERY`] for the runs of the bots
-/// and the sessions on the hub together (`installs` is shared).
-pub(super) fn ask_install(link: &Link, installs: &Installs, program: Program, now: DateTime<Utc>) {
-    let program = on_channel(program);
-    let mut installs = installs.lock().unwrap_or_else(PoisonError::into_inner);
-    if installs
-        .get(&program)
-        .is_some_and(|asked| now - *asked < INSTALL_EVERY)
-    {
-        return;
-    }
-    if link.install(Uuid::now_v7(), program).is_ok() {
-        installs.insert(program, now);
-    }
 }
 
 /// The trigger, the prompt, the workspace and the token of a run of `bot`; `None` when nothing
@@ -191,9 +168,6 @@ async fn commit(
         }
         _ => return give_back(running, ready).await,
     };
-    let account = (bot.definition.program, bot.definition.account);
-    let (sign_in, held) =
-        runner::held_sign_in(&mut *tx, &running.vault, account, Purpose::Run).await?;
     let (run, trigger) = (ready.run, ready.picked.trigger.id);
     let claim = Claim {
         bot: bot.id,
@@ -207,29 +181,29 @@ async fn commit(
         return give_back(running, ready).await;
     }
     audit(running, &mut tx, trail::ran(&bot, run, trigger), now).await?;
+    // After the audit entry: a removal of the account that comes first holds the lock of the audit chain
+    // until its commit, so this read then finds no value.
+    let account = (bot.definition.program, bot.definition.account);
+    let opened = runner::held_sign_in(&mut *tx, &running.vault, account, Purpose::Run).await;
+    let (sign_in, held) = match opened {
+        Ok(opened) => opened,
+        Err(Error::NoHubSignIn) => return give_back(running, ready).await,
+        Err(error) => {
+            running.forge.revoke(ready.token).await;
+            return Err(error);
+        }
+    };
     let Some(start) = frame(&bot, &ready, sign_in) else {
         return give_back(running, ready).await;
     };
-    starter
-        .followed
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .insert(run);
+    starter.held_runs().insert(run);
     let Ok(reports) = running.link.start(start) else {
-        starter
-            .followed
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&run);
+        starter.held_runs().remove(&run);
         return give_back(running, ready).await;
     };
     if let Err(error) = tx.commit().await {
         let _ = running.link.stop(run, StopReason::Expired);
-        starter
-            .followed
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&run);
+        starter.held_runs().remove(&run);
         running.forge.revoke(ready.token).await;
         return Err(error.into());
     }

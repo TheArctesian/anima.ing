@@ -65,8 +65,7 @@ type Running = HashSet<AgentAccountId>;
 
 fn running(ctx: &Context<'_>) -> Running {
     ctx.data_opt::<Link>()
-        .map(Link::checking)
-        .unwrap_or_default()
+        .map_or_else(Running::new, Link::checking)
 }
 
 /// One account of one program that the hub holds for the bots and sessions that run on the hub.

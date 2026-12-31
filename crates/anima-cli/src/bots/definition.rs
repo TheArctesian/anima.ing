@@ -7,7 +7,8 @@ use std::path::PathBuf;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
-use super::documents::{BotChange, BotMake, bot_change, bot_make};
+use super::change::send_change;
+use super::documents::{BotMake, bot_change, bot_make};
 use super::read::full;
 use super::render;
 use crate::failure::{Failure, Hint};
@@ -267,7 +268,7 @@ impl ChangeArgs {
             revision: bot.revision,
             input,
         };
-        let answer = hub.run::<BotChange>(variables).await?;
+        let answer = send_change(&hub, variables).await?;
         invocation
             .output
             .note("The terms need a new confirmation: anima code bot confirm.");

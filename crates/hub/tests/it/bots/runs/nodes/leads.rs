@@ -33,7 +33,7 @@ use super::{
 };
 use crate::{
     bots::{
-        PROJECT,
+        PROJECT, add_account, change_query, input,
         runs::{READY, Scene, triggers},
         schedule::{Facts, hourly},
     },
@@ -227,6 +227,23 @@ async fn wks_049_a_lead_on_the_hub_is_refused_one_time_with_its_reason(pool: PgP
     assert_eq!(led.last().await, refused);
     led.wakes(2).await;
     assert_eq!(triggers(&led.scene.bots, &led.bot).await.len(), 1);
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../fixtures", scripts("devices"))
+)]
+async fn wks_049_a_lead_that_names_an_account_of_the_hub_is_refused_with_its_reason(pool: PgPool) {
+    let led = Desk::new(&pool, true).await;
+    let mut definition = input("hourly", "Lead the work.");
+    definition["anyDevice"] = json!(true);
+    definition["account"] = json!(add_account(&pool, "Work", b"{}").await);
+    let bots = &led.scene.bots;
+    let asked = json!({ "id": led.bot, "revision": 1, "input": definition });
+    let changed = bots.post(&change_query(), asked).await;
+    assert!(changed["errors"].is_null(), "{changed}");
+    led.wakes(1).await;
+    assert_eq!(led.last().await.2, "LEAD_NEEDS_COMPUTER");
 }
 
 #[sqlx::test(

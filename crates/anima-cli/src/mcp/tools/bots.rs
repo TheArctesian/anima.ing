@@ -20,10 +20,11 @@ use self::descriptions::{
     BotInput, ConfirmInput, DeleteInput, ImportPreviewInput, OutcomeInput, RunsInput, TriggersInput,
 };
 use self::workstreams::WorkstreamTool;
+use crate::bots::change::send_change;
 use crate::bots::definition::base;
 use crate::bots::documents::{
-    BotChange, BotConfirm, BotDelete, BotMake, BotPause, BotResume, BotStop, BotTriggers,
-    bot_change, bot_confirm, bot_delete, bot_pause, bot_resume, bot_stop, bot_triggers,
+    BotConfirm, BotDelete, BotMake, BotPause, BotResume, BotStop, BotTriggers, bot_change,
+    bot_confirm, bot_delete, bot_pause, bot_resume, bot_stop, bot_triggers,
 };
 use crate::bots::import::{Origin, preview};
 use crate::bots::read::{find, full};
@@ -223,7 +224,7 @@ async fn change(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolE
         revision: bot.revision,
         input: changed,
     };
-    let answer = hub.run::<BotChange>(variables).await?;
+    let answer = send_change(hub, variables).await?;
     Ok(bot_answer(&answer.change_bot))
 }
 

@@ -1,13 +1,14 @@
 //! Task TH256: what the end of a run says of its account, the one notification, and the test of an
 //! account (THR-345 to THR-347), with the runner played by the test.
 
-use anima_runner_channel::message::{RunKind, from_hub::Start};
+use anima_hub::fleet::bots::model::Program;
+use anima_runner_channel::message::{FromHub, RunKind, from_hub::Start};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::{Scene, started, waiting_bot};
-use crate::bots::schedule::pauses;
+use crate::bots::{DEVICE, plant, schedule::pauses};
 
 const ACCOUNTS: &str = "query { hubAgentAccounts(program: \"codex\") \
     { id label state failure lastWorkedAt lastFailedAt testing } }";
@@ -153,7 +154,7 @@ async fn thr_345_an_end_that_is_not_of_the_account_changes_nothing(pool: PgPool)
         assert_eq!(account["state"], "NOT_USED", "{end:?}");
         a_minute_later(&pool).await;
     }
-    assert!(notices(&pool).await.is_empty());
+    assert_eq!(notices(&pool).await, Vec::<Value>::new());
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
@@ -171,7 +172,7 @@ async fn thr_345_a_late_failure_of_an_old_sign_in_does_not_mark_the_new_one(pool
         .account_until(|account| account["testing"] == false)
         .await;
     assert_eq!(account["state"], "NOT_USED", "{account}");
-    assert!(notices(&pool).await.is_empty());
+    assert_eq!(notices(&pool).await, Vec::<Value>::new());
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
@@ -235,4 +236,29 @@ async fn thr_345_each_turn_of_a_session_and_a_refusal_in_it_count(pool: PgPool) 
         .await;
     assert_eq!(account["failure"], "REFUSED");
     assert_eq!(notices(&pool).await.len(), 1);
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn thr_347_a_test_of_a_program_that_is_missing_asks_for_one_install(pool: PgPool) {
+    let mut scene = Scene::new(&pool).await;
+    plant(&pool, Program::ClaudeCode, DEVICE, b"harness").await;
+    let read = scene
+        .bots
+        .post(
+            "{ hubAgentAccounts(program: \"claude_code\") { id } }",
+            json!({}),
+        )
+        .await;
+    let missing = read["data"]["hubAgentAccounts"][0]["id"].as_str().unwrap();
+    for _ in 0..3 {
+        let refused = scene.test(missing).await;
+        assert_eq!(
+            refused["errors"][0]["extensions"]["code"], "UNAVAILABLE",
+            "{refused}"
+        );
+    }
+    let id = scene.account().await["id"].as_str().unwrap().to_owned();
+    scene.test(&id).await;
+    assert!(matches!(scene.receive().await, FromHub::Install(_)));
+    assert!(matches!(scene.receive().await, FromHub::Start(_)));
 }

@@ -33,8 +33,13 @@ impl TokenRevocation {
         // A schema with no runner (a test of metrics alone) has no run to stop.
         let runner = ctx.data_opt::<Link>();
         let mut tx = begin(ctx).await?;
-        let device = revoke_daemon_token(ctx, &mut tx, &device_id).await?;
+        let (device, revoked) = revoke_daemon_token(ctx, &mut tx, &device_id).await?;
         let copies = bot_sign_ins::remove_from_device(&mut tx, (device.id, None), trail.now)
+            .await
+            .map_err(internal)?;
+        trail
+            .clone()
+            .write(&mut tx, revoked)
             .await
             .map_err(internal)?;
         for copy in &copies {

@@ -72,6 +72,8 @@ impl Removing {
         let copies = bot_sign_ins::remove_from_device(&mut tx, (id, None), trail.now)
             .await
             .map_err(internal)?;
+        stage_removal(&mut tx, id, trail.clone()).await?;
+        // After each row lock: an entry holds the lock of the audit chain until the commit.
         for copy in &copies {
             let entry = bot_sign_ins::removed_entry(copy, Removal::DeviceDeleted);
             trail
@@ -80,7 +82,6 @@ impl Removing {
                 .await
                 .map_err(internal)?;
         }
-        stage_removal(&mut tx, id, trail).await?;
         let Self {
             db,
             live,

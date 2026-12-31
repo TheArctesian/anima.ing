@@ -136,7 +136,7 @@ async fn r_771_account_remove_sends_nothing_and_says_where() {
     let run = hub.operator(TOKEN).run("code account remove Work").await;
     assert_ne!(run.code, 0, "{run:?}");
     run.says("Only the person in the Anima app or a browser");
-    assert!(hub.operations().is_empty());
+    assert_eq!(hub.operations(), Vec::<String>::new());
 }
 
 #[tokio::test]
@@ -161,8 +161,8 @@ async fn thr_342_bot_change_names_an_account_and_keeps_it_until_it_cannot_apply(
             .await
             .succeeds();
         assert_eq!(
-            last(&hub, "BotChange")["input"]["account"],
-            account,
+            last(&hub, "BotChange")["input"].get("account"),
+            Some(&account),
             "{flags}"
         );
     }

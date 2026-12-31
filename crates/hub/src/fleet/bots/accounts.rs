@@ -30,9 +30,12 @@ pub(in crate::fleet::bots) use self::{
 use super::{
     Error,
     model::{Definition, Place, Program},
-    store::{accounts as store, sign_ins as values},
+    store::{self as bots, accounts as store, sign_ins as values},
 };
-use crate::ids::{AgentAccountId, DeviceId};
+use crate::{
+    ids::{AgentAccountId, BotId, DeviceId},
+    text::hides_nothing,
+};
 
 /// The most characters of a label.
 pub const LABEL_MAX: usize = 40;
@@ -131,18 +134,22 @@ pub struct Used {
 }
 
 /// The label as the hub keeps it: with no space at an end, 1 to [`LABEL_MAX`] characters and no
-/// control character.
+/// character that hides.
 ///
 /// # Errors
 /// `Invalid` on the field `label`.
 pub fn label(text: &str) -> Result<String, Error> {
     let text = text.trim();
-    let fits = (1..=LABEL_MAX).contains(&text.chars().count());
-    if fits && !text.chars().any(char::is_control) {
-        Ok(text.to_owned())
-    } else {
-        Err(Error::invalid("label", "Use 1 to 40 characters."))
+    if !(1..=LABEL_MAX).contains(&text.chars().count()) {
+        return Err(Error::invalid("label", "Use 1 to 40 characters."));
     }
+    if text.chars().any(char::is_control) || !hides_nothing(text) {
+        return Err(Error::invalid(
+            "label",
+            "The label has a character that does not show.",
+        ));
+    }
+    Ok(text.to_owned())
 }
 
 /// Refuses a label that a different account of the program has.
@@ -195,6 +202,7 @@ pub(super) async fn used(conn: &mut PgConnection, id: AgentAccountId) -> Result<
 async fn locked(conn: &mut PgConnection, id: AgentAccountId) -> Result<Account, Error> {
     let seen = store::get(&mut *conn, id).await?.ok_or(Error::NoAccount)?;
     store::lock(&mut *conn, seen.program).await?;
+    store::hold(&mut *conn, seen.program).await?;
     store::get(conn, id).await?.ok_or(Error::NoAccount)
 }
 
@@ -214,6 +222,26 @@ pub async fn verify(db: &PgPool, definition: &Definition) -> Result<(), Error> {
         ));
     }
     of_program(db, (definition.program, id)).await.map(drop)
+}
+
+/// The account that `bot` has now, for a change to `definition` that does not say one: a client that does
+/// not know the account must not move the bot to a different one (THR-342). `None`, the default, when
+/// the bot changes its program or goes to a computer. The change itself refuses a bot that changed since.
+///
+/// # Errors
+/// `Database` or `Unreadable`.
+pub(super) async fn kept(
+    db: &PgPool,
+    bot: BotId,
+    definition: &Definition,
+) -> Result<Option<AgentAccountId>, Error> {
+    if matches!(definition.place, Place::Node { .. }) {
+        return Ok(None);
+    }
+    let before = bots::get(&mut *db.acquire().await?, bot, false).await?;
+    Ok(before
+        .filter(|before| before.definition.program == definition.program)
+        .and_then(|before| before.definition.account))
 }
 
 /// The account `id` when it is one of `program`.

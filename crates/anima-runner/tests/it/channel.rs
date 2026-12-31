@@ -18,7 +18,7 @@ async fn k12_5_3_the_first_frame_is_ready_with_the_slots_and_the_egress() {
     };
     assert_eq!(
         (ready.slots, ready.egress, ready.protocol),
-        (2, Egress::Restricted, 2)
+        (2, Egress::Restricted, 3)
     );
     assert_eq!(ready.limits, RESTRICTED.limits);
     assert!(ready.catalogue.is_empty() && ready.installed.is_empty() && ready.runs.is_empty());

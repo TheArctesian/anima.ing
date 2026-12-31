@@ -24,7 +24,7 @@ use super::super::{
     choice::{self, Lack},
     compose,
     forge::PushToken,
-    hub::{RUN_SECONDS, ask_install},
+    hub::RUN_SECONDS,
 };
 use super::{HubSessions, follow};
 use crate::{
@@ -101,18 +101,14 @@ const fn program_of(program: remote::Program) -> Program {
 
 /// The active runs of the runner when it passes the gates of a session of `program` but the warning
 /// of THR-290, which the start checks: the load of the hub in the pick of "any device" (THR-291).
-pub(super) async fn load(
-    sessions: &HubSessions,
-    (program, account): (remote::Program, Option<Uuid>),
-) -> Option<u32> {
+pub(super) async fn load(sessions: &HubSessions, program: remote::Program) -> Option<u32> {
     let running = &sessions.running;
     let program = program_of(program);
     let view = running.link.view();
     if choice::runner_lacks(program, &view).is_some() {
         return None;
     }
-    let account = account.map(Into::into);
-    match store::sign_ins::usable(&running.pool, (program, account)).await {
+    match store::sign_ins::usable(&running.pool, (program, None)).await {
         Ok(copy) => copy.map(|_| view.active_runs),
         Err(error) => {
             tracing::warn!(job = "bot_runs", %error, "the copy of a sign-in on the hub was not read");
@@ -132,12 +128,9 @@ async fn gates(
     match choice::runner_lacks(program, &running.link.view()) {
         Some(Lack::Runner) => return Err(HubRefusal::RunnerNotReady),
         Some(Lack::Program) => {
-            ask_install(
-                &running.link,
-                &sessions.installs,
-                program,
-                running.clock.now(),
-            );
+            running
+                .link
+                .ask_install(runner::on_channel(program), running.clock.now());
             return Err(HubRefusal::ProgramNotInstalled);
         }
         None => {}

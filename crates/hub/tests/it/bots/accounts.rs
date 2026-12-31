@@ -16,6 +16,7 @@ const RENAME: &str = "mutation($id: ID!, $label: String!) { \
 const DEFAULT: &str =
     "mutation($id: ID!) { setDefaultHubAgentAccount(id: $id) { label isDefault bots } }";
 const REMOVE: &str = "mutation($id: ID!) { removeHubAgentAccount(id: $id) }";
+const REVISION: &str = "query($id: ID!) { bot(id: $id) { revision } }";
 const STATE: &str = "query($id: ID!) { bot(id: $id) { state reason account } }";
 
 async fn listed(bots: &Bots) -> Vec<Value> {
@@ -159,6 +160,12 @@ async fn thr_342_the_hub_moves_no_bot_to_a_different_account(pool: PgPool) {
         json!({ "state": "BROKEN", "reason": "HUB_SIGN_IN_MISSING", "account": work }),
         "the bot keeps the account that it names"
     );
+    let silent = json!({ "id": named, "revision": 1, "input": input("named", "Read less.") });
+    let changed = bots.post(&change_query(), silent).await;
+    assert!(changed["errors"].is_null(), "{changed}");
+    let bot = bots.post(STATE, json!({ "id": named })).await;
+    assert_eq!(bot["data"]["bot"]["state"], "BROKEN", "{bot}");
+    assert_eq!(bot["data"]["bot"]["account"], work, "{bot}");
     assert_eq!(
         actions(&pool).await,
         [
@@ -247,4 +254,57 @@ async fn thr_264_after_a_restore_an_account_says_that_its_value_is_missing(pool:
         (&left[0]["state"], &left[0]["failure"]),
         (&json!("NEEDS_SIGN_IN"), &json!("VALUE_MISSING"))
     );
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn thr_342_a_change_that_does_not_say_the_account_keeps_it(pool: PgPool) {
+    let bots = Bots::new(&pool).await;
+    let work = add_account(&pool, "Work", b"{}").await;
+    let id = active(&bots, "kept", Some(&work)).await;
+    let silent = input("kept", "Read the logs each day.");
+    let mut by_default = silent.clone();
+    by_default["account"] = Value::Null;
+    let mut named = silent.clone();
+    named["account"] = json!(work);
+    let mut other_program = silent.clone();
+    other_program["program"] = json!("claude_code");
+    for (n, (definition, account)) in [
+        (silent, json!(work)),
+        (by_default, Value::Null),
+        (named, json!(work)),
+        (other_program, Value::Null),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let before = bots.post(REVISION, json!({ "id": id })).await;
+        let revision = &before["data"]["bot"]["revision"];
+        let asked = json!({ "id": id, "revision": revision, "input": definition });
+        let answer = bots.post(&change_query(), asked).await;
+        assert!(answer["errors"].is_null(), "change {n}: {answer}");
+        assert_eq!(*revision, json!(n + 1), "change {n}");
+        let bot = bots.post(STATE, json!({ "id": id })).await;
+        assert_eq!(bot["data"]["bot"]["account"], account, "change {n}: {bot}");
+    }
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn thr_281_only_a_person_reads_the_computer_of_a_copy_in_the_audit_log(pool: PgPool) {
+    const AUDIT: &str = "{ audit { edges { node { targetType targetId change } } } }";
+    let bots = Bots::new(&pool).await;
+    let first = listed(&bots).await[0]["id"].clone();
+    let renamed = bots
+        .post(RENAME, json!({ "id": first, "label": "Home" }))
+        .await;
+    assert!(renamed["errors"].is_null(), "{renamed}");
+    let by_person = bots.post(AUDIT, json!({})).await;
+    assert!(by_person.to_string().contains(DEVICE), "{by_person}");
+    let key = bots.key("READ").await;
+    let by_key = bots.hub.post(Some(&key), AUDIT, json!({})).await;
+    let by_agent = bots.as_agent(AUDIT, json!({})).await;
+    for read in [by_key, by_agent] {
+        let text = read.to_string();
+        assert!(text.contains("agent.account.rename"), "{read}");
+        assert!(!text.contains(DEVICE), "{read}");
+    }
 }

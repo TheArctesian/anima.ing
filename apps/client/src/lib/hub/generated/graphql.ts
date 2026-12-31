@@ -41,7 +41,7 @@ export type AgentSessionReadState =
 export type AgentSessionStartInput = {
   /** The mode of THR-033. Absent: the first mode of THR-033. The ceiling that the owner set at the machine still applies (K10 Section 6.5 A). */
   access?: string | null | undefined;
-  /** As BotInput.account: an account of the hub (THR-342). */
+  /** As BotInput.account: an account of the hub (THR-342). With anyDevice the session starts on the hub. */
   account?: string | null | undefined;
   /** NEW (R-800). True: the hub picks the least busy machine that can take this start, the hub and the nodes as equals (THR-291). With device or folder, VALIDATION. No machine: UNAVAILABLE with the sentence "No machine can take this session now." */
   anyDevice?: boolean;
@@ -479,7 +479,7 @@ export type BotImportSource =
 
 /** The whole definition of a bot. makeBot and changeBot take the same input. */
 export type BotInput = {
-  /** An account of the hub (THR-342). Null: the default account of the program. VALIDATION with a place that is a computer: the profile of that computer applies there (R-784). */
+  /** An account of the hub (THR-342). Null: the default account of the program. Left out in changeBot: the bot keeps its account while its program and its place can use it. With anyDevice each run stays on the hub, because the hub holds the account. VALIDATION with a place that is a computer: the profile of that computer applies there (R-784). */
   account?: string | null | undefined;
   /** NEW (R-800). True: any device (THR-291). With a place, VALIDATION. */
   anyDevice?: boolean;

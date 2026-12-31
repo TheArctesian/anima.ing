@@ -7,7 +7,7 @@ use std::{collections::HashMap, time::Duration};
 use anima_runner_channel::{
     admission::{self, Admission, Need},
     message::{
-        Code, Egress, Limits, Program, RefreshOutcome, RunKind, RunState,
+        Code, Egress, Limits, RefreshOutcome, RunKind, RunState,
         from_hub::{Git, Start},
         from_runner::ReadyRun,
     },
@@ -47,7 +47,6 @@ pub struct Commanded {
 }
 
 struct Entry {
-    program: Program,
     /// The account of the hub whose sign-in the run holds.
     account: Uuid,
     /// The revision that the run holds: the one of `start`, or of its last `kept` refresh.
@@ -147,7 +146,6 @@ impl Runs {
             (None, None)
         };
         let entry = Entry {
-            program: start.program,
             account: start.sign_in.account,
             copy: start.sign_in.copy,
             state: RunState::Preparing,
@@ -237,7 +235,7 @@ impl Runs {
         self.entries.get(&run).map_or(0, |entry| entry.acked)
     }
 
-    /// Stops each run of `program` that holds revision `copy` or an older one
+    /// Stops each run of `account` that holds revision `copy` or an older one
     /// (`forgetSignIn`, OD-THR157), and gives them.
     pub fn forget(&mut self, account: Uuid, copy: u64) -> Vec<Uuid> {
         let runs: Vec<Uuid> = self

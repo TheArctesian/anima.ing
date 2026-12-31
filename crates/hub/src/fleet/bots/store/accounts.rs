@@ -82,6 +82,19 @@ pub(in crate::fleet::bots) async fn lock(
     Ok(())
 }
 
+/// Locks the rows of the accounts of `program` until the transaction ends, by ID, as
+/// [`super::sign_ins::forget_device`] does. Each change locks the account first and its value second.
+pub(in crate::fleet::bots) async fn hold(
+    conn: &mut PgConnection,
+    program: Program,
+) -> Result<(), Error> {
+    sqlx::query("SELECT 1 FROM bots.agent_accounts WHERE program = $1 ORDER BY id FOR UPDATE")
+        .bind(program.as_str())
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
 /// Each account, of `program` only when it is set: by program, the default first, then by label.
 pub(in crate::fleet::bots) async fn list(
     conn: impl PgExecutor<'_>,

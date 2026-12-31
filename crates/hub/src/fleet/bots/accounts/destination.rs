@@ -117,8 +117,8 @@ impl Destination {
 /// The first of "Account 1", "Account 2" and so on that is free.
 fn next_label(accounts: &[Account]) -> String {
     let taken = |label: &String| accounts.iter().any(|account| account.label == *label);
-    (1..)
-        .map(|number: u32| format!("Account {number}"))
+    (1..=accounts.len() + 1)
+        .map(|number| format!("Account {number}"))
         .find(|label| !taken(label))
         .unwrap_or_default()
 }

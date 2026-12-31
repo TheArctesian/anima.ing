@@ -275,6 +275,17 @@ impl Bot {
         format!("@anima-{}", self.definition.name)
     }
 
+    /// Whether each run is on the hub: its place, or any device with an account that the hub holds
+    /// (THR-342).
+    #[must_use]
+    pub const fn on_hub_only(&self) -> bool {
+        match self.definition.place {
+            Place::Hub => true,
+            Place::AnyDevice => self.definition.account.is_some(),
+            Place::Node { .. } => false,
+        }
+    }
+
     /// The state and its reason (THR-284), from the record alone. A pause comes first; then a
     /// bot on the hub with no copy of the sign-in of its program is Broken (THR-264: "the bot is
     /// Broken until the person names a node again"); then a bot waits for the confirmation of its
@@ -284,7 +295,7 @@ impl Bot {
     pub const fn state(&self) -> (State, Option<Reason>) {
         if self.paused {
             (State::Paused, None)
-        } else if matches!(self.definition.place, Place::Hub) && !self.hub_sign_in {
+        } else if self.on_hub_only() && !self.hub_sign_in {
             (State::Broken, Some(Reason::HubSignInMissing))
         } else if self.terms.is_none() {
             (State::Waiting, Some(Reason::TermsNotConfirmed))

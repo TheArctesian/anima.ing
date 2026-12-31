@@ -1,12 +1,13 @@
 //! The label of an account, and the move of the sign-ins that a hub of before the accounts kept
 //! (THR-341, THR-343, task TH255).
 
+use chrono::DateTime;
 use sqlx::PgPool;
 
 use super::{Account, Kind, State, label, list, move_earlier};
 use crate::{
     fleet::{
-        bots::{Error, model::Program, runner::start_sign_in},
+        bots::{Error, model::Program, runner::start_sign_in, sign_ins::remove_from_device},
         credentials::{Secret, Vault, test_vault},
     },
     ids::DeviceId,
@@ -49,10 +50,18 @@ async fn accounts(pool: &PgPool) -> Vec<Account> {
 }
 
 #[test]
-fn thr_341_a_label_has_1_to_40_characters_and_no_control_character() {
+fn thr_341_a_label_has_1_to_40_characters_that_a_person_sees() {
     assert_eq!(label("  Work ").unwrap(), "Work");
+    assert_eq!(label("👩\u{200d}💻").unwrap(), "👩\u{200d}💻");
     assert_eq!(label(&"é".repeat(40)).unwrap().chars().count(), 40);
-    for bad in ["", " \t ", "a\u{7}b", &"é".repeat(41)] {
+    for bad in [
+        "",
+        " \t ",
+        "a\u{7}b",
+        "a\u{200b}b",
+        "a\u{202e}b",
+        &"é".repeat(41),
+    ] {
         assert!(matches!(label(bad), Err(Error::Invalid(_))), "{bad:?}");
     }
 }
@@ -133,4 +142,15 @@ async fn thr_343_a_row_that_does_not_open_stays_and_stops_no_other(pool: PgPool)
     let moved = accounts(&pool).await;
     assert_eq!(moved.len(), 1);
     assert_eq!(moved[0].program, Program::Codex);
+}
+
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
+async fn thr_264_a_sign_out_also_deletes_an_earlier_copy_that_did_not_open(pool: PgPool) {
+    let vault = test_vault();
+    let device: DeviceId = DEVICE.parse().unwrap();
+    earlier(&pool, &vault, (Program::Codex, Some(device))).await;
+    let mut conn = pool.acquire().await.unwrap();
+    let gone = remove_from_device(&mut conn, (device, None), DateTime::UNIX_EPOCH).await;
+    assert_eq!(gone.unwrap(), []);
+    assert_eq!(left(&pool).await, 0);
 }

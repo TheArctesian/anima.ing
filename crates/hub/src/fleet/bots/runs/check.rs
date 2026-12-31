@@ -14,7 +14,7 @@ use anima_runner_channel::{
     },
     secret::Prompt,
 };
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::PgPool;
 use tokio::sync::mpsc;
 use uuid::Uuid;
@@ -73,7 +73,7 @@ pub struct Check {
 pub async fn start(check: Check, id: AgentAccountId, trail: Trail<'_>) -> Result<Used, Error> {
     let mut tx = check.pool.begin().await?;
     let account = accounts::used(&mut tx, id).await?.account;
-    lacks(&check.link, account.program)?;
+    lacks(&check.link, account.program, trail.now)?;
     let checking = check.link.check(id).ok_or(Error::Checking)?;
     let now = trail.now;
     if !store::tested(&mut tx, id, (now, now - EVERY)).await? {
@@ -103,13 +103,12 @@ pub async fn start(check: Check, id: AgentAccountId, trail: Trail<'_>) -> Result
 
 /// Refuses a runner that cannot take the test; one that lacks the program gets the request to install
 /// it, as for the run of a bot.
-fn lacks(link: &Link, program: Program) -> Result<(), Error> {
+fn lacks(link: &Link, program: Program, now: DateTime<Utc>) -> Result<(), Error> {
     match choice::runner_lacks(program, &link.view()) {
         None => Ok(()),
         Some(Lack::Runner) => Err(Error::NoRunner),
         Some(Lack::Program) => {
-            link.install(Uuid::now_v7(), on_channel(program))
-                .map_err(|_| Error::NoRunner)?;
+            link.ask_install(on_channel(program), now);
             Err(Error::Installing)
         }
     }

@@ -1,7 +1,7 @@
 //! The K1 types of a bot (contracts/schema.graphql; TH188, R-768) and their mapping from
 //! the record.
 
-use async_graphql::{ID, InputObject, SimpleObject};
+use async_graphql::{ID, InputObject, MaybeUndefined, SimpleObject};
 use chrono::{DateTime, Utc};
 
 use super::super::{
@@ -242,8 +242,9 @@ pub(super) struct BotInput {
     place: Option<BotPlaceInput>,
     #[graphql(default)]
     any_device: bool,
-    /// An account of the hub (THR-342); null for the default of the program. Not with a computer.
-    account: Option<ID>,
+    /// An account of the hub (THR-342); null for the default of the program. Not with a computer. Left
+    /// out in a change, the bot keeps its account while its program and its place can use it.
+    pub(super) account: MaybeUndefined<ID>,
     instructions: String,
     schedule: Option<BotScheduleInput>,
     #[graphql(default)]
@@ -275,7 +276,7 @@ impl From<BotInput> for Draft {
             repository: input.repository_id.0,
             place: input.place.map(|place| (place.device_id.0, place.folder)),
             any_device: input.any_device,
-            account: input.account.map(|account| account.0),
+            account: input.account.take().map(|account| account.0),
             instructions: input.instructions,
             schedule: input.schedule.map(|schedule| DraftSchedule {
                 time: schedule.time,

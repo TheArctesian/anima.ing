@@ -120,12 +120,13 @@ fn warn_without_probe_deny(config: &Config) {
     }
 }
 
-async fn database(config: &Config) -> Result<PgPool, StartError> {
+async fn database(config: &Config, vault: &Vault) -> Result<PgPool, StartError> {
     let pool = connect(config).await?;
     events::check_runtime_role(&pool).await?;
     history::require_schema(&mut *pool.acquire().await?).await?;
     link_audit_entries(&pool).await?;
     permit_networks(&pool, config).await?;
+    move_sign_ins(&pool, vault).await?;
     Ok(pool)
 }
 
@@ -200,10 +201,9 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let bucket = release_bucket(&config)?;
     #[cfg(unix)]
     let artifacts = artifact_store(config.artifact_storage.clone(), clock.clone()).await?;
-    let pool = database(&config).await?;
+    let pool = database(&config, &vault).await?;
     let policy = address_policy(&config);
     let live = open_sessions(&pool, clock.now(), &policy).await?;
-    move_sign_ins(&pool, &vault).await?;
     tracing::info!(listen = %listening.local_addr()?, "hub started");
     let bus = Bus::new(BUS_CAPACITY);
     // A hosted hub's own checks are ready before the scheduler runs.

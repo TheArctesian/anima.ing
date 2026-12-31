@@ -61,14 +61,15 @@ pub async fn record_reported(
     let mut removed = Vec::new();
     if replaced {
         for (program, ..) in rows.iter().filter(|row| row.1 == SignInState::SignedOut) {
-            for copy in remove_from_device(&mut *conn, (device, Some(*program)), now).await? {
-                Trail::new(bus, (Operator::hub(), HUB_CLIENT), now)
-                    .write(&mut *conn, removed_entry(&copy, Removal::SignedOut))
-                    .await
-                    .map_err(Error::Audit)?;
-                removed.push(copy);
-            }
+            removed.extend(remove_from_device(&mut *conn, (device, Some(*program)), now).await?);
         }
+    }
+    // Last: an entry holds the lock of the audit chain until the commit.
+    for copy in &removed {
+        Trail::new(bus, (Operator::hub(), HUB_CLIENT), now)
+            .write(&mut *conn, removed_entry(copy, Removal::SignedOut))
+            .await
+            .map_err(Error::Audit)?;
     }
     Ok(Reported {
         receipt: SignInsReceipt { revision },

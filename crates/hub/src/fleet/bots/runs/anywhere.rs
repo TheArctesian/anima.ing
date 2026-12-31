@@ -16,6 +16,7 @@ pub use self::piece::{Launched, PieceStarts, Queued, Spot, System, launched, pie
 use super::super::{
     Error,
     model::{Bot, Program, Reason},
+    runner::on_channel,
     schedule::{Nodes, Start as NodeStart},
     store::runs as stored,
 };
@@ -67,7 +68,7 @@ async fn candidates(
         _ if for_lead => false,
         None => bot.hub_sign_in && starter.limited(bot, None, now).await? == Some(false),
         Some(choice::Lack::Program) => {
-            starter.ask_install(program, now);
+            running.link.ask_install(on_channel(program), now);
             false
         }
         Some(choice::Lack::Runner) => false,
@@ -78,7 +79,13 @@ async fn candidates(
         load: view.active_runs,
         last_run: last.get(&None).copied(),
     }];
-    let nodes = offering(&running.pool, bot).await?;
+    let nodes = if bot.definition.account.is_some() {
+        // The hub holds the account, so a run waits for the hub and never moves to the sign-in of a node
+        // (THR-342).
+        Vec::new()
+    } else {
+        offering(&running.pool, bot).await?
+    };
     let devices: Vec<DeviceId> = nodes.iter().map(|(device, _)| *device).collect();
     let loads = agent_threads::active_threads(&running.pool, &devices).await?;
     for (device, folder) in nodes {

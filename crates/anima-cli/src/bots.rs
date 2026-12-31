@@ -8,6 +8,7 @@
 //! MCP tool `anima_bot_import_preview` reads only a repository or a link, never local files.
 //! `anima code runner` (TH215) reads the runner of the hub that runs the bots.
 
+pub mod change;
 pub mod definition;
 pub mod documents;
 pub mod import;

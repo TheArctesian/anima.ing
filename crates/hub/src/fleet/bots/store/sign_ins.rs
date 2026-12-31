@@ -43,6 +43,15 @@ pub(in crate::fleet::bots) struct Stored {
 /// The key ID, the nonce and the ciphertext of a sealed value.
 type Parts = (String, Vec<u8>, Vec<u8>);
 type Row = (AgentAccountId, String, Option<DeviceId>, DateTime<Utc>, i64);
+/// A [`Row`] whose value is gone, and whether its account started to need a sign-in by that.
+type GoneRow = (
+    AgentAccountId,
+    String,
+    Option<DeviceId>,
+    DateTime<Utc>,
+    i64,
+    bool,
+);
 
 fn copied((account, program, device, copied_at, copy): Row) -> Result<CopiedSignIn, Error> {
     Ok(CopiedSignIn {
@@ -143,12 +152,31 @@ pub(in crate::fleet::bots) async fn refresh(
 }
 
 /// Deletes the value of each account that is a copy from `device`, of `program` only when it is set.
-/// The accounts stay, and need a new sign-in (THR-348). Returns the deleted copies.
+/// The accounts stay, and need a new sign-in (THR-348). Returns the deleted copies, each
+/// with whether its account started to need a sign-in by that.
 pub(in crate::fleet::bots) async fn forget_device(
     conn: &mut PgConnection,
     (device, program): (DeviceId, Option<Program>),
 ) -> Result<Vec<(CopiedSignIn, bool)>, Error> {
-    let rows: Vec<(AgentAccountId, String, Option<DeviceId>, DateTime<Utc>, i64, bool)> = sqlx::query_as(
+    let programs: Vec<&str> = Program::ALL
+        .into_iter()
+        .filter(|known| program.is_none_or(|program| program == *known))
+        .map(Program::as_str)
+        .collect();
+    for lock_or_delete in [
+        // The account first and its value second, as each other change of an account.
+        "SELECT 1 FROM bots.agent_accounts WHERE device_id = $1 AND program = ANY($2) \
+         ORDER BY id FOR UPDATE",
+        // A copy of before the accounts that did not open stays there (THR-343).
+        "DELETE FROM bots.hub_sign_ins WHERE device_id = $1 AND program = ANY($2)",
+    ] {
+        sqlx::query(lock_or_delete)
+            .bind(device)
+            .bind(&programs)
+            .execute(&mut *conn)
+            .await?;
+    }
+    let rows: Vec<GoneRow> = sqlx::query_as(
         "WITH gone AS (DELETE FROM bots.agent_account_values AS value \
          USING bots.agent_accounts AS account \
          WHERE account.id = value.account_id AND account.device_id = $1 \
@@ -161,13 +189,7 @@ pub(in crate::fleet::bots) async fn forget_device(
          gone.started",
     )
     .bind(device)
-    .bind(
-        Program::ALL
-            .into_iter()
-            .filter(|known| program.is_none_or(|program| program == *known))
-            .map(Program::as_str)
-            .collect::<Vec<_>>(),
-    )
+    .bind(&programs)
     .fetch_all(conn)
     .await?;
     rows.into_iter()

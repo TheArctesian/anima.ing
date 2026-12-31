@@ -1,4 +1,8 @@
-use super::super::{accounts, model::Program, runner, sign_ins};
+use super::super::{
+    accounts::{self, State},
+    model::Program,
+    runner, sign_ins,
+};
 use crate::{
     api_errors::schema_dependency,
     fleet::{
@@ -55,13 +59,27 @@ impl WorkspaceSignIn for Sender {
             .await
             .map_err(|_| ())?
             .into_iter()
-            .find(|used| used.account.device == Some(source))
-            .ok_or(())?;
+            .filter(|used| used.account.device == Some(source))
+            .map(|used| used.account)
+            .filter(|account| !matches!(account.state, State::NeedsSignIn(_)))
+            .collect::<Vec<_>>();
+        // Two working copies from one computer are two accounts of the person, and nothing says which one.
+        let [selected] = selected.as_slice() else {
+            return Err(());
+        };
         let vault = schema_dependency::<Vault>(ctx).map_err(|_| ())?;
-        let copy = runner::start_sign_in(pool, vault, (program, Some(selected.account.id)))
+        let copy = runner::start_sign_in(pool, vault, (program, Some(selected.id)))
             .await
             .map_err(|_| ())?;
         permitted(pool, source, program).await?;
+        // The value is still the one of `source`: no new sign-in took its place since the list.
+        let mut conn = pool.acquire().await.map_err(|_| ())?;
+        let now = accounts::used(&mut conn, selected.id)
+            .await
+            .map_err(|_| ())?;
+        if now.account.device != Some(source) || now.account.signed_in_at != selected.signed_in_at {
+            return Err(());
+        }
         delivery.write(copy.bytes.expose()).await
     }
 }

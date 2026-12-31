@@ -51,12 +51,23 @@ fn bot_id(id: &ID) -> Result<BotId> {
 
 /// Checks the input and what it names (THR-263, THR-264, OD-THR143). On a one-click hub the place
 /// "the hub" becomes the node of the same computer (R-782).
-async fn checked(ctx: &Context<'_>, input: BotInput) -> Result<Definition> {
+async fn checked(
+    ctx: &Context<'_>,
+    input: BotInput,
+    keeps_account_of: Option<BotId>,
+) -> Result<Definition> {
     let definition = definition::check(input.into()).map_err(|refusals| refused(&refusals))?;
-    let definition = this_computer::placed(ctx, definition).await?;
-    super::accounts::verify(pool(ctx)?, &definition)
-        .await
-        .map_err(to_graphql)?;
+    let mut definition = this_computer::placed(ctx, definition).await?;
+    if let Some(bot) = keeps_account_of {
+        // Not verified: a bot whose account was removed takes the change and stays Broken.
+        definition.account = super::accounts::kept(pool(ctx)?, bot, &definition)
+            .await
+            .map_err(to_graphql)?;
+    } else {
+        super::accounts::verify(pool(ctx)?, &definition)
+            .await
+            .map_err(to_graphql)?;
+    }
     super::verify(pool(ctx)?, &definition)
         .await
         .map_err(to_graphql)?;
@@ -170,7 +181,7 @@ impl Mutation {
     /// Makes a bot (THR-261 to THR-263). Write.
     #[graphql(guard = "Authenticated")]
     async fn make_bot(&self, ctx: &Context<'_>, input: BotInput) -> Result<Bot> {
-        let definition = checked(ctx, input).await?;
+        let definition = checked(ctx, input, None).await?;
         let trail = Trail::from_context(ctx)?;
         let mut tx = begin(ctx).await?;
         let bot = super::make(&mut tx, &definition, trail.now)
@@ -198,7 +209,8 @@ impl Mutation {
         input: BotInput,
     ) -> Result<Bot> {
         let id = bot_id(&id)?;
-        let definition = checked(ctx, input).await?;
+        let left_out = input.account.is_undefined();
+        let definition = checked(ctx, input, left_out.then_some(id)).await?;
         let trail = Trail::from_context(ctx)?;
         let mut tx = begin(ctx).await?;
         let (before, after) = super::change(&mut tx, (id, revision), &definition, trail.now)

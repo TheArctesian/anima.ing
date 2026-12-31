@@ -35,8 +35,8 @@ mod tests;
 mod thread;
 
 use std::{
-    collections::{HashMap, HashSet},
-    sync::{Arc, Mutex, PoisonError},
+    collections::HashSet,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
 
@@ -108,12 +108,15 @@ pub struct Round {
 pub struct Starter {
     running: Arc<Running>,
     followed: Arc<Mutex<HashSet<Uuid>>>,
-    installs: Arc<Installs>,
     pace: MutationPace,
 }
 
-/// When the hub last asked the runner to install each program.
-type Installs = Mutex<HashMap<anima_runner_channel::message::Program, DateTime<Utc>>>;
+impl Starter {
+    /// The runs on the hub that this process follows.
+    fn held_runs(&self) -> MutexGuard<'_, HashSet<Uuid>> {
+        self.followed.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
 /// Whether the account that `device` uses for `program` is Limited at `now`; `None` when its limits
 /// cannot be read.
@@ -139,7 +142,6 @@ impl Starter {
         Self {
             running: Arc::new(running),
             followed: Arc::default(),
-            installs: Arc::default(),
             pace: MutationPace::default(),
         }
     }
@@ -149,15 +151,12 @@ impl Starter {
     /// is taken for an orphan (security read of TH210).
     pub async fn take_sessions(&self) {
         sessions::end_orphans(&self.running).await;
-        let sessions = sessions::HubSessions::new(&self.running, &self.installs);
+        let sessions = sessions::HubSessions::new(&self.running);
         self.running.link.hub_place().serve(Arc::new(sessions));
     }
 
     fn follows(&self, run: Uuid) -> bool {
-        self.followed
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .contains(&run)
+        self.held_runs().contains(&run)
     }
 
     /// One round at `now`.
