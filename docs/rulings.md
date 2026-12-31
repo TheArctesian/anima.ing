@@ -11107,3 +11107,27 @@ link to the page of the account where a card is added or changed. The card numbe
 application, `anima billing` and the MCP tool never take card data.
 
 It does not decide: a different layout of the account panel, the history of charges, or a release.
+
+## R-NEW-agentaccounts — Several accounts for each agent program on the hub, with API keys and a state
+
+Operator, 2026-12-31, in chat: "Approve option A". The words were relayed to the session that builds it, not first-hand. The question that
+they answered: "Do you approve option A, so the agents session can build several accounts per agent, API keys and account status on the hub?"
+
+It decides OD-THR168 (option A) and, under CON-001, the contract text in
+[agent-accounts-k1.graphql](../contracts/proposed/agent-accounts-k1.graphql) and
+[agent-accounts.md](../contracts/proposed/agent-accounts.md) as they were in commit b21d770f20:
+
+1. **Accounts (THR-341 to THR-350).** The hub can hold several accounts for each agent program: a sign-in of its own, a copy from a computer or
+   an API key. Each has a label, a state that comes from real results, and a test that a person or a write token starts. The tasks TH255 to TH259
+   can be built.
+2. **The rules on logins.** BOT-020 and BOT-079 permit the logins that the person adds, each for the work that the person gives it. BOT-021 and
+   BOT-033 permit an API key that the person gives to the hub. The hub still never moves work from one account to a different one.
+3. **Costs that the operator heard before the answer.** The hub holds more secrets. They are encrypted and not in a backup, so a restore needs new
+   sign-ins. An agent can read the key of its own run, and the form advises a key with a spending limit. After a return to an older hub version these
+   bots stop until a new sign-in.
+
+The operator also said on 2026-12-31, in chat (relayed): "Big thing throughout this entire thing is minimsing friction". So a person with one
+account for a program sees no choice of account.
+
+It does not decide: a merge into `dev`, a release, the use of a real account, or a change of the meaning of the contract text. The separate
+security review (TH259) stays necessary.

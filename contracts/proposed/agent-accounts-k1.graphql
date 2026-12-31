@@ -1,6 +1,6 @@
-# K1 text PROPOSED (2026-12-31), NOT approved (CON-001): the accounts of agent programs on the hub (THR-341 to THR-350).
+# K1 text for the accounts of agent programs on the hub (THR-341 to THR-350). Approved under CON-001 (R-NEW-agentaccounts).
 # HubAgentAccount is not AgentAccount, which is an account that a computer reports, with its limits.
-# Do not build the hub from it before a ruling. The other parts (K2, K3 storage, K12) are in agent-accounts.md beside this file.
+# The hub does not serve it yet. The other parts (K2, K3 storage, K12) are in agent-accounts.md beside this file.
 # The task that serves a definition moves it into schema.graphql in the same commit.
 #
 # "Person only": a login, browser or command-line token. Never an API key. FORBIDDEN also for a request that declares an AI agent
