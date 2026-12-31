@@ -96,7 +96,7 @@ async fn check(
                     source: Source::Access,
                     device: None,
                     message: format!(
-                        "Operator {} cannot approve with a code for an hour, after {WRONG_CODES} wrong TOTP codes.",
+                        "Operator {} cannot approve with a code for an hour, after {WRONG_CODES} wrong TOTP codes. If it was not you, sign out of the app and of the anima command.",
                         operator.name
                     ),
                     actor: operator.actor.kind(),

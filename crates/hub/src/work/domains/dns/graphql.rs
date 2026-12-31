@@ -55,6 +55,16 @@ fn by_person(ctx: &Context<'_>) -> Result<bool> {
     )
 }
 
+/// The accounts, with a limit on the requests to the provider when a program asks.
+fn asked_by(ctx: &Context<'_>) -> Result<DnsAccounts> {
+    let dns = schema_dependency::<DnsAccounts>(ctx)?;
+    Ok(if by_person(ctx)? {
+        dns.clone()
+    } else {
+        dns.for_a_program()
+    })
+}
+
 /// A program on the computer of the person can use the sign-in of the app or of the command, so
 /// there the second factor says that it is the person. A browser session needs no code.
 async fn is_there(ctx: &Context<'_>, code: Option<&str>) -> Result<()> {
@@ -182,10 +192,8 @@ impl Query {
     /// Each domain that the account reaches now, by name. The hub asks the provider.
     #[graphql(guard = "Authenticated")]
     async fn dns_domains(&self, ctx: &Context<'_>, account: ID) -> Result<Vec<DnsDomain>> {
-        let dns = schema_dependency::<DnsAccounts>(ctx)?;
-        let by_person = by_person(ctx)?;
+        let dns = asked_by(ctx)?;
         let domains = async {
-            dns.paced(by_person)?;
             let account = dns.account(account_id(&account)?).await?;
             dns.domains(&account).await
         };
@@ -201,10 +209,8 @@ impl Query {
         account: ID,
         domain: ID,
     ) -> Result<Vec<DnsRecord>> {
-        let dns = schema_dependency::<DnsAccounts>(ctx)?;
-        let by_person = by_person(ctx)?;
+        let dns = asked_by(ctx)?;
         let records = async {
-            dns.paced(by_person)?;
             let account = dns.account(account_id(&account)?).await?;
             dns.records(&account, &domain).await
         };
@@ -215,7 +221,7 @@ impl Query {
     /// One proposed change with its state.
     #[graphql(guard = "Authenticated")]
     async fn dns_change(&self, ctx: &Context<'_>, id: ID) -> Result<DnsChange> {
-        let dns = schema_dependency::<DnsAccounts>(ctx)?;
+        let dns = asked_by(ctx)?;
         let change = async { dns.change(change_id(&id)?).await };
         change.await.map(DnsChange).map_err(Error::into_graphql)
     }
@@ -273,10 +279,9 @@ impl Mutation {
         ctx: &Context<'_>,
         input: DnsChangeInput,
     ) -> Result<DnsChange> {
-        let dns = schema_dependency::<DnsAccounts>(ctx)?;
+        let dns = asked_by(ctx)?;
         let by_person = by_person(ctx)?;
         let change = async {
-            dns.paced(by_person)?;
             let account = account_id(&input.account)?;
             let domain = input.domain.to_string();
             dns.propose((account, &domain), input.asked()?, by_person)

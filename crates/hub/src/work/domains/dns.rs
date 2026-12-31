@@ -15,7 +15,7 @@ mod store;
 
 use std::{
     net::{IpAddr, Ipv4Addr},
-    sync::{Arc, PoisonError},
+    sync::Arc,
 };
 
 use sqlx::PgPool;
@@ -30,7 +30,7 @@ use crate::{
     },
 };
 use error::Error;
-use pace::Pace;
+use pace::{Pace, Paced};
 
 /// Who asked, and from where.
 type Who = (Operator, ClientAddr);
@@ -73,13 +73,16 @@ impl DnsAccounts {
         }
     }
 
-    /// Refuses a program that makes the hub ask the provider too often.
-    fn paced(&self, by_person: bool) -> Result<(), Error> {
-        let mut programs = (self.programs.lock()).unwrap_or_else(PoisonError::into_inner);
-        if by_person || programs.takes(self.clock.now()) {
-            Ok(())
-        } else {
-            Err(Error::Paced)
+    /// The same accounts for a program: its requests to the provider have a limit.
+    fn for_a_program(&self) -> Self {
+        let caller = Arc::new(Paced {
+            caller: self.caller.clone(),
+            pace: self.programs.clone(),
+            clock: self.clock.clone(),
+        });
+        Self {
+            caller,
+            ..self.clone()
         }
     }
 

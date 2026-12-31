@@ -32,11 +32,22 @@ that proves the rule.
 | A change that no approval can write cost the person a code | Low | The hub refuses it before it asks for the code |
 | A read that began before the write ended could say that the write did not arrive | Low | The time of the question counts, not the time of the answer |
 | Proposals at the same time could pass the limit of 50 | Low | They count one after the other |
-| A program could use up the requests of the token at the provider | Low | 60 reads in a minute for all programs together; a person has no such limit |
+| A program could use up the requests of the token at the provider | Low | 120 requests in a minute for all programs together; a person has no such limit |
 | A copy of the note on a different record made that record one of Anima | Low | A new record must also have the kind and the name of the change, and be the only one |
 
-The corrections of this third look were read by the session that wrote them and checked by tests. The reviewer read them again: see the
-last paragraph of this section.
+The same reviewer then read these corrections. The two High findings are closed, and so are the others but the limit of the requests:
+it counted the calls of the hub and not the requests to the provider, and `dnsChange` had none. It now counts each request, at the one
+place where a request of a program leaves the hub. No reviewer has read that last correction; the tests check it.
+
+The reviewer names two things that stay:
+
+- A program with the sign-in of the app can give wrong codes on purpose, so that no code approves for an hour, again and again. It stops
+  approvals and permits none. A browser session still approves, a new second factor opens the codes again, and the warning says to sign
+  out of the app and of the command.
+- A right code of the person starts the count again, so a program can make at most four more guesses for each approval of the person.
+
+No test has: the limits of 45 seconds and 32 MiB for one list, guesses in parallel requests or over a socket (guesses in one request and
+with two sign-ins have one), and a request that ends during its write.
 
 What stays, and why:
 

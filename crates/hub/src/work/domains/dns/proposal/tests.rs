@@ -182,6 +182,9 @@ fn a_write_arrived_only_when_the_records_show_this_change() {
         Some("7"),
         "a person changed it after the write"
     );
+    let mut copy = ours.clone();
+    copy.id = "9".to_owned();
+    assert_eq!(arrived(&made, &[ours.clone(), copy]), None, "two of them");
     let elsewhere = change(Action::Replace, Some("8"), Some(after.content));
     assert_eq!(arrived(&elsewhere, &[ours.clone()]), None);
     let gone = change(Action::Remove, Some("7"), None);

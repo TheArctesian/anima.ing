@@ -30,8 +30,6 @@ pub enum Error {
     },
     #[error("{0}")]
     Conflict(&'static str),
-    #[error("Programs asked the DNS provider too often. Try again in a minute.")]
-    Paced,
     #[error("{0}")]
     NotFound(&'static str),
 }
@@ -39,9 +37,7 @@ pub enum Error {
 impl Error {
     pub(super) fn into_graphql(self) -> GraphQlError {
         let code = match &self {
-            Self::Provider(Fault::Unavailable | Fault::Limited) | Self::Paced => {
-                ErrorCode::Unavailable
-            }
+            Self::Provider(Fault::Unavailable | Fault::Limited) => ErrorCode::Unavailable,
             Self::Provider(Fault::NotFound) | Self::NotFound(_) => ErrorCode::NotFound,
             Self::Provider(_) => ErrorCode::Validation,
             Self::Conflict(_) => ErrorCode::Conflict,

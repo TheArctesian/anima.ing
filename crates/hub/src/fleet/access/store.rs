@@ -153,7 +153,8 @@ pub(super) async fn set_totp(
     last_step: Option<i64>,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "update access.operators set totp_secret_enc = $2, totp_last_step = $3 where id = $1",
+        "update access.operators set totp_secret_enc = $2, totp_last_step = $3, \
+         new_code_failures = 0, new_codes_closed_until = null where id = $1",
     )
     .bind(operator)
     .bind(sealed)
