@@ -3161,6 +3161,12 @@ No task of Sections 6.18 to 6.22 can start before a ruling names it (PLN-007). T
 | TH261 | GitHub Copilot: the terms row, recorded lines, the driver entry, the pin, and Install and Sign in on a computer. | TH260; TH119; a yes of the operator to the download of the package | Its own security review has no open High finding. A mode that the lines do not prove is refused. | Not started |
 | TH262 | OpenCode: the same. | TH261; a yes of the operator to the download of the package | As TH261. A rule of a project cannot permit more than the mode that a person selected. | Not started |
 
+### 6.24 Agent programs from the ACP registry (task TH260)
+
+| Task | Does | Needs | Pass | State |
+| --- | --- | --- | --- | --- |
+| TH260 | A checked copy of the public ACP registry in the build, the script that writes it, and a check of its form. The requirements and the ruling of the operator (2027-01-01) are on the branch `int-agents-registry`. | The ruling | An entry with an unknown kind, an address that is not `https` or an identifier that is there twice fails the check. No other program reads the registry. | In progress |
+
 ## 7. Requirements of the drive side (stages 1b to 4; not approved)
 
 - **THR-030.** An approval is bound to one request of one live process of one thread. The runner gives each request an ID, keeps the reference of the program, and writes both to its record, so that the ID is the same after a restart of the daemon while the holder keeps the process. It accepts one answer for an ID while that process lives; a second answer, an answer to an ID that it did not make, or an answer after the process ended is refused and logged (THR-044). "Allow for the session" sends to the program only a rule that the request itself offered; the runner writes no rule of its own and no file of the program.

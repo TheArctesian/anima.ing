@@ -86,6 +86,7 @@ impl Node {
             state: ServerState::Starting,
             since: 0,
             restart_at: None,
+            watch: daemon_core::model_work::loopback::Watch::default(),
         })
     }
 

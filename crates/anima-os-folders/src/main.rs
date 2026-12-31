@@ -13,15 +13,16 @@ fn main() -> ExitCode {
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     let done = match words[..] {
         ["broker"] => broker::serve().map(|()| true),
-        ["daily"] => {
-            let wait = || std::thread::sleep(std::time::Duration::from_secs(30));
-            command::daily::run(broker::ask, wait).map(|failed| {
-                for folder in &failed {
-                    eprintln!("anima-os-folders: not done today: {folder}");
-                }
-                failed.is_empty()
-            })
-        }
+        ["daily"] => command::daily::run(broker::ask, std::thread::sleep).map(|failed| {
+            for folder in &failed {
+                eprintln!("anima-os-folders: not done today: {folder}");
+            }
+            failed.is_empty()
+        }),
+        ["make-room"] => command::daily::make_room(broker::ask, std::thread::sleep).map(|step| {
+            println!("{step}");
+            true
+        }),
         ["request"] => Ok(show(&command::request(std::io::stdin(), broker::ask))),
         _ => command::parse(&words)
             .and_then(|request| broker::ask(&request))

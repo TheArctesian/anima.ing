@@ -1,6 +1,9 @@
 //! The speech copy in the running daemon: a server of its own, which only `voice.json` names.
 
+#[cfg(not(target_os = "linux"))]
+use anima_daemon::model::tree::Identity;
 use anima_daemon::model::voice::agree;
+use anima_daemon::model::voice::command::{self, Turn, VoiceError};
 use daemon_core::model_work::names::{Backend, Runtime};
 use daemon_core::model_work::releases::{Release, SourceEntry};
 
@@ -23,6 +26,7 @@ use IO::Socket::INET;
 use File::Basename;
 my ($port, $model) = @ARGV[1, 3];
 -f "$model/tokens.txt" or exit 3;
+exit 4 if -e dirname($0) . "/broken";
 open(my $w, '<', dirname($0) . "/words"); my $words = <$w>; close($w); chomp $words;
 my $s = IO::Socket::INET->new(LocalAddr => '127.0.0.1', LocalPort => $port, Listen => 5, ReuseAddr => 1) or exit 2;
 while (my $c = $s->accept()) {
@@ -212,4 +216,111 @@ async fn voc_022_a_speech_server_that_ended_is_checked_again_before_it_serves() 
 
     assert_eq!(first["state"], "ready", "{first}");
     assert_eq!(changed, stopped("copy_changed"));
+}
+
+#[tokio::test]
+async fn voc_045_a_person_who_asks_again_gets_a_failed_model_before_the_wait_ends() {
+    let Some(_isolation) = contained() else {
+        return;
+    };
+    let machine = Machine::hears(41_870, RIGHT);
+    let broken = machine
+        .node()
+        .folders
+        .release(&release())
+        .join("bin/broken");
+    std::fs::write(&broken, "").expect("a broken server");
+    let work = machine.start(limits());
+    let failed = machine.speech_reaches("stopped").await;
+    std::fs::remove_file(&broken).expect("a good server");
+    tokio::time::sleep(EVERY * 4).await;
+    let waits = machine.published("speech");
+    let again = Turn::Again { application: true };
+    let agent = |name: &str| (name == "CLAUDECODE").then(|| "1".to_owned());
+    let refused = command::run(&machine.home, &again, agent);
+    tokio::time::sleep(EVERY * 4).await;
+    let still = machine.published("speech");
+    command::run(&machine.home, &again, |_| None).expect("asked");
+    let ready = machine.speech_reaches("ready").await;
+    work.end().await;
+
+    assert_eq!(failed, stopped("load_failed"));
+    assert_eq!(waits, stopped("load_failed"));
+    assert!(matches!(refused, Err(VoiceError::NotAPerson)));
+    assert_eq!(still, stopped("load_failed"));
+    assert_eq!(ready["state"], "ready", "{ready}");
+}
+
+/// What the daemon needs to read the tree of a server.
+#[cfg(target_os = "linux")]
+type Roots = Option<PathBuf>;
+#[cfg(not(target_os = "linux"))]
+type Roots = (Identity, Vec<Identity>);
+
+/// One look at the servers while the tree of the speech server does not read, as on a computer that is too busy; with
+/// `whole`, while it reads again. Gives what was there before.
+async fn unread(work: &Running, whole: Option<Roots>) -> Roots {
+    let mut servers = work.node.servers.lock().await;
+    let server = servers.map.get_mut(&SPEECH).expect("the speech server");
+    let (running, _) = server.running.as_mut().expect("a process");
+    #[cfg(target_os = "linux")]
+    let before = std::mem::replace(&mut running.cgroup, whole.flatten());
+    #[cfg(not(target_os = "linux"))]
+    let before = {
+        let nobody = Identity {
+            start: "never".to_owned(),
+            ..running.leader.clone()
+        };
+        let (leader, known) = whole.unwrap_or_else(|| (nobody, Vec::new()));
+        (
+            std::mem::replace(&mut running.leader, leader),
+            std::mem::replace(&mut running.known, known),
+        )
+    };
+    servers.cycle(0, |_| PathBuf::from("/nonexistent")).await;
+    before
+}
+
+#[tokio::test]
+async fn rtc_006_a_speech_server_whose_sockets_do_not_read_once_goes_on() {
+    let Some(_isolation) = contained() else {
+        return;
+    };
+    let machine = Machine::hears(41_860, RIGHT);
+    let work = machine.start(limits());
+    let first = machine.speech_reaches("ready").await;
+    let whole = unread(&work, None).await;
+    let kept_back = machine.published("speech");
+    unread(&work, Some(whole)).await;
+    let again = machine.speech_reaches("ready").await;
+    work.end().await;
+
+    assert_eq!(first["state"], "ready", "{first}");
+    assert_eq!(kept_back["server"], Value::Null, "nobody gets its address");
+    assert_eq!(again["server"], first["server"], "the same process and key");
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn rtc_006_a_speech_server_that_left_its_tree_ends_at_once() {
+    use anima_daemon::model::supervise::ServerState;
+    use daemon_core::model_work::cause::Cause;
+    let Some(_isolation) = contained() else {
+        return;
+    };
+    let machine = Machine::hears(41_850, RIGHT);
+    let work = machine.start(limits());
+    let first = machine.speech_reaches("ready").await;
+    let state = {
+        let mut servers = work.node.servers.lock().await;
+        let server = servers.map.get_mut(&SPEECH).expect("the speech server");
+        let (running, _) = server.running.as_mut().expect("a process");
+        running.leader.start = "never".to_owned();
+        servers.cycle(0, |_| PathBuf::from("/nonexistent")).await;
+        servers.map[&SPEECH].state
+    };
+    work.end().await;
+
+    assert_eq!(first["state"], "ready", "{first}");
+    assert_eq!(state, ServerState::Failed(Cause::Listener));
 }

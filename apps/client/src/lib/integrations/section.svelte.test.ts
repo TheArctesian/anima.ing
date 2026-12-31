@@ -43,8 +43,9 @@ async function open(props: Shown = {}, answers: Readonly<Record<string, unknown>
     },
     subscribe: () => () => undefined,
   };
-  showScreen(IntegrationsSection, props);
-  await vi.waitFor(() => expect(names()).toContain('GitHub'));
+  // A plain spread would lose the state of the test.
+  showScreen(IntegrationsSection, Object.assign(props, { id: 'settings-integrations', title: 'Integrations' }));
+  await vi.waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull());
   await settled();
   return sent;
 }
@@ -54,7 +55,7 @@ async function settled(): Promise<void> {
   flushSync();
 }
 
-const names = () => [...document.querySelectorAll('.list .name')].map((each) => each.textContent);
+const names = () => [...document.querySelectorAll('.list li .name')].map((each) => each.textContent);
 const detail = () => document.querySelector('.detail') ?? expect.fail('no detail');
 
 async function choose(name: string): Promise<void> {
@@ -62,6 +63,11 @@ async function choose(name: string): Promise<void> {
   (row ?? expect.fail(`no row ${name}`)).click();
   await settled();
   await settled();
+}
+
+function show(filter: string): void {
+  [...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((each) => each.textContent.includes(filter))?.click();
+  flushSync();
 }
 
 function fill(label: string, value: string): void {
@@ -74,6 +80,8 @@ function fill(label: string, value: string): void {
 
 it('ITG-001: the list has the agents, the sources and each cloud of the hub, and a row opens its detail', async () => {
   await open();
+  expect(names(), 'what is connected comes first').toEqual(['GitHub', 'Hetzner Cloud']);
+  show('All');
   expect(names()).toEqual(['Claude Code', 'Codex', 'GitHub', 'Hetzner Cloud', 'Vultr', 'Dawarich']);
   await choose('GitHub');
   expect(detail().textContent).toContain('Personal');
@@ -102,7 +110,8 @@ it('R-261: Dawarich connects from its form, and the key leaves the page when it 
   await settled();
   expect(sent.find((each) => each.operation === 'ConnectDawarich')?.variables).toEqual({ input: { label: 'Dawarich', baseUrl: 'https://dawarich.example.com', apiKey: 'fake-key' } });
   await vi.waitFor(() => expect(detail().textContent).toContain('Home'));
-  expect(detail().querySelector<HTMLInputElement>('input[type="password"]')?.value).toBe('');
+  expect(detail().querySelector('input'), 'the form is closed').toBeNull();
+  expect(detail().querySelector('.next')?.textContent).toContain('Dawarich is connected');
 });
 
 it('ITG-009: a key that the person types stays when the search changes, also in a detail that opened by itself', async () => {
@@ -113,6 +122,7 @@ it('ITG-009: a key that the person types stays when the search changes, also in 
     search.dispatchEvent(new Event('input', { bubbles: true }));
     flushSync();
   };
+  show('All');
   find('vultr');
   detail().querySelector('input')?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
   fill('API token', 'fake-token');
@@ -163,6 +173,8 @@ it('ITG-013: a part that fails is named and the other rows stay', async () => {
 it('ITG-014: with Library on, the reading services are rows, and one that needs the person says so', async () => {
   const goodreads = { id: 'r1', provider: 'Goodreads', label: 'Shelf', state: 'expired', checked: null, nextRun: '' };
   const sent = await open({}, { LibraryConnections: { libraryConnections: [goodreads] } }, ['library']);
+  expect(names()).toContain('Goodreads');
+  show('All');
   expect(names().slice(-5)).toEqual(['Audible', 'Goodreads', 'Hardcover', 'Letterboxd', 'Dawarich']);
   expect(sent.filter((each) => each.operation === 'LibraryConnections')).toHaveLength(1);
   await choose('Goodreads');
@@ -172,6 +184,7 @@ it('ITG-014: with Library on, the reading services are rows, and one that needs 
 
 it('ITG-014: with Library off, the page asks for no reading account', async () => {
   const sent = await open();
+  show('All');
   expect(names()).not.toContain('Goodreads');
   expect(sent.map((each) => each.operation)).not.toContain('LibraryConnections');
 });
@@ -179,4 +192,54 @@ it('ITG-014: with Library off, the page asks for no reading account', async () =
 it('ITG-013: the page names the reading accounts when only they cannot be read', async () => {
   await open({}, {}, ['library']);
   expect(document.querySelector('.unread')?.textContent).toContain('Could not read the reading accounts: No LibraryConnections.');
+});
+
+const NOTHING = { Sources: { sources: [{ key: 'github', name: 'GitHub', accounts: [] }, { key: 'dawarich', name: 'Dawarich', accounts: [] }] }, CloudAccounts: { cloudAccounts: [] } };
+const tile = (id: string) => document.querySelector<HTMLElement>(`[data-service="${id}"]`) ?? expect.fail(`no tile ${id}`);
+const dialog = () => document.querySelector('[role="dialog"]');
+
+it('ITG-001: with nothing connected, each service is a tile, and a press opens its own form', async () => {
+  await open({}, NOTHING);
+  expect([...document.querySelectorAll('[data-service]')].map((each) => each.getAttribute('data-service'))).toEqual(['agent-claude_code', 'agent-codex', 'source-github', 'cloud-hetzner', 'cloud-vultr', 'source-dawarich']);
+  expect(document.querySelector('.list')).toBeNull();
+  tile('cloud-vultr').click();
+  await settled();
+  expect(dialog()?.textContent).toContain('Connect Vultr');
+  expect(dialog()?.textContent).toContain('API token');
+});
+
+it('ITG-012: a press on the tile of an agent starts its sign-in, and its end leads to the next thing', async () => {
+  const signedIn = { hubAgentSignIns: [] as object[] };
+  await open({}, { ...NOTHING, CodeHubSignIns: signedIn, CodeBots: { bots: [], devices: { edges: [] } } });
+  const steps: { next: (value: unknown) => void }[] = [];
+  (mocks.hub as { subscribe: unknown }).subscribe = (_: unknown, variables: { program?: string }, sink: { next: (value: unknown) => void }) => {
+    if (variables.program === 'claude_code') steps.push(sink);
+    return () => undefined;
+  };
+  const visited: string[] = [];
+  const tab = { opener: {}, closed: false, close: () => undefined, location: { set href(url: string) { visited.push(url); } } };
+  vi.stubGlobal('open', () => tab);
+  tile('agent-claude_code').click();
+  await settled();
+  const [sink] = steps;
+  const url = 'https://claude.com/cai/oauth/authorize?redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback';
+  sink?.next({ hubAgentSignIn: { session: 's', state: 'CHALLENGE', url, code: null, expiresAt: null } });
+  await settled();
+  expect(visited, 'with no second press').toEqual([url]);
+  signedIn.hubAgentSignIns = [{ program: 'claude_code', deviceId: null, copiedAt: '2026-12-31T10:00:00Z' }];
+  sink?.next({ hubAgentSignIn: { session: 's', state: 'SUCCEEDED', url: null, code: null, expiresAt: null } });
+  await vi.waitFor(() => { flushSync(); expect(document.querySelector('.next')?.textContent).toContain('The hub is signed in to Claude Code'); });
+  expect([...document.querySelectorAll('.next a')].map((each) => [each.textContent, each.getAttribute('href')])).toEqual([['Start a session', '/code?new'], ['Make a bot', '/code?bot=new']]);
+  expect(names()).toEqual(['Claude Code']);
+});
+
+it('ITG-009: Add shows the kinds, and its search looks through all of them', async () => {
+  await open();
+  [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === 'Add')?.click();
+  await settled();
+  const field = dialog()?.querySelector<HTMLInputElement>('input[type="search"]') ?? expect.fail('no search');
+  field.value = 'dawa';
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  expect([...(dialog()?.querySelectorAll('[data-service]') ?? [])].map((each) => each.getAttribute('data-service'))).toEqual(['source-dawarich']);
 });

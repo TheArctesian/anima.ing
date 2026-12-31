@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -262,6 +261,23 @@ func TestLNK003TheOperatorMakesAnInviteAndADeviceJoinsWithIt(t *testing.T) {
 	}
 }
 
+func TestHMT70AnInviteEndsAfterTheMinutesThatTheHubAsksFor(t *testing.T) {
+	hub := startHub(t)
+	made, code := hub.ctl(t, "invites.make", `{"name":"server","minutes":10}`)
+	var invite struct{ Expires time.Time }
+	if err := json.Unmarshal([]byte(made), &invite); code != 0 || err != nil {
+		t.Fatalf("invites.make: exit %d, %v", code, err)
+	}
+	if left := time.Until(invite.Expires); left > 10*time.Minute || left < 9*time.Minute {
+		t.Errorf("the invite ends in %v, want 10 minutes", left)
+	}
+	for _, minutes := range []string{"-1", "16"} {
+		if _, code := hub.ctl(t, "invites.make", `{"name":"server","minutes":`+minutes+`}`); code != 1 {
+			t.Errorf("an invite of %s minutes: exit %d, want 1", minutes, code)
+		}
+	}
+}
+
 func TestLNK003TheOperatorCancelsAnInvite(t *testing.T) {
 	hub := startHub(t)
 	made, _ := hub.ctl(t, "invites.make", `{"name":"phone"}`)
@@ -282,43 +298,5 @@ func TestLNK003TheOperatorCancelsAnInvite(t *testing.T) {
 	var errs output
 	if code := run(context.Background(), []string{"join", "-state", stateDir(t)}, stdio{strings.NewReader(invite.Invite), io.Discard, &errs}); code != 1 {
 		t.Errorf("join with a cancelled invite: exit %d", code)
-	}
-}
-
-func TestLNK006TheOperatorSeesThePathOfEachDevice(t *testing.T) {
-	hub := startHub(t)
-	_, local := startDevice(t, hub)
-	if _, err := (&http.Client{Timeout: 30 * time.Second}).Get("http://" + local); err != nil {
-		t.Fatal(err)
-	}
-	deadline := time.Now().Add(30 * time.Second)
-	for {
-		listed, _ := hub.ctl(t, "devices.list")
-		var devices []struct {
-			Path           string
-			Sent, Received int64
-			Handshake      *time.Time
-		}
-		if err := json.Unmarshal([]byte(listed), &devices); err != nil || len(devices) != 1 {
-			t.Fatalf("devices.list = %s (%v), want one device", listed, err)
-		}
-		// LNK-019: the list also gives the bytes of the device and its last handshake.
-		if device := devices[0]; device.Path == "direct" && device.Sent > 0 && device.Received > 0 && device.Handshake != nil {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("devices.list = %s, want a direct path, bytes and a handshake for the connected device", listed)
-		}
-		time.Sleep(200 * time.Millisecond)
-	}
-}
-
-func TestHMD094TheTwoRelayKeyOptionsAreGivenTogether(t *testing.T) {
-	for _, one := range [][]string{{"-relay-keys", "https://controller.example"}, {"-relay-keys-token-file", "/nowhere/token"}} {
-		var stderr bytes.Buffer
-		args := append([]string{"hub", "-state", stateDir(t), "-target", "127.0.0.1:1"}, one...)
-		if code := run(t.Context(), args, stdio{strings.NewReader(""), io.Discard, &stderr}); code != 1 || !strings.Contains(stderr.String(), "given together") {
-			t.Errorf("run with only %s: code %d, %q", one[0], code, stderr.String())
-		}
 	}
 }

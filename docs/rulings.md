@@ -10863,6 +10863,22 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
 
+## R-1003 — "Enroll another device" gives a command with a code that works for 10 minutes
+
+Operator, 2026-12-29, in chat, about "Enroll another device" of Devices: "enroll via the CLI, and once you activate it, it does an OTP that
+has a 10-minute TTS, so expires in 10 minutes, and they can directly paste that command over. That will also authenticate the device, so you
+don't need to go through the whole QR code process and everything, or the sign in with whatever SSO."
+
+It decides: the dialog "Enroll another device" has a choice for the command line. It makes one command that holds a one-time code. The code
+ends after 10 minutes. The person pastes the command on the new computer, and nobody signs in or approves there. This changes two points
+of the design of HM-T33 (Section 8.1 of [hosted-mode.md](proposals/hosted-mode.md)): the code is in the line, and it ends after 10 minutes,
+not 15. An invite for the application keeps 15 minutes (LNK-003).
+
+The session selected the form, and the operator can change it: the code goes to the script in the environment (`ANIMA_INSTALL_CODE`), not
+as an argument, because other users of the computer can read arguments (LNK-008); the shell can keep the pasted line in its history, and the
+code in it works once and for 10 minutes; the dialog covers the code until the person selects "Show code".
+
+It does not decide: a code that adds more than one computer, a code of an API key or of an MCP tool (R-360 stays), or a release.
 ## R-994 — /persist of an Anima OS server moves to simple quotas
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home, on OD-AOS24 of
@@ -10936,6 +10952,19 @@ replacement server they sign in with the same passwords.
 
 It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
 choose on that server, a deployment, or a stable release.
+
+## R-1004 — Daily restore points of Anima OS land
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R39 on the branch
+`os/server-daily`, had said that every local check passed, that GitHub had tested the branch before it was joined with the newest `dev`, that
+the speed was measured on simulated drives only and that a restore point is not a backup, and had asked: "May I merge daily restore points
+into dev?" The operator chose: "Yes, merge it"
+
+It decides: OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md) lands in `dev`, with full quotas (R-992): the daily run, the
+space that the server makes by itself, and what the pages Folders and one folder say about both.
+
+It does not decide: simple quotas (OS3-R40), restore points of applications, a deployment, or a stable release. The tests by hand of
+HT-555 stay open.
 
 ## R-996 — Sharing on the home network of Anima OS lands
 
@@ -11132,3 +11161,72 @@ account for a program sees no choice of account.
 
 It does not decide: a merge into `dev`, a release, the use of a real account, or a change of the meaning of the contract text. The separate
 security review (TH259) stays necessary.
+## R-1002 — The devices of a person are in their SSH programs by default
+
+Operator, 2026-12-31, first-hand in the session that records it. They asked if Anima.ing can give its machines to Claude Code
+and other multiplexers, "so we provide value as a machine connection hub even if people don't want" to use the application.
+The session proposed entries in the SSH configuration of the person. The operator: "Going beyond claude code or anything else
+this should be on by default" (spelling corrected). The session gave the limits below and asked if it should write this into the
+plan with that ruling. The answer: "Sure how can we ensure this is as smooth as possible".
+
+It decides the direction of Section 19 of [cli-mcp-plan.md](plans/cli-mcp-plan.md):
+
+1. A sign-in to Anima.ing writes an entry for each device that can open SSH, with no question first. It tells the person one
+   time, and one command turns it off. For these entries this replaces the yes-first rule of REP-025.
+2. The entries are for each program that uses SSH, not for one vendor.
+3. The default does not turn on SSH on a device, and an API key still opens no session (INT-003).
+
+It does not decide: how a program signs in to a device (OD-CMD12), what keeps the list current (OD-CMD13), a requirement of
+Section 19 or a change of a contract (PLN-007, CON-001).
+
+## R-1000 — A new device is ready in four steps, and the join vouches for its host key
+
+Operator, 2026-12-31, first-hand in the session that records it. After they read the first version of Section 19 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md): "that still sounds like a lot of friction". The session drew the steps: 12 today, 8 with
+that version and 4 with a join that does the setup. It named the risk of the host key: if someone changed the device or the
+command before it ran, Anima.ing would trust that device with no question. It asked if it should make the 4-step version the
+plan, "including letting the join command vouch for the device's host key". The answer: "yes make the 4-step version the plan".
+
+It decides the direction:
+
+1. The four steps of the person are: paste one command, approve one time, sign in to the coding tool, select the device. The
+   join does the other work: SSH, the sign-in of the hub, the host key and the coding tools.
+2. The join vouches for the host key of the device that runs it. This is an exception to the rule that a person accepts each
+   host key. A later change of the key still stops the connection and needs a person (SEC-007).
+3. Anima.ing does not copy the sign-in of a coding tool between computers.
+
+It does not decide: how the command gets its one-time code (OD-CMD14; the session found the rule of LNK-008 after the answer),
+OD-CMD12, OD-CMD13, the text of a requirement, a change of a contract (CON-001) or the start of a build (PLN-007).
+
+## R-1001 — The requirements of the SSH bridge are approved, and the work on its speed starts
+
+Operator, 2026-12-31, first-hand in the session that records it. The graphical program of Codex had completed a task on the PC
+through the prototype. The session named the design (connections go through Anima.ing with the sign-in that the person has, and
+not with a separate SSH certificate) and its weakness (the hub can read the session, as it can for `anima ssh`). It asked: "Do
+you approve the Section 19.2 requirements and the through-Anima design, so I can start on the speed work?" The answer:
+"Approve, start speed work".
+
+It decides:
+
+1. CMD-046 to CMD-054, CMD-065 and MCP-062 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 19.2 are approved.
+2. OD-CMD12 is (A): the bridge of Section 19.1.
+3. Task SC1 can start (PLN-007), with the change of K4 and of `startSession` that it needs (CON-001).
+
+It does not decide: Section 19.2.1 with CMD-055 to CMD-064 (the reference of MCP-062 to CMD-062 waits for that), OD-CMD13 to
+OD-CMD15, the security review that must come before SC2 merges (Section 19.4), or a release.
+## R-1005 — A server whose sockets did not read once goes on, and the talk key asks for a stopped model
+
+Operator, 2026-12-31, first-hand in the session that records it. The speech model of a Mac stopped with the cause `listener`, probably
+because one read of the process or socket list did not end in 5 seconds, and the next try waited for hours. The session proposed to
+check again before the daemon ends the server, to try again when the person presses the talk key, and to log the exact reason. The
+operator answered: "Make the fix".
+
+It decides, under CON-001:
+
+1. **K11 Section 9.** A socket table that does not read takes the address of the server back at once, and ends the server only when no
+   read worked for 30 seconds. A listener that is off loopback ends the server at once, as before. The cost: while the table does not
+   read, a listener that is off loopback can live for approximately 30 seconds longer than before.
+2. **Section 3 of [voice-models.md](../contracts/compute/voice-models.md).** The talk key asks the daemon to try a model that stopped
+   with `load_failed` or `memory_busy`. It does not start a model that waits for the person or that the hub stopped.
+
+It does not decide a release.

@@ -1,6 +1,7 @@
 use super::preflight::interrupted::Pending;
 use super::{Error, Plan, Result, persist, progress, volumes};
 use anima_os_disks::{command, disks, unfinished::PENDING, wipe};
+use anima_os_hardware::safe_graphics;
 use std::{fs, path::Path};
 
 const ROOT: &str = "/mnt/anima-install";
@@ -91,6 +92,9 @@ fn execute(plan: &Plan) -> Result<()> {
         ],
         std::time::Duration::from_secs(3600),
     )?;
+    if safe_graphics::active()? {
+        keep_safe_graphics(&root.join("boot/loader/entries"))?;
+    }
     progress("Retaining local connection settings", 0.9);
     persist::network(&root.join("persist/network-connections"))?;
     persist::display(&root.join("persist/display.json"))?;
@@ -102,6 +106,21 @@ fn execute(plan: &Plan) -> Result<()> {
         "{}",
         serde_json::json!({"state":"succeeded", "progress":1.0, "event":"ANIMA_INSTALL_COMPLETE"})
     );
+    Ok(())
+}
+
+/// Give the installed system the safe graphics that the installation media needed for a picture.
+fn keep_safe_graphics(entries: &Path) -> Result<()> {
+    for entry in fs::read_dir(entries)? {
+        let path = entry?.path();
+        if path
+            .extension()
+            .is_some_and(|extension| extension == "conf")
+        {
+            let safe = safe_graphics::added_to_entry(&fs::read_to_string(&path)?);
+            fs::write(&path, safe)?;
+        }
+    }
     Ok(())
 }
 

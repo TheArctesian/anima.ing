@@ -57,8 +57,11 @@ in pkgs.testers.runNixOSTest {
     assert diagnostics["value"]["monitoring"] == "active"
     assert diagnostics["value"]["private_link"] == "failed"
     # No Docker service, private link or workspace is installed here, so none of them may be ok.
-    report = json.loads(machine.succeed("anima-osd check"))
-    states = {check["id"]: check["state"] for check in report["checks"]}
+    def check():
+        report = json.loads(machine.succeed("anima-osd check"))
+        return report, {check["id"]: check["state"] for check in report["checks"]}
+
+    report, states = check()
     assert report["schema"] == 1 and len(states) == 10
     assert states["os.docker"] == "problem"
     assert states["os.private-link"] == "problem"
@@ -67,11 +70,18 @@ in pkgs.testers.runNixOSTest {
     machine.fail("su -s /bin/sh observer -c 'anima-osd check'")
     # The socket for the daemon gives the same states, and no reason, title or link.
     read = "python3 ${readChecks}"
-    shared = json.loads(machine.succeed(read))
-    assert shared["schema"] == 1
-    assert all(set(check) == {"id", "state"} for check in shared["checks"])
-    assert {check["id"]: check["state"].replace("_", "-") for check in shared["checks"]} == states
-    assert {"id": "os.docker", "state": "problem"} in shared["checks"]
+    def same_states(last):
+        # The machine still starts, so a state such as the network can change between two reads.
+        shared = json.loads(machine.succeed(read))
+        assert shared["schema"] == 1
+        assert all(set(check) == {"id", "state"} for check in shared["checks"])
+        assert {"id": "os.docker", "state": "problem"} in shared["checks"]
+        given = {check["id"]: check["state"].replace("_", "-") for check in shared["checks"]}
+        _, here = check()
+        assert given == here or not last, f"the socket gives {given}, the command gives {here}"
+        return given == here
+
+    retry(same_states, 60)
     machine.fail(f"su -s /bin/sh observer -c '{read}'")
     request = "6fa05258-890a-48d9-b7da-9719b9a0367e"
     machine.fail(f"su -s /bin/sh observer -c 'anima-osd job-start {request}'")

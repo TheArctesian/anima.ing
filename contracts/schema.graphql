@@ -48,9 +48,10 @@
 # takeWorkstreamPieceBack (WK10) stays in contracts/proposed/workstreams-k1.graphql.
 # R-985 (operator, 2026-12-29; CON-001; task WK4) adds Workstream.summary, Workstream.summaryAt and
 # WorkstreamPiece.dropProposed. There is no new query and no new mutation: the tools of a lead use K10 Section 6.5 E.
+# HM-T70 of docs/proposals/hosted-mode.md (operator, 2026-12-29; CON-001) adds hostedComputerInstall.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
-# Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
+# Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn`, `hostedComputerInstall` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
 
 scalar DateTime # RFC 3339, UTC
 scalar IpAddr # "10.10.0.12" or an IPv6 address
@@ -8164,8 +8165,10 @@ type Mutation {
   hostedBrowserSignIn(ticket: String!): HostedBrowserSignIn!
 
   # A computer with no application (hosted-mode.md HM-T33, R-240 c)
-  "An invite and a one-time claim for the computer named name (1 to 64 visible characters), which has no application. A device already on the link gets a claim and no invite. A new claim for a name ends the open claim of that name. The claim works once, until its invite expires. The response is no-store. Writes an audit entry without the invite or the claim (LOG-007). Login or browser token only (D-23)."
+  "An invite and a one-time claim for the computer named name (1 to 64 visible characters), which has no application. A device already on the link gets a claim and no invite. A new claim for a name ends the open claim of that name. The claim and the invite work once, for 10 minutes. The response is no-store. Writes an audit entry without the invite or the claim (LOG-007). Login or browser token only (D-23)."
   createComputerInstall(name: String!): ComputerInstall!
+  "createComputerInstall for the Anima.ing cloud only, after a person approved the computer at the account site: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. The claim gives a daemon enrolment code and never a token of the operator (HM-T70). Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key, CONFLICT when two devices of the link have the name. The response is no-store. Writes an audit entry without the invite or the claim (LOG-007)."
+  hostedComputerInstall(cloudKey: String!, name: String!): ComputerInstall!
   "A daemon enrolment code (MET-012) for the computer that sends this through the link, when it joined with the invite of claim. When no device has the link address of the computer as its host, the hub adds one: the name of the computer on the link, the kind server, os, in the site Link. The claim works once. Needs no token. UNAUTHENTICATED for any refusal. The response is no-store. Writes an audit entry and an event without the code."
   claimComputerEnrolment(claim: String!, os: OperatingSystem!): DaemonEnrolment!
 

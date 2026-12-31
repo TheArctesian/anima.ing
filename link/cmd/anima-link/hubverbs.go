@@ -139,8 +139,17 @@ func refusalOf(err error) error {
 	return err
 }
 
+// inviteRequest.Minutes shortens the life of the invite; 0 gives the whole of invites.Life.
 type inviteRequest struct {
-	Name string `json:"name"`
+	Name    string `json:"name"`
+	Minutes int    `json:"minutes"`
+}
+
+func (r inviteRequest) life() time.Duration {
+	if r.Minutes == 0 {
+		return invites.Life
+	}
+	return time.Duration(r.Minutes) * time.Minute
 }
 
 // madeInvite.Invite is a secret until used or expired: it goes to the caller only, never to a log (LNK-008).
@@ -175,7 +184,7 @@ func inviteVerbs(link *hublink.Link, open *invites.Store, now func() time.Time) 
 			if err := control.Arguments(args, &request); err != nil {
 				return nil, err
 			}
-			invite, record, err := link.Invite(ctx, request.Name)
+			invite, record, err := link.InviteFor(ctx, request.Name, request.life())
 			if err != nil {
 				return nil, refusalOf(err)
 			}

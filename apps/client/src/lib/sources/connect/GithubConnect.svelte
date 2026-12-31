@@ -9,11 +9,15 @@
 
   interface Props {
     /** It is called inside the click. */
-    opener?: () => LinkOpening;
+    opener?: (() => LinkOpening) | undefined;
+    /** Made in the click that led here: the connection starts as soon as the hub says that it can. */
+    begun?: LinkOpening | undefined;
+    /** Shows only a connection that waits for the person, or left an App at GitHub. */
+    quiet?: boolean;
     onKeyFile: () => void;
   }
 
-  const { opener = linkOpening, onKeyFile }: Props = $props();
+  const { opener = linkOpening, begun, quiet = false, onKeyFile }: Props = $props();
   // The hub is fixed for the life of the row.
   const hub = untrack(() => useHub());
   const store = new GithubConnectStore(githubConnectApi(hub));
@@ -24,12 +28,28 @@
   const view = $derived(store.attempt !== null ? describeAttempt(store.attempt) : store.restarted ? RESTARTED : NO_ATTEMPT);
   const pageUrl = $derived(store.blocked && store.attempt !== null ? hubPageAddress(store.attempt.pageUrl) : null);
 
+  const waits = $derived(view.cancel || view.continueInBrowser || view.installUrl !== null || view.appSettingsUrl !== null || store.refusal !== '');
+  let started = false;
+
   $effect(() => {
-    void store.ensureLoaded();
+    // The read looks at the attempt that it changes: tracked, it would start itself again without end.
+    void untrack(() => store.ensureLoaded()).then(startBegun);
     return () => {
       store.stop();
+      if (!started) begun?.close();
+      started = true;
     };
   });
+
+  /** The first click carries on where it can; else its empty tab closes, and the line says why. */
+  async function startBegun(): Promise<void> {
+    if (begun === undefined || started) return;
+    started = true;
+    if (!canBrowse) begun.close();
+    else if (view.continueInBrowser) await store.continueInBrowser(begun);
+    else if (view.start) await store.start(begun);
+    else begun.close();
+  }
 
   function openOnGithub(url: string): void {
     const opening = opener();
@@ -37,6 +57,7 @@
   }
 </script>
 
+{#if !quiet || waits}
 <div class="connect">
   {#if noBrowserAddress}
     <p class="line" role="status">{NO_BROWSER_ADDRESS}</p>
@@ -58,7 +79,7 @@
   {/if}
   <div class="actions">
     {#if view.start && canBrowse}
-      <FormButton busy={store.busy} onclick={() => void store.start(opener())}>Connect GitHub</FormButton>
+      <FormButton tone="primary" busy={store.busy} onclick={() => void store.start(opener())}>Connect GitHub</FormButton>
     {/if}
     {#if view.installUrl !== null && canBrowse}
       {@const url = view.installUrl}
@@ -77,6 +98,7 @@
     <FormButton tone="ghost" icon="simple-icons:github" onclick={onKeyFile}>Use key file</FormButton>
   </div>
 </div>
+{/if}
 
 <style>
   .connect {

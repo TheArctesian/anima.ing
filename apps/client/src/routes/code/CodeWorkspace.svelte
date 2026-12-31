@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { pageTitle } from '$lib/page/title';
   import { usePage } from '$lib/page/workspace/context';
   const page = usePage();
@@ -52,6 +54,13 @@
   });
   const bots = new BotsState(botsApi(hub));
   provideBots(bots);
+  // Settings > Integrations leads to a new bot (IT-9). The address loses the word, so a return does not open the form again.
+  $effect(() => {
+    if (!page.active || page.url.searchParams.get('bot') !== 'new') return;
+    void goto(resolve('/code'), { replaceState: true, keepFocus: true });
+    if (!bots.loaded) void bots.load();
+    bots.editing = 'new';
+  });
   provideSessions(new SessionsState(sessionsApi(hub)));
   let localProject = $state(false);
   function showNodes(): void {

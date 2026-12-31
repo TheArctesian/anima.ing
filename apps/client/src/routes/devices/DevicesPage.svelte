@@ -23,9 +23,12 @@
   import { VPN_SITE } from '$lib/devices/form/site';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import { carryEnrollmentCode, enrollmentCode, takeEnrollmentCode } from '$lib/link/enrollment-code';
   import AccessSetup from '$lib/link/ports/AccessSetup.svelte';
   import InviteMaker from '$lib/link/InviteMaker.svelte';
+  import { commandCalls } from '$lib/link/command/api';
+  import CommandMaker from '$lib/link/command/CommandMaker.svelte';
   import { createClock } from '$lib/nav/clock.svelte';
   import { isAndroid, isIPad, isMobile } from '$lib/platform/mobile';
   import { linkApi } from '$lib/link/api';
@@ -48,6 +51,7 @@
   const screenSharing = screenSharingCalls(hub);
 
   const link = linkApi(hub);
+  const command = commandCalls(hub);
   const cloud = new OwnCloudState(cloudApi(hub));
   const clock = createClock(1000);
   const platform = capabilities();
@@ -78,6 +82,8 @@
     os: android ? 'ANDROID' : deviceName === 'iPad' ? 'IPADOS' : 'OTHER',
   } as const;
   let panel = $state<'choose' | 'invite' | 'cloud' | null>(null);
+  /** How the other device enrolls: with the app, or with a command where the app is not. */
+  let way = $state<'app' | 'command'>('app');
   let busy = $state(false);
   let result = $state<DeviceEnrolment | null>(null);
   let listVersion = $state(0);
@@ -210,7 +216,12 @@
 <Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : panel === 'cloud' ? 'Your cloud servers' : 'Add device'} preset="md" solid={panel === 'cloud'} dismissible onClose={close}>
   {#if panel === 'invite'}
     <div class="choices">
-      <InviteMaker api={link} now={clock.current} />
+      <Segmented label="How the device enrolls" options={[{ value: 'app', label: 'Anima app' }, { value: 'command', label: 'Command line' }]} bind:value={way} />
+      {#if way === 'app'}
+        <InviteMaker api={link} now={clock.current} />
+      {:else}
+        <CommandMaker calls={command} now={clock.current} onadded={() => { listVersion += 1; }} />
+      {/if}
       <FormButton tone="ghost" onclick={() => (panel = 'choose')}>Back</FormButton>
     </div>
   {:else if panel === 'cloud'}

@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 
 export function holdReply(text: string): void {
   const shell = Reflect.get(window, '__TAURI_INTERNALS__') as {
@@ -18,12 +18,17 @@ export function holdReply(text: string): void {
   });
 }
 
-export async function sampleInk(nodes: Locator, scope: 'lines' | 'tokens' = 'lines') {
-  // Firefox can crash on evaluateAll inside an open disclosure. Resolve each line separately.
-  // A phone transcript can remount while the grammar loads. Resolve the syntax wrapper
-  // and read every token in one browser task instead of enumerating transient spans.
-  const lines = scope === 'tokens' ? [nodes] : await nodes.all();
-  const batches = await Promise.all(lines.map(node => node.evaluate((root, mode) => {
+/** A redraw can replace the element after the locator resolves it. A detached element has no
+ * computed colour, so resolve the locator again. */
+async function readStyles(node: Locator, scope: 'lines' | 'tokens') {
+  let styles: Awaited<ReturnType<typeof stylesOnce>> = [];
+  await expect(async () => { styles = await stylesOnce(node, scope); }).toPass({ timeout: 10_000 });
+  return styles;
+}
+
+function stylesOnce(node: Locator, scope: 'lines' | 'tokens') {
+  return node.evaluate((root, mode) => {
+    if (!root.isConnected) throw new Error('A redraw replaced the source');
     const elements = mode === 'tokens' ? Array.from(root.querySelectorAll(':scope > span')) : [root];
     return elements.map(line => {
       const backgrounds: string[] = [];
@@ -40,7 +45,15 @@ export async function sampleInk(nodes: Locator, scope: 'lines' | 'tokens' = 'lin
         palette: document.documentElement.dataset['palette'], theme: document.documentElement.dataset['theme'],
       };
     });
-  }, scope)));
+  }, scope);
+}
+
+export async function sampleInk(nodes: Locator, scope: 'lines' | 'tokens' = 'lines') {
+  // Firefox can crash on evaluateAll inside an open disclosure. Resolve each line separately.
+  // A phone transcript can remount while the grammar loads. Resolve the syntax wrapper
+  // and read every token in one browser task instead of enumerating transient spans.
+  const lines = scope === 'tokens' ? [nodes] : await nodes.all();
+  const batches = await Promise.all(lines.map(node => readStyles(node, scope)));
   return nodes.page().evaluate(rows => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;

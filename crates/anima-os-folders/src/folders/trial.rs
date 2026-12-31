@@ -1,13 +1,15 @@
 //! Plain directories in place of subvolumes, with a drive size and a chosen failure.
+mod state;
+
 use crate::{
     Error, Result,
     reserve::Space,
-    volumes::{Names, Place, Snapshot, Volumes, path_of},
+    volumes::{Count, Names, Place, Snapshot, Volumes, path_of},
 };
 use rustix::fs::{AtFlags, Stat, renameat, statat};
+use state::{Clearing, State};
 use std::{
-    cell::{Cell, RefCell},
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     ffi::CString,
     fs, io,
     os::{
@@ -26,30 +28,6 @@ pub const GIB: u64 = 1 << 30;
 #[derive(Clone)]
 pub struct Trial(Rc<State>);
 
-pub struct State {
-    pub limits: RefCell<HashMap<PathBuf, u64>>,
-    pub used: Cell<Option<u64>>,
-    pub counts_right: Cell<bool>,
-    pub free: Cell<u64>,
-    pub open: RefCell<HashMap<PathBuf, bool>>,
-    /// Each shared directory, and whether it is the top of a folder.
-    pub shared: RefCell<Vec<(PathBuf, bool)>>,
-    pub writable: RefCell<HashMap<PathBuf, bool>>,
-    /// The inodes of the volumes that someone made inside a folder.
-    tops: RefCell<HashSet<u64>>,
-    /// The inodes of the volumes that their owner made read-only.
-    locked: RefCell<HashSet<u64>>,
-    /// Deletes that a power loss undoes: the volume and where its files wait.
-    uncommitted: RefCell<Vec<(PathBuf, PathBuf)>>,
-    trash: tempfile::TempDir,
-    /// A name that comes after each look at its directory.
-    pub late: Cell<&'static str>,
-    /// No volume can be deleted.
-    pub keeps: Cell<bool>,
-    /// The step that fails.
-    pub fails: Cell<&'static str>,
-}
-
 impl std::ops::Deref for Trial {
     type Target = State;
     fn deref(&self) -> &State {
@@ -58,25 +36,6 @@ impl std::ops::Deref for Trial {
 }
 
 impl Trial {
-    pub fn new() -> Self {
-        Self(Rc::new(State {
-            limits: RefCell::default(),
-            used: Cell::new(Some(0)),
-            counts_right: Cell::new(true),
-            free: Cell::new(100 * GIB),
-            open: RefCell::default(),
-            shared: RefCell::default(),
-            writable: RefCell::default(),
-            tops: RefCell::default(),
-            locked: RefCell::default(),
-            uncommitted: RefCell::default(),
-            trash: tempfile::tempdir().unwrap(),
-            late: Cell::new(""),
-            keeps: Cell::new(false),
-            fails: Cell::new(""),
-        }))
-    }
-
     /// What an application does with one system call.
     pub fn nest(&self, volume: &Path) {
         fs::create_dir(volume).unwrap();
@@ -91,6 +50,11 @@ impl Trial {
 
     pub fn power_loss(&self) {
         for (volume, kept) in self.uncommitted.take() {
+            let back = fs::metadata(&kept).unwrap().ino();
+            self.clearing
+                .borrow_mut()
+                .retain(|gone| gone.volume != back);
+            self.given_back.take();
             fs::create_dir_all(volume.parent().unwrap()).unwrap();
             fs::rename(kept, volume).unwrap();
         }
@@ -149,6 +113,9 @@ impl Volumes for Trial {
 
     fn snapshot(&self, from: &Path, to: &Path, kind: Snapshot) -> Result<()> {
         self.step("snapshot")?;
+        if let Some(wait) = &*self.before_snapshot.borrow() {
+            wait();
+        }
         self.copy(from, to)?;
         let writable = kind == Snapshot::Writable;
         self.writable.borrow_mut().insert(to.into(), writable);
@@ -162,6 +129,11 @@ impl Volumes for Trial {
         }
         let mut uncommitted = self.uncommitted.borrow_mut();
         let kept = self.trash.path().join(uuid::Uuid::now_v7().to_string());
+        self.clearing.borrow_mut().push(Clearing {
+            volume: fs::metadata(volume)?.ino(),
+            bytes: self.alone.borrow().get(volume).copied().unwrap_or(0),
+            looks: self.slow.get(),
+        });
         fs::rename(volume, &kept)?;
         uncommitted.push((volume.into(), kept));
         Ok(())
@@ -214,9 +186,26 @@ impl Volumes for Trial {
         Ok(())
     }
 
+    fn flush(&self) -> Result<bool> {
+        self.step("flush")?;
+        self.flushes.set(self.flushes.get() + 1);
+        if let Some(left) = self.writes.get().checked_sub(1) {
+            self.writes.set(left);
+            return Ok(false);
+        }
+        self.commit().map(|()| true)
+    }
+
     fn commit(&self) -> Result<()> {
         self.step("commit")?;
         self.uncommitted.take();
+        if let Some((spare, block)) = &*self.full.borrow()
+            && !spare.exists()
+            && block.exists()
+        {
+            fs::remove_dir(block)?;
+        }
+        self.free.set(self.free.get() + self.given_back.take());
         Ok(())
     }
 
@@ -226,8 +215,54 @@ impl Volumes for Trial {
         Ok(())
     }
 
-    fn used(&self, _volume: &Path) -> Option<u64> {
-        self.used.get()
+    fn used(&self, volume: &Path) -> Option<u64> {
+        if self.uncounted.borrow().as_deref() == Some(volume) {
+            return None;
+        }
+        let holds = self.holds.borrow().get(volume).copied();
+        holds.or(self.used.get())
+    }
+
+    fn alone(&self, volume: &Path) -> Option<u64> {
+        let alone = self.alone.borrow().get(volume).copied();
+        self.counts_alone.get().then(|| alone.unwrap_or(0))
+    }
+
+    fn counts(&self, volumes: Vec<PathBuf>) -> HashMap<PathBuf, Count> {
+        self.looks.set(self.looks.get() + 1);
+        let count = |volume: PathBuf| {
+            let (used, alone) = (self.used(&volume)?, self.alone(&volume)?);
+            Some((volume, Count { used, alone }))
+        };
+        volumes.into_iter().filter_map(count).collect()
+    }
+
+    fn number(&self, volume: &Path) -> Result<u64> {
+        Ok(fs::metadata(volume)?.ino())
+    }
+
+    fn clearing(&self) -> Result<Vec<u64>> {
+        self.step("clearing")?;
+        let mut clearing = self.clearing.borrow_mut();
+        clearing.retain_mut(|gone| {
+            if gone.looks == 0 {
+                self.given_back.set(self.given_back.get() + gone.bytes);
+                return false;
+            }
+            gone.looks -= 1;
+            true
+        });
+        let ours = clearing.iter().map(|gone| gone.volume);
+        Ok(ours.chain(self.others.borrow().iter().copied()).collect())
+    }
+
+    fn runs(&self, units: &str) -> Result<bool> {
+        self.step("runs")?;
+        Ok(if units.starts_with("anima-backup") {
+            self.backs_up.get()
+        } else {
+            self.brings_over.get()
+        })
     }
 
     fn counts_right(&self) -> Result<bool> {

@@ -95,7 +95,7 @@ fn a_new_folder_that_failed_and_could_not_be_erased_goes_later() {
     server.restart();
     server.folders.finish_erases();
     assert_eq!(
-        (server.entries(), server.folders.record().folders.len()),
+        (server.entries(), server.folders.record.folders.len()),
         (0, 0)
     );
 }

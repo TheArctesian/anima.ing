@@ -3,46 +3,127 @@
 set -eu
 umask 077
 unset ANIMA_TOKEN ANIMA_HUB
+# The one-time code of a command that a person made in Anima (HM-T70). Only `anima` gets it.
+CODE=${ANIMA_INSTALL_CODE:-}
+unset ANIMA_INSTALL_CODE
 fail() { printf 'anima-setup: %s\n' "$1" >&2; exit 1; }
 [ "$(id -u)" != 0 ] || fail "run as a dedicated user, not root"
 CLI_ONLY=false
-LINGER=false
-COMPUTER=$(hostname)
+LINGER=ask
+AGAIN=false
+REMOTE_CODE=true
+COMPUTER=""
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --cli-only) CLI_ONLY=true ;;
-        --enable-linger) LINGER=true ;;
+        --enable-linger) LINGER=yes ;;
+        --again) AGAIN=true ;;
+        --no-remote-code) REMOTE_CODE=false ;;
         --computer) [ "$#" -ge 2 ] || fail "--computer needs a name"; COMPUTER=$2; shift ;;
-        *) fail "use --cli-only, --enable-linger, or --computer NAME" ;;
+        *) fail "use --cli-only, --enable-linger, --again, --no-remote-code, or --computer NAME" ;;
     esac
     shift
 done
-case $(uname -s) in Linux|Darwin) ;; *) fail "this installer supports Linux and macOS" ;; esac
+SYSTEM=$(uname -s)
+case $SYSTEM in Linux|Darwin) ;; *) fail "this installer supports Linux and macOS" ;; esac
 [ -n "${HOME:-}" ] || fail "HOME is not set"
 SOURCE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 DEST="$HOME/.local/bin"
-mkdir -p "$DEST"
-# Rename each verified program in place, so a running process keeps its original inode.
-for program in anima anima-link anima-daemon; do
+PROGRAMS="anima anima-link anima-daemon anima-applications anima-hosting-settings"
+for program in $PROGRAMS; do
     [ -f "$SOURCE/$program" ] || fail "the release bundle is incomplete"
+done
+
+# The programs take only an absolute folder, and join it with no second slash.
+case ${XDG_CONFIG_HOME:-} in
+    /*/) XDG_CONFIG_HOME=$(printf %s "$XDG_CONFIG_HOME" | sed 's:/*$::'); export XDG_CONFIG_HOME ;;
+    /*) ;;
+    *) unset XDG_CONFIG_HOME ;;
+esac
+
+mkdir -p "$DEST"
+# Another installation keeps its daemon in the same folder, so this comes before the programs are
+# put there. It asks a copy, as a hardened computer starts no program from the bundle's /tmp.
+ASKED="$DEST/.anima-daemon.asked"
+rm -f "$ASKED"
+cp "$SOURCE/anima-daemon" "$ASKED"
+chmod 0755 "$ASKED"
+HUB=$("$ASKED" hub) || { rm -f "$ASKED"; fail "the enrolment of this computer could not be read. Nothing was changed"; }
+rm -f "$ASKED"
+HERE="unix:${XDG_CONFIG_HOME:-$HOME/.config}/anima/hosted/link.sock"
+case "$HUB" in
+    "" | "$HERE") ;;
+    *)
+        if [ "$CLI_ONLY" = true ]; then
+            PROGRAMS=anima
+        else
+            case "$HUB" in
+                https:*) [ "$AGAIN" = true ] || fail "this computer reports to $HUB already. Nothing was changed. To move it from there, run this again with --again" ;;
+                *) fail "the Anima application or another private link looks after this computer already. Nothing was changed" ;;
+            esac
+        fi
+        ;;
+esac
+
+# Rename each verified program in place, so a running process keeps its original inode.
+for program in $PROGRAMS; do
     cp "$SOURCE/$program" "$DEST/.$program.install"
     chmod 0755 "$DEST/.$program.install"
     mv -f "$DEST/.$program.install" "$DEST/$program"
 done
 printf 'Installed Anima in %s. Add this directory to PATH if needed.\n' "$DEST" >&2
 if [ "$CLI_ONLY" = true ]; then exit 0; fi
-# Existing valid sessions resume setup without another approval.
-HUB="unix:${XDG_CONFIG_HOME:-$HOME/.config}/anima/hosted/link.sock"
-if ! "$DEST/anima" --no-input --hub "$HUB" auth status >/dev/null 2>&1; then
-    "$DEST/anima" --no-input auth login --hosted --computer "$COMPUTER"
-fi
-"$DEST/anima" --no-input --hub "$HUB" daemon install --computer "$COMPUTER"
-if [ "$(uname -s)" = Linux ]; then
-    if [ "$LINGER" = true ]; then
-        loginctl enable-linger "$(id -un)" || fail "lingering needs administrator approval; ask an administrator to enable it for this user"
-        printf 'User services will run at boot and after logout.\n' >&2
+# `curl | sh` leaves the script on standard input, so each question goes to the terminal itself.
+TERMINAL=/dev/null
+if (: < /dev/tty) 2> /dev/null; then TERMINAL=/dev/tty; fi
+
+# A process keeps the program that it started with, so an update starts the two services again.
+restart() {
+    if [ "$SYSTEM" = Linux ]; then
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" systemctl --user restart anima-link.service
     else
-        printf 'For operation after logout and reboot, run again with --enable-linger (applies to all your user services).\n' >&2
+        launchctl kickstart -k "gui/$(id -u)/ing.anima.link" > /dev/null
+    fi || fail "the programs are new, and the private link did not start again"
+    "$DEST/anima-daemon" install --no-hosting > /dev/null || fail "the programs are new, and the daemon did not start again"
+}
+
+offer_linger() {
+    [ "$SYSTEM" = Linux ] || return 0
+    USER_NAME=$(id -un)
+    [ "$(loginctl --no-ask-password show-user "$USER_NAME" -p Linger --value 2> /dev/null)" != yes ] || return 0
+    ALLOWED=$LINGER
+    if [ "$LINGER" = ask ] && [ "$TERMINAL" = /dev/tty ]; then
+        printf 'Anima stops when you log out, and does not start with the computer, unless your user services may keep running. This applies to all your user services.\nType yes to allow it: ' >&2
+        IFS= read -r ALLOWED < "$TERMINAL" || ALLOWED=""
     fi
+    if [ "$ALLOWED" = yes ] && loginctl --no-ask-password enable-linger "$USER_NAME" > /dev/null 2>&1; then
+        printf 'Anima starts with the computer and keeps running after you log out.\n' >&2
+        return 0
+    fi
+    printf 'To keep Anima running after you log out and at each start, run: sudo loginctl enable-linger %s\n' "$USER_NAME" >&2
+    [ "$LINGER" != yes ] || fail "--enable-linger was refused: an administrator must run the command above"
+}
+
+if [ "$HUB" = "$HERE" ] && [ "$AGAIN" = false ]; then
+    # The computer is a device already: only its programs are new.
+    restart
+    printf 'This computer was added to Anima before. Its programs are up to date.\nIf you removed it in Anima, add it again by running this with --again.\n' >&2
+    [ -z "$CODE" ] || printf 'The code of this command was not used.\n' >&2
+    offer_linger
+    exit 0
 fi
-printf 'Anima is ready. Run %s/anima auth status to inspect the session.\n' "$DEST" >&2
+set --
+[ "$REMOTE_CODE" = true ] || set -- "$@" --no-remote-code
+[ "$AGAIN" = false ] || set -- "$@" --move
+if [ -n "$CODE" ]; then
+    # The code names the computer, and the person who made it is signed in to Anima.
+    [ -z "$COMPUTER" ] || set -- "$@" --computer "$COMPUTER"
+    ANIMA_INSTALL_CODE=$CODE "$DEST/anima" daemon install "$@" < "$TERMINAL"
+    printf 'Done. This computer is in Anima under Devices.\n' >&2
+else
+    # The QR code. The approval on the phone adds this computer; it signs nobody in here.
+    [ -n "$COMPUTER" ] || COMPUTER=$(hostname)
+    "$DEST/anima" daemon install --hosted --computer "$COMPUTER" "$@" < "$TERMINAL"
+    printf 'Done. This computer is in Anima under Devices as %s.\n' "$COMPUTER" >&2
+fi
+offer_linger

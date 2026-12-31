@@ -13,7 +13,7 @@ use serde_json::Value;
 use std::io::Read;
 use uuid::Uuid;
 
-pub const USAGE: &str = "anima-os-folders broker | list | check | daily | show ID
+pub const USAGE: &str = "anima-os-folders broker | list | check | daily | make-room | show ID
   | request (one JSON request on standard input)
   | create --name NAME --limit BYTES | rename ID NAME | set-limit ID BYTES
   | access set ID app:APP|person:PERSON read|write|none

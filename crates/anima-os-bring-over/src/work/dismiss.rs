@@ -1,5 +1,6 @@
 //! Take a job off the list, also one that nobody can read any more.
 use anima_os_jobs::{Error as JournalError, State};
+use std::{fs, io::ErrorKind};
 use uuid::Uuid;
 
 use super::{Record, Setting, desk::has_ended, journal_error, now, run::steps::shared, status};
@@ -49,6 +50,10 @@ fn discard(setting: &Setting<'_>, id: Uuid) -> Result<()> {
 pub(super) fn erase(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     private::remove(&setting.secret(id))?;
     for path in setting.host.shelves()? {
+        // The list keeps an erased folder until the home network agrees.
+        if fs::symlink_metadata(&path).is_err_and(|error| error.kind() == ErrorKind::NotFound) {
+            continue;
+        }
         if let Some(staging) = Staging::find(shared(&path)?, id, None)? {
             staging.remove()?;
         }
