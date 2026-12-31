@@ -36,7 +36,7 @@ function segmentsOf(text: string): string[] {
   return segments.length > 1 && segments.at(-1) === "self" ? segments.slice(0, -1) : segments;
 }
 
-export function expandUseTree(tree: string, prefix: ModulePath = []): UsePath[] {
+function expandUseTree(tree: string, prefix: ModulePath = []): UsePath[] {
   const open = tree.indexOf("{");
   if (open === -1) {
     const alias = /\s+as\s+(\w+)\s*$/.exec(tree)?.[1];
@@ -49,7 +49,7 @@ export function expandUseTree(tree: string, prefix: ModulePath = []): UsePath[] 
   return splitTopLevel(inner).flatMap((part) => expandUseTree(part, head));
 }
 
-export function resolvePath(path: ModulePath, module: ModulePath): ModulePath | undefined {
+function resolvePath(path: ModulePath, module: ModulePath): ModulePath | undefined {
   const [first, ...rest] = path;
   if (first === "crate") return rest;
   if (first === "self") return [...module, ...rest];

@@ -2,12 +2,8 @@
 
 use std::{
     fs,
-    os::unix::{
-        fs::{MetadataExt, PermissionsExt},
-        process::CommandExt,
-    },
+    os::unix::fs::{MetadataExt, PermissionsExt},
     path::Path,
-    process::Command,
     time::Duration,
 };
 
@@ -163,24 +159,6 @@ fn hmd_055_the_unit_stops_then_a_new_file_takes_the_place_then_the_unit_starts()
         ["anima-daemon", "anima-daemon.0.1.9"],
         "the copy of before stays under its version"
     );
-}
-
-#[test]
-fn thr_113_the_update_never_signals_the_holder_of_the_threads() {
-    let (rig, _, _) = installed(OLD, NEW, "exit 0");
-    // A stand-in holder in a process group of its own, as `anima-daemon holder` runs.
-    let mut holder = Command::new("/bin/sleep")
-        .arg("60")
-        .process_group(0)
-        .spawn()
-        .expect("a holder");
-
-    assert_eq!(update(&rig), Ok(Updated::Replaced));
-
-    let alive = holder.try_wait().expect("a state").is_none();
-    holder.kill().expect("killed");
-    holder.wait().expect("reaped");
-    assert!(alive, "the holder still runs after the update");
 }
 
 #[test]

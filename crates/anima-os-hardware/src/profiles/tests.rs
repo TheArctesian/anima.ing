@@ -41,7 +41,11 @@ fn an_unknown_gpu_vendor_is_reported_once() {
 
 #[test]
 fn only_display_controllers_count() {
-    let devices = [display(0x1002, 0x04_0300), display(0x10de, 0x0c_0330)];
+    let devices = [
+        display(0x8086, 0x02_0000),
+        display(0x1002, 0x04_0300),
+        display(0x10de, 0x0c_0330),
+    ];
     assert_eq!(detect(&devices), Detection::default());
 }
 

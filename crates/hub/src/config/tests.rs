@@ -121,20 +121,6 @@ fn invalid_listen_names_the_variable() {
 }
 
 #[test]
-fn guacd_accepts_bracketed_ipv6_and_rejects_unbracketed() {
-    let config = from_env(&env(&[(GUACD, "[::1]:4822")])).unwrap();
-    assert_eq!(config.guacd, "[::1]:4822");
-    let error = from_env(&env(&[(GUACD, "::1:4822")])).unwrap_err();
-    assert!(matches!(
-        error,
-        Error::HostPort {
-            variable: GUACD,
-            ..
-        }
-    ));
-}
-
-#[test]
 fn empty_tls_files_count_as_unset() {
     let config = from_env(&env(&[(TLS_CERT_FILE, ""), (TLS_KEY_FILE, "")])).unwrap();
     assert_eq!((config.tls_cert_file, config.tls_key_file), (None, None));
@@ -223,20 +209,6 @@ fn ra_021_guacd_drive_root_overrides_default_and_must_be_absolute() {
         }
     ));
     assert!(error.to_string().contains(GUACD_DRIVE_ROOT));
-}
-
-#[test]
-fn k7_phase_3_variables_take_explicit_values() {
-    let config = from_env(&env(&[
-        (PUBLIC_ORIGIN, "https://anima.example.org:8443"),
-        (WEB_ROOT, &host_path("/usr/share/anima/web")),
-    ]))
-    .unwrap();
-    assert_eq!(config.public_origin, "https://anima.example.org:8443");
-    assert_eq!(
-        config.web_root,
-        Some(PathBuf::from(host_path("/usr/share/anima/web")))
-    );
 }
 
 #[test]

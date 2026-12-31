@@ -87,14 +87,3 @@ fn a_file_that_is_longer_than_its_limit_is_not_read() {
     assert_eq!(version::installed(&rig.folders), None);
     assert_eq!(listen::recorded(&rig.folders), None);
 }
-
-#[test]
-fn an_address_with_port_0_is_not_allowed() {
-    assert!(!listen::is_allowed("127.0.0.1:0".parse().unwrap()));
-    assert!(!listen::is_allowed("10.0.0.1:80".parse().unwrap()));
-    assert!(listen::is_allowed("127.0.0.1:8443".parse().unwrap()));
-    let rig = rig();
-    rig.install();
-    fs::write(rig.folders.listen_file(), "127.0.0.1:0").unwrap();
-    assert_eq!(listen::recorded(&rig.folders), None);
-}

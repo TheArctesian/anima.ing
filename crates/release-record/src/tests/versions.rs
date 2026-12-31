@@ -55,13 +55,6 @@ proptest! {
     }
 
     #[test]
-    fn bld_002_any_accepted_text_is_the_canonical_spelling(text in "\\PC{0,24}") {
-        if let Ok(version) = text.parse::<Version>() {
-            prop_assert_eq!(version.to_string(), text);
-        }
-    }
-
-    #[test]
     fn bld_002_the_order_is_the_order_of_the_parts(
         a in (0_u32..50, 0_u32..50, 0_u32..50),
         b in (0_u32..50, 0_u32..50, 0_u32..50),

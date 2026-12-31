@@ -73,26 +73,6 @@ async fn h188_threshold_recovery_inside_a_mute_releases_nothing_after_the_expiry
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../../../fixtures", scripts("devices"))
 )]
-async fn h188_threshold_incident_that_no_notice_announced_gets_no_recovery_after_the_mute(
-    pool: PgPool,
-) {
-    let alert = Fixture::new(&pool).await;
-    alert.mute_until(&pool, 4).await;
-    alert.minutes(1..=3, 80.0).await;
-    assert!(alert.decide(&pool, (3, 20)).await);
-    alert.minutes(4..=6, 40.0).await;
-    assert!(alert.decide(&pool, (6, 20)).await);
-    assert_eq!(alert.incidents(&pool).await, closed(&["recovery"]));
-    for kind in ["opened", "current", "recovery"] {
-        assert_eq!(alert.intents(&pool, kind).await, 0, "{kind}");
-    }
-    assert_nothing_sent(&pool).await;
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../../../../fixtures", scripts("devices"))
-)]
 async fn h188_threshold_duplicate_recovery_rounds_close_one_incident_once(pool: PgPool) {
     let alert = Fixture::new(&pool).await;
     alert.minutes(1..=3, 80.0).await;

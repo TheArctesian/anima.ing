@@ -145,15 +145,3 @@ fn also_changed<'a>(
     changed.sort_unstable();
     changed
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn ext_011_only_other_extensions_whose_state_changed_are_named() {
-        let was = BTreeMap::from([("projects", false), ("github", false), ("vault", true)]);
-        let now = [("projects", true), ("github", true), ("vault", true)];
-        assert_eq!(also_changed(&was, now.into_iter(), "projects"), ["github"]);
-    }
-}

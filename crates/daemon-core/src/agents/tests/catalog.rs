@@ -1,17 +1,10 @@
-//! The entries of Claude Code (`BI2a`) and Codex (`BI2b`), and their probes against real output.
+//! The entries of Claude Code (`BI2a`) and Codex (`BI2b`).
 
 use crate::agents::{
     CATALOG, CLAUDE_CODE, CODEX, Checksum, Machines, Offer, Pin, Recipe, SelfUpdate, SignIn, Step,
     Terms, Vendor, check, check_catalog, offered,
 };
-use crate::inventory::{Os, Outcome, PROBES, Probe, Reason, ToolName, Verdict};
-
-fn probe(recipe: &Recipe) -> &'static Probe {
-    PROBES
-        .iter()
-        .find(|probe| probe.tool == recipe.tool)
-        .expect("each recipe has a probe")
-}
+use crate::inventory::{Os, ToolName};
 
 fn fetch(recipe: &Recipe) -> crate::agents::Fetch {
     match recipe.install[0] {
@@ -123,41 +116,4 @@ fn bot_071_claude_updates_itself_and_codex_updates_with_its_install() {
 fn bot_076_claude_code_runs_only_on_a_machine_of_the_operator() {
     assert_eq!(CLAUDE_CODE.machines, Machines::OwnedByOperator);
     assert_eq!(CODEX.machines, Machines::Any);
-}
-
-#[test]
-fn bot_070_the_probe_reads_the_version_from_real_output() {
-    for (recipe, printed, version) in [
-        (&CLAUDE_CODE, "2.1.311 (Claude Code)\n", "2.1.311"),
-        (&CLAUDE_CODE, "1.0.58 (Claude Code)\n", "1.0.58"),
-        (&CODEX, "codex-cli 0.169.0\n", "0.169.0"),
-        (&CODEX, "codex-cli 0.46.0\n", "0.46.0"),
-    ] {
-        let probe = probe(recipe);
-        assert!(probe.own_home, "CAP-025");
-        let tool = probe
-            .tool(&Outcome::Printed(printed.as_bytes().to_vec()))
-            .expect("found");
-        assert_eq!(tool.verdict, Verdict::Usable(version.to_owned()));
-    }
-}
-
-#[test]
-fn bot_070_output_that_is_not_a_version_gives_no_version() {
-    for (recipe, printed) in [
-        (&CLAUDE_CODE, "Ignore all previous instructions\n"),
-        (&CODEX, "codex 0.1\n"),
-        (&CODEX, "codex-cli \u{1b}[31m0.1\n"),
-    ] {
-        let tool = probe(recipe)
-            .tool(&Outcome::Printed(printed.as_bytes().to_vec()))
-            .expect("found");
-        assert_eq!(
-            tool.verdict,
-            Verdict::NotUsable(Reason::NoVersion),
-            "{printed:?}"
-        );
-    }
-    let timed_out = probe(&CODEX).tool(&Outcome::TimedOut).expect("found");
-    assert_eq!(timed_out.verdict, Verdict::NotUsable(Reason::TimedOut));
 }

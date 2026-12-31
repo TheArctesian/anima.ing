@@ -37,15 +37,9 @@ function singleRecord(name: string, type: string): DnsRecord {
 
 describe('anima.ing public records', () => {
   test('DNS-001 the records are exactly A hs, A hub, AAAA updates and CAA on the apex', () => {
+    expect(zone.zone).toBe('anima.ing');
     const pairs = zone.records.map((record) => `${record.type} ${record.name}`).sort();
     expect(pairs).toEqual(['A hs.anima.ing', 'A hub.anima.ing', 'AAAA updates.anima.ing', 'CAA anima.ing']);
-  });
-
-  test('DNS-001 every record name is a fully qualified name inside the zone', () => {
-    expect(zone.zone).toBe('anima.ing');
-    for (const record of zone.records) {
-      expect(record.name === zone.zone || record.name.endsWith(`.${zone.zone}`)).toBe(true);
-    }
   });
 
   test('DNS-004 every record named hs or hub is not proxied', () => {

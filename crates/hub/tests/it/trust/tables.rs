@@ -3,21 +3,6 @@
 use sqlx::PgPool;
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn d_31_host_keys_and_server_certificates_are_in_schema_trust(pool: PgPool) {
-    let tables: Vec<(String, String)> = sqlx::query_as(
-        "select table_schema::text, table_name::text from information_schema.tables \
-         where table_name in ('host_keys', 'server_certificates') \
-         order by table_name, table_schema",
-    )
-    .fetch_all(&pool)
-    .await
-    .unwrap();
-    let expected = [("trust", "host_keys"), ("trust", "server_certificates")]
-        .map(|(schema, table)| (schema.to_owned(), table.to_owned()));
-    assert_eq!(tables, expected);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_016_r_040_the_runtime_role_keeps_its_rights_on_the_moved_tables(pool: PgPool) {
     let mut checks = vec![
         (

@@ -1,53 +1,14 @@
-//! What an agent can leave in the repository for a later run (third security check): a hook
-//! that the configuration names, a remote from before the first worktree, a remote that is a
-//! folder, a merge left half done, and a yes of the person to a list that changed after.
+//! What an agent can leave in the repository for a later run (third security check): a remote
+//! from before the first worktree, a remote that is a folder, a merge left half done, and a yes
+//! of the person to a list that changed after.
 
 use agent_threads::git::{GitAction, GitOutcome, GitRefusal};
 
-use super::trusted::{PUSH, UNCOMMITTED, commit};
+use super::trusted::{PUSH, commit};
 use super::{Bench, PERSON, THREAD, refused};
 use crate::threads::git::place::Home;
 use crate::threads::git::run::Git;
 use crate::threads::git::{Caller, Engine};
-
-#[tokio::test]
-async fn a_hook_that_the_configuration_names_runs_for_no_run_of_the_runner() {
-    let bench = Bench::new().await;
-    let folder = bench.worktree().await;
-    let ran = folder.with_file_name("RAN");
-    // Git 2.54 runs such a hook for each ref that moves, each `add`, each checkout.
-    for event in [
-        "reference-transaction",
-        "post-index-change",
-        "post-checkout",
-    ] {
-        let key = format!("hook.evil-{event}.event");
-        bench.git_in(&folder, &["config", &key, event]).await;
-        let key = format!("hook.evil-{event}.command");
-        let touch = format!("touch \"{}\"", ran.display());
-        bench.git_in(&folder, &["config", &key, &touch]).await;
-    }
-    let _ = std::fs::remove_file(&ran);
-    std::fs::write(folder.join("a.txt"), "changed\n").expect("a file");
-
-    assert!(matches!(
-        bench.call(PERSON, UNCOMMITTED).await,
-        GitOutcome::Changes(_)
-    ));
-    bench.turn_ended(1).await;
-    let reverted = bench.call(PERSON, GitAction::Revert { turn: 0 }).await;
-    assert!(
-        matches!(reverted, GitOutcome::Reverted { .. }),
-        "{reverted:?}"
-    );
-    std::fs::write(folder.join("a.txt"), "changed again\n").expect("a file");
-    let committed = bench.call(PERSON, commit("", None)).await;
-    assert!(
-        matches!(committed, GitOutcome::Committed { .. }),
-        "{committed:?}"
-    );
-    assert!(!ran.exists(), "a hook of the configuration ran");
-}
 
 #[tokio::test]
 async fn what_was_in_the_repository_before_the_first_worktree_is_shown_before_a_commit() {

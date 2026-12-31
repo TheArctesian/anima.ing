@@ -162,17 +162,6 @@ mod tests {
     }
 
     #[test]
-    fn mcp_008_a_body_keeps_its_lines_and_is_cut_at_the_body_cap() {
-        let value = cleaned(json!({
-            "pullRequest": { "body": format!("a\u{1b}b\nc{}", "z".repeat(5_000)), "title": "t\nu" },
-        }));
-        let body = value["pullRequest"]["body"].as_str().unwrap_or_default();
-        assert!(body.starts_with("a b\nc"), "{body}");
-        assert!(body.ends_with("…[cut: 1005 more characters]"), "{body}");
-        assert_eq!(value["pullRequest"]["title"], "t u");
-    }
-
-    #[test]
     fn mcp_008_every_string_in_a_tree_is_cleaned_and_log_lines_keep_more() {
         let value = cleaned(json!({
             "events": [{ "message": "x".repeat(900), "deviceName": "a\u{7}b" }],

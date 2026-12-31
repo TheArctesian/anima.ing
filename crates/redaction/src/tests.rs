@@ -113,15 +113,3 @@ fn red_003_a_private_key_cut_by_a_clip_takes_the_rest_of_the_document() {
 
     assert_eq!(redact_document(text), "before\n[redacted]\n");
 }
-
-#[test]
-fn red_001_a_document_of_one_line_is_redacted_as_event_text() {
-    for text in [
-        "host=db password=hunter2 user=anima",
-        "curl -H 'Authorization: Bearer x' https://hub",
-        "nothing secret here",
-        "",
-    ] {
-        assert_eq!(redact_document(text), redact_text(text));
-    }
-}

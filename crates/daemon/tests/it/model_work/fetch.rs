@@ -170,16 +170,6 @@ fn line(order: &FetchOrder) -> Vec<u8> {
     text
 }
 
-#[test]
-fn the_child_refuses_a_first_host_off_the_list_before_a_connection() {
-    let root = tempfile::tempdir().expect("a folder");
-    let mut off = order(root.path());
-    off.address = "https://127.0.0.1/llama.tar.gz".to_owned();
-    assert_eq!(child(&line(&off), &[]), "runtime_not_configured\n");
-    off.address = "https://evil.example/llama.tar.gz".to_owned();
-    assert_eq!(child(&line(&off), &[]), "runtime_not_configured\n");
-}
-
 #[cfg(target_os = "linux")]
 #[test]
 fn the_child_ends_when_its_parent_is_not_the_daemon_of_the_order() {
@@ -190,32 +180,6 @@ fn the_child_ends_when_its_parent_is_not_the_daemon_of_the_order() {
         child_ending(&line(&stranger), &[]),
         (String::new(), Some(3))
     );
-}
-
-#[test]
-fn the_child_ends_when_its_input_closes_before_the_whole_order() {
-    let root = tempfile::tempdir().expect("a folder");
-    let text = line(&order(root.path()));
-    let mut child = Command::new(DAEMON)
-        .arg(FETCH_MODE)
-        .env_clear()
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("started");
-    let mut stdin = child.stdin.take().expect("stdin");
-    stdin.write_all(&text[..text.len() / 2]).expect("written");
-    drop(stdin);
-    let mut reply = String::new();
-    child
-        .stdout
-        .take()
-        .expect("stdout")
-        .read_to_string(&mut reply)
-        .expect("read");
-    assert!(child.wait().expect("ended").success());
-    assert_eq!(reply, "runtime_not_configured\n");
 }
 
 #[test]

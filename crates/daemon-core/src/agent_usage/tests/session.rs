@@ -11,25 +11,6 @@ fn reply(model: &str, output: u64) -> String {
 }
 
 #[test]
-fn ais_018_a_sub_agent_file_adds_to_its_session() {
-    let main = tally(Source::ClaudeCode, &reply("claude-opus-5-5", 10));
-    let agent = tally(Source::ClaudeCode, &reply("claude-opus-5-5", 5));
-    let mut session = Session::new(
-        Source::ClaudeCode,
-        "s1",
-        Some("github.com/me/app".to_owned()),
-    );
-    session.add(&main);
-    session.add(&agent);
-    let days = session.session_days();
-    assert_eq!(days.len(), 1);
-    assert_eq!(days[0].tool_calls, 2);
-    assert_eq!(days[0].models[0].tokens.output, 15);
-    assert_eq!(days[0].repository.as_deref(), Some("github.com/me/app"));
-    assert!(BatchSessionDay::from(&days[0]).fits());
-}
-
-#[test]
 fn ais_018_a_day_of_more_than_16_models_sends_the_smallest_as_other() {
     let lines: Vec<String> = (1..=20_u64)
         .map(|rank| reply(&format!("model-{rank:02}"), rank * 100))

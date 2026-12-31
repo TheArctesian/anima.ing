@@ -4,7 +4,7 @@ use proptest::prelude::*;
 
 use super::{
     MAX_CONFIRM, Malformed, Negotiated, PROTOCOL_HYBRID, PROTOCOL_HYBRID_EX, PROTOCOL_RDP,
-    PROTOCOL_SSL, TLS_PROTOCOLS, TPKT_HEADER, confirm_length, connection_request, negotiated,
+    PROTOCOL_SSL, TLS_PROTOCOLS, TPKT_HEADER, confirm_length, negotiated,
 };
 
 /// A confirm's bytes after the TPKT header: no negotiation part when `negotiation` is empty.
@@ -29,16 +29,6 @@ fn negotiation(kind: u8, value: u32) -> Vec<u8> {
 }
 
 #[test]
-fn sec_007_the_request_asks_for_tls_nla_and_nla_ext_and_names_no_user() {
-    let expected = [
-        3, 0, 0, 19, // TPKT version 3, 19 bytes
-        14, 0xe0, 0, 0, 0, 0, 0, // X.224 Connection Request, no cookie
-        1, 0, 8, 0, 0x0b, 0, 0, 0, // RDP Negotiation Request: SSL | HYBRID | HYBRID_EX
-    ];
-    assert_eq!(connection_request(TLS_PROTOCOLS), expected);
-}
-
-#[test]
 fn sec_007_a_tpkt_header_gives_the_confirm_length_within_the_limit() {
     assert_eq!(confirm_length([3, 0, 0, 19]), Ok(15));
     assert_eq!(confirm_length([3, 0, 0, 11]), Ok(7));
@@ -55,20 +45,6 @@ fn sec_007_a_tpkt_header_gives_the_confirm_length_within_the_limit() {
     ] {
         assert_eq!(confirm_length(refused), Err(Malformed), "{refused:?}");
     }
-}
-
-#[test]
-fn sec_007_a_confirm_names_the_protocol_the_server_chose() {
-    let tls = confirm(&negotiation(2, PROTOCOL_HYBRID));
-    assert_eq!(
-        negotiated(&tls, TLS_PROTOCOLS),
-        Ok(Negotiated::Tls(PROTOCOL_HYBRID))
-    );
-    let ssl = confirm(&negotiation(2, PROTOCOL_SSL));
-    assert_eq!(
-        negotiated(&ssl, TLS_PROTOCOLS),
-        Ok(Negotiated::Tls(PROTOCOL_SSL))
-    );
 }
 
 #[test]

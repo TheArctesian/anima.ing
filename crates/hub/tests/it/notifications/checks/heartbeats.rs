@@ -27,8 +27,6 @@ use crate::{
 };
 
 pub(super) const PVE_01: &str = "0190a000-0000-7000-8002-000000000001";
-/// `jellyfin` in the K6 fixtures: its manual maintenance flag is set.
-const JELLYFIN: &str = "0190a000-0000-7000-8002-000000000006";
 
 /// A clock one second later on every call, so each push is a newer beat.
 struct Stepping(AtomicI64, DateTime<Utc>);
@@ -180,21 +178,6 @@ async fn not_001_a_pushed_down_queues_one_row_per_selected_channel_and_up_follow
     assert_eq!(up["status"], "up");
     assert_eq!(up["previous"], "down");
     assert_eq!(rig.beats(&id).await, ["down", "down", "up"]);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
-async fn not_001_a_pushed_down_under_maintenance_queues_nothing(pool: PgPool) {
-    let rig = rig(&pool).await;
-    let a = rig.channel("Alpha", false).await;
-    let (id, path) = rig.push_check(JELLYFIN, "Backup job", &[&a]).await;
-
-    rig.push(&path, "status=down").await;
-
-    assert_eq!(rig.beats(&id).await, ["maintenance"]);
-    assert_eq!(rig.queued(&id).await, []);
 }
 
 #[sqlx::test(

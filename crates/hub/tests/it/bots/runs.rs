@@ -16,7 +16,7 @@ use anima_hub::{
             listen::{self, Listening},
         },
         runs::{Forge, Round, Running, Starter},
-        schedule::{Nodes, Window},
+        schedule::Nodes,
     },
 };
 use anima_runner_channel::{
@@ -64,12 +64,7 @@ struct Scene {
 
 impl Scene {
     async fn new(pool: &PgPool) -> Self {
-        Self::with_windows(pool, Vec::new()).await
-    }
-
-    /// A scene whose accounts have `windows` (THR-276).
-    async fn with_windows(pool: &PgPool, windows: Vec<Window>) -> Self {
-        Self::with_nodes(pool, Arc::new(Facts(READY, windows))).await
+        Self::with_nodes(pool, Arc::new(Facts(READY, Vec::new()))).await
     }
 
     /// A scene whose nodes and accounts are `nodes`.

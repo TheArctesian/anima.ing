@@ -109,8 +109,7 @@ Result of pass 2: **no High remains open.**
   Fix: `run/settings.rs::hooks_off` gives `hook.<name>.enabled=false` for each such name from
   each file; it is set through `GIT_CONFIG_*` for each run of the runner, and for a run for the
   person unless `repository_programs`. Reproduced and checked by hand on git 2.54. Test
-  `tests/left.rs::a_hook_that_the_configuration_names_runs_for_no_run_of_the_runner` (fails
-  when the fix is taken out).
+  now: `tests/hooks.rs::a_confined_thread_reaches_no_hook_by_any_action_or_setting`.
 - **N2 Medium, fixed.** `Status.accept` is a digest of the whole list; `Trust { shown }` is
   refused when it is not the digest of now, when more than 40 names changed, and while a turn runs.
 - **N3 Medium, fixed.** A new worktree starts with what the person accepted for that repository

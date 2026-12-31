@@ -1,13 +1,12 @@
 //! The cost estimate (AIS-021) and the fold of sums by model into groups (AIS-020).
 
-use chrono::NaiveDate;
 use daemon_core::agent_usage::Source;
 
 use super::{
     Dimension, DimensionSet,
     grouping::fold,
     model::{Grain, GroupKey, StoredSession, Sums, TokenSums},
-    prices::{PRICES_AS_OF, estimate},
+    prices::estimate,
     sessions::{is_recent, priced},
 };
 
@@ -68,14 +67,10 @@ fn ais_021_an_unknown_model_gives_no_estimate_never_a_guess() {
         "gpt-5-codex-max",
         "claude-sonnet-4-5-2025",
         "claude-sonnet-4-5-99999999x",
+        "grok",
     ] {
         assert_eq!(estimate(model, few), None, "{model}");
     }
-}
-
-#[test]
-fn ais_021_the_price_table_names_its_day() {
-    assert!(NaiveDate::parse_from_str(PRICES_AS_OF, "%Y-%m-%d").is_ok());
 }
 
 fn grain(source: Source, model: Option<&str>, sums: Sums) -> Grain {
@@ -153,35 +148,6 @@ fn ais_020_folding_the_models_adds_their_counts_and_their_estimates() {
         .find(|group| group.key.model.as_deref() == Some("claude-new-1"))
         .unwrap();
     assert_eq!(unknown.estimated_cost_usd, None);
-}
-
-#[test]
-fn au_20_grok_is_a_program_of_its_own_and_its_tokens_have_no_price() {
-    let grains = vec![
-        grain(
-            Source::ClaudeCode,
-            Some("claude-opus-4-5"),
-            used(tokens(1e6, 0.0, 0.0, 0.0)),
-        ),
-        grain(
-            Source::Grok,
-            Some("grok-4.7-build"),
-            used(tokens(18_000.0, 80.0, 1_600.0, 30.0)),
-        ),
-        grain(Source::Grok, Some("grok"), activity(1, 2.0)),
-    ];
-    let mut groups = fold(grains, DimensionSet::of(&[Dimension::Source]));
-    groups.sort_by_key(|group| group.key.source);
-    assert_eq!(groups.len(), 2);
-    let grok = &groups[1];
-    assert_eq!(grok.key.source, Some(Source::Grok));
-    assert_eq!((grok.sums.sessions, grok.sums.prompts), (1, 2.0));
-    assert_eq!(
-        grok.estimated_cost_usd, None,
-        "no public price: never a guess"
-    );
-    assert!((grok.unpriced_tokens - 19_710.0).abs() < 1e-9);
-    assert_eq!(estimate("grok", tokens(1.0, 1.0, 0.0, 0.0)), None);
 }
 
 fn stored(models: Vec<(&str, TokenSums)>) -> StoredSession {

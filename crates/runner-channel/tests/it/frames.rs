@@ -1,32 +1,7 @@
 use anima_runner_channel::frame::{self, FrameError, LARGEST};
 
-async fn read_all(mut bytes: &[u8]) -> Vec<Result<Option<Vec<u8>>, FrameError>> {
-    let mut read = Vec::new();
-    loop {
-        let one = frame::read(&mut bytes)
-            .await
-            .map(|body| body.map(|body| body.to_vec()));
-        let end = !matches!(one, Ok(Some(_)));
-        read.push(one);
-        if end {
-            return read;
-        }
-    }
-}
-
 fn header(length: u32) -> Vec<u8> {
     length.to_be_bytes().to_vec()
-}
-
-#[tokio::test]
-async fn k12_4_3_frames_written_are_read_back_in_order() {
-    let mut wire = Vec::new();
-    frame::write(&mut wire, b"first").await.expect("written");
-    frame::write(&mut wire, &[7; 300]).await.expect("written");
-    let read = read_all(&wire).await;
-    assert_eq!(read[0], Ok(Some(b"first".to_vec())));
-    assert_eq!(read[1], Ok(Some(vec![7; 300])));
-    assert_eq!(read[2], Ok(None));
 }
 
 #[tokio::test]

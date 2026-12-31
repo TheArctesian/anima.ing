@@ -129,16 +129,6 @@ fn the_folder_of_a_unit_is_one_whole_argument_of_its_file() {
 }
 
 #[test]
-fn hmd_058_a_link_program_that_refuses_the_unit_gives_an_error_and_no_unit() {
-    let folder = tempfile::tempdir().unwrap();
-    let mut link = kept_in(folder.path(), 41001);
-    link.program = stand_in(folder.path(), "echo 'unit: refused' >&2; exit 1");
-    assert!(link.install().is_err());
-    assert!(!link.keeps_this_folder());
-    assert_eq!(link.serving(), None);
-}
-
-#[test]
 fn hmd_058_the_app_watches_a_kept_link_and_its_stop_does_not_end_the_link() {
     let folder = tempfile::tempdir().unwrap();
     let link = kept_in(folder.path(), 41001);

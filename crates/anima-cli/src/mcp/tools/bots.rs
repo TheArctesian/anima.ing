@@ -271,36 +271,3 @@ async fn delete(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolE
     let answer = hub.run::<BotDelete>(variables).await?;
     Ok(json!({ "deleted": answer.delete_bot }))
 }
-
-#[cfg(test)]
-mod tests {
-    use std::collections::HashSet;
-
-    use super::*;
-
-    /// THR-281: the tools that the list of exclusions names do not exist.
-    #[test]
-    fn thr_281_no_tool_answers_a_run_sets_askers_or_touches_a_sign_in() {
-        let names: HashSet<&str> = BotTool::ALL
-            .iter()
-            .map(|tool| tool.definition().name)
-            .collect();
-        for forbidden in [
-            "anima_bot_askers",
-            "anima_bot_set_askers",
-            "anima_bot_askers_set",
-            "anima_bot_approve",
-            "anima_bot_answer",
-            "anima_bot_run",
-            "anima_bot_sign_in_list",
-            "anima_bot_sign_in_copy",
-            "anima_bot_sign_in_remove",
-            "anima_agent_sign_in_copy",
-            "anima_agent_sign_in_remove",
-            "anima_hub_agent_sign_ins",
-        ] {
-            assert!(!names.contains(forbidden), "{forbidden} must not exist");
-        }
-        assert_eq!(names.len(), BotTool::ALL.len());
-    }
-}

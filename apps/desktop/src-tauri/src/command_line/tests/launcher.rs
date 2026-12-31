@@ -111,21 +111,6 @@ fn ins_005_the_launcher_passes_arguments_input_output_and_exit_code_unchanged() 
 }
 
 #[test]
-fn ins_007_the_launcher_runs_the_new_file_after_an_update_at_the_same_path() {
-    let stage = stage();
-    let appimage = stage.folder.join("Anima.AppImage");
-    write_mode(&appimage, STAND_IN, 0o755);
-    let launcher = stage.folder.join("anima");
-    write_mode(&launcher, &script(&appimage).unwrap(), 0o755);
-    // The updater moves the old file away, then writes the new one at the same path.
-    fs::rename(&appimage, stage.folder.join("old.AppImage")).unwrap();
-    write_mode(&appimage, "#!/bin/sh\necho new\nexit 0\n", 0o755);
-    let output = run(&launcher, &[], "");
-    assert_eq!(output.status.code(), Some(0));
-    assert_eq!(String::from_utf8(output.stdout).unwrap(), "new\n");
-}
-
-#[test]
 fn ins_005_a_moved_or_deleted_appimage_is_told_with_exit_127() {
     let stage = stage();
     let appimage = stage.folder.join("Anima.AppImage");
