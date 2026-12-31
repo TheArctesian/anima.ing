@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../../gallery/threads/scenario';
@@ -120,6 +120,24 @@ const thread = {
   lastSequence: '1',
 };
 
+async function interceptReview(page: Page) {
+  let sends = 0;
+  await page.route(HUB_ORIGIN + '/graphql', async route => {
+    const { query } = route.request().postDataJSON() as { query: string };
+    if (query.includes('MobileRemotePrompt')) {
+      sends++;
+      return route.abort();
+    }
+    if (query.includes('MobileThreadInbox')) {
+      const agentThreads = { nodes: [thread.summary], pageInfo: { hasNextPage: false, endCursor: null } };
+      return route.fulfill({ json: { data: { agentThreads } } });
+    }
+    if (!/MobileThreadSnapshot|MobileThreadSummaryRefresh/.test(query)) return route.fallback();
+    return route.fulfill({ json: { data: { agentThread: thread } } });
+  });
+  return () => sends;
+}
+
 for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', ANDROID]] as const) {
   test.describe('Phone Code patch review at ' + String(width) + 'px', () => {
     test.use({ viewport: { width, height: 844 }, signedIn: true, hasTouch: true, reducedMotion: 'reduce', userAgent });
@@ -127,20 +145,7 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', A
       await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
       await installDesktopShell(context, EVERY_STATE);
       await installCodeAnswers(context);
-      let sends = 0;
-      await page.route(HUB_ORIGIN + '/graphql', async route => {
-        const { query } = route.request().postDataJSON() as { query: string };
-        if (query.includes('MobileRemotePrompt')) {
-          sends++;
-          return route.abort();
-        }
-        if (query.includes('MobileThreadInbox')) {
-          const agentThreads = { nodes: [thread.summary], pageInfo: { hasNextPage: false, endCursor: null } };
-          return route.fulfill({ json: { data: { agentThreads } } });
-        }
-        if (!/MobileThreadSnapshot|MobileThreadSummaryRefresh/.test(query)) return route.fallback();
-        return route.fulfill({ json: { data: { agentThread: thread } } });
-      });
+      const countSends = await interceptReview(page);
       await page.goto('/code?thread=attention');
       const blocks = page.getByRole('list', { name: 'Recent messages' }).getByRole('group', { name: 'Code', exact: true });
       await expect(blocks).toHaveCount(2);
@@ -182,7 +187,7 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', A
       await page.screenshot({ path: info.outputPath('values.png'), scale: 'css' });
       await returnFromHistory(blocks, draft);
       await page.screenshot({ path: info.outputPath('resumed-review.png'), scale: 'css', animations: 'disabled' });
-      expect(sends).toBe(0);
+      expect(countSends()).toBe(0);
       expect(watch.pageErrors).toEqual([]);
     });
   });
