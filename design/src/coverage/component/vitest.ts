@@ -14,7 +14,7 @@ function gated(node: ts.Node): boolean {
 export const componentTests = new Bun.Glob('apps/client/{src/lib,tests}/**/*.test.ts');
 
 // Index declarations only. A component import does not identify which view a case mounts.
-export function componentDeclarations(file: ts.SourceFile) {
+export function componentDeclarations(file: ts.SourceFile, observe?: (title: string, call: ts.CallExpression, body: ts.ConciseBody) => void) {
   const names = new Set<string>();
   let importsView = false;
   for (const node of file.statements) {
@@ -43,6 +43,7 @@ export function componentDeclarations(file: ts.SourceFile) {
       } else if (['it', 'test'].includes(call.expression.text)) {
         const line = file.getLineAndCharacterOfPosition(call.getStart(file)).line + 1;
         const dynamic = gated(body.body);
+        observe?.(title.join(' > '), call, body.body);
         rows.push({ kind: 'component', title: title.join(' > '), line, dynamic, captures: [] });
       }
     }

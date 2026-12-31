@@ -74,7 +74,7 @@ test('fixture reachability follows runtime view imports without authorizing unre
   const view = 'apps/client/src/lib/View.svelte';
   const child = 'apps/client/src/lib/sub/Child.svelte';
   const other = 'apps/client/src/lib/Other.svelte';
-  const source = header + "import type Other from './Other.svelte'; it('ready', () => {});";
+  const source = header + "import type Other from './Other.svelte'; import { mount } from 'svelte'; it('ready', () => { mount(View); });";
   const blobs = new Map([[path, source], [view, 'view'], [child, 'child'], [other, 'other']]);
   const tree = { blobs, sha: 'revision', read: (name: string) => blobs.get(name) ?? '' };
   const catalogue = namedScenarios([path], tree.read);

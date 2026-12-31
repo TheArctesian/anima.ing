@@ -43,3 +43,28 @@ test('absent, conditional, nested and shadowed calls grant no targets', () => {
     it('fake', () => { mount(A); });
   `)).toEqual(Array.from({ length: 8 }, () => []));
 });
+
+test('reject ambiguous duplicate titles even when mounts differ', () => {
+  expect(eligible("it('same', () => show(A)); it('same', () => show(B));")).toEqual([[], []]);
+});
+
+test('a setup loop cannot claim a conditional mount and a terminating helper does not reach later mounts', () => {
+  expect(eligible(`
+    function first() { for (const item of []) show(B); show(A<Entry>); }
+    function second() { if (done) return; show(B); }
+    it('runs', () => { first(); });
+    it('maybe', () => { second(); });
+  `)).toEqual([[a], []]);
+});
+
+test('generator callbacks, detached async helpers and overwritten functions cannot imply rendering', () => {
+  expect(eligible(`
+    async function later() { await wait(); show(A); }
+    function changed() { show(B); }
+    changed = () => {};
+    it('detached', () => { later(); });
+    it('reassigned', () => { changed(); });
+    it('never entered', function* () { show(B); });
+    it('waited', async () => { await later(); });
+  `)).toEqual([[], [], [], [a]]);
+});
