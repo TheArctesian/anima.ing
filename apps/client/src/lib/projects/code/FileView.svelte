@@ -18,7 +18,7 @@
   <div class="head">
     <Icon name="carbon:document" size="sm" />
     <span class="name">{file.name}</span>
-    <span class="quiet">{file.content === 'TEXT' ? `${String(lines.length)} lines · ` : ''}{sizeWords(file.size)}</span>
+    <span class="quiet">{file.content === 'TEXT' ? `${String(lines.length)} ${lines.length === 1 ? 'line' : 'lines'} · ` : ''}{sizeWords(file.size)}</span>
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an address on GitHub -->
     <a href={file.url} target="_blank" rel="noreferrer"><Icon name="simple-icons:github" size="sm" />Open in GitHub</a>
   </div>
