@@ -329,6 +329,36 @@ in pkgs.testers.runNixOSTest {
     laptop.start()
     stranger.start()
     laptop.wait_for_unit("multi-user.target")
+    def mounted(who, share="Films", file="marked"):
+        laptop.succeed(f"printf 'username=%s\\npassword=%s\\n' {shlex.quote(who[0])} {shlex.quote(who[1])} > /tmp/login")
+        laptop.succeed(f"mkdir -p /mnt && mount -t cifs //{HOME}/{share} /mnt -o credentials=/tmp/login,vers=3.1.1,soft,cache=none,actimeo=0,echo_interval=2")
+        laptop.succeed(f"rm -f /tmp/reads && systemd-run --collect --unit=hold python3 ${hold} /mnt/{file}")
+        reading(5)
+        connected.clear()
+        connected.update(connections())
+        assert connected
+
+    connected: set[str] = set()
+
+    def connections():
+        """The computers with their ports that are connected to Samba now."""
+        lines = server.succeed("ss -Htn state established '( sport = :445 )'").splitlines()
+        return {line.split()[-1] for line in lines}
+
+    def reading(more):
+        reads = int(laptop.execute("cat /tmp/reads")[1] or 0)
+        laptop.wait_until_succeeds(f"test $(cat /tmp/reads) -gt {reads + more}", timeout=30)
+
+    def ended():
+        # At the moment of the answer the connection is gone, and no read of the open file succeeds
+        # later. The laptop tries again at once from another port, and that brings it nothing.
+        assert not connections() & connected, connected
+        connected.clear()
+        reads = laptop.succeed("cat /tmp/reads")
+        laptop.succeed("sleep 5")
+        assert reads == laptop.succeed("cat /tmp/reads")
+        attempt(laptop, "systemctl stop hold", "umount -fl /mnt")
+
     ORIGINAL = laptop.succeed("cat /sys/class/net/eth1/address").strip()
     stranger.wait_for_unit("multi-user.target")
     # The network of the stranger is not at the home card. It gets a way there through the server.
@@ -654,36 +684,6 @@ in pkgs.testers.runNixOSTest {
         server.succeed("systemctl stop heard")
         assert f"IP {OTHER}." not in server.succeed("journalctl --no-pager -u heard")
         laptop.wait_until_succeeds(f"nc -z -w 3 {HOME} 5357", timeout=60)
-
-    def mounted(who, share="Films", file="marked"):
-        laptop.succeed(f"printf 'username=%s\\npassword=%s\\n' {shlex.quote(who[0])} {shlex.quote(who[1])} > /tmp/login")
-        laptop.succeed(f"mkdir -p /mnt && mount -t cifs //{HOME}/{share} /mnt -o credentials=/tmp/login,vers=3.1.1,soft,cache=none,actimeo=0,echo_interval=2")
-        laptop.succeed(f"rm -f /tmp/reads && systemd-run --collect --unit=hold python3 ${hold} /mnt/{file}")
-        reading(5)
-        connected.clear()
-        connected.update(connections())
-        assert connected
-
-    connected: set[str] = set()
-
-    def connections():
-        """The computers with their ports that are connected to Samba now."""
-        lines = server.succeed("ss -Htn state established '( sport = :445 )'").splitlines()
-        return {line.split()[-1] for line in lines}
-
-    def reading(more):
-        reads = int(laptop.execute("cat /tmp/reads")[1] or 0)
-        laptop.wait_until_succeeds(f"test $(cat /tmp/reads) -gt {reads + more}", timeout=30)
-
-    def ended():
-        # At the moment of the answer the connection is gone, and no read of the open file succeeds
-        # later. The laptop tries again at once from another port, and that brings it nothing.
-        assert not connections() & connected, connected
-        connected.clear()
-        reads = laptop.succeed("cat /tmp/reads")
-        laptop.succeed("sleep 5")
-        assert reads == laptop.succeed("cat /tmp/reads")
-        attempt(laptop, "systemctl stop hold", "umount -fl /mnt")
 
     ADDED = "what is added ends no connection"
     grants = rights({films: "write", photos: "read"})
