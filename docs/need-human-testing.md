@@ -2188,6 +2188,16 @@ with fixed text. No test ran a Docker check on an Anima OS machine. Use a hub wi
 3. Stop the container. Expected: the check is Down, with "the container is exited". Start the container
    again. Expected: the check is Up.
 
+**H352, open on a released Anima OS image and hub.** The tests used fixed text in the format of
+Compose 5.8.1. No test ran this check on a machine. Use a hub with H352 and an Anima OS image with H352.
+
+1. On the Anima OS machine, install Langfuse or Onyx from the catalogue. Open the device when the
+   installation is done. Expected: the Docker check of `minio-bucket` (Langfuse) or `migrate` (Onyx)
+   is Up in 2 minutes, although the container is stopped.
+2. Stop a different container of the same application. Expected: its check is Down, with "the
+   container is exited". Start the container again. Expected: the check is Up.
+3. Do step 1 on an ordinary Linux machine with Docker. Expected: the same result.
+
 **H348, open on a released Anima OS image and hub.** With an existing Compose project, connect
 as the appliance admin. Check that plain `docker ps` remains denied. Compare `anima containers list`,
 `storage`, `networks` and `updates` for the device with the inventory from the local operator.

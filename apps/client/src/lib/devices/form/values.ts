@@ -1,7 +1,5 @@
-import type { AcceptHostKeyMutation, DeviceQuery, OperatingSystem, SitesQuery, SshAuth } from '$lib/hub/generated/graphql';
-import type { ThisMachine } from '$lib/desktop/this-machine';
+import type { AcceptHostKeyMutation, DeviceQuery, OperatingSystem, SshAuth } from '$lib/hub/generated/graphql';
 import { normalizeHost } from './host';
-import type { PolicyValues } from './policy/policy';
 import {
   defaultRemoteValues,
   emptyRemoteSecrets,
@@ -15,8 +13,6 @@ import {
 export type DeviceFields = Pick<NonNullable<DeviceQuery['device']>, 'name' | 'host' | 'kind' | 'os' | 'tags'> & {
   readonly ssh: Pick<NonNullable<DeviceQuery['device']>['ssh'], 'enabled' | 'port' | 'username' | 'auth'>;
 } & RemoteFields;
-
-export type SiteOption = SitesQuery['sites'][number];
 
 export type HostKey = AcceptHostKeyMutation['acceptHostKey'];
 
@@ -41,8 +37,6 @@ export interface DeviceFormValues extends RemoteValues {
   };
   /** Never filled from the hub (DEV-011). */
   readonly remoteSecrets: RemoteSecrets;
-  /** The session limit a new device is created with (RA-036); an edit saves it apart (F-3). */
-  readonly policy?: PolicyValues;
 }
 
 function emptyCredential(): DeviceFormValues['credential'] {
@@ -78,21 +72,6 @@ export function formValues(device: DeviceFields | null): DeviceFormValues {
     credential: emptyCredential(),
     remoteSecrets: emptyRemoteSecrets(),
     ...remoteValues(device),
-  };
-}
-
-/** R-058, R-060: `workstation` covers a laptop and a desktop, which the shell cannot tell apart. */
-export function thisMachineValues(machine: ThisMachine): DeviceFormValues {
-  return {
-    name: machine.name,
-    host: machine.vpnAddress,
-    kind: 'workstation',
-    os: machine.os,
-    tags: [],
-    ssh: { enabled: machine.sshListening, port: '22', username: machine.user, auth: 'PASSWORD' },
-    credential: emptyCredential(),
-    remoteSecrets: emptyRemoteSecrets(),
-    ...defaultRemoteValues(),
   };
 }
 
