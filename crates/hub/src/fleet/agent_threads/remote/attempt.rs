@@ -1,5 +1,6 @@
 mod claim_reply;
 mod evidence;
+mod offer;
 pub(in crate::fleet) mod profiles;
 mod reports;
 pub(in crate::fleet) mod tools;
@@ -10,52 +11,17 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use claim_reply::ThreadWork;
-pub(in crate::fleet) use evidence::{evidence, launch_of_runner};
+pub(in crate::fleet) use evidence::{evidence, launch_of_runner, never_dispatched, never_ran};
 pub(in crate::fleet::agent_threads) use evidence::{may_run, published, reconcile};
+pub(in crate::fleet) use offer::replace_targets;
 pub(in crate::fleet) use reports::report;
 
 use super::{
-    Dispatch, DispatchDecision, Error, Launch, OriginalClaim, Owner, Pair, admission, grant, store,
+    Dispatch, DispatchDecision, Error, Launch, OriginalClaim, Owner, admission, grant, store,
 };
 
 const LEASE: TimeDelta = TimeDelta::seconds(90);
 pub(super) const MAX_ATTEMPT: TimeDelta = TimeDelta::seconds(120);
-
-pub(in crate::fleet) async fn replace_targets(
-    conn: &mut PgConnection,
-    owner: Owner,
-    (pairs, enabled, models): (&[Pair], bool, &[String]),
-    at: DateTime<Utc>,
-) -> Result<(), Error> {
-    let models = if enabled && !pairs.is_empty() {
-        models
-    } else {
-        &[]
-    };
-    if pairs.iter().any(|pair| !pair.valid())
-        || models.len() > 128
-        || models.iter().any(|id| !super::model::valid_local_model(id))
-    {
-        return Err(Error::malformed());
-    }
-    sqlx::query(
-        "INSERT INTO agent_threads.start_offers (device_id, account_id, pairs, expires_at, enabled, local_models)
-         VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (device_id) DO UPDATE SET
-         reviewed_tool = CASE WHEN start_offers.account_id=EXCLUDED.account_id AND EXCLUDED.enabled
-             AND start_offers.expires_at > clock_timestamp() THEN start_offers.reviewed_tool END,
-         account_id = EXCLUDED.account_id, pairs = EXCLUDED.pairs, expires_at = EXCLUDED.expires_at,
-         enabled = EXCLUDED.enabled, local_models = EXCLUDED.local_models",
-    )
-    .bind(owner.device)
-    .bind(owner.account)
-    .bind(serde_json::to_value(pairs)?)
-    .bind(at + store::FRESH)
-    .bind(enabled)
-    .bind(models)
-    .execute(conn)
-    .await?;
-    Ok(())
-}
 
 pub(in crate::fleet) async fn candidate(
     conn: &mut PgConnection,
@@ -135,6 +101,15 @@ pub(in crate::fleet) async fn claim(
         work.parameters["tools"] = json!(tools);
     }
     Ok(work)
+}
+
+/// Refuses the start `launch` that no computer claimed.
+pub(in crate::fleet) async fn refuse_unclaimed(
+    conn: &mut PgConnection,
+    (owner, launch): (Owner, Uuid),
+) -> Result<(), Error> {
+    let row = store::launch(conn, owner.account, launch).await?;
+    evidence::never_claimed(conn, (owner, &row), "target_unavailable").await
 }
 
 async fn still_offered(

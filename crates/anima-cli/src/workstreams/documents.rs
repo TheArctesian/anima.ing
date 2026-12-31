@@ -117,3 +117,13 @@ pub struct WorkstreamPieceLink;
     skip_serializing_none
 )]
 pub struct WorkstreamQuestionDecide;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/workstreams/tell.graphql",
+    response_derives = "Debug, Serialize, Clone",
+    variables_derives = "Debug",
+    skip_serializing_none
+)]
+pub struct WorkstreamTell;

@@ -20,6 +20,7 @@ pub(in crate::fleet::bots) mod read;
 mod taking;
 #[cfg(test)]
 mod tests;
+mod waking;
 
 use std::time::Duration;
 
@@ -27,6 +28,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use tokio::{task::JoinHandle, time::MissedTickBehavior};
 
 pub use self::fence::{Handed, Header, Mark, TEXT_MOST, fenced, handed, header_line};
+pub use self::waking::wake;
 pub(in crate::fleet::bots) use self::{
     found::Event,
     gate::{Verdict, may_ask, waits_for},
