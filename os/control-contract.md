@@ -230,7 +230,7 @@ On a day with low space the new point of a folder takes the place of its oldest 
 
 Which daily points are the newest is the order in which they were made, not their dates: after a clock that was ahead, the new points stay and the wrong ones go in their turn. The point of a copy goes by itself only when the daily work saw it on more than seven days and no backup runs.
 
-The record names a point until its delete is written to the drive, so `list` can show a point for some seconds after `make-room` removed it.
+`list`, `show` and `list-points` leave out a point as soon as the server deleted it, and `restore-point` from it answers `not_found`. The record names it until the delete is written to the drive. A power loss before that can bring the point back, and then it is shown again.
 
 A removed point counts as gone also when the drive has no space to write the folder record; the record is written later. For this the server keeps a file of 16 MiB (`/persist/anima-folders/spare`), which it gives up when a write of the record fails, and makes again when enough is free. Another program can take that space first; then a person must delete something.
 

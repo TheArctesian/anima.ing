@@ -43,7 +43,7 @@ pub struct Door<O> {
 /// # Errors
 /// No caller can come in any more.
 pub fn serve_all<V: Volumes, R: Volumes>(
-    callers: impl Iterator<Item = io::Result<UnixStream>> + Send + 'static,
+    mut callers: impl Iterator<Item = io::Result<UnixStream>> + Send + 'static,
     door: Door<impl FnOnce() -> R + Send + 'static>,
     mut folders: Folders<V>,
     mut act: impl FnMut(&mut Folders<V>, Request, &UnixStream) -> Result<Value>,
@@ -52,12 +52,17 @@ pub fn serve_all<V: Volumes, R: Volumes>(
     let (queue, turns) = sync_channel(TURNS);
     let front = Arc::clone(&desk);
     let front = thread::spawn(move || -> Result<()> {
+        let front = Closing(front);
         let volumes = (door.open)();
-        for caller in callers {
-            let caller = caller?;
+        for caller in callers.by_ref() {
+            let caller = caller.inspect_err(|error| {
+                eprintln!("anima-os-folders: no caller can come in: {error}");
+            })?;
             let served = match receive(&caller, door.owner) {
                 Ok(None) => Ok(()),
-                Ok(Some(Ok(request))) => front.take_in(Turn { caller, request }, &volumes, &queue),
+                Ok(Some(Ok(request))) => {
+                    front.0.take_in(Turn { caller, request }, &volumes, &queue)
+                }
                 Ok(Some(Err(error))) => send(&caller, Err(error)),
                 Err(error) => Err(error),
             };
@@ -82,6 +87,16 @@ fn told(served: Result<()>) {
     }
 }
 
+/// Closes the desk when the thread that takes requests in ends, also when it panics.
+struct Closing(Arc<Desk>);
+
+impl Drop for Closing {
+    fn drop(&mut self) {
+        self.0.present().closed = true;
+        eprintln!("anima-os-folders: the broker stops after the change that runs now");
+    }
+}
+
 struct Turn {
     caller: UnixStream,
     request: Request,
@@ -93,6 +108,9 @@ struct Present {
     facts: Arc<Facts>,
     /// Since when each change waits or runs that is not in the facts, in the order of the queue.
     changes: VecDeque<Instant>,
+    /// No new caller can come in. Who waits is told that the server is busy, so that the broker ends
+    /// soon and systemd starts it again.
+    closed: bool,
 }
 
 impl Desk {
@@ -100,6 +118,7 @@ impl Desk {
         Self(Mutex::new(Present {
             facts: Arc::new(facts),
             changes: VecDeque::new(),
+            closed: false,
         }))
     }
 
@@ -143,6 +162,9 @@ impl Desk {
     ) -> Result<()> {
         let Turn { caller, request } = turn;
         let changes = !request.only_reads();
+        if self.present().closed {
+            return send(&caller, Err(Error::Busy));
+        }
         // The request can have waited here for minutes. Its caller told a person that it failed, and
         // something new can have the same name now.
         let left = gave_up(&caller).unwrap_or(true);

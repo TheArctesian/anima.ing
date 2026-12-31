@@ -48,7 +48,7 @@ fn a_file_in_a_restored_folder_costs_no_more_than_three_daily_points() {
     // What the drive counts for one point alone is sure also here.
     server.hold(id, &points[3..4], 15 * GIB);
     assert_eq!((server.run(), server.state()), (1, "enough".into()));
-    server.folders.record().folder(old.unwrap()).unwrap();
+    server.folders.record.folder(old.unwrap()).unwrap();
 }
 
 #[test]

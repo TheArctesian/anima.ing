@@ -23,7 +23,7 @@ impl Server {
     }
 
     pub(super) fn points(&self, id: Uuid) -> Vec<Uuid> {
-        let points = &self.folders.record().folder(id).unwrap().points;
+        let points = &self.folders.record.folder(id).unwrap().points;
         // A point that goes now stays in the record until its delete is written.
         let points = points.iter().map(|point| point.id);
         points

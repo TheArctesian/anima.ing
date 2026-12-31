@@ -113,7 +113,7 @@ fn a_folder_that_is_away_keeps_its_points_in_the_record() {
     );
     fs::rename(&directory, &away).unwrap();
     server.step();
-    let kept = &server.folders.record().folder(id).unwrap().points;
+    let kept = &server.folders.record.folder(id).unwrap().points;
     assert_eq!(kept.len(), points.len());
     fs::rename(&away, &directory).unwrap();
     assert_eq!(server.folders.differences(), SAME);

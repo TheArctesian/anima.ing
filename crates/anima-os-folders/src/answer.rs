@@ -41,7 +41,8 @@ fn read<V: Volumes>(folders: &Folders<V>, request: &Request) -> Result<Value> {
             Ok(view(&facts, folders.volumes(), facts.record.folder(*id)?))
         }
         Request::ListPoints { id } => {
-            let points: Vec<_> = folders.record().folder(*id)?.kept_points().collect();
+            let facts = folders.facts();
+            let points: Vec<_> = facts.record.folder(*id)?.kept_points().collect();
             Ok(json!({ "points": points }))
         }
         Request::ListFiles { id, path, after } => {

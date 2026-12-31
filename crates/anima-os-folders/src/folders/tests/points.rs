@@ -31,7 +31,7 @@ fn a_restore_makes_a_private_folder_beside_the_present_files() {
         (read(&new), read(&server.folders.files(id))),
         ("one".into(), "two".into())
     );
-    let record = server.folders.record();
+    let record = &server.folders.record;
     assert_eq!(record.folders[1].access, [] as [Access; 0]);
     let writable = server.drive.writable.borrow();
     assert!(writable[&new] && !writable[&server.folders.point_path(id, point)]);
@@ -46,7 +46,7 @@ fn a_day_makes_one_point_and_keeps_nine() {
         server.folders.daily(id, TODAY + day * DAY).unwrap();
         server.folders.daily(id, TODAY + day * DAY + 60).unwrap();
     }
-    let points = &server.folders.record().folder(id).unwrap().points;
+    let points = &server.folders.record.folder(id).unwrap().points;
     assert!((9..=10).contains(&points.len()), "{}", points.len());
     assert_eq!(server.folders.differences(), SAME);
 }
@@ -61,7 +61,7 @@ fn a_failed_point_is_not_in_the_record() {
         .add_point(id, PointKind::Manual, NOW)
         .unwrap_err();
     assert_eq!(
-        server.folders.record().folder(id).unwrap().points,
+        server.folders.record.folder(id).unwrap().points,
         [] as [Point; 0]
     );
 }
@@ -95,7 +95,7 @@ fn a_person_removes_a_point_by_the_name_of_its_folder() {
     assert!(matches!(answer, Err(Error::NotConfirmed)));
     server.folders.remove_point(id, points[0], "Films").unwrap();
     assert!(!server.folders.point_path(id, points[0]).exists());
-    assert_eq!(server.folders.record().folder(id).unwrap().points.len(), 19);
+    assert_eq!(server.folders.record.folder(id).unwrap().points.len(), 19);
 }
 
 #[test]
@@ -137,7 +137,7 @@ fn a_point_that_leaves_a_nested_volume_out_says_so() {
         .folders
         .add_point(id, PointKind::Manual, NOW)
         .unwrap();
-    let folder = server.folders.record().folder(id).unwrap();
+    let folder = server.folders.record.folder(id).unwrap();
     assert!(folder.point(whole).unwrap().complete);
     assert!(!folder.point(part).unwrap().complete);
     let found = server.folders.differences();
@@ -171,7 +171,7 @@ fn a_restore_leaves_both_folders_their_whole_limit_in_the_promise() {
     let new = server.folders.restore_point(from, "B".into(), NOW).unwrap();
     server.folders.remove_point(id, point, "Films").unwrap();
     for id in [id, new] {
-        let folder = server.folders.record().folder(id).unwrap();
+        let folder = server.folders.record.folder(id).unwrap();
         assert_eq!(folder.promised(Some(9 * GIB)), 10 * GIB);
     }
 }
@@ -258,7 +258,7 @@ fn a_person_never_meets_the_point_of_a_copy() {
     server.drive.backs_up.set(false);
     server.folders.daily(id, TODAY + 9 * DAY).unwrap();
     assert!(!server.folders.point_path(id, new.point).exists());
-    let kept = server.folders.record().folder(id).unwrap().kept_points();
+    let kept = server.folders.record.folder(id).unwrap().kept_points();
     assert_eq!(kept.count(), 20 + 8, "no point of a person went");
 }
 

@@ -138,3 +138,21 @@ fn a_drive_that_never_gives_the_space_back_does_not_keep_the_run() {
     assert_eq!(make_room(|_| Ok(refused("busy")), never).unwrap(), "busy");
     assert!(make_room(|_| Ok(refused("failed")), never).is_err());
 }
+
+#[test]
+fn a_folder_that_was_erased_since_the_list_has_no_work_left() {
+    let folders = [Uuid::now_v7(), Uuid::now_v7()];
+    let mut done = Vec::new();
+    let ask = |request: &Request| match request {
+        Request::Daily { id } if *id == folders[0] => Ok(refused("not_found")),
+        Request::Daily { id } => {
+            done.push(*id);
+            Ok(json!({ "ok": true }))
+        }
+        Request::MakeRoom {} => Ok(step("enough")),
+        Request::NoteMissed { .. } => panic!("no folder missed its day"),
+        _ => Ok(listed(&folders)),
+    };
+    let failed = run(ask, |_| panic!("an erased folder does not come back")).unwrap();
+    assert_eq!((failed.len(), done), (0, vec![folders[1]]));
+}

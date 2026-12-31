@@ -1,10 +1,12 @@
 //! A drive with no free byte, where also the record cannot be written, and one that writes slowly.
 use super::{DAY, SAME, Server, TODAY, low_space::LAST};
 use crate::{
-    Error,
-    folders::{room::Step, trial::GIB},
+    Error, Request,
+    folders::{PointOf, room::Step, trial::GIB},
 };
+use serde_json::Value;
 use std::{fs, path::PathBuf};
+use uuid::Uuid;
 
 const NOON: u64 = TODAY + LAST * DAY;
 
@@ -19,6 +21,17 @@ impl Server {
         let block = self.place.path().join("folders.pending");
         fs::create_dir(&block).unwrap();
         block
+    }
+
+    /// The points in `list`, `show` and `list-points`.
+    fn shown_points(&mut self, id: Uuid) -> [u64; 3] {
+        let count = |folder: &Value| folder["points"].as_u64().unwrap();
+        let listed = self.told(Request::ListPoints { id });
+        [
+            count(&self.told(Request::List {})["folders"][0]),
+            count(&self.told(Request::Show { id })),
+            listed["points"].as_array().unwrap().len() as u64,
+        ]
     }
 }
 
@@ -128,4 +141,31 @@ fn a_delete_that_a_power_loss_undoes_leaves_no_point_that_nobody_knows() {
     server.restart();
     assert_eq!(server.folders.differences(), SAME);
     assert_eq!(server.points(id), points);
+}
+
+#[test]
+fn a_deleted_point_is_not_shown_while_the_drive_still_writes() {
+    let mut server = Server::new();
+    let (id, points) = server.with_points("A", 4);
+    server.hold(id, &points, 10 * GIB);
+    server.drive.free.set(19 * GIB);
+    // The server chose the point, and the drive refuses the delete.
+    server.drive.fails.set("delete");
+    server.folders.make_room(NOON).unwrap_err();
+    assert_eq!(server.shown_points(id), [4; 3]);
+
+    server.drive.fails.set("");
+    assert_eq!(server.step(), Step::Removed);
+    server.drive.writes.set(1);
+    assert_eq!(server.step(), Step::Waiting);
+    assert_eq!(server.shown_points(id), [3; 3]);
+    assert_eq!(server.folders.differences(), SAME);
+    let point = points[0];
+    let from = PointOf { folder: id, point };
+    let restored = server.folders.restore_point(from, "Old".into(), None);
+    assert!(matches!(restored, Err(Error::NotFound)));
+
+    server.drive.power_loss();
+    server.restart();
+    assert_eq!(server.shown_points(id), [4; 3]);
 }

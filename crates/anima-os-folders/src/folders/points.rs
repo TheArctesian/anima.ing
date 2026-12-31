@@ -110,7 +110,7 @@ impl<V: Volumes> Folders<V> {
         }
         let (id, point) = (from.folder, from.point);
         let folder = self.record.active(id)?;
-        if folder.point(point)?.kind == PointKind::Temporary {
+        if folder.point(point)?.kind == PointKind::Temporary || self.is_deleted(point) {
             return Err(Error::NotFound);
         }
         let limit = folder.limit_bytes;

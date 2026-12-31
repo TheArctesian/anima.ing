@@ -261,8 +261,10 @@ pkgs.testers.runNixOSTest {
     # What took too long, in words.
     too_slow: list[str] = []
 
-    # One point takes more than half of its limit on the slow drive. So one pause of the build machine can pass the limit. When the median is within the limit, the
-    # step runs one time more, and that run decides. A folder that is always slow fails both.
+    # One point takes more than half of its limit on the slow drive, so one pause of the build machine
+    # can pass the limit. When each median is within its limit, the step runs one time more, and that
+    # run decides. A folder that is always slow fails both. The list of the folders waits for no
+    # change, so one slow answer is a NO at once.
     once_too_slow: list[str] = []
 
     def stopped_commands():
@@ -299,8 +301,10 @@ pkgs.testers.runNixOSTest {
         longest: dict[str, float] = {}
         for step in ["reads", "quiet", "make", "remove", "whole_day", "little_space"]:
             times = measured_step(drive, step)
-            over = [name for name, (median, most) in (times or {}).items() if median <= limits.get(name, most) < most]
-            if over and step in ["make", "whole_day"]:
+            known = times or {}
+            over = [name for name, (_, most) in known.items() if most > limits.get(name, most)]
+            sure = [name for name in over if name == "list of the folders" or known[name][0] > limits[name]]
+            if over and not sure and step in ["make", "whole_day"]:
                 once_too_slow.append(f"{drive}: {step}: {over}")
                 print(f"MEASURED {once_too_slow[-1]}: one was over the limit, so the step runs again", flush=True)
                 # The same work again: other files changed, and the daily run needs a day with no point.

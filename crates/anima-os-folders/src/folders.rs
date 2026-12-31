@@ -102,10 +102,6 @@ impl<V: Volumes> Folders<V> {
         })
     }
 
-    pub fn record(&self) -> &Record {
-        &self.record
-    }
-
     pub fn volumes(&self) -> &V {
         &self.volumes
     }

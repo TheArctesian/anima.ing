@@ -6,7 +6,7 @@ use crate::{
 use serde_json::{Value, json};
 use std::{
     fs,
-    io::{BufRead as _, BufReader, Write as _},
+    io::{self, BufRead as _, BufReader, Write as _},
     os::unix::net::UnixStream,
     sync::mpsc::{Receiver, Sender, channel},
     thread::{self, JoinHandle},
@@ -16,12 +16,29 @@ use std::{
 /// Much longer than an answer needs, and the end of a test that would wait for ever.
 const LONG: Duration = Duration::from_secs(20);
 
+enum Coming {
+    Caller(UnixStream),
+    /// The socket fails.
+    Failure,
+    Panic,
+}
+
+impl Coming {
+    fn accept(self) -> io::Result<UnixStream> {
+        match self {
+            Self::Caller(caller) => Ok(caller),
+            Self::Failure => Err(io::Error::other("too many open files")),
+            Self::Panic => panic!("a fault of the thread that takes requests in"),
+        }
+    }
+}
+
 /// A broker on a fake drive, whose snapshots end only when the test says so.
 struct Broker {
-    callers: Sender<UnixStream>,
+    callers: Sender<Coming>,
     snapshot_began: Receiver<()>,
     end_snapshot: Sender<()>,
-    thread: JoinHandle<()>,
+    thread: JoinHandle<bool>,
 }
 
 impl Broker {
@@ -44,11 +61,11 @@ impl Broker {
                 open: Trial::new,
                 owner: rustix::process::geteuid().as_raw(),
             };
-            let callers = coming.into_iter().map(Ok);
+            let callers = coming.into_iter().map(Coming::accept);
             serve_all(callers, door, folders, |folders, request, _| {
                 answer(folders, request, Some(1_800_000_000))
             })
-            .unwrap();
+            .is_ok()
         });
         Self {
             callers,
@@ -62,7 +79,7 @@ impl Broker {
         let (mut near, far) = UnixStream::pair().unwrap();
         near.set_read_timeout(Some(LONG / 2)).unwrap();
         near.write_all(format!("{request}\n").as_bytes()).unwrap();
-        self.callers.send(far).unwrap();
+        self.callers.send(Coming::Caller(far)).unwrap();
         near
     }
 
@@ -81,7 +98,7 @@ impl Broker {
 
     fn stop(self) {
         drop(self.callers);
-        self.thread.join().unwrap();
+        assert!(self.thread.join().unwrap());
     }
 }
 
@@ -168,4 +185,27 @@ fn a_caller_that_finds_no_place_is_told_that_the_server_is_busy() {
             .all(|caller| reply(caller)["ok"] == true)
     );
     broker.stop();
+}
+
+#[test]
+fn a_broker_that_can_take_no_caller_ends_after_the_change_that_runs() {
+    for end in [Coming::Failure, Coming::Panic] {
+        let broker = Broker::start();
+        let folder = broker.folder();
+        let point = broker.send(&json!({ "action": "add-point", "id": folder }));
+        broker.snapshot_began.recv_timeout(LONG).unwrap();
+        let next = broker.send(&json!({ "action": "add-point", "id": folder }));
+        // The list tells that the thread took the request before it.
+        broker.list();
+        broker.callers.send(end).unwrap();
+        // It drops the other end when it is gone.
+        while broker.callers.send(Coming::Failure).is_ok() {
+            thread::sleep(Duration::from_millis(5));
+        }
+
+        broker.end_snapshot.send(()).unwrap();
+        assert_eq!(reply(point)["ok"], true);
+        assert_eq!(reply(next)["error"]["code"], "busy");
+        assert!(!broker.thread.join().unwrap(), "systemd starts it again");
+    }
 }
