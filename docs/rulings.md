@@ -11110,8 +11110,9 @@ It does not decide: a different layout of the account panel, the history of char
 
 ## R-NEW-agentaccounts — Several accounts for each agent program on the hub, with API keys and a state
 
-Operator, 2026-12-31, in chat: "Approve option A". The words were relayed to the session that builds it, not first-hand. The question that
-they answered: "Do you approve option A, so the agents session can build several accounts per agent, API keys and account status on the hub?"
+Operator, 2026-12-31, in chat: "Approve option A", relayed to the session that builds it. The operator then answered "i approve" first-hand in
+that session, after its question "Do you approve the contract for several accounts per agent, API keys included?". The question that the first
+answer was for: "Do you approve option A, so the agents session can build several accounts per agent, API keys and account status on the hub?"
 
 It decides OD-THR168 (option A) and, under CON-001, the contract text in
 [agent-accounts-k1.graphql](../contracts/proposed/agent-accounts-k1.graphql) and
