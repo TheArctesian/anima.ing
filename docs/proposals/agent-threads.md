@@ -2877,6 +2877,7 @@ An API key of scope READ gets FORBIDDEN for each mutation (K7, Phase 3). The row
 | `bot.run` | each run start | thread, place, program, trigger | the prompt |
 | `bot.worker` | each worker start | thread, parent, place | the prompt |
 | `agent.sign_in.copy`, `agent.sign_in.remove` | the two mutations, and a removal when the person signs out on the node | program, device, cause | the sign-in, its path, the account |
+| `agent.account.add`, `.sign_in`, `.rename`, `.default`, `.remove` (TH255, in place of the row above for a change by a person) | the changes of the accounts of the hub | program, account identifier, kind, device, revision | the sign-in, its path, the label, the name at the vendor |
 | (K-E1 Section 13.6) | each post of a reply (THR-270) | as K-E1 | the text of the reply |
 
 **Logs and secrets (THR-280, LOG-007).** No log line, no audit entry, no event and no error holds the instructions, a prompt, the text of GitHub (also a login), an email address, a token or a sign-in. The instructions are not a secret (THR-263, THR-281). Any token reads them in `Bot.instructions`, and the read tools return them. A sign-in never goes into K1: `HubAgentSignIn` holds the program, the device and the time only. TH199 holds the tests that fail when one of those values shows.
@@ -3115,9 +3116,9 @@ No task of Sections 6.18 to 6.22 can start before a ruling names it (PLN-007). T
 | Task | Does | Needs | Pass | State |
 | --- | --- | --- | --- | --- |
 | TH255 | Hub: the tables, the move of the rows that exist, and the reads and changes of an account (THR-341 to THR-343, THR-348). | OD-THR168 | A hub with a row of today starts, and its bot runs with the same account. A bot whose account is removed is Broken and does not use a different one. No backup holds a value. | In progress |
-| TH256 | Runner and hub: protocol 3, the cause `sign_in_refused`, the state of an account, its notification, and the test (THR-345 to THR-347). | TH255 | A recorded refusal of each program gives one notification. A time-out changes nothing. A late failure of an old value does not mark a new one. A removal stops only the runs of that account. | In progress |
+| TH256 | Runner and hub: protocol 3, the cause `sign_in_refused`, the state of an account, its notification, and the test (THR-345 to THR-347). | TH255 | A recorded refusal of each program gives one notification. A time-out changes nothing. A late failure of an old value does not mark a new one. A removal stops only the runs of that account. | Not started |
 | TH257 | Hub and runner: an API key (THR-344). | TH255; TH256 | A test key is in no log, answer, argument, audit entry or backup. | Not started |
-| TH258 | The command and the MCP tools (THR-349). | TH255 to TH257 | The coverage test of CMD-031 passes. No tool takes or returns a key. | Not started |
+| TH258 | The command and the MCP tools (THR-349). | TH255 to TH257 | The coverage test of CMD-031 passes. No tool takes or returns a key. | Not started; the list, the label, the default, `anima_code_accounts` and the account of a bot, a session and a copy are built with TH255 |
 | TH259 | The separate security review of TH255 to TH258 before they merge. | TH255 to TH258 | No High finding is open. | Not started |
 
 ## 7. Requirements of the drive side (stages 1b to 4; not approved)
