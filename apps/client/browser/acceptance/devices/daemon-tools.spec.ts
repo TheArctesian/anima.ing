@@ -118,6 +118,19 @@ async function refusedInstall(page: Page, theme: string) {
   expect(await page.evaluate(() => Reflect.get(window, '__daemonCalls'))).toEqual([]);
 }
 
+async function checkRetryClearance(error: Locator, retry: Locator) {
+  await expect(error).toBeInViewport({ ratio: 1 });
+  const bottom = await error.evaluate(node => node.getBoundingClientRect().bottom);
+  const ring = await retry.evaluate(node => {
+    const style = getComputedStyle(node);
+    const width = Number.parseFloat(style.outlineWidth);
+    const offset = Number.parseFloat(style.outlineOffset);
+    return { width, top: node.getBoundingClientRect().top - width - offset };
+  });
+  expect(ring.width).toBeGreaterThan(0);
+  expect(ring.top).toBeGreaterThan(bottom);
+}
+
 async function changedOwner(page: Page, theme: string) {
   const panel = await open(page, theme, DEVICE_IDS.gpuBox);
   const review = button(panel, 'Review');
@@ -130,6 +143,7 @@ async function changedOwner(page: Page, theme: string) {
   const retry = button(panel, 'Review again');
   await tabTo(hide, retry);
   await capture(panel, retry, 'review-failed');
+  await checkRetryClearance(error, retry);
   await page.keyboard.press('Enter');
   const terms = panel.getByRole('link', { name: 'OpenAI terms' });
   await expect(terms).toHaveAttribute('rel', 'noreferrer');
@@ -147,6 +161,7 @@ async function changedOwner(page: Page, theme: string) {
   await expect(panel.getByText('SHA-256 ' + digest)).toHaveCount(0);
   await tabTo(hide, retry);
   await capture(panel, retry, 'ownership-changed');
+  await checkRetryClearance(error, retry);
   await hide.press('Enter');
   await expect(review).toHaveAttribute('aria-expanded', 'false');
   await expect(retry).toBeHidden();
