@@ -8,6 +8,7 @@ import type { AppliedRepositorySource, ReadApplied, RecordedSource, SourceCalls 
 
 const APP = '0190a000-0000-7000-8009-000000000087';
 const DEVICE = '0190a000-0000-7000-8009-000000000007';
+const OTHER_DEVICE = '0190a000-0000-7000-8009-000000000008';
 const OTHER = '0190a000-0000-7000-8009-000000000088';
 const QUEUED = '1'.repeat(40);
 const PENDING = '2'.repeat(40);
@@ -78,17 +79,21 @@ it('H87 ignores old results and refuses an observation for another application',
 
 it('H87 refreshes both reads in the same row and discards a late applied commit', async () => {
   const late = Promise.withResolvers<HubResult<AppliedRepositorySource | null>>();
+  const prior = Promise.withResolvers<HubResult<AppliedRepositorySource | null>>();
   const old = '4'.repeat(40);
   const current = '5'.repeat(40);
+  const next = '6'.repeat(40);
   const read = vi.fn<SourceCalls['read']>().mockResolvedValue({ ok: true, value: OBSERVATION });
   const readApplied = vi.fn<ReadApplied>()
     .mockResolvedValueOnce({ ok: true, value: { commit: old, settledAt: READ } })
     .mockReturnValueOnce(late.promise)
     .mockResolvedValueOnce({ ok: true, value: null })
-    .mockResolvedValueOnce({ ok: true, value: { commit: current, settledAt: READ } });
-  app = mount(ApplicationSource, {
-    target: document.body, props: { calls: { read, readApplied }, applicationId: APP, deviceId: DEVICE },
-  });
+    .mockResolvedValueOnce({ ok: true, value: { commit: current, settledAt: READ } })
+    .mockReturnValueOnce(prior.promise)
+    .mockResolvedValueOnce({ ok: true, value: null })
+    .mockResolvedValueOnce({ ok: true, value: { commit: next, settledAt: READ } });
+  const props = $state({ calls: { read, readApplied }, applicationId: APP, deviceId: DEVICE });
+  app = mount(ApplicationSource, { target: document.body, props });
   await settle();
   const applied = () => document.querySelector('[aria-label="Applied repository evidence"]');
   async function refresh(): Promise<void> {
@@ -112,4 +117,17 @@ it('H87 refreshes both reads in the same row and discards a late applied commit'
   expect(applied()?.querySelector('time')?.dateTime).toBe(READ);
   expect(read.mock.calls).toEqual([[APP], [APP], [APP], [APP]]);
   expect(readApplied.mock.calls).toEqual([[APP, DEVICE], [APP, DEVICE], [APP, DEVICE], [APP, DEVICE]]);
+
+  await refresh();
+  props.deviceId = OTHER_DEVICE;
+  await settle();
+  expect(applied()?.textContent).toContain('Unavailable');
+  expect(applied()?.querySelector('time')).toBeNull();
+  props.applicationId = OTHER;
+  await settle();
+  prior.resolve({ ok: true, value: { commit: old, settledAt: READ } });
+  await settle();
+  expect(applied()?.textContent).toContain(next);
+  expect(applied()?.textContent).not.toContain(old);
+  expect(readApplied.mock.calls.slice(4)).toEqual([[APP, DEVICE], [APP, OTHER_DEVICE], [OTHER, OTHER_DEVICE]]);
 });

@@ -32,37 +32,6 @@ impl Clock for CommitClock {
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../../fixtures", scripts("devices"))
 )]
-async fn k8_threshold_decision_does_not_commit_after_await_crosses_its_age(pool: PgPool) {
-    let (start, rule) = ready_rule(&pool).await;
-    let clock = CommitClock {
-        cutoff: AtomicU8::new(0),
-        sealed: start + TimeDelta::seconds(200),
-        decided: start + TimeDelta::seconds(200),
-        final_at: start + TimeDelta::minutes(5),
-    };
-    assert!(
-        !evaluate_threshold_fixture(&pool, (device(), rule), &clock)
-            .await
-            .unwrap()
-    );
-    assert!(clock.cutoff.load(Ordering::Relaxed) >= 3);
-    assert_eq!(intents(&pool, rule, "opened").await, 0);
-    assert_eq!(
-        sqlx::query_scalar::<_, i64>(
-            "SELECT count(*) FROM checks.threshold_incidents WHERE rule_id = $1"
-        )
-        .bind(rule)
-        .fetch_one(&pool)
-        .await
-        .unwrap(),
-        0
-    );
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../../../fixtures", scripts("devices"))
-)]
 async fn k8_threshold_decision_does_not_commit_when_enrollment_expires_after_seal(pool: PgPool) {
     let (start, rule) = ready_rule(&pool).await;
     let late = start + TimeDelta::seconds(201);

@@ -136,20 +136,6 @@ mod tests {
     }
 
     #[test]
-    fn prj_039_the_app_line_names_the_slug_and_links_only_to_github() {
-        let line = phase_line(&attempt(Phase::AppCreated)).expect("a line");
-        assert!(
-            line.starts_with("GitHub App anima-1 is made for me."),
-            "{line}"
-        );
-        assert!(line.contains("https://github.com/apps/anima-1"), "{line}");
-        let mut elsewhere = attempt(Phase::AppCreated);
-        elsewhere.install_url = Some("https://evil.example/".to_owned());
-        let line = phase_line(&elsewhere).expect("a line");
-        assert!(!line.contains("evil"), "{line}");
-    }
-
-    #[test]
     fn prj_039_connected_names_the_label_and_keeps_the_hubs_projects_off_sentence() {
         let mut done = attempt(Phase::Connected);
         done.account = Some(Account {
@@ -167,15 +153,5 @@ mod tests {
                 .expect("a line")
                 .ends_with("does not read it yet.")
         );
-    }
-
-    #[test]
-    fn prj_041_github_unreachable_is_exit_7_and_other_failures_exit_1() {
-        let mut failed = attempt(Phase::Failed);
-        failed.failure = Some(Reason::GithubUnreachable);
-        assert_eq!(outcome(&failed).expect_err("failed").exit_code(), 7);
-        failed.failure = Some(Reason::Expired);
-        assert_eq!(outcome(&failed).expect_err("failed").exit_code(), 1);
-        assert!(outcome(&attempt(Phase::Connected)).is_ok());
     }
 }

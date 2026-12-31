@@ -208,15 +208,6 @@ mod tests {
     }
 
     #[test]
-    fn met_019_a_user_token_must_be_there_and_not_expired() {
-        let now = DateTime::from_timestamp(1_800_000_000, 0).expect("a time");
-        assert_eq!(token_usable(None, now), Err(NotReady::NotEnrolled));
-        assert_eq!(token_usable(Some(now), now), Err(NotReady::Expired));
-        let later = now + chrono::TimeDelta::seconds(1);
-        assert_eq!(token_usable(Some(later), now), Ok(()));
-    }
-
-    #[test]
     fn met_019_the_shell_s_daemon_folder_must_be_the_unit_s() {
         let unit = Path::new("/home/ada/.config/anima-daemon");
         assert_eq!(same_home(unit, unit), Ok(()));

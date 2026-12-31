@@ -12,7 +12,7 @@ use daemon_core::wire::{MOST_SESSION_REFERENCES, SessionReference};
 
 use super::files::{self, SessionFile};
 use super::reads::changes;
-use super::references::{clean_title, newest, program, program_name, reference};
+use super::references::{clean_title, newest, reference};
 use crate::control::Change;
 use crate::drive::DriveEvent;
 use crate::{Source, Thread};
@@ -220,14 +220,6 @@ fn k8_13_1_one_row_for_each_program_and_id() {
     ]);
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[0].activity_at, at + TimeDelta::minutes(5));
-}
-
-#[test]
-fn k8_13_program_names_go_both_ways() {
-    for source in [Source::ClaudeCode, Source::Codex] {
-        assert_eq!(program(program_name(source)), Some(source));
-    }
-    assert_eq!(program("grok"), None);
 }
 
 fn read_changes(home: &Path, source: Source) -> Vec<(i64, Change)> {

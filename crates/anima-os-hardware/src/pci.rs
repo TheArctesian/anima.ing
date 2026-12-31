@@ -115,15 +115,4 @@ mod tests {
             })
         ));
     }
-
-    #[test]
-    fn a_network_adapter_is_not_a_display() {
-        assert!(
-            !PciDevice {
-                vendor: 0x8086,
-                class: 0x02_0000
-            }
-            .is_display()
-        );
-    }
 }

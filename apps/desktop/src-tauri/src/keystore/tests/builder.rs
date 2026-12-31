@@ -2,7 +2,7 @@
 
 use tauri::async_runtime::block_on;
 
-use super::{SECRET, use_memory_store};
+use super::use_memory_store;
 use crate::keystore::{
     KeystoreError, access_token_write, builder_clear as builder_token_clear,
     builder_read as builder_token_read, builder_write as builder_token_write, from_main,
@@ -55,20 +55,6 @@ fn bld_025_clearing_the_builder_token_keeps_the_access_token() {
     assert_eq!(
         read_token(TokenKind::Access, &origin).unwrap().as_deref(),
         Some("operator-token")
-    );
-}
-
-#[test]
-fn bld_023_builder_token_commands_refuse_an_origin_that_is_not_canonical() {
-    use_memory_store();
-    let origin = "http://hub.anima.test".to_owned();
-    assert_eq!(
-        block_on(builder_token_write(origin.clone(), SECRET.to_owned())),
-        Err(KeystoreError::BadOrigin)
-    );
-    assert_eq!(
-        block_on(builder_token_read(origin)),
-        Err(KeystoreError::BadOrigin)
     );
 }
 

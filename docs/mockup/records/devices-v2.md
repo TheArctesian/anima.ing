@@ -171,6 +171,10 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `79b9565ed79dfb6ef8bf8091a691edb8168ffb05` (2026-12-30, NAV-001), by source after merging dev. The only screen change since `4bcaaa787b78` is the icon rail in Nav.svelte. On a landscape touch display at least 768 px wide, the right gutter absorbs the divider so the rail keeps the full Settings target shown in the caption. The earlier 844 px comparison covers the same rail code. This source check adds no new browser or native evidence.
 
+- Compared: `9191676485394df0250c2884fbfdc5dbcfbb629e` (2026-12-31), by source. Nine layout files of the old device form are deleted; no screen opened that form. `RemoteLoginButton.svelte` lost the state "SSH is off", which only that form set; its use in the SSH connection of the device Settings is the same. This mockup draws neither, so it stays the same. No new picture was made.
+
+- Compared: `093b418cc5cde55434628d324cf10090d883bfbc` (2026-12-31), by source, after a merge of `dev`. The layout files that changed after the comparison of `dev` at `79b9565ed79d` are only those of the old device form, compared in the line above. No new picture was made.
+
 - Compared: `212d3f36a4ddacc1cbe684597544368b7425b1c7` (2026-12-30, HM-T70), by source, after a second merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
 
 - Compared: `4f98d6a13ea599a3e99954cfae3866179143ea4c` (2026-12-31, HM-T70), by source, after a third merge of `dev`. The layout files that differ from `dev` are `DevicesPage.svelte` and the install command of a cloud server, both of this branch and compared in its own line above. `dev` made the cloud dialog solid, with larger controls on a phone; the install command sits inside it, and `cloud-draft.spec.ts` passes on the merged build at 320 and 390 px in Chromium, WebKit and Firefox. The panel of this branch, "Enroll another device", is a different panel, which `dev` did not change. The other changes of `dev` have their own lines. No new picture was made.

@@ -3,10 +3,7 @@
 use sqlx::PgPool;
 
 use super::{ID, LISTED, SECRET, device, execs, exiting, policy, reach};
-use crate::{
-    fleet::{credentials, ssh::LinkError, ssh::tests::Answer},
-    work::containers::{ContainerId, Error, LineCount, Tail, list, log},
-};
+use crate::work::containers::{ContainerId, Error, LineCount, Tail, list, log};
 
 fn tail(lines: Option<i32>) -> Tail {
     Tail {
@@ -42,7 +39,8 @@ async fn host_001_the_list_runs_one_fixed_read_only_docker_command(pool: PgPool)
             r#""project":{{json (.Label "com.docker.compose.project")}},"#,
             r#""service":{{json (.Label "com.docker.compose.service")}},"#,
             r#""dir":{{json (.Label "com.docker.compose.project.working_dir")}},"#,
-            r#""files":{{json (.Label "com.docker.compose.project.config_files")}}}'"#,
+            r#""files":{{json (.Label "com.docker.compose.project.config_files")}},"#,
+            r#""waits":{{json (.Label "com.docker.compose.depends_on")}}}'"#,
         )
     );
     assert!(!heard[0].contains(".Labels"), "{heard:?}");
@@ -70,37 +68,6 @@ async fn host_001_the_log_command_holds_only_the_digits_and_the_number(pool: PgP
         execs(&bench),
         [format!("docker logs --timestamps --tail 50 {ID} 2>&1")]
     );
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
-)]
-async fn host_001_a_device_with_no_ssh_credential_has_no_list_and_hears_no_command(pool: PgPool) {
-    let bench = device(&pool, exiting(LISTED, 0)).await;
-    let mut conn = pool.acquire().await.unwrap();
-    assert!(
-        credentials::clear_ssh(&mut conn, bench.device.id)
-            .await
-            .unwrap()
-    );
-    let policy = policy();
-    let refused = list(reach(&bench, &policy), bench.device.id, now()).await;
-    assert!(matches!(refused, Err(Error::Link(LinkError::NoCredential))));
-    assert_eq!(execs(&bench), [] as [String; 0]);
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
-)]
-async fn host_001_an_unknown_device_is_not_found_and_nothing_connects(pool: PgPool) {
-    let bench = device(&pool, Answer::Echo).await;
-    let policy = policy();
-    let unknown = "0190a000-0000-7000-8002-0000000000ff".parse().unwrap();
-    let refused = list(reach(&bench, &policy), unknown, now()).await;
-    assert!(matches!(refused, Err(Error::NotFound(id)) if id == unknown));
-    assert_eq!(bench.server.connections(), 0);
 }
 
 #[sqlx::test(

@@ -85,9 +85,15 @@
 {/each}
 
 <style>
+  /* The details text preserves whitespace. An extra line below the image would stretch the spine coordinates. */
+  .photograph {
+    white-space: normal;
+  }
+
   .region {
     position: absolute;
+    pointer-events: none;
     outline: var(--border-focus) solid var(--accent);
-    background: var(--accent-tint);
+    box-shadow: inset 0 0 0 var(--border-thin) var(--on-accent);
   }
 </style>

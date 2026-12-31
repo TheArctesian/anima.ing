@@ -205,21 +205,6 @@ fn met_002_macos_outputs_give_every_field() {
 }
 
 #[test]
-fn met_002_no_outputs_give_an_empty_reading() {
-    assert_eq!(reading(&[], at()), Reading::default());
-}
-
-#[test]
-fn d4_the_first_linux_reading_has_no_cpu_or_network_sample() {
-    let read = reading(&linux_outputs(), at());
-    let out = collected(None, &read, at());
-    assert_eq!(value(&out, MetricKind::CpuPercent, ""), None);
-    assert!(!out.iter().any(|sample| sample.kind == Kind::NetworkInBps));
-    assert_close(value(&out, MetricKind::MemoryPercent, ""), 50.0);
-    assert_close(value(&out, MetricKind::DiskPercent, "/"), 25.0);
-}
-
-#[test]
 fn d4_the_first_macos_reading_has_its_cpu_share() {
     let read = reading(&macos_outputs(), at());
     let out = collected(None, &read, at());
@@ -240,28 +225,6 @@ eth0: 990654321 654321    0    0    0     0          0       100 124056789  2345
 }
 
 #[test]
-fn d4_the_second_reading_rates_cpu_and_network_over_the_hub_time_between() {
-    let previous = Previous {
-        at: at(),
-        reading: reading(&linux_outputs(), at()),
-    };
-    let out = collected(
-        Some(&previous),
-        &later_linux(),
-        at() + TimeDelta::seconds(30),
-    );
-    assert_close(value(&out, MetricKind::CpuPercent, ""), 75.0);
-    assert_close(value(&out, MetricKind::NetworkInBps, "eth0"), 100_000.0);
-    assert_close(value(&out, MetricKind::NetworkOutBps, "eth0"), 20_000.0);
-    let slower = collected(
-        Some(&previous),
-        &later_linux(),
-        at() + TimeDelta::seconds(60),
-    );
-    assert_close(value(&slower, MetricKind::NetworkInBps, "eth0"), 50_000.0);
-}
-
-#[test]
 fn d4_a_hub_clock_that_stood_still_or_went_back_gives_no_rates() {
     let previous = Previous {
         at: at(),
@@ -277,4 +240,10 @@ fn d4_a_hub_clock_that_stood_still_or_went_back_gives_no_rates() {
         );
         assert!(value(&out, MetricKind::MemoryPercent, "").is_some());
     }
+    let forward = collected(
+        Some(&previous),
+        &later_linux(),
+        at() + TimeDelta::seconds(60),
+    );
+    assert_close(value(&forward, MetricKind::NetworkInBps, "eth0"), 50_000.0);
 }

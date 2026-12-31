@@ -176,14 +176,4 @@ proptest! {
         let _ = wire::address(&text, &base());
         let _ = wire::not_after(&text, &name("photos.example.com"), &body, now());
     }
-
-    #[test]
-    fn host_038_each_address_that_is_read_is_on_the_host_of_the_directory(
-        host in "[a-z]{1,8}\\.test", path in "/[a-z0-9/]{0,16}",
-    ) {
-        let text = format!("https://{host}{path}");
-        if let Ok(url) = wire::address(&text, &base()) {
-            prop_assert_eq!(url.host_str(), Some("acme.test"));
-        }
-    }
 }

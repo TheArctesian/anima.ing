@@ -159,23 +159,6 @@ fn hear_claude(lines: &[Value]) -> (Vec<String>, Option<AccountFacts>) {
 }
 
 #[test]
-fn r_claudeaccountkey_claude_code_gives_its_account_in_its_answer_to_initialize() {
-    let init = json!({"type": "system", "subtype": "init", "session_id": "s"});
-    let usage = json!({"type": "control_response", "response": {
-        "subtype": "success", "request_id": CLAUDE_USAGE_CALL,
-        "response": {"rate_limits_available": false}}});
-    let (_, end) = hear_claude(&[init, claude_initialized(), usage]);
-    let Some(facts) = end else {
-        panic!("the account");
-    };
-    assert_eq!(
-        facts.id.as_ref().map(Private::reveal),
-        Some("me@example.com\nOrg")
-    );
-    assert_eq!(facts.plan.as_deref(), Some("Claude Max"));
-}
-
-#[test]
 fn au_19_claude_code_is_asked_for_its_limits_after_initialize_and_gives_both() {
     let usage = json!({"type": "control_response", "response": {
     "subtype": "success", "request_id": CLAUDE_USAGE_CALL, "response": {
@@ -204,10 +187,19 @@ fn au_19_claude_code_is_asked_for_its_limits_after_initialize_and_gives_both() {
 fn au_19_a_claude_code_that_refuses_get_usage_gives_its_account_with_no_limits() {
     let refused = json!({"type": "control_response", "response": {
         "subtype": "error", "request_id": CLAUDE_USAGE_CALL, "error": "Unknown subtype"}});
-    let (_, end) = hear_claude(&[claude_initialized(), refused]);
-    let Some(facts) = end else {
-        panic!("the account");
-    };
-    assert_eq!(facts.plan.as_deref(), Some("Claude Max"));
-    assert_eq!(facts.limits.len(), 0);
+    let unavailable = json!({"type": "control_response", "response": {
+        "subtype": "success", "request_id": CLAUDE_USAGE_CALL,
+        "response": {"rate_limits_available": false}}});
+    for usage in [refused, unavailable] {
+        let (_, end) = hear_claude(&[claude_initialized(), usage]);
+        let Some(facts) = end else {
+            panic!("the account");
+        };
+        assert_eq!(
+            facts.id.as_ref().map(Private::reveal),
+            Some("me@example.com\nOrg")
+        );
+        assert_eq!(facts.plan.as_deref(), Some("Claude Max"));
+        assert_eq!(facts.limits.len(), 0);
+    }
 }

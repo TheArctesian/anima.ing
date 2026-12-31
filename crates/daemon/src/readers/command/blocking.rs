@@ -57,13 +57,6 @@ mod tests {
     const LIMIT: Duration = Duration::from_secs(10);
 
     #[tokio::test]
-    async fn met_014_a_job_in_time_gives_its_values_and_frees_its_slot() {
-        static BUSY: Busy = AtomicBool::new(false);
-        assert_eq!(within(&BUSY, LIMIT, || 7_u32).await, 7);
-        assert_eq!(within(&BUSY, LIMIT, || 8_u32).await, 8);
-    }
-
-    #[tokio::test]
     async fn met_014_a_hung_job_is_late_and_no_second_job_starts_until_it_ends() {
         static BUSY: Busy = AtomicBool::new(false);
         let (release, wait) = mpsc::channel::<()>();

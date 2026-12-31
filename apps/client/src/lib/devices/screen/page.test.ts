@@ -2,7 +2,6 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Page from '../../../routes/devices/+page.svelte';
-import { button } from '../form/form/form.fixture';
 import { fakeHub } from '../hub.fixture';
 import { endTransitionsAtOnce } from '../transitions.fixture';
 import { device, devicesAnswer, url } from './screen.fixture.svelte';
@@ -38,6 +37,12 @@ vi.mock('$app/state', async () => {
 });
 
 endTransitionsAtOnce();
+
+function button(label: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll('button')].find((candidate) => candidate.textContent.trim() === label);
+  if (!found) throw new Error(`no button ${label}`);
+  return found;
+}
 
 let app: ReturnType<typeof mount> | undefined;
 

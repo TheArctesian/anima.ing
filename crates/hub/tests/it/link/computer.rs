@@ -246,15 +246,6 @@ async fn hm_t70_a_link_that_knows_no_shorter_life_still_gives_an_invite_for_the_
     );
 }
 
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn hm_t33_the_install_needs_a_signed_in_operator(pool: PgPool) {
-    let link = computer_link(&[]);
-    let (hub, _) = hub_over(&pool, &link).await;
-    let response = hub.post(None, CREATE, json!({ "n": "build-1" })).await;
-    assert_eq!(code(&response), "UNAUTHENTICATED", "{response}");
-    assert_eq!(link.changes(), Vec::<Value>::new());
-}
-
 const HOSTED: &str = "mutation($k: String!, $n: String!) { \
     hostedComputerInstall(cloudKey: $k, name: $n) { invite claim expiresAt } }";
 

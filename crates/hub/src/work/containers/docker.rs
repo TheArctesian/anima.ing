@@ -1,7 +1,8 @@
 //! The two `docker` commands and the pure reading of their output (HOST-001, CHK-012).
 //!
-//! The list asks for no label but four of Compose (R-211), so a label that holds a secret never
-//! leaves the device. The log asks for both streams (`2>&1`): the link never reads standard error.
+//! The list asks for no label but five of Compose (R-211), so a label that holds a secret never
+//! leaves the device. The Docker check reads `waits` from the same query on Anima OS (H352).
+//! The log asks for both streams (`2>&1`): the link never reads standard error.
 
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
@@ -21,7 +22,8 @@ const LIST_FORMAT: &str = concat!(
     r#""project":{{json (.Label "com.docker.compose.project")}},"#,
     r#""service":{{json (.Label "com.docker.compose.service")}},"#,
     r#""dir":{{json (.Label "com.docker.compose.project.working_dir")}},"#,
-    r#""files":{{json (.Label "com.docker.compose.project.config_files")}}}'"#,
+    r#""files":{{json (.Label "com.docker.compose.project.config_files")}},"#,
+    r#""waits":{{json (.Label "com.docker.compose.depends_on")}}}'"#,
 );
 
 /// The exit status of a shell that found no such program.

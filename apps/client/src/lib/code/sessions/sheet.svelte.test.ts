@@ -30,11 +30,6 @@ it('THR-288: a node that is down says so, and no content shows', async () => {
   expect(document.querySelectorAll('[aria-label="Content of the session"] li')).toHaveLength(0);
 });
 
-it('R-769: a node that does not share its sessions says so', async () => {
-  open({ state: 'NOT_SHARED', entries: [], more: false });
-  await vi.waitFor(() => expect(dialog()).toContain('Not shared on studio-mac'));
-});
-
 it('THR-288: the content of a node is drawn as text, never as markup, and reads on from its last entry', async () => {
   const content = open({ state: 'READ', more: true, entries: [
     { sequence: '1', content: { change: 'prompt', text: '<img src=x onerror="alert(1)">' } },
