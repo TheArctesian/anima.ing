@@ -14,3 +14,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
 
 - Compared: `ccecb39276ab76d55a09e5e8ba0d7aff747cdbf3` (2026-12-30, PRO-072), by source. Escape closes the open folder in the mockup and in the client. The client now waits until the desk accepts focus before it returns focus to the folder. The folder faces, labels and panel layout stay the same.
+
+- Compared: `88120c749849ed360718284d6e656610f52a8909` (2026-12-31, PRO-072), by source after merging dev. In the mockup Escape closes an open folder outside the rename field. The client keeps the project list inert while the panel is open and waits for the close to finish before focusing the matching folder on the active desk. The merged file preview and workflow dialog changes leave the folder face and panel layout intact.
