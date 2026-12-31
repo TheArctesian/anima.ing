@@ -2,7 +2,7 @@
 //! model and the effort that the start names.
 use agent_threads::control::ThreadRow;
 use agent_threads::drive::acp::{AcpAgent, Setting, Setup};
-use agent_threads::drive::{DriveEvent, ProgramRequestId, Prompt, TurnOutcome};
+use agent_threads::drive::{DriveEvent, Model, ProgramRequestId, Prompt, TurnOutcome};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -90,7 +90,9 @@ impl Acp {
             if self.saved.session.is_none() && value.get("id").is_none() {
                 return Vec::new();
             }
-            if value["params"]["sessionId"].as_str() != self.saved.session.as_deref() {
+            // Also before the session has an ID: then no request can be of this thread.
+            let session = value["params"]["sessionId"].as_str();
+            if session.is_none() || session != self.saved.session.as_deref() {
                 return self.failure();
             }
         }
@@ -201,9 +203,10 @@ impl Acp {
         let event = DriveEvent::Session {
             id: id.to_owned(),
             model: self.row.model.clone().or_else(|| {
-                result["models"]["currentModelId"]
-                    .as_str()
-                    .map(str::to_owned)
+                let named = result["models"]["currentModelId"].as_str()?;
+                Model::new(named)
+                    .ok()
+                    .map(|model| model.as_str().to_owned())
             }),
             mode: None,
         };

@@ -525,6 +525,16 @@ the replays and the ranges of versions, because no recorded line of a program na
 version yet. So each control says the version at which a person saw it work, or "not
 measured", and never that a replay proved it.
 
+Rules from the separate security review of the shared driver (2026-12-31; no High):
+- A permission request says what the program wants to do: its input, else its title, places and
+  text, and the changes of files as a diff. A request with nothing to show stops the turn.
+- When a program offers more than one one-time allow, Allow is refused, because the person does
+  not see the names of the options. Deny still goes.
+- A permission request before the session has an ID ends the thread.
+- The name of a model that the program gives goes to the row only in the closed alphabet of THR-040.
+- Before a second program is added: its entry must name how the program confirms the mode, and the
+  driver must check that answer. Grok gets its mode in `_meta`, which nothing confirms today.
+
 ### 4.5 How the client gets the stream
 
 - **THR-023.** The hub API must give, in the order of CMD-030: the query `agentThreads(device, program, project, state, first, after)` for the rows; the query `agentThread(id)` for one thread with a snapshot of its entries and the sequence of the last one; the subscription `agentThreadEntries(id, afterSequence)` that gives the entries after that sequence, then each new entry; and, from stage 1b, the mutations of Section 4.7. A client that reconnects asks again with its last sequence. Under OD-THR4 option B the hub asks the daemon for the snapshot and the entries and does not keep them.

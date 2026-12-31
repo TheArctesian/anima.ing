@@ -155,3 +155,35 @@ fn th119_a_record_of_before_the_shared_driver_restores_its_grok_session() {
     assert_eq!(writes(&steps), Vec::<Value>::new());
     assert_eq!(restored.row.state, RunState::Idle);
 }
+
+#[test]
+fn th119_a_request_before_the_session_is_never_presented() {
+    let mut thread = Thread::new(row(Program::Grok), None, None);
+    thread.begin("hello");
+    let steps = thread.line(
+        &json!({"jsonrpc":"2.0","id":1,"method":"session/request_permission","params":{
+            "toolCall":{"title":"write"},"options":[{"kind":"allow_once","optionId":"yes"}]
+        }})
+        .to_string(),
+        &mut counter(),
+    );
+    assert!(steps.contains(&Step::EndProgram));
+    assert_eq!(super::asked(&steps), Vec::<uuid::Uuid>::new());
+}
+
+#[test]
+fn th119_a_model_name_outside_the_closed_alphabet_does_not_reach_the_row() {
+    let mut thread = Thread::new(row(Program::Grok), None, None);
+    thread.begin("hello");
+    reply(
+        &mut thread,
+        "grok-initialize",
+        &json!({"protocolVersion":1}),
+    );
+    reply(
+        &mut thread,
+        "grok-session",
+        &json!({"sessionId":"s","models":{"currentModelId":"grok\u{202e}4"}}),
+    );
+    assert_eq!(thread.row.model, None);
+}

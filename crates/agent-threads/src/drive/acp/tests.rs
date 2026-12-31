@@ -155,3 +155,53 @@ fn th119_a_mode_that_the_program_cannot_hold_never_reaches_a_session() {
         assert!(GROK.new_session("/work", mode).is_err());
     }
 }
+
+fn asked(tool: &serde_json::Value, options: &serde_json::Value) -> Vec<DriveEvent> {
+    let frame = json!({"jsonrpc":"2.0","id":1,"method":"session/request_permission","params":{
+        "toolCall":tool,"options":options
+    }});
+    GROK.read(frame.to_string().as_bytes())
+}
+
+#[test]
+fn th119_a_request_says_what_it_does_when_the_program_leaves_the_input_out() {
+    let once = json!([{"optionId":"once","kind":"allow_once"}]);
+    let tool = json!({"kind":"delete","title":"Delete notes","locations":[{"path":"/work/notes"}],
+        "content":[{"type":"diff","path":"/work/a","oldText":"old\u{202e}","newText":"new"}]});
+    let events = asked(&tool, &once);
+    let [DriveEvent::Request(request)] = events.as_slice() else {
+        panic!("{events:?}")
+    };
+    assert_eq!(request.subject, "Delete notes\n/work/notes");
+    assert_eq!(request.diff.as_deref(), Some("/work/a\n- old\n+ new"));
+    for nothing in [
+        json!({"kind":"delete"}),
+        json!({"kind":"delete","title":" ","rawInput":{}}),
+    ] {
+        assert!(matches!(
+            asked(&nothing, &once).as_slice(),
+            [DriveEvent::Unknown {
+                stops_turn: true,
+                ..
+            }]
+        ));
+    }
+}
+
+#[test]
+fn th119_of_two_one_time_allows_none_is_chosen_for_the_person() {
+    let options = json!([
+        {"optionId":"all","kind":"allow_once","name":"Allow all edits"},
+        {"optionId":"this","kind":"allow_once","name":"Allow this edit"},
+        {"optionId":"no","kind":"reject_once"}
+    ]);
+    let events = asked(&json!({"title":"Edit"}), &options);
+    let [DriveEvent::Request(request)] = events.as_slice() else {
+        panic!("{events:?}")
+    };
+    assert!(GROK.answer(request, &Answer::Allow).is_err());
+    let no = Answer::Deny {
+        message: String::new(),
+    };
+    assert!(GROK.answer(request, &no).expect("deny").contains("\"no\""));
+}
