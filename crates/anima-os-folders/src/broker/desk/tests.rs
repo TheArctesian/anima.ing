@@ -1,6 +1,10 @@
-use super::{Door, serve_all};
+mod network;
+
+use super::{Door, Work, serve_all};
 use crate::{
+    Result,
     answer::answer,
+    broker::agreement::Agreement,
     folders::{Folders, trial::Trial},
 };
 use serde_json::{Value, json};
@@ -13,6 +17,8 @@ use std::{
     time::Duration,
 };
 
+/// How soon the program that shares folders is asked again.
+const AGAIN: Duration = Duration::from_millis(50);
 /// Much longer than an answer needs, and the end of a test that would wait for ever.
 const LONG: Duration = Duration::from_secs(20);
 
@@ -43,6 +49,11 @@ struct Broker {
 
 impl Broker {
     fn start() -> Self {
+        Self::beside(AGAIN, || Ok(()))
+    }
+
+    /// With this program that shares folders.
+    fn beside(pause: Duration, follow: impl FnMut() -> Result<()> + Send + 'static) -> Self {
         let (callers, coming) = channel();
         let (began, snapshot_began) = channel();
         let (end_snapshot, ended) = channel();
@@ -62,10 +73,18 @@ impl Broker {
                 owner: rustix::process::geteuid().as_raw(),
             };
             let callers = coming.into_iter().map(Coming::accept);
-            serve_all(callers, door, folders, |folders, request, _| {
+            let mut agreement = Agreement::new(follow);
+            agreement.pause = pause;
+            let _ = agreement.reach(folders.known());
+            let act = |folders: &mut Folders<_>, request, _: &UnixStream| {
                 answer(folders, request, Some(1_800_000_000))
-            })
-            .is_ok()
+            };
+            let work = Work {
+                folders,
+                act,
+                agreement,
+            };
+            serve_all(callers, door, work).is_ok()
         });
         Self {
             callers,

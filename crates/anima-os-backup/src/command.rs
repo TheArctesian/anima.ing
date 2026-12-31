@@ -12,7 +12,7 @@ use crate::{
     answer::reply,
     failure::{Failure, Reason},
     thing::{CopyId, Thing},
-    work::{AdoptAsk, Backup, RestoreAsk, RunAsk},
+    work::{AdoptAsk, Backup, PeopleAsk, RestoreAsk, RunAsk},
 };
 
 /// No request that a person makes is longer.
@@ -47,6 +47,8 @@ pub enum Command {
     },
     Files(CopyId, String, usize),
     Restore(RestoreAsk),
+    People(CopyId),
+    RestorePeople(PeopleAsk),
     Adopt {
         input: u32,
     },
@@ -130,6 +132,7 @@ pub fn parse(words: &[String]) -> Result<Command, Failure> {
             return Ok(Command::TakeOver(parsed(id)?));
         }
         ["recovery", "create", id] => return Ok(Command::KeyCreate(parsed(id)?)),
+        ["people", copy] => return Ok(Command::People(parsed(copy)?)),
         ["cancel", job] => return Ok(Command::Cancel(parsed(job)?)),
         [verb, ref rest @ ..] => (verb, Options(rest.to_vec())),
         [] => return Err(WORDS),
@@ -158,6 +161,10 @@ fn with_options(verb: &str, options: &mut Options<'_>) -> Result<Command, Failur
             copy: parsed(&first(options)?)?,
             thing: parsed(&first(options)?)?,
             path: options.value("--path")?.map(str::to_owned),
+            job: options.parsed("--job")?,
+        }),
+        "restore-people" => Command::RestorePeople(PeopleAsk {
+            copy: parsed(&first(options)?)?,
             job: options.parsed("--job")?,
         }),
         "files" => Command::Files(
@@ -233,6 +240,8 @@ pub fn answer(backup: &Backup<'_>, command: Command) -> (String, Option<Reason>)
         Command::Copies { thing, newest } => written(&backup.copies(thing.as_ref(), newest)),
         Command::Files(copy, path, first) => written(&backup.files((&copy, &path), first)),
         Command::Restore(ask) => written(&backup.restore(&ask)),
+        Command::People(copy) => written(&backup.people(&copy)),
+        Command::RestorePeople(ask) => written(&backup.restore_people(&ask)),
         Command::Adopt { input } => written(&request::<OldPlace>(input).and_then(|old| {
             backup.adopt(&AdoptAsk {
                 file_system: old.file_system,

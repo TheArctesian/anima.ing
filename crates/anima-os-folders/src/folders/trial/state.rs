@@ -13,7 +13,8 @@ pub struct State {
     pub counts_right: Cell<bool>,
     pub free: Cell<u64>,
     pub open: RefCell<HashMap<PathBuf, bool>>,
-    pub shared: RefCell<Vec<PathBuf>>,
+    /// Each shared directory, and whether it is the top of a folder.
+    pub shared: RefCell<Vec<(PathBuf, bool)>>,
     pub writable: RefCell<HashMap<PathBuf, bool>>,
     /// The inodes of the volumes that someone made inside a folder.
     pub(super) tops: RefCell<HashSet<u64>>,

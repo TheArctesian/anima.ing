@@ -7,7 +7,7 @@ use sqlx::{FromRow, PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::super::Error;
-use super::super::model::{Reason, TriggerKind};
+use super::super::model::{Reason, TriggerKind, TriggerOutcome};
 use crate::ids::{BotId, BotTriggerId, DeviceId, RepositoryId};
 
 /// A trigger that waits for a run, with the key of its event of GitHub (none for a time of the
@@ -116,20 +116,21 @@ pub(in crate::fleet::bots) async fn last_runs(
     Ok(rows)
 }
 
-/// Refuses the waiting trigger `trigger` of `bot` with `reason` and frees its event; `false` when
-/// it no longer waits.
-pub(in crate::fleet::bots) async fn refuse(
+/// Ends the wait of `trigger` of `bot` with no run (Refused or Skipped) and frees its event; `false`
+/// when it no longer waits.
+pub(in crate::fleet::bots) async fn close(
     conn: &mut PgConnection,
     bot: BotId,
     trigger: BotTriggerId,
-    reason: Reason,
+    (outcome, reason): (TriggerOutcome, Reason),
 ) -> Result<bool, Error> {
-    let refused = sqlx::query(
-        "UPDATE bots.triggers SET outcome = 'refused', reason = $3 \
+    let closed = sqlx::query(
+        "UPDATE bots.triggers SET outcome = $3, reason = $4 \
          WHERE bot_id = $1 AND id = $2 AND outcome = 'waiting'",
     )
     .bind(bot)
     .bind(trigger)
+    .bind(outcome.as_str())
     .bind(reason.as_str())
     .execute(&mut *conn)
     .await?
@@ -140,7 +141,7 @@ pub(in crate::fleet::bots) async fn refuse(
         .bind(trigger)
         .execute(conn)
         .await?;
-    Ok(refused)
+    Ok(closed)
 }
 
 /// Moves a waiting trigger to `started` with the thread of its run, and frees its event.

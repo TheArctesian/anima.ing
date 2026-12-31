@@ -26,7 +26,7 @@ async fn is_unknown(desk: &Desk, thread: Uuid, cause: &str) {
 async fn works(desk: &Desk, lead: &Lead) {
     let (status, tools) = desk.asked(lead.thread, json!({ "list": true })).await;
     assert_eq!(status, StatusCode::OK, "{tools}");
-    assert_eq!(tools["tools"].as_array().unwrap().len(), 6, "{tools}");
+    assert_eq!(tools["tools"].as_array().unwrap().len(), 7, "{tools}");
 }
 
 async fn run(pool: &PgPool, change: &str, run: Uuid) {

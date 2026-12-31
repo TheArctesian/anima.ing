@@ -13,6 +13,7 @@ in (import ./tests/nixos/control-build.nix) // {
   dailyPoints = import ./tests/nixos/daily-points-vm.nix { inherit pkgs workspaceRoot; };
   backup = import ./tests/nixos/backup-vm.nix { inherit pkgs workspaceRoot; };
   bringOver = import ./tests/nixos/bring-over-vm.nix { inherit pkgs workspaceRoot; };
+  sharing = import ./tests/nixos/sharing-vm.nix { inherit pkgs workspaceRoot; };
   install = import ./tests/nixos/installer-vm.nix { inherit pkgs workspaceRoot; };
   update = import ./tests/nixos/update-rust-vm.nix { inherit pkgs workspaceRoot; };
   boot = import ./tests/nixos/update-boot-vm.nix { inherit pkgs workspaceRoot; };

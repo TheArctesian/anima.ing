@@ -4,10 +4,13 @@
 //! A restore point can need many seconds on a slow drive. A list then shows the folders as the last
 //! whole change left them, and says for how long a later change is waiting or running. A change is in
 //! each list from before its caller hears that it is done.
+//!
+//! While the program that shares folders does not agree with the record, no list shows a newer state
+//! than the one that it agreed to: a folder that looks removed could still be open on the network.
 #[cfg(test)]
 mod tests;
 
-use super::{gave_up, receive, send};
+use super::{agreement::Agreement, gave_up, receive, send};
 use crate::{
     Error, Request, Result,
     answer::list,
@@ -21,10 +24,10 @@ use std::{
     os::unix::net::UnixStream,
     sync::{
         Arc, Mutex, MutexGuard, PoisonError,
-        mpsc::{SyncSender, TrySendError, sync_channel},
+        mpsc::{Receiver, RecvTimeoutError, SyncSender, TrySendError, sync_channel},
     },
     thread,
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 /// So many callers wait for their turn. One more is told that the server is busy.
@@ -38,17 +41,27 @@ pub struct Door<O> {
     pub owner: u32,
 }
 
+/// What the thread that makes the changes works with.
+pub struct Work<V, A, F> {
+    pub folders: Folders<V>,
+    pub act: A,
+    pub agreement: Agreement<F>,
+}
+
 /// Serve each caller until no more come.
 ///
 /// # Errors
 /// No caller can come in any more.
-pub fn serve_all<V: Volumes, R: Volumes>(
+pub fn serve_all<V: Volumes, R: Volumes, A, F>(
     mut callers: impl Iterator<Item = io::Result<UnixStream>> + Send + 'static,
     door: Door<impl FnOnce() -> R + Send + 'static>,
-    mut folders: Folders<V>,
-    mut act: impl FnMut(&mut Folders<V>, Request, &UnixStream) -> Result<Value>,
-) -> Result<()> {
-    let desk = Arc::new(Desk::new(folders.facts()));
+    mut work: Work<V, A, F>,
+) -> Result<()>
+where
+    A: FnMut(&mut Folders<V>, Request, &UnixStream) -> Result<Value>,
+    F: FnMut() -> Result<()>,
+{
+    let desk = Arc::new(Desk::new(work.folders.facts(), work.agreement.holds()));
     let (queue, turns) = sync_channel(TURNS);
     let front = Arc::clone(&desk);
     let front = thread::spawn(move || -> Result<()> {
@@ -70,15 +83,45 @@ pub fn serve_all<V: Volumes, R: Volumes>(
         }
         Ok(())
     });
-    for turn in turns {
-        told(desk.work(turn, |request, caller| {
-            let answer = act(&mut folders, request, caller);
-            // Also after an error: the record can have changed before it.
-            (answer, folders.facts())
-        }));
-    }
+    work.go_on(&desk, &turns);
     let ended = front.join();
     ended.unwrap_or_else(|_| Err(io::Error::other("the thread of the callers ended").into()))
+}
+
+impl<V: Volumes, A, F> Work<V, A, F>
+where
+    A: FnMut(&mut Folders<V>, Request, &UnixStream) -> Result<Value>,
+    F: FnMut() -> Result<()>,
+{
+    /// Take one turn after the other until no more can come.
+    fn go_on(&mut self, desk: &Desk, turns: &Receiver<Turn>) {
+        loop {
+            let turn = match self.agreement.rest() {
+                None => turns.recv().map_err(|_| RecvTimeoutError::Disconnected),
+                Some(rest) => turns.recv_timeout(rest),
+            };
+            match turn {
+                Ok(turn) => told(desk.work(turn, |request, caller| self.make(request, caller))),
+                Err(RecvTimeoutError::Timeout) => (),
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+            // Also between many requests, which would else leave no time without one.
+            if self.agreement.rest() == Some(Duration::ZERO) && !desk.present().closed {
+                match self.agreement.reach(self.folders.known()) {
+                    Ok(()) => desk.present().agreed(self.folders.facts()),
+                    Err(error) => eprintln!("anima-os-folders: {error}"),
+                }
+            }
+        }
+    }
+
+    /// The answer, and what a list may show now.
+    fn make(&mut self, request: Request, caller: &UnixStream) -> (Result<Value>, Option<Facts>) {
+        let answer = (self.act)(&mut self.folders, request, caller);
+        let answer = self.agreement.after(self.folders.known(), answer);
+        let facts = self.agreement.holds().then(|| self.folders.facts());
+        (answer, facts)
+    }
 }
 
 fn told(served: Result<()>) {
@@ -108,16 +151,29 @@ struct Present {
     facts: Arc<Facts>,
     /// Since when each change waits or runs that is not in the facts, in the order of the queue.
     changes: VecDeque<Instant>,
+    /// Since when the record holds a change that is not in the facts, because the program that shares
+    /// folders does not agree yet.
+    untold: Option<Instant>,
     /// No new caller can come in. Who waits is told that the server is busy, so that the broker ends
     /// soon and systemd starts it again.
     closed: bool,
 }
 
+impl Present {
+    fn agreed(&mut self, facts: Facts) {
+        self.facts = Arc::new(facts);
+        self.untold = None;
+    }
+}
+
 impl Desk {
-    fn new(facts: Facts) -> Self {
+    /// At a start nobody knows an earlier state, so a list shows the record, and `changeSeconds` says
+    /// when that is not agreed.
+    fn new(facts: Facts, agreed: bool) -> Self {
         Self(Mutex::new(Present {
             facts: Arc::new(facts),
             changes: VecDeque::new(),
+            untold: (!agreed).then(Instant::now),
             closed: false,
         }))
     }
@@ -148,8 +204,8 @@ impl Desk {
     fn list(&self, volumes: &impl Volumes) -> Value {
         let (facts, change) = {
             let present = self.present();
-            let oldest = present.changes.front().map(Instant::elapsed);
-            (Arc::clone(&present.facts), oldest)
+            let oldest = present.untold.iter().chain(present.changes.front()).min();
+            (Arc::clone(&present.facts), oldest.map(Instant::elapsed))
         };
         // The drive answers without the lock, so that no change waits for a list.
         list(&facts, volumes, change)
@@ -158,7 +214,7 @@ impl Desk {
     fn work(
         &self,
         turn: Turn,
-        act: impl FnOnce(Request, &UnixStream) -> (Result<Value>, Facts),
+        act: impl FnOnce(Request, &UnixStream) -> (Result<Value>, Option<Facts>),
     ) -> Result<()> {
         let Turn { caller, request } = turn;
         let changes = !request.only_reads();
@@ -170,13 +226,18 @@ impl Desk {
         let left = gave_up(&caller).unwrap_or(true);
         let done = (!left).then(|| act(request, &caller));
         let mut present = self.present();
-        if changes {
-            present.changes.pop_front();
-        }
+        let began = if changes {
+            present.changes.pop_front()
+        } else {
+            None
+        };
         let Some((answer, facts)) = done else {
             return Ok(());
         };
-        present.facts = Arc::new(facts);
+        match facts {
+            Some(facts) => present.agreed(facts),
+            None => present.untold = present.untold.or(began),
+        }
         drop(present);
         send(&caller, answer)
     }

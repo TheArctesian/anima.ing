@@ -52,6 +52,7 @@ cli out crates/anima-os-bring-over/
 cli out crates/anima-os-disks/
 cli out crates/anima-os-folders/
 cli out crates/anima-os-jobs/
+cli out crates/anima-os-sharing/
 cli out crates/catalogue-runner/
 cli out crates/anima-os-update/
 cli out crates/anima-os-install/
@@ -115,6 +116,7 @@ ios out crates/anima-os-bring-over/
 ios out crates/anima-os-disks/
 ios out crates/anima-os-folders/
 ios out crates/anima-os-jobs/
+ios out crates/anima-os-sharing/
 ios out crates/catalogue-runner/
 ios out crates/anima-os-update/
 ios out crates/anima-os-install/

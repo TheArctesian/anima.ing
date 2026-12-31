@@ -1,9 +1,10 @@
 use super::Folders;
 use crate::{
+    known,
     record::{Record, notes::Notes},
     volumes::Volumes,
 };
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use uuid::Uuid;
 
 /// What the server tells of all folders after one whole change. What the drive counts is not here,
@@ -18,7 +19,7 @@ pub struct Facts {
 
 impl Facts {
     pub fn files(&self, id: Uuid) -> PathBuf {
-        files(&self.root, id)
+        known::files(&self.root, id)
     }
 }
 
@@ -44,8 +45,4 @@ impl<V: Volumes> Folders<V> {
             gone.point == point && !path.try_exists().unwrap_or(true)
         })
     }
-}
-
-pub(super) fn files(root: &Path, id: Uuid) -> PathBuf {
-    root.join(id.to_string()).join("data")
 }

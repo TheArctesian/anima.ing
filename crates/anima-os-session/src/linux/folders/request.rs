@@ -1,7 +1,7 @@
 //! What the page may ask about the shared folders, and the same as the folder program reads it.
 use crate::linux::{
     Result,
-    owner::{Agreed, after, checked, input, parsed, path, typed},
+    owner::{Agreed, after, checked, path, request_with, typed},
     session::plain,
 };
 use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
@@ -16,14 +16,7 @@ pub fn request<T: DeserializeOwned + Serialize>(
     action: &'static str,
     args: &Value,
 ) -> Result<Zeroizing<Vec<u8>>> {
-    #[derive(Serialize)]
-    struct Request<T> {
-        action: &'static str,
-        #[serde(flatten)]
-        asked: T,
-    }
-    let asked: T = parsed(args, "Invalid folder request.")?;
-    input(&Request { action, asked })
+    request_with::<T>(action, args, "Invalid folder request.")
 }
 
 fn name<'de, D: Deserializer<'de>>(from: D) -> std::result::Result<String, D::Error> {

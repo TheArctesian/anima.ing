@@ -122,3 +122,36 @@ it('INS-004: an app on a disk image says to move it, with both buttons off', asy
   expect(button('Install')?.disabled).toBe(true);
   expect(button('Remove')?.disabled).toBe(true);
 });
+
+it('INS-006: the initial status stops checking when both reads fail', async () => {
+  const shell = fake(NOT_INSTALLED);
+  await show({
+    ...shell,
+    read: () => {
+      shell.calls.push('read');
+      return Promise.resolve<CommandLineResult>({ ok: false, problem: 'failed', occupant: null });
+    },
+  });
+  expect(shell.calls).toEqual(['read', 'read']);
+  expect(words()).not.toContain('Checking…');
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe('Could not check the command line tool.');
+  expect(button('Install')?.disabled).toBe(true);
+  expect(button('Remove')?.disabled).toBe(true);
+});
+
+it('INS-006: a successful second status read leaves no stale failure', async () => {
+  const shell = fake({ state: 'installed', path: PATH });
+  let reads = 0;
+  await show({
+    ...shell,
+    read: () => {
+      reads += 1;
+      if (reads === 1) return Promise.resolve<CommandLineResult>({ ok: false, problem: 'failed', occupant: null });
+      return shell.read();
+    },
+  });
+  expect(reads).toBe(2);
+  expect(words()).toBe(`Installed at ${PATH}.`);
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe('');
+  expect(button('Remove')?.disabled).toBe(false);
+});

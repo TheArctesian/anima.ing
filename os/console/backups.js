@@ -29,7 +29,7 @@ window.AnimaBackups = {
     const refreshed = () => { void again(); };
 
     const placeOf = id => status.value?.places.find(place => place.id === id);
-    const shared = {call, dialog, unlocked, size, refreshed, placeOf};
+    const shared = {call, supports, dialog, unlocked, size, refreshed, placeOf};
     const setup = AnimaBackupSetup.create(shared);
     const restore = AnimaBackupRestore.create(shared);
 

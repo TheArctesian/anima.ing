@@ -77,8 +77,9 @@ pub trait Volumes {
     fn runs(&self, units: &str) -> Result<bool>;
     /// Whether the drive counts what each volume holds right. Without that no limit is reliable.
     fn counts_right(&self) -> Result<bool>;
-    /// Give the files account and its group a directory and each new file in it.
-    fn share(&self, directory: &Path) -> Result<()>;
+    /// Give the files account and its group a directory and each new file in it. `top` is the
+    /// directory of the whole folder.
+    fn share(&self, directory: &Path, top: bool) -> Result<()>;
     /// Let the files group pass through the directory above a volume, or only root.
     fn enclose(&self, directory: &Path, open: bool) -> Result<()>;
     fn space(&self) -> Result<Space>;

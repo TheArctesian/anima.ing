@@ -277,7 +277,11 @@ in pkgs.testers.runNixOSTest {
         server.succeed(f"grep song {path}/Music/Rock/song && test $(ls {path}/Music) = Rock")
         server.succeed(f"test $(stat -c %a:%u:%g {path}/Music/Rock/song) = 660:60600:60600")
         server.succeed(f"test $(stat -c %a:%u:%g {path}/Music/Rock) = 2770:60600:60600")
-        assert server.succeed(f"getfacl -cp {path}/Music") == server.succeed(f"getfacl -cp {path}")
+        # Root may enter the top of a folder, and nothing below has that entry.
+        top = server.succeed(f"getfacl -cp {path}").splitlines()
+        assert "user:root:--x" in top, top
+        inside = [line for line in top if line not in ("user:root:--x", "mask::rwx")]
+        assert server.succeed(f"getfacl -cp {path}/Music").splitlines() == inside, inside
         nothing_left(family)
         assert server.succeed(f"sha256sum < {stick}") == before, "the drive was changed"
 

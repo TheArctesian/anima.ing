@@ -200,6 +200,7 @@ fn started_by(run: &Run) -> String {
         Kind::ISSUE_OPENED => "issue opened",
         Kind::PULL_REQUEST_OPENED => "pull request opened",
         Kind::MANUAL => "by hand",
+        Kind::WORKSTREAM => "workstream",
         Kind::Other(word) => word,
     };
     format!("{kind} {}", trigger.reference)

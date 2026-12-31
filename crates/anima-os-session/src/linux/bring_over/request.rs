@@ -1,11 +1,10 @@
 //! What the page may ask about files on a drive or an old server.
 use crate::linux::{
-    owner::{after, checked, path},
+    owner::{after, checked, path, secret::Password},
     session::plain,
 };
-use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error as _};
+use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use uuid::Uuid;
-use zeroize::Zeroizing;
 
 const MOST_ID: usize = 128;
 /// The longest name in the domain name system.
@@ -14,27 +13,6 @@ const MOST_NAME: usize = 256;
 const MOST_PASSWORD: usize = 256;
 const MOST_ITEMS: usize = 100;
 const MOST_SKIPPED: usize = 1_000;
-
-/// The password of an old server. It has no `Debug`, so no message can print it by mistake.
-#[derive(Deserialize)]
-#[serde(try_from = "String")]
-struct Password(Zeroizing<String>);
-
-impl TryFrom<String> for Password {
-    type Error = &'static str;
-
-    fn try_from(text: String) -> std::result::Result<Self, Self::Error> {
-        let text = Zeroizing::new(text);
-        let accepted = text.len() <= MOST_PASSWORD && !text.chars().any(char::is_control);
-        accepted.then_some(Self(text)).ok_or("invalid password")
-    }
-}
-
-impl Serialize for Password {
-    fn serialize<S: Serializer>(&self, to: S) -> std::result::Result<S::Ok, S::Error> {
-        to.serialize_str(&self.0)
-    }
-}
 
 #[derive(Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
@@ -48,7 +26,7 @@ enum Source {
         address: String,
         #[serde(default, deserialize_with = "name")]
         name: Option<String>,
-        password: Option<Password>,
+        password: Option<Password<MOST_PASSWORD>>,
     },
 }
 

@@ -269,9 +269,10 @@ impl Volumes for Trial {
         Ok(self.counts_right.get())
     }
 
-    fn share(&self, directory: &Path) -> Result<()> {
+    fn share(&self, directory: &Path, top: bool) -> Result<()> {
         self.step("share")?;
-        self.shared.borrow_mut().push(fs::canonicalize(directory)?);
+        let directory = fs::canonicalize(directory)?;
+        self.shared.borrow_mut().push((directory, top));
         Ok(())
     }
 

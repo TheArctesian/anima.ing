@@ -11,6 +11,7 @@ use super::{
         Answered, Backup,
         browse::{has, thing_of, top_of},
         copying::require_on,
+        people::{people_of, read_people},
         places::{MONTH, Opened, next_test},
         running::{Entered, Running, UNFINISHED},
     },
@@ -249,6 +250,10 @@ impl Trial<'_> {
             }
             (HowTested::Sample, only, expected)
         };
+        if let Some(path) = people_of(copy) {
+            // Their keys must not reach the drive, so this part is only read.
+            read_people(self.repository, copy, &path)?;
+        }
         let files = SomeFiles {
             copy: copy.copy.clone(),
             folder,

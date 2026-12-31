@@ -10911,6 +10911,45 @@ people on the home network. Sharing is off, with no open port, until the operato
 It does not decide: OD-AOS24, restore points that are made each day by default, a share away from home, a guest with no password, a
 deployment, or a stable release.
 
+## R-NEW-sharingcut — Taking access away may end the connections of everybody for a moment
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "Is it all right if everyone's connection drops
+briefly when you take away one person's access?" The session had said: a restart of the sharing service is the surest way to cut a person off,
+and a large copy of another person can stop and need a new start; adding people or folders interrupts nobody. The operator chose: "Yes,
+that's fine"
+
+It decides: when OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) takes access away, the server may restart the sharing
+service, so that no open connection stays.
+
+It does not decide: a limit on wrong passwords, the backup of people, a deployment, or a stable release.
+
+## R-NEW-sharingbackup — The backup of an Anima OS server holds the people of its shares, with their passwords
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "Should backups include people's names and
+folders, but not their passwords?" The session had recommended yes, and had said of the other choice: everyone can sign in again straight
+away, but the backup then holds keys that open the shares, protected only by the encryption of the backup. The operator chose: "Include
+passwords too"
+
+It decides: the encrypted backup of a server (R-987) also holds the people of OS3-R38 of
+[spare-computer-os.md](proposals/spare-computer-os.md), their folders and the stored keys of their passwords. After a restore onto a
+replacement server they sign in with the same passwords.
+
+It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
+choose on that server, a deployment, or a stable release.
+
+## R-NEW-serversharing — Sharing on the home network of Anima OS lands
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R38 on the branch
+`os/server-sharing`, had said that every test on GitHub and every local check passed, that only test computers with Linux had connected and
+that a rule against outgoing connections of the sharing program is not built, and had asked: "May I merge home network sharing into dev?"
+The operator chose: "Yes, merge it"
+
+It decides: OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work and lands in `dev`: people, sharing over SMB 3
+on the chosen home network, the page Sharing, and the people in the encrypted backup.
+
+It does not decide: that daily restore points (OS3-R39) land, sharing away from home, a deployment, or a stable release. The tests by hand
+of HT-NEW-homesharing stay open.
+
 ## R-993 — Folders and Bring over of Anima OS land
 
 Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R36 and OS3-R37 on the branch
@@ -11037,3 +11076,13 @@ The operator read before the answer that each of the four adds to the contract b
 has its own security read (THR-285).
 
 It does not decide: a push of the code to GitHub or a merge into `dev`, WK9 to WK11, a change of K12, or a release.
+## R-995 — The application shows the payment card and leads to the page that changes it
+
+Operator, 2026-12-30, in chat: "build it if it isn't already in the app to add in a credit card". The words were relayed to the session that
+built it, not first-hand.
+
+It decides: task HM-T71 of [hosted-mode.md](proposals/hosted-mode.md) can be built (PLN-007). Plan and billing shows the card on file and a
+link to the page of the account where a card is added or changed. The card number is typed only on the page of the payment processor: the
+application, `anima billing` and the MCP tool never take card data.
+
+It does not decide: a different layout of the account panel, the history of charges, or a release.

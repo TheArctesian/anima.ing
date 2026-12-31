@@ -36,6 +36,9 @@ fn general(code: &str) -> &'static str {
         "unfinished" => "Part of it is erased. Remove it again to go on.",
         "erase_began" => "Part of this folder is erased already, so it cannot be put back.",
         "too_many" => "There are too many already.",
+        "still_shared" => {
+            "The change is saved, but the server could not make sure that sharing on the home network follows it. Restart the server, so that nobody keeps access."
+        }
         "limit_below_use" => "The folder already holds more than this limit.",
         "not_running" => "The folder service does not answer. Try again in a moment.",
         "missing" => "The files of this folder are not on the drive.",

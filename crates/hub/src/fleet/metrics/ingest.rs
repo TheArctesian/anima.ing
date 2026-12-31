@@ -41,7 +41,7 @@ pub(super) use store::{
     build::builds as daemon_builds, daemon_needs, daemon_versions, ended_tokens, recoverable,
     stale_since,
 };
-pub use work::{ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed};
+pub use work::{LaunchTools, ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed};
 
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;

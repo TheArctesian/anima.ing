@@ -3,6 +3,9 @@
 //! (HMD-073 in form B): the command signs in to the account with a one-time code of its own.
 
 pub mod account;
+pub mod card;
+#[cfg(test)]
+mod card_tests;
 pub mod money;
 pub mod monthly;
 #[cfg(test)]

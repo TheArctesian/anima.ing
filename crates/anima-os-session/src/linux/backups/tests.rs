@@ -1,4 +1,5 @@
 mod key;
+mod people;
 
 use super::*;
 use std::{fs, path::PathBuf};

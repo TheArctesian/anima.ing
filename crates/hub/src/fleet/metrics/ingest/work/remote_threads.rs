@@ -43,7 +43,7 @@ mod profile;
 mod tools;
 
 pub(super) use tools::Tools;
-pub use tools::{ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed};
+pub use tools::{LaunchTools, ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed};
 
 pub(super) fn routes() -> Router<DaemonState> {
     Router::new()

@@ -1,0 +1,26 @@
+/* Sharing. The grid, cards and tones come from home.css, the rows of a page of folders from folders.css. */
+#anima-console [data-sharing-state]{overflow-wrap:anywhere}
+#anima-console .sharing-people .row{flex-wrap:wrap;gap:.5rem 1rem}
+#anima-console .sharing-names{overflow-wrap:anywhere;color:var(--text)}
+#anima-console .sharing-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+#anima-console .sharing-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:0 1.25rem;margin:0 0 .75rem}
+#anima-console .sharing-ways>div{display:flex;flex-direction:column}
+#anima-console .sharing-ways dt{font-weight:500}
+#anima-console .sharing-ways dd{display:flex;flex:1;flex-direction:column;justify-content:space-between;margin:0 0 .75rem;color:var(--text-secondary);font-size:var(--text-sm)}
+#anima-console .sharing-ways code,#anima-console .sharing-secret{display:block;margin-top:.375rem;padding:.625rem .75rem;background:var(--surface-sunken);border:1px solid var(--border-strong);border-radius:var(--radius-md);color:var(--text);font-family:var(--font-mono);overflow-wrap:anywhere}
+#anima-console .sharing-secret{margin-bottom:.5rem;font-size:1.25rem;font-weight:500;letter-spacing:.06em;text-align:center;user-select:none}
+#anima-console .sharing-secret:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+#anima-console .dialog form[id^=sharing-] .reveal-password{justify-content:flex-start;gap:.625rem;min-height:44px;margin-top:0}
+#anima-console .dialog form[id^=sharing-] .reveal-password input{flex:none;width:1.25rem;height:1.25rem;min-height:0;margin:0;padding:0}
+#anima-console .sharing-folders,#anima-console .sharing-networks{min-width:0;margin:0 0 1rem;padding:0;border:0}
+#anima-console .sharing-folders legend,#anima-console .sharing-networks legend{margin-bottom:.25rem;padding:0;font-size:13px}
+#anima-console .sharing-folder{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;margin:0;padding:.5rem 0;border-top:var(--border-thin) solid var(--border-subtle);font-size:inherit}
+#anima-console .sharing-folder>span{flex:1 1 11rem;min-width:0;overflow-wrap:anywhere}
+#anima-console .sharing-folder select{flex:0 1 10rem;width:auto}
+#anima-console .sharing-folder small,#anima-console .sharing-network small{display:block;color:var(--text-secondary);font-size:var(--text-xs)}
+#anima-console .sharing-network{padding:.5rem 0;border-top:var(--border-thin) solid var(--border-subtle)}
+#anima-console .sharing-network strong{font-weight:500}
+#anima-console .sharing-cut:not(:empty){padding:.625rem .875rem;border-left:2px solid var(--status-warning-text);color:var(--status-warning-text)}
+#anima-console .sharing-cut:empty{margin:0}
+#anima-console [data-access] .notice{margin:0 0 .75rem}
+#anima-console [data-access] .row{flex-wrap:wrap;gap:.25rem 1rem}

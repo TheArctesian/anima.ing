@@ -22,6 +22,7 @@ pub use files::Shown;
 use crate::{
     Error, Result,
     budget::ERASE_TIME,
+    known::{self, Known},
     record::{Folder, Record, Removed, Right, Who, notes::Notes},
     volumes::Volumes,
 };
@@ -106,8 +107,12 @@ impl<V: Volumes> Folders<V> {
         &self.volumes
     }
 
+    pub fn known(&self) -> Vec<Known> {
+        known::all(&self.record, &self.root)
+    }
+
     pub fn files(&self, id: Uuid) -> PathBuf {
-        facts::files(&self.root, id)
+        known::files(&self.root, id)
     }
 
     pub fn used(&self, id: Uuid) -> Option<u64> {
@@ -265,7 +270,7 @@ impl<V: Volumes> Folders<V> {
         }
         let files = self.files(folder.id);
         self.volumes.limit(&files, folder.limit_bytes)?;
-        self.volumes.share(&files)?;
+        self.volumes.share(&files, true)?;
         let open = folder.removed.is_none();
         self.volumes.enclose(&self.directory(folder.id), open)
     }

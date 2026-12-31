@@ -431,6 +431,34 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 @media(max-width:900px),(orientation:portrait){#anima-console .folder-row{grid-template-columns:minmax(0,1fr) 18px}#anima-console .folder-row>*{grid-column:1}#anima-console .folder-row>.glyph{grid-column:2;grid-row:1}}
 
 </style><style>
+/* Sharing. The grid, cards and tones come from home.css, the rows of a page of folders from folders.css. */
+#anima-console [data-sharing-state]{overflow-wrap:anywhere}
+#anima-console .sharing-people .row{flex-wrap:wrap;gap:.5rem 1rem}
+#anima-console .sharing-names{overflow-wrap:anywhere;color:var(--text)}
+#anima-console .sharing-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+#anima-console .sharing-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:0 1.25rem;margin:0 0 .75rem}
+#anima-console .sharing-ways>div{display:flex;flex-direction:column}
+#anima-console .sharing-ways dt{font-weight:500}
+#anima-console .sharing-ways dd{display:flex;flex:1;flex-direction:column;justify-content:space-between;margin:0 0 .75rem;color:var(--text-secondary);font-size:var(--text-sm)}
+#anima-console .sharing-ways code,#anima-console .sharing-secret{display:block;margin-top:.375rem;padding:.625rem .75rem;background:var(--surface-sunken);border:1px solid var(--border-strong);border-radius:var(--radius-md);color:var(--text);font-family:var(--font-mono);overflow-wrap:anywhere}
+#anima-console .sharing-secret{margin-bottom:.5rem;font-size:1.25rem;font-weight:500;letter-spacing:.06em;text-align:center;user-select:none}
+#anima-console .sharing-secret:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+#anima-console .dialog form[id^=sharing-] .reveal-password{justify-content:flex-start;gap:.625rem;min-height:44px;margin-top:0}
+#anima-console .dialog form[id^=sharing-] .reveal-password input{flex:none;width:1.25rem;height:1.25rem;min-height:0;margin:0;padding:0}
+#anima-console .sharing-folders,#anima-console .sharing-networks{min-width:0;margin:0 0 1rem;padding:0;border:0}
+#anima-console .sharing-folders legend,#anima-console .sharing-networks legend{margin-bottom:.25rem;padding:0;font-size:13px}
+#anima-console .sharing-folder{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;margin:0;padding:.5rem 0;border-top:var(--border-thin) solid var(--border-subtle);font-size:inherit}
+#anima-console .sharing-folder>span{flex:1 1 11rem;min-width:0;overflow-wrap:anywhere}
+#anima-console .sharing-folder select{flex:0 1 10rem;width:auto}
+#anima-console .sharing-folder small,#anima-console .sharing-network small{display:block;color:var(--text-secondary);font-size:var(--text-xs)}
+#anima-console .sharing-network{padding:.5rem 0;border-top:var(--border-thin) solid var(--border-subtle)}
+#anima-console .sharing-network strong{font-weight:500}
+#anima-console .sharing-cut:not(:empty){padding:.625rem .875rem;border-left:2px solid var(--status-warning-text);color:var(--status-warning-text)}
+#anima-console .sharing-cut:empty{margin:0}
+#anima-console [data-access] .notice{margin:0 0 .75rem}
+#anima-console [data-access] .row{flex-wrap:wrap;gap:.25rem 1rem}
+
+</style><style>
 #anima-console .overlay.lock-screen {
   background: var(--surface-base);
   display: grid;
@@ -601,7 +629,7 @@ const consoleBridge={
  if(r.op==='workloads')value={runtime:'docker',scope:'system',dockerAvailable:true,hosting:fixture.hosting,workAdmission:fixture.workAdmission===undefined?(fixture.drain?'draining':'clear'):fixture.workAdmission,containers:fixture.containers||[],managed:{admissionReconciled:true,workspaces:{entries:fixture.workspaces||[{workspace:'00000000-0000-4000-8000-000000000001',generation:1,phase:'running',resources:{memory_bytes:1073741824,cpu_millis:500,tasks:128},storageBytes:2147483648,storageUsageBytes:134217728}],truncated:false},builds:{entries:fixture.builds||[],truncated:false}}};
  if(r.op==='activity')value={actions:fixture.actions===undefined?{entries:[{action:'Hold new work',account:'admin',outcome:'Accepted',atMs:1795518000001}],complete:true}:fixture.actions,system:[{service:'Private link',transition:'Started',atMs:1795518000000}],builds:{entries:fixture.builds||[],truncated:false}};
  if(['home','drives','usage'].includes(r.op))value=fixture[r.op]===undefined?quietServer[r.op]:fixture[r.op];
- const backup=fixture.answerBackup?.(r.op,r.args)??fixture.answerFolders?.(r.op,r.args);if(backup)value=backup.value;
+ const backup=fixture.answerBackup?.(r.op,r.args)??fixture.answerFolders?.(r.op,r.args)??fixture.answerSharing?.(r.op,r.args);if(backup)value=backup.value;
  if(r.op==='code-attention')value=fixture.attention??{entries:[],complete:true};
  if(r.op==='migration-accounts')value={accounts:[{uid:1000,user:'admin',defaultStorageDetected:true}],complete:false,note:'Synthetic standard-storage inventory.'};
  if(r.op==='migration-inventory')value=fixture.migration||{uid:1000,user:'admin',runtimeContext:{rootless:true,storage:{root:'/home/admin/.local/share/containers/storage',volumes:'/home/admin/.local/share/containers/storage/volumes',driver:'overlay'},idMappings:{uidmap:[{container_id:0,host_id:1000,size:1},{container_id:1,host_id:100000,size:65536}],gidmap:[{container_id:0,host_id:100,size:1},{container_id:1,host_id:100000,size:65536}]}},containers:[],volumes:[],networks:[{name:'example-internal',driver:'bridge',internal:true,dnsEnabled:true,subnets:[{subnet:'10.78.0.0/24',gateway:'10.78.0.1'}]}],startup:{quadlets:[{name:'workshop.container',path:'/home/admin/.config/containers/systemd/workshop.container',unit:'workshop.service'}],units:[{name:'workshop.service',enablement:'generated',evidence:'quadlet'}]},remaining:['Application-consistent backup','Owner-authorized cutover and health verification']};
@@ -679,7 +707,7 @@ const consoleBridge={
 window.qt={webChannelTransport:{}};
 window.QWebChannel=function(transport,ready){ready({objects:{console:consoleBridge}});};
 
-fixture.backupSamples={"adopt": {"version": 1, "ok": true, "data": {"place": {"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Copies of attic", "kind": "usb_drive", "state": "ready", "access": "read_only", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1798513200, "pending": false}, "addedAt": 1798513200, "lastCopyAt": 1798427700, "test": {"state": "waiting", "at": null, "nextAt": null, "things": []}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": null}, "serverCanErase": true}, "server": {"name": "attic", "copiedAt": 1798427790}, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "copies": 14, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "at": 1798427700, "bytes": 182000000000, "complete": true}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": null, "copies": 1, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "at": 1798427700, "bytes": null, "complete": false}, {"thing": "server", "name": "Server settings", "copies": 14, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "at": 1798427700, "bytes": 18211, "complete": true}]}}, "cancel": {"version": 1, "ok": true, "data": {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "cancelRequested": true}}, "cleanup-held": {"version": 1, "ok": true, "data": {"place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "cleanup": {"state": "held", "reason": "changed_a_lot", "lastAt": null, "nextAt": null}, "removed": 0}}, "copies": {"version": 1, "ok": true, "data": {"copies": [{"copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "at": 1798514100, "files": 48210, "bytes": 182000000000, "complete": true, "asked": false, "kept": false}, {"copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "at": 1798427700, "files": 48210, "bytes": 182000000000, "complete": false, "asked": false, "kept": false}, {"copy": "d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "at": 1798254000, "files": null, "bytes": null, "complete": true, "asked": true, "kept": false}, {"copy": "e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "thing": "folder:0199a0b1-4444-7aaa-8bbb-000000000004", "name": null, "at": 1798200000, "files": 12, "bytes": 48000, "complete": true, "asked": false, "kept": false}], "away": ["0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c12"], "unreachable": [{"place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c12", "reason": "target_away"}, {"place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c13", "reason": "key_refused"}]}}, "error": {"version": 1, "ok": false, "error": {"code": "target_away", "message": "The backup place does not answer.", "retry": true}}, "files": {"version": 1, "ok": true, "data": {"copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "path": "/2026", "entries": [{"name": "Summer", "path": "/2026/Summer", "kind": "dir", "bytes": 0}, {"name": "beach.jpg", "path": "/2026/beach.jpg", "kind": "file", "bytes": 4182213}, {"name": "latest", "path": "/2026/latest", "kind": "symlink", "bytes": 0}], "next": null}}, "job-repeated": {"version": 1, "ok": true, "data": {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "alreadyStarted": true}}, "place-add": {"version": 1, "ok": true, "data": {"place": {"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "needs_key", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "missing", "checkedAt": null, "pending": false}, "addedAt": 1798513200, "lastCopyAt": null, "test": {"state": "waiting", "at": null, "nextAt": null, "things": []}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": null}, "serverCanErase": true}}}, "place-list": {"version": 1, "ok": true, "data": {"places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "away", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "candidates": [{"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "label": "BLUE", "format": "exfat", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "holdsCopies": false, "problem": null}, {"fileSystem": "8A1B-22C4", "model": "WD My Passport", "label": null, "format": "exfat", "sizeBytes": 4000000000000, "freeBytes": 900000000000, "holdsCopies": true, "problem": null}, {"fileSystem": null, "model": "SanDisk Ultra", "label": null, "format": null, "sizeBytes": 64000000000, "freeBytes": null, "holdsCopies": false, "problem": "not_formatted"}, {"fileSystem": "51d3c8a0-6b1f-4f0e-8c55-2a7b9e0d1f36", "model": null, "label": "data", "format": "btrfs", "sizeBytes": 1000000000000, "freeBytes": null, "holdsCopies": false, "problem": "in_use"}]}}, "plan": {"version": 1, "ok": true, "data": {"things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "parts": [{"name": "files", "bytes": 182000000000}], "stops": [], "leftOut": []}, {"thing": "server", "name": "Server settings", "parts": [{"name": "settings", "bytes": null}], "stops": [], "leftOut": [{"name": "passwords and keys", "why": "A new server makes its own.", "intended": true}]}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}]}}, "recovery-check": {"version": 1, "ok": true, "data": {"place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "checkedAt": 1798513200, "nextAt": 1798599600, "warning": "If you lose both this server and this key, the copies are lost. Nobody can open them, and Anima cannot help."}}, "recovery-create": {"version": 1, "ok": true, "data": {"place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "recoveryKey": "ANMA-0000-SAMP-1E00-N0TA-REA1-KEY0-0000", "warning": "If you lose both this server and this key, the copies are lost. Nobody can open them, and Anima cannot help."}}, "restore-server": {"version": 1, "ok": true, "data": {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "copy": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b", "thing": "server", "files": 1, "bytes": 2048, "path": "/persist/anima-backup/restores/0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "folder": null}}, "restore": {"version": 1, "ok": true, "data": {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "files": 48210, "bytes": 182000000000, "path": "/persist/folders/0199b1d0-3333-7aaa-8bbb-000000000003/data", "folder": {"id": "0199b1d0-3333-7aaa-8bbb-000000000003", "name": "Family photos (restored 2026-12-29)"}}}, "run-all": {"version": 1, "ok": true, "data": {"runs": [{"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "thing": "server", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b", "files": 1, "bytes": 2048, "addedBytes": 1024, "reason": null}, {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "files": 48210, "bytes": 182000000000, "addedBytes": 734003200, "reason": null}, {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "files": 812, "bytes": 2100000000000, "addedBytes": 0, "reason": "incomplete"}]}}, "run-due": {"version": 1, "ok": true, "data": {"runs": [{"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "files": 48210, "bytes": 182000000000, "addedBytes": 734003200, "reason": null}, {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6c", "thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "files": 812, "bytes": 2100000000000, "addedBytes": 0, "reason": "incomplete"}, {"job": null, "thing": "server", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": null, "files": null, "bytes": null, "addedBytes": null, "reason": "target_away"}]}}, "run": {"version": 1, "ok": true, "data": {"runs": [{"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "files": 48210, "bytes": 182000000000, "addedBytes": 734003200, "reason": null}]}}, "status-away": {"version": 1, "ok": true, "data": {"state": "target_away", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798515000}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "away", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798341300, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "target_away", "copiedAt": 1798341300, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798515000, "reason": "target_away", "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "target_away", "copiedAt": 1798341300, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798515000, "reason": "target_away", "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "target_away", "copiedAt": 1798341300, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798515000, "reason": "target_away", "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-clock-behind": {"version": 1, "ok": true, "data": {"state": "failed", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": null}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "failed", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": null, "reason": "clock_behind", "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "failed", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": null, "reason": "clock_behind", "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "failed", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": null, "reason": "clock_behind", "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-clock-not-set": {"version": 1, "ok": true, "data": {"state": "ok", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "held", "reason": "clock_not_set", "lastAt": null, "nextAt": null}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": [{"job": "0199b1c2-9999-7c3e-8f21-000000000021", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "folder": "0199a0b1-3333-7aaa-8bbb-000000000003", "name": "Family photos (restored 2026-12-28)", "path": "/persist/folders/0199a0b1-3333-7aaa-8bbb-000000000003/data", "at": 1798450000}, {"job": "0199b1c2-9999-7c3e-8f21-000000000020", "thing": "server", "folder": null, "name": null, "path": "/persist/anima-backup/restores/0199b1c2-9999-7c3e-8f21-000000000020", "at": 1798440000}]}}, "status-failed": {"version": 1, "ok": true, "data": {"state": "failed", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798515000}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 3100000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "failed", "copiedAt": 1798427760, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798515000, "reason": "no_space", "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-healthy": {"version": 1, "ok": true, "data": {"state": "ok", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": [{"job": "0199b1c2-9999-7c3e-8f21-000000000021", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "folder": "0199a0b1-3333-7aaa-8bbb-000000000003", "name": "Family photos (restored 2026-12-28)", "path": "/persist/folders/0199a0b1-3333-7aaa-8bbb-000000000003/data", "at": 1798450000}, {"job": "0199b1c2-9999-7c3e-8f21-000000000020", "thing": "server", "folder": null, "name": null, "path": "/persist/anima-backup/restores/0199b1c2-9999-7c3e-8f21-000000000020", "at": 1798440000}]}}, "status-incomplete": {"version": 1, "ok": true, "data": {"state": "incomplete", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798515000}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "incomplete", "copiedAt": 1798427700, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798515000, "reason": "incomplete", "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-late": {"version": 1, "ok": true, "data": {"state": "late", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "away", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1797736500, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "late", "copiedAt": 1797736500, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": "target_away", "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "late", "copiedAt": 1797736500, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": "target_away", "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "late", "copiedAt": 1797736500, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": "target_away", "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-needs-key": {"version": 1, "ok": true, "data": {"state": "not_set_up", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": null}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "needs_key", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "missing", "checkedAt": null, "pending": false}, "addedAt": 1798513200, "lastCopyAt": null, "test": {"state": "waiting", "at": null, "nextAt": null, "things": []}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": null}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-needs-person": {"version": 1, "ok": true, "data": {"state": "needs_person", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "needs_person", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "needs_person", "copiedAt": 1798427700, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": "needs_person", "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "needs_person", "copiedAt": 1798427700, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": "needs_person", "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "needs_person", "copiedAt": 1798427700, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": "needs_person", "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-no-place": {"version": 1, "ok": true, "data": {"state": "not_set_up", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": null}, "places": [], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": null, "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": null, "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": null, "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-not-tested": {"version": 1, "ok": true, "data": {"state": "not_tested", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "partly_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "sample", "at": 1797994800, "files": 200, "bytes": 5368709120}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "not_tested", "at": null, "files": 0, "bytes": 0}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-partly-tested": {"version": 1, "ok": true, "data": {"state": "ok", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "partly_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "sample", "at": 1797994800, "files": 200, "bytes": 5368709120}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-running": {"version": 1, "ok": true, "data": {"state": "running", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "running", "copiedAt": 1798427700, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b"}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798427760, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798427790, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-test-failed": {"version": 1, "ok": true, "data": {"state": "not_tested", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "failed", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1795402800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1795402800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1795402800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "held", "reason": "test_failed", "lastAt": null, "nextAt": null}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "test": {"version": 1, "ok": true, "data": {"place": {"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}}}};
+fixture.backupSamples={"adopt": {"version": 1, "ok": true, "data": {"place": {"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Copies of attic", "kind": "usb_drive", "state": "ready", "access": "read_only", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1798513200, "pending": false}, "addedAt": 1798513200, "lastCopyAt": 1798427700, "test": {"state": "waiting", "at": null, "nextAt": null, "things": []}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": null}, "serverCanErase": true}, "server": {"name": "attic", "copiedAt": 1798427790}, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "copies": 14, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "at": 1798427700, "bytes": 182000000000, "complete": true}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": null, "copies": 1, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "at": 1798427700, "bytes": null, "complete": false}, {"thing": "server", "name": "Server settings", "copies": 14, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "at": 1798427700, "bytes": 18211, "complete": true}]}}, "cancel": {"version": 1, "ok": true, "data": {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "cancelRequested": true}}, "cleanup-held": {"version": 1, "ok": true, "data": {"place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "cleanup": {"state": "held", "reason": "changed_a_lot", "lastAt": null, "nextAt": null}, "removed": 0}}, "copies": {"version": 1, "ok": true, "data": {"copies": [{"copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "at": 1798514100, "files": 48210, "bytes": 182000000000, "complete": true, "asked": false, "kept": false}, {"copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "at": 1798427700, "files": 48210, "bytes": 182000000000, "complete": false, "asked": false, "kept": false}, {"copy": "d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "at": 1798254000, "files": null, "bytes": null, "complete": true, "asked": true, "kept": false}, {"copy": "e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "thing": "folder:0199a0b1-4444-7aaa-8bbb-000000000004", "name": null, "at": 1798200000, "files": 12, "bytes": 48000, "complete": true, "asked": false, "kept": false}], "away": ["0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c12"], "unreachable": [{"place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c12", "reason": "target_away"}, {"place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c13", "reason": "key_refused"}]}}, "error": {"version": 1, "ok": false, "error": {"code": "target_away", "message": "The backup place does not answer.", "retry": true}}, "files": {"version": 1, "ok": true, "data": {"copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "path": "/2026", "entries": [{"name": "Summer", "path": "/2026/Summer", "kind": "dir", "bytes": 0}, {"name": "beach.jpg", "path": "/2026/beach.jpg", "kind": "file", "bytes": 4182213}, {"name": "latest", "path": "/2026/latest", "kind": "symlink", "bytes": 0}], "next": null}}, "job-repeated": {"version": 1, "ok": true, "data": {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "alreadyStarted": true}}, "people": {"version": 1, "ok": true, "data": {"copy": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b", "people": [{"name": "Anna", "folders": [{"id": "0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Photos", "right": "write", "folder": {"id": "0199b1c2-aaaa-7d11-a2b3-1c2d3e4f5a6b", "name": "Photos (restored 2026-12-30)"}}, {"id": "0199a0b1-1111-7aaa-8bbb-000000000002", "name": "Films", "right": "read", "folder": null}]}, {"name": "Ben", "folders": []}], "present": 0}}, "place-add": {"version": 1, "ok": true, "data": {"place": {"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "needs_key", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "missing", "checkedAt": null, "pending": false}, "addedAt": 1798513200, "lastCopyAt": null, "test": {"state": "waiting", "at": null, "nextAt": null, "things": []}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": null}, "serverCanErase": true}}}, "place-list": {"version": 1, "ok": true, "data": {"places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "away", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "candidates": [{"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "label": "BLUE", "format": "exfat", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "holdsCopies": false, "problem": null}, {"fileSystem": "8A1B-22C4", "model": "WD My Passport", "label": null, "format": "exfat", "sizeBytes": 4000000000000, "freeBytes": 900000000000, "holdsCopies": true, "problem": null}, {"fileSystem": null, "model": "SanDisk Ultra", "label": null, "format": null, "sizeBytes": 64000000000, "freeBytes": null, "holdsCopies": false, "problem": "not_formatted"}, {"fileSystem": "51d3c8a0-6b1f-4f0e-8c55-2a7b9e0d1f36", "model": null, "label": "data", "format": "btrfs", "sizeBytes": 1000000000000, "freeBytes": null, "holdsCopies": false, "problem": "in_use"}]}}, "plan": {"version": 1, "ok": true, "data": {"things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "parts": [{"name": "files", "bytes": 182000000000}], "stops": [], "leftOut": []}, {"thing": "server", "name": "Server settings", "parts": [{"name": "settings", "bytes": null}, {"name": "people of the shared folders, with their passwords", "bytes": null}], "stops": [], "leftOut": [{"name": "passwords and keys of the server", "why": "A new server makes its own.", "intended": true}]}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}]}}, "recovery-check": {"version": 1, "ok": true, "data": {"place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "checkedAt": 1798513200, "nextAt": 1798599600, "warning": "If you lose both this server and this key, the copies are lost. Nobody can open them, and Anima cannot help."}}, "recovery-create": {"version": 1, "ok": true, "data": {"place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "recoveryKey": "ANMA-0000-SAMP-1E00-N0TA-REA1-KEY0-0000", "warning": "If you lose both this server and this key, the copies are lost. Nobody can open them, and Anima cannot help."}}, "restore-people": {"version": 1, "ok": true, "data": {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "copy": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b", "state": "no_network"}}, "restore-server": {"version": 1, "ok": true, "data": {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "copy": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b", "thing": "server", "files": 1, "bytes": 2048, "path": "/persist/anima-backup/restores/0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "folder": null}}, "restore": {"version": 1, "ok": true, "data": {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "files": 48210, "bytes": 182000000000, "path": "/persist/folders/0199b1d0-3333-7aaa-8bbb-000000000003/data", "folder": {"id": "0199b1d0-3333-7aaa-8bbb-000000000003", "name": "Family photos (restored 2026-12-29)"}}}, "run-all": {"version": 1, "ok": true, "data": {"runs": [{"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "thing": "server", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b", "files": 1, "bytes": 2048, "addedBytes": 1024, "reason": null}, {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "files": 48210, "bytes": 182000000000, "addedBytes": 734003200, "reason": null}, {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "files": 812, "bytes": 2100000000000, "addedBytes": 0, "reason": "incomplete"}]}}, "run-due": {"version": 1, "ok": true, "data": {"runs": [{"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "files": 48210, "bytes": 182000000000, "addedBytes": 734003200, "reason": null}, {"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6c", "thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "files": 812, "bytes": 2100000000000, "addedBytes": 0, "reason": "incomplete"}, {"job": null, "thing": "server", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": null, "files": null, "bytes": null, "addedBytes": null, "reason": "target_away"}]}}, "run": {"version": 1, "ok": true, "data": {"runs": [{"job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "files": 48210, "bytes": 182000000000, "addedBytes": 734003200, "reason": null}]}}, "status-away": {"version": 1, "ok": true, "data": {"state": "target_away", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798515000}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "away", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798341300, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "target_away", "copiedAt": 1798341300, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798515000, "reason": "target_away", "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "target_away", "copiedAt": 1798341300, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798515000, "reason": "target_away", "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "target_away", "copiedAt": 1798341300, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798515000, "reason": "target_away", "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-clock-behind": {"version": 1, "ok": true, "data": {"state": "failed", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": null}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "failed", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": null, "reason": "clock_behind", "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "failed", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": null, "reason": "clock_behind", "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "failed", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": null, "reason": "clock_behind", "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-clock-not-set": {"version": 1, "ok": true, "data": {"state": "ok", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "held", "reason": "clock_not_set", "lastAt": null, "nextAt": null}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": [{"job": "0199b1c2-9999-7c3e-8f21-000000000021", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "folder": "0199a0b1-3333-7aaa-8bbb-000000000003", "name": "Family photos (restored 2026-12-28)", "path": "/persist/folders/0199a0b1-3333-7aaa-8bbb-000000000003/data", "at": 1798450000}, {"job": "0199b1c2-9999-7c3e-8f21-000000000020", "thing": "server", "folder": null, "name": null, "path": "/persist/anima-backup/restores/0199b1c2-9999-7c3e-8f21-000000000020", "at": 1798440000}]}}, "status-failed": {"version": 1, "ok": true, "data": {"state": "failed", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798515000}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 3100000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "failed", "copiedAt": 1798427760, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798515000, "reason": "no_space", "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-healthy": {"version": 1, "ok": true, "data": {"state": "ok", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": [{"job": "0199b1c2-9999-7c3e-8f21-000000000021", "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "folder": "0199a0b1-3333-7aaa-8bbb-000000000003", "name": "Family photos (restored 2026-12-28)", "path": "/persist/folders/0199a0b1-3333-7aaa-8bbb-000000000003/data", "at": 1798450000}, {"job": "0199b1c2-9999-7c3e-8f21-000000000020", "thing": "server", "folder": null, "name": null, "path": "/persist/anima-backup/restores/0199b1c2-9999-7c3e-8f21-000000000020", "at": 1798440000}]}}, "status-incomplete": {"version": 1, "ok": true, "data": {"state": "incomplete", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798515000}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "incomplete", "copiedAt": 1798427700, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798515000, "reason": "incomplete", "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-late": {"version": 1, "ok": true, "data": {"state": "late", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "away", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1797736500, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "late", "copiedAt": 1797736500, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": "target_away", "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "late", "copiedAt": 1797736500, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": "target_away", "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "late", "copiedAt": 1797736500, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": "target_away", "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-needs-key": {"version": 1, "ok": true, "data": {"state": "not_set_up", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": null}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "needs_key", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "missing", "checkedAt": null, "pending": false}, "addedAt": 1798513200, "lastCopyAt": null, "test": {"state": "waiting", "at": null, "nextAt": null, "things": []}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": null}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-needs-person": {"version": 1, "ok": true, "data": {"state": "needs_person", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "needs_person", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "needs_person", "copiedAt": 1798427700, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": "needs_person", "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "needs_person", "copiedAt": 1798427700, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": "needs_person", "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "needs_person", "copiedAt": 1798427700, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": "needs_person", "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-no-place": {"version": 1, "ok": true, "data": {"state": "not_set_up", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": null}, "places": [], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": null, "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": null, "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": null, "state": "not_set_up", "copiedAt": null, "copy": null, "nextAt": null, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-not-tested": {"version": 1, "ok": true, "data": {"state": "not_tested", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "partly_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "sample", "at": 1797994800, "files": 200, "bytes": 5368709120}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "not_tested", "at": null, "files": 0, "bytes": 0}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-partly-tested": {"version": 1, "ok": true, "data": {"state": "ok", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "partly_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "sample", "at": 1797994800, "files": 200, "bytes": 5368709120}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-running": {"version": 1, "ok": true, "data": {"state": "running", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "running", "copiedAt": 1798427700, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b"}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798427760, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798427790, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "status-test-failed": {"version": 1, "ok": true, "data": {"state": "not_tested", "schedule": {"at": "03:00", "timeZone": "Europe/Amsterdam", "nextAt": 1798599600}, "places": [{"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "failed", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1795402800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1795402800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1795402800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "held", "reason": "test_failed", "lastAt": null, "nextAt": null}, "serverCanErase": true}], "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "name": "Family photos", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "name": "Films", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "nextAt": 1798599600, "reason": null, "job": null}, {"thing": "server", "name": "Server settings", "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "state": "ok", "copiedAt": 1798514100, "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "nextAt": 1798599600, "reason": null, "job": null}], "notCovered": [{"kind": "apps", "why": "not_backed_up_yet", "names": ["Immich", "Jellyfin"]}, {"kind": "workspaces", "why": "not_backed_up_yet", "names": null}, {"kind": "folders", "why": "in_removed", "names": ["Old scans"]}], "restored": []}}, "test": {"version": 1, "ok": true, "data": {"place": {"id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11", "name": "Blue drive", "kind": "usb_drive", "state": "ready", "access": "read_write", "drive": {"fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43", "model": "Samsung T7", "sizeBytes": 2000000000000, "freeBytes": 1610000000000, "seenAt": 1798514100}, "recoveryKey": {"state": "checked", "checkedAt": 1796785200, "pending": false}, "addedAt": 1796785200, "lastCopyAt": 1798514100, "test": {"state": "files_checked", "at": 1797994800, "nextAt": 1800586800, "things": [{"thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001", "result": "whole", "at": 1797994800, "files": 48210, "bytes": 18200000000}, {"thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002", "result": "whole", "at": 1797994800, "files": 412, "bytes": 21000000000}, {"thing": "server", "result": "whole", "at": 1797994800, "files": 1, "bytes": 2210}]}, "cleanup": {"state": "scheduled", "reason": null, "lastAt": null, "nextAt": 1799377200}, "serverCanErase": true}}}};
 
 fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id": "0199b1c2-9f40-7d11-a2b3-000000000002", "owner": "backup", "kind": "backup-restore", "subject": "Family photos", "state": "running", "step": "restoring", "error": null, "afterRestart": "check", "canCancel": true, "cancelRequested": false, "createdAt": 1798514040, "updatedAt": 1798514100, "clearedAt": null, "revision": 3, "active": true, "progress": {"done": 620, "total": 1000, "unit": "bytes"}}, {"schema": 1, "id": "0199b1c2-9f40-7d11-a2b3-000000000001", "owner": "backup", "kind": "backup", "subject": "Family photos", "state": "running", "step": "copying", "error": null, "afterRestart": "check", "canCancel": true, "cancelRequested": false, "createdAt": 1798514040, "updatedAt": 1798514100, "clearedAt": null, "revision": 3, "active": true, "progress": {"done": 1, "total": 3, "unit": "things"}}, {"schema": 1, "id": "0199b1c2-9f40-7d11-a2b3-000000000003", "owner": "backup", "kind": "backup-test", "subject": "Family photos", "state": "failed", "step": "copying", "error": "no-space", "afterRestart": "check", "canCancel": false, "cancelRequested": false, "createdAt": 1798341240, "updatedAt": 1798341300, "clearedAt": null, "revision": 3, "active": true, "progress": null}, {"schema": 1, "id": "0199b1c2-9f40-7d11-a2b3-000000000004", "owner": "backup", "kind": "backup-restore", "subject": "Family photos", "state": "interrupted", "step": "restoring", "error": null, "afterRestart": "check", "canCancel": false, "cancelRequested": false, "createdAt": 1798254840, "updatedAt": 1798254900, "clearedAt": null, "revision": 3, "active": true, "progress": null}, {"schema": 1, "id": "0199b1c2-9f40-7d11-a2b3-000000000005", "owner": "backup", "kind": "backup-restore", "subject": "Family photos", "state": "succeeded", "step": "restoring", "error": null, "afterRestart": "check", "canCancel": false, "cancelRequested": false, "createdAt": 1797995640, "updatedAt": 1797995700, "clearedAt": null, "revision": 3, "active": false, "progress": null}], "complete": true}};
 /*
@@ -700,7 +728,7 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
     'backup-run-all': ['place'], 'backup-cancel': ['job'],
     'backup-restore': ['copy', 'thing', 'path'], 'backup-test': ['place'],
     'backup-adopt': ['fileSystem', 'name', 'recoveryKey'], 'backup-take-over': ['place', 'confirmed'],
-    'backup-cleanup-agree': ['place', 'confirmed'],
+    'backup-cleanup-agree': ['place', 'confirmed'], 'backup-people': ['copy'], 'backup-people-restore': ['copy'],
   };
 
   const now = () => Math.floor(Date.now() / 1000);
@@ -748,7 +776,7 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
 
   fixture.useBackups = name => {
     const status = sample('status-' + name);
-    fixture.backups = {status, plan: sample('plan'), places: sample('place-list'), copies: {...sample('copies'), more: 0}, files: sample('files'),
+    fixture.backups = {status, plan: sample('plan'), places: sample('place-list'), copies: {...sample('copies'), more: 0}, files: sample('files'), people: sample('people'),
       jobs: [], calls: [], keyCodes: codes('ANMA-0000-SAMP-1E00-N0TA-REA1-KEY0-0000')};
     // The sample names places that no status has.
     const known = id => status.places.some(place => place.id === id);
@@ -891,6 +919,14 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
       agreed(args);
       placeOf(args).cleanup.state = 'scheduled';
       return {job: '0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b'};
+    },
+    'backup-people': ({copy}) => fixture.backups.peopleProblem ? refuse(fixture.backups.peopleProblem) : {...fixture.backups.people, copy},
+    'backup-people-restore'() {
+      const {people} = fixture.backups;
+      if (people.present) refuse('This server has people already. Remove them first, or add the others by hand.');
+      people.present = people.people.length;
+      const state = fixture.sharing.network ? 'on' : 'no_network';
+      return {state, words: fixture.sharingWords[state]};
     },
     'backup-jobs': () => ({...sent, jobs: fixture.backups.jobs.filter(row => row.active || row.kind === 'backup-restore' && row.state === 'succeeded')}),
   };
@@ -1094,6 +1130,137 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
   fixture.folderOperations = Object.keys(operations);
   fixture.useFolders();
 })();
+/*
+ * Synthetic sharing on the home network. The members come from crates/anima-os-sharing (sharing/listing.rs), the words from
+ * crates/anima-os-session (sharing/words.rs), and sharing.mjs compares them. An argument that the session does not know is refused.
+ */
+(() => {
+  const operations = {
+    'sharing-list': [], 'sharing-suggest-password': [], 'sharing-person-add': ['name', 'password', 'folders', 'requestId'],
+    'sharing-password-set': ['person', 'password', 'requestId'], 'sharing-folders-set': ['person', 'folders', 'requestId'],
+    'sharing-person-remove': ['person', 'confirm', 'confirmed', 'requestId'], 'sharing-network-set': ['network', 'requestId'], 'sharing-network-clear': ['confirmed'],
+  };
+  const words = {
+    off: 'No folder is open to anybody. Add a person, and choose the folders that the person can open.',
+    no_network: 'Nobody can connect yet. Choose your home network, and sharing starts at once.',
+    away: 'The server is not on your home network now, so nobody can connect. Connect it to that network, or choose the network that it is on now.',
+    on: 'The people below can open their folders on your home network.',
+    failed: 'Sharing could not start, so nobody can connect. The server tries again every 15 seconds. If this stays, restart the server.',
+    still_open: 'Somebody can still be connected, also a person who has no access any more. Restart the server, so that nobody keeps access.',
+    unknown: 'This console does not know the state of sharing. Refresh the page, or update the server.',
+  };
+  fixture.sharingWords = words;
+  /** What a change says that could not end the connections: a new person can be refused before the save. */
+  fixture.sharingOpen = {
+    add: 'The server could not end the open connections. Restart the server, then look at the list of people.',
+    saved: 'The change is saved, but the server could not end the open connections. Restart the server, so that nobody keeps access.',
+  };
+  let made = 0;
+  const identity = () => `0199b300-0000-7000-8000-${String(++made).padStart(12, '0')}`;
+  const refuse = text => { throw Error(text); };
+  const CABLE = {interface: 'enp1s0', kind: 'cable', address: '192.168.1.10', routerAddress: '192.168.1.1', router: 'aa:bb:cc:00:00:01'};
+  const WIFI = {interface: 'wlan0', kind: 'wifi', address: '10.0.4.7', routerAddress: '10.0.4.1', router: 'aa:bb:cc:00:00:02'};
+  const homeOf = ({interface: card, router}) => ({interface: card, router});
+
+  /** With `silent` the routers do not answer the question of one list, and sharing goes on. */
+  /** states: none, off, no_network, away, on, failed, still_open, unknown. Folders are the ones of `useFolders`, so call that first. */
+  fixture.useSharing = (name = 'none') => {
+    const [photos, films] = fixture.folders.all;
+    const people = name === 'none' ? [] : [{id: identity(), name: 'Anna', folders: name === 'off' ? [] : [{id: photos.id, right: 'write'}, {id: films.id, right: 'read'}]}, {id: identity(), name: 'Ben', folders: name === 'off' ? [] : [{id: films.id, right: 'read'}]}];
+    fixture.sharing = {people, networks: [{...CABLE}, {...WIFI}], network: ['on', 'failed', 'still_open', 'unknown'].includes(name) ? homeOf(CABLE) : name === 'away' ? {interface: 'enp1s0', router: 'aa:bb:cc:00:00:09'} : null,
+      broken: ['failed', 'still_open', 'unknown'].includes(name) ? name : null, calls: [], done: {}, passwordCodes: [], matched: []};
+    delete fixture.lateSharing;
+    delete fixture.failSharing;
+    delete fixture.sharingDelays;
+  };
+
+  const same = (one, other) => one?.interface === other?.interface && one?.router === other?.router;
+  const fit = folder => folder.removed ? 'removed' : /[^\p{L}\p{N} \-_.'()&!@~]/u.test(folder.name) ? 'bad_name' : 'ready';
+  const folderOf = id => fixture.folders.all.find(folder => folder.id === id);
+  const personOf = id => fixture.sharing.people.find(person => person.id === id) ?? refuse('This person or folder is no longer there. Refresh the page.');
+  function state() {
+    const {people, network, networks, broken} = fixture.sharing;
+    if (['still_open', 'unknown'].includes(broken)) return broken;
+    if (!people.some(person => person.folders.some(({id}) => folderOf(id) && fit(folderOf(id)) === 'ready'))) return 'off';
+    if (!network) return 'no_network';
+    return !networks.some(entry => same(entry, network)) ? 'away' : broken ?? 'on';
+  }
+  const typed = () => String.fromCharCode(...fixture.sharing.passwordCodes);
+  /** Which password came is never kept, only whether it is the one that the test typed or the server suggested. */
+  function accept(password) {
+    fixture.sharing.matched.push(password === typed());
+    if (/^password/i.test(password)) refuse('This password is too easy to guess. Choose a longer one, or use the suggested one.');
+  }
+  function grants(folders, had = []) {
+    for (const {id} of folders) {
+      if (!folderOf(id)) refuse('This person or folder is no longer there. Refresh the page.');
+      if (had.some(grant => grant.id === id)) continue;
+      if (fit(folderOf(id)) === 'removed') refuse('A folder is in Removed. Put it back first, or leave it out.');
+      if (fit(folderOf(id)) === 'bad_name') refuse('The name of a folder cannot be used on the network. Rename the folder first.');
+    }
+    return folders;
+  }
+  /** The same request again changes nothing more. */
+  const change = (edit, isNew) => args => {
+    const {done, broken} = fixture.sharing;
+    if (isNew && broken === 'still_open') refuse(fixture.sharingOpen.add);
+    const id = args.requestId && args.requestId in done ? done[args.requestId] : edit(args) ?? null;
+    if (args.requestId) done[args.requestId] = id;
+    if (broken === 'still_open') refuse(fixture.sharingOpen.saved);
+    return {id, state: state(), words: words[state()]};
+  };
+
+  const answers = {
+    'sharing-list'() {
+      const {people, network, silent} = fixture.sharing;
+      const networks = fixture.sharing.networks.map(entry => silent ? {...entry, router: null} : entry);
+      return {state: state(), words: words[state()], network, networks: networks.map(entry => ({...entry, home: same(entry, network)})),
+        people: people.map(person => ({...person, folders: person.folders.filter(({id}) => folderOf(id))})),
+        folders: fixture.folders.all.map(folder => ({id: folder.id, name: folder.name, state: fit(folder), people: people.filter(person => person.folders.some(({id}) => id === folder.id)).length}))};
+    },
+    'sharing-suggest-password': () => ({password: typed()}),
+    'sharing-person-add': change(({name, password, folders}) => {
+      if (fixture.sharing.people.some(person => person.name.toLowerCase() === name.toLowerCase())) refuse('Another person already has this name. Choose another name.');
+      accept(password);
+      const next = {id: identity(), name, folders: grants(folders)};
+      fixture.sharing.people.push(next);
+      return next.id;
+    }, true),
+    'sharing-password-set': change(({person, password}) => { personOf(person); accept(password); return person; }),
+    'sharing-folders-set': change(({person, folders}) => { personOf(person).folders = grants(folders, personOf(person).folders); return person; }),
+    'sharing-person-remove': change(({person, confirm, confirmed}) => {
+      if (confirmed !== true || confirm !== personOf(person).name) refuse('The typed name is not the same. Type it again.');
+      fixture.sharing.people = fixture.sharing.people.filter(entry => entry.id !== person);
+      return person;
+    }),
+    'sharing-network-set': change(({network}) => {
+      if (!fixture.sharing.networks.some(entry => same(entry, network))) refuse('The server is not on this network any more. Look at the networks again, and choose again.');
+      fixture.sharing.network = network;
+    }),
+    'sharing-network-clear': change(({confirmed}) => { if (confirmed !== true) refuse('Confirm that sharing ends for everybody first.'); fixture.sharing.network = null; }),
+  };
+
+  /** Null for an operation of another part. */
+  fixture.answerSharing = (op, args) => {
+    if (!Object.hasOwn(answers, op)) return null;
+    const delay = fixture.sharingDelays?.[op];
+    /** Before this moment the page has no answer. */
+    const until = performance.now() + (delay ?? 20);
+    fixture.sharing.calls.push({op, args: 'password' in args ? {...args, password: true} : args, until});
+    try {
+      if (fixture.failSharing?.[op]) refuse(fixture.failSharing[op]);
+      const extra = Object.keys(args).filter(name => !operations[op].includes(name));
+      if (extra.length) refuse(`Unknown argument: ${extra.join(', ')}`);
+      const value = structuredClone(answers[op](args));
+      if (fixture.lateSharing?.[op]) refuse(fixture.lateSharing[op]); // The change is made, and its answer came too late.
+      return {delay, value};
+    } catch (error) {
+      return {delay, error: error.message};
+    }
+  };
+  fixture.sharingOperations = Object.keys(operations);
+  fixture.useSharing();
+})();
 
 fixture.operations={
   "activity": "read",
@@ -1105,6 +1272,8 @@ fixture.operations={
   "backup-jobs": "background",
   "backup-key-check": "change",
   "backup-key-create": "change",
+  "backup-people": "read",
+  "backup-people-restore": "change",
   "backup-place-add": "change",
   "backup-place-forget": "destructive",
   "backup-places": "background",
@@ -1170,6 +1339,14 @@ fixture.operations={
   "revert": "change",
   "rotate": "change",
   "scan": "background",
+  "sharing-folders-set": "change",
+  "sharing-list": "background",
+  "sharing-network-clear": "destructive",
+  "sharing-network-set": "change",
+  "sharing-password-set": "change",
+  "sharing-person-add": "change",
+  "sharing-person-remove": "destructive",
+  "sharing-suggest-password": "read",
   "shutdown": "destructive",
   "sign-in": "change",
   "sign-in-poll": "change",
@@ -1198,6 +1375,8 @@ fixture.builds=[{attempt:'a7320a3c-0000-4000-8000-000000000001',workspace:'abc12
  phase:'failed',strategy:'railpack',workerProgress:{schema:1,stage:'detecting',failed:true}}];
 fixture.useBackups('healthy');
 fixture.useFolders('busy');
+fixture.useSharing('on');
+fixture.sharing.passwordCodes=[...'k7mw-9hqx-t3ra-vd5n'].map(letter=>letter.charCodeAt(0));
 for(const part of [fixture.backups.plan,fixture.backups.status])part.notCovered[0].names=['films','notes','photos','recorder','workshop-web'];
 fixture.busyServer();
 fixture.hosting={setup:'settings-saved',service:'active',socket:true};
@@ -4006,216 +4185,6 @@ window.AnimaBackupSetup = {
   },
 };
 </script><script>
-/* Bringing files back: what, from which copy, which part. The files always go beside the live ones. */
-window.AnimaBackupRestore = {
-  create({call, dialog, unlocked, size, refreshed, placeOf}) {
-    const {action, html, notice, row} = AnimaParts;
-    const {amount, when} = AnimaBackupWords;
-    const TITLE = 'Bring files back';
-    const NAMELESS = 'Folder with no known name';
-    const nothing = {things: [], copies: [], entries: [], copy: null, chosen: null, label: '', path: '/', next: null, part: null};
-    let flow = nothing;
-
-    const cancel = action({label: 'Cancel', action: 'close'});
-    const go = (label, name, data = {}, tone = 'default', ariaLabel) => action({label, action: name, glyph: null, data, tone, ariaLabel});
-    const wait = line => dialog.modal(TITLE, html`<p role="status">${line}</p>`, '');
-    const ask = request => dialog.guard(request, {active: unlocked});
-    const base = path => path === '/' ? 'Everything' : path.slice(path.lastIndexOf('/') + 1);
-    const amountOf = copy => Number.isFinite(copy.bytes) ? amount(copy.bytes, size) : 'size not known';
-    /** A thing without a name has its time and size, so that two can be told apart. */
-    const labelOf = copy => copy.name ?? (copy.thing === 'server' ? 'Server settings' : `${NAMELESS}, copied ${when(copy.at)}, ${amountOf(copy)}`);
-
-    /** Each place whose copies are missing from a list, with the reason. */
-    function missing({unreachable = [], away = []}) {
-      const all = [...unreachable, ...away.filter(place => !unreachable.some(entry => entry.place === place)).map(place => ({place, reason: 'target_away'}))];
-      return all.map(({place: id, reason}) => {
-        const place = placeOf(id);
-        const name = place?.name ?? 'A drive';
-        const locked = place?.access === 'read_only' && ['key_refused', 'needs_person'].includes(reason);
-        const why = reason === 'target_away' ? 'is not plugged in' : locked ? 'needs its recovery key again' : 'could not be read';
-        return notice({tone: 'warning', title: `${name} ${why}, so its copies are missing from this list.`,
-          children: locked ? html`<div class="actions backup-again">${go('Type the key again', 'backup-key-again', {place: id})}</div>`
-            : why === 'could not be read' ? html`<p>${AnimaBackupWords.reason(reason)}</p>` : ''});
-      });
-    }
-    /** The way to the rest of a list. An older program counts the rest and cannot send it. */
-    const rest = ({more, next}, [one, many], name) => !more && next == null ? '' : html`<div class="backup-more" data-more>${
-      more ? html`<p>${more} ${more === 1 ? `${one} is` : `${many} are`} not shown yet.${next == null ? ' This version of Anima OS cannot show the rest.' : ''}</p>` : ''}${
-      next == null ? '' : go('Show more', name)}</div>`;
-
-    /** Reads a list from its start, or its next part. The list stays on the screen while a next part is read. */
-    async function part(line, first, op, args) {
-      if (first == null) wait(line);
-      const read = await ask(call(op, {...args, ...first == null ? {} : {first}}));
-      return read === dialog.superseded ? null : read;
-    }
-    /** After "Show more" the focus goes to the first new entry. */
-    function shown(panel, before) {
-      if (before) [...panel.querySelectorAll('.backup-list .row')].slice(before).map(entry => entry.querySelector('button')).find(Boolean)?.focus();
-    }
-
-    async function open(first) {
-      const read = await part('Reading the copies…', first, 'backup-copies', {newest: true});
-      if (!read) return;
-      const before = first == null ? [] : flow.things;
-      const newest = new Map(before.map(copy => [copy.thing, copy]));
-      for (const copy of read.copies) if (!(newest.get(copy.thing)?.at >= copy.at)) newest.set(copy.thing, copy);
-      flow = {...nothing, things: [...newest.values()], next: read.next};
-      const rows = flow.things.map((copy, index) => row({title: labelOf(copy), attributes: {'data-restore-thing': copy.thing},
-        details: labelOf(copy).startsWith(NAMELESS) ? '' : `Newest copy: ${when(copy.at)} · ${amountOf(copy)}`,
-        actions: go('Choose', 'backup-restore-thing', {index}, 'default', `Choose ${labelOf(copy)}`)}));
-      shown(dialog.modal(TITLE, html`<p>What do you want back? Your current files do not change.</p>${missing(read)}${rows.length ? html`<div class="backup-list">${rows}</div>` : html`<p>No copies were found.</p>`}${rest(read, ['thing', 'things'], 'backup-restore-more-things')}`, cancel), before.length);
-    }
-
-    async function copies(copy, first) {
-      const label = labelOf(copy);
-      const read = await part('Reading the copies…', first, 'backup-copies', {thing: copy.thing});
-      if (!read) return;
-      const before = first == null ? [] : flow.copies;
-      // A new copy moves the parts by one, so an entry can come twice.
-      const all = [...before, ...read.copies.filter(entry => !before.some(other => other.copy === entry.copy))];
-      flow = {...flow, label, chosen: copy, copies: all, next: read.next};
-      const about = entry => [Number.isFinite(entry.files) ? `${entry.files.toLocaleString()} files` : '', amountOf(entry), entry.asked ? 'Made by hand' : ''].filter(Boolean).join(' · ');
-      shown(dialog.modal(TITLE, html`<p>From which copy of “${label}”?</p>${missing(read)}<div class="backup-list">${all.map((entry, at) => row({title: when(entry.at),
-        details: [about(entry), entry.complete ? '' : 'Not complete: some files are missing from it.'],
-        actions: go('Look inside', 'backup-restore-copy', {index: at}, 'default', `Look inside the copy of ${when(entry.at)}`)}))}</div>${
-        rest(read, ['older copy', 'older copies'], 'backup-restore-more-copies')}`, html`${go('Back', 'backup-restore')}${cancel}`), before.length);
-    }
-
-    async function browse(path, first) {
-      const {copy} = flow;
-      const read = await part('Opening the copy…', first, 'backup-files', {copy: copy.copy, path});
-      if (!read) return;
-      const before = first == null ? [] : flow.entries;
-      flow = {...flow, path, entries: [...before, ...read.entries], next: read.next};
-      const entry = (file, index) => row({title: file.name, details: file.kind === 'dir' ? 'Folder' : file.kind === 'file' ? amount(file.bytes, size) : file.kind === 'symlink' ? 'Link' : 'Cannot be opened',
-        actions: file.kind === 'dir' ? go('Open', 'backup-restore-open', {index}, 'default', `Open ${file.name}`)
-          : file.kind === 'file' ? go('Choose', 'backup-restore-pick', {index}, 'default', `Choose ${file.name}`) : undefined});
-      shown(dialog.modal(TITLE, html`<p class="backup-path">${flow.label} · ${when(copy.at)}<br><strong>${path === '/' ? 'All files' : path}</strong></p>
-        <div class="actions backup-browse">${path === '/' ? '' : go('Up one folder', 'backup-restore-up')}${go(path === '/' ? 'Choose everything' : 'Choose this folder', 'backup-restore-all', {}, 'primary')}</div>
-        ${flow.entries.length ? html`<div class="backup-list">${flow.entries.map(entry)}</div>` : html`<p>This folder is empty.</p>`}${rest(read, [], 'backup-restore-more-files')}`,
-      html`${go('Back', 'backup-restore')}${cancel}`), before.length);
-    }
-
-    function confirm(path) {
-      const {copy} = flow;
-      flow = {...flow, part: path};
-      dialog.modal(TITLE, html`<p>${path === '/' ? 'Everything' : path} from “${flow.label}”, as it was ${when(copy.at)}.</p>
-        <p data-restore-target>${copy.thing === 'server' ? 'It goes into a new folder on this server that only an administrator can open. The settings in use do not change.'
-          : 'It goes into a new shared folder. The Backups page gives its name when it is done. Your current files do not change.'}</p>${
-        copy.complete ? '' : notice({tone: 'warning', title: 'This copy is not complete. Some files are missing from it.'})}`,
-      html`${cancel}${go('Bring back', 'backup-restore-start', {}, 'primary')}`);
-    }
-
-    async function start() {
-      const {copy, part, label} = flow;
-      wait('Starting…');
-      const started = await ask(call('backup-restore', {copy: copy.copy, thing: copy.thing, ...part === '/' ? {} : {path: part}}));
-      refreshed();
-      if (started === dialog.superseded) return;
-      dialog.modal(TITLE, html`<p>${base(part)} from “${label}” is on its way. It goes on when you leave this page.</p>
-        <p>When it is done, the Backups page says where the files are.</p>`, action({label: 'Done', action: 'close', tone: 'primary', glyph: 'checkmark'}));
-    }
-
-    return {
-      clicks: {
-        'backup-restore': () => open(), 'backup-restore-thing': data => copies(flow.things[Number(data.index)]),
-        'backup-restore-more-things': () => open(flow.next), 'backup-restore-more-copies': () => copies(flow.chosen, flow.next),
-        'backup-restore-copy': data => { flow = {...flow, copy: flow.copies[Number(data.index)]}; return browse('/'); },
-        'backup-restore-open': data => browse(flow.entries[Number(data.index)].path),
-        'backup-restore-up': () => browse(flow.path.slice(0, flow.path.lastIndexOf('/')) || '/'),
-        'backup-restore-more-files': () => browse(flow.path, flow.next),
-        'backup-restore-pick': data => confirm(flow.entries[Number(data.index)].path),
-        'backup-restore-all': () => confirm(flow.path), 'backup-restore-start': start,
-      },
-      clear() { flow = nothing; },
-    };
-  },
-};
-</script><script>
-/* The Backups page: its readings, and the actions that start, stop and test copies. */
-window.AnimaBackups = {
-  create({call, supports, dialog, unlocked, size, changed}) {
-    const reading = (op, accept) => AnimaReading.create({call, op, accept, keepOnFailure: true, changed});
-    const list = name => value => {
-      if (!Array.isArray(value?.[name])) throw Error('Unknown reading.');
-      return value;
-    };
-    const status = AnimaReading.create({call: (op, args) => call(op, args).catch(error => { problem = error.message; throw error; }),
-      op: 'backup-status', keepOnFailure: true, changed, accept: value => list('places')(list('things')(value))});
-    const plan = reading('backup-plan', value => list('notCovered')(list('things')(value)));
-    const jobs = reading('backup-jobs', list('jobs'));
-    let problem = '';
-    const supported = () => supports('backup-status');
-    /** An earlier answer does not count when the program itself is not there. */
-    const absent = () => !supported() || status.failed && problem === AnimaBackupWords.ABSENT;
-
-    /** The state and the work are read often. The plan measures folders, so it is read on a visit only. */
-    async function refresh({visit = false} = {}) {
-      if (!supported()) return;
-      const wanted = [status.refresh(), supports('backup-jobs') && jobs.refresh(), visit && plan.refresh()];
-      await Promise.all(wanted.filter(Boolean));
-    }
-    /** A read that started before a change could still show the old state. */
-    async function again() {
-      if (status.loading) await status.refresh();
-      if (unlocked()) await refresh();
-    }
-    const refreshed = () => { void again(); };
-
-    const placeOf = id => status.value?.places.find(place => place.id === id);
-    const shared = {call, dialog, unlocked, size, refreshed, placeOf};
-    const setup = AnimaBackupSetup.create(shared);
-    const restore = AnimaBackupRestore.create(shared);
-
-    /** One job copies everything to one drive. With more drives, the one with the oldest copy is first. */
-    async function run() {
-      const shown = dialog.version;
-      const usable = () => (status.value?.places ?? []).filter(AnimaBackupPage.usable);
-      // Directly after the set-up, the last answer can be from before it.
-      if (!usable().length) await again();
-      const oldest = place => Math.min(...(status.value?.things ?? []).filter(entry => entry.place === place.id).map(entry => entry.copiedAt ?? 0));
-      const [place] = usable().sort((a, b) => oldest(a) - oldest(b));
-      if (!place) throw Error('Nothing can be copied now. Check the drive and its recovery key.');
-      await call('backup-run-all', {place: place.id});
-      // A refusal is written into the dialog that asked, so it closes only now.
-      if (shown === dialog.version) dialog.close();
-      await again();
-    }
-
-    async function cancel() {
-      if (!status.value) return;
-      for (const job of AnimaBackupPage.copying({status: status.value, jobs: jobs.value})) await call('backup-cancel', {job});
-      await again();
-    }
-
-    async function test({place}) {
-      await call('backup-test', {place});
-      await again();
-    }
-
-    const clicks = {...setup.clicks, ...restore.clicks, 'backup-run': run, 'backup-cancel': cancel, 'backup-test': test,
-      'backups-refresh': () => refresh({visit: true})};
-    const named = (map, key, value) => supported() && Object.hasOwn(map, key ?? '') ? Promise.resolve(map[key](value)) : null;
-
-    return {
-      refresh,
-      /** Runs each ten seconds. */
-      tick: open => open ? refresh() : undefined,
-      handle: (name, data) => named(clicks, name, data),
-      submit: form => named(setup.forms, form.id, form),
-      clear() {
-        for (const read of [status, plan, jobs]) read.clear();
-        problem = '';
-        setup.clear();
-        restore.clear();
-      },
-      render: () => absent() ? AnimaBackupPage.unsupported() : AnimaBackupPage.render({status: status.value, plan: plan.value, jobs: jobs.value,
-        failed: status.failed, loading: status.loading, readAt: status.observedAt, problem}, size),
-    };
-  },
-};
-</script><script>
 /* The words of the shared folders and of the copies from an old drive or server. */
 window.AnimaFolderWords = (() => {
   const {dated, when} = AnimaBackupWords;
@@ -4258,6 +4227,58 @@ window.AnimaFolderWords = (() => {
   }
 
   return {join, above, last, inside, visible, several, at, since, filled, lastPoint};
+})();
+</script><script>
+/* The words of sharing on the home network. What a state means comes from the session (sharing/words.rs). */
+window.AnimaSharingWords = (() => {
+  const {several, visible} = AnimaFolderWords;
+  const quoted = name => `“${visible(name)}”`;
+  const TITLES = {
+    off: ['Nobody can open a folder yet', 'quiet'],
+    no_network: ['No home network is chosen', 'warning'],
+    away: ['The server is not on your home network', 'warning'],
+    on: ['Sharing is on', 'good'],
+    failed: ['Sharing could not start', 'down'],
+    still_open: ['Open connections could not be ended', 'down'],
+  };
+  const titled = state => TITLES[state] ?? ['The state of sharing is not known', 'warning'];
+  /** Only these states mean that nobody can connect. Connections can be open in another one, also in one that is not known. */
+  const isShut = state => ['off', 'no_network', 'away', 'failed'].includes(state);
+  const RIGHTS = {read: 'can open', write: 'can change'};
+  const KINDS = {cable: 'Cable', wifi: 'Wi-Fi'};
+  const kindOf = network => KINDS[network.kind] ?? 'Network card';
+
+  /** What a person has to know before something is taken away (R-NEW-sharingcut). */
+  const CUT = 'Everybody’s connection drops for a moment, also the connections of other people. Their computers connect again by themselves, but a copy that runs now can stop.';
+  /** The same, when it is not known whether people open the folder. */
+  const PERHAPS_CUT = `If people open this folder from other computers, ${CUT[0].toLowerCase()}${CUT.slice(1)}`;
+  const NETWORK_WARNING = 'Choose only the network of your own home. Do not choose a network that other people use too, such as one in a café, a hotel or an office: everybody there could try to sign in.';
+  const BAD_NAME = 'The home network cannot use its name, or another folder has almost the same one. Rename the folder first. Letters, digits, spaces and the signs - _ . \' ( ) & ! @ ~ can be used.';
+  const PASSWORD_LENGTH = 'Type a password of 12 to 128 characters.';
+
+  /** Why the server would refuse this password for its form, or ''. Only the server knows which ones are easy to guess. */
+  function refusal(password) {
+    const {length} = [...password];
+    if (length < 12 || length > 128) return PASSWORD_LENGTH;
+    return /\p{Cc}/u.test(password) ? 'A password cannot have a tab or a line break in it.' : '';
+  }
+
+  /** Why nobody can open this folder at the moment, whoever has a right to it, or ''. */
+  function closed(folder) {
+    if (folder?.state === 'removed') return 'It is in Removed, so nobody can open it.';
+    return folder?.state === 'bad_name' ? 'Nobody can open it, because the home network cannot use its name.' : '';
+  }
+
+  /** The folders of a person, one line for each right, and one for each folder that is closed. */
+  function rights(person, folders) {
+    const known = person.folders.map(({id, right}) => ({right, folder: folders.find(folder => folder.id === id)})).filter(({folder}) => folder);
+    const names = right => known.filter(entry => entry.right === right).map(({folder}) => quoted(folder.name)).join(', ');
+    const lines = [['write', 'Can change'], ['read', 'Can open']].filter(([right]) => names(right)).map(([right, word]) => `${word}: ${names(right)}`);
+    const shut = known.filter(({folder}) => closed(folder)).map(({folder}) => `${quoted(folder.name)}: ${closed(folder)}`);
+    return lines.length ? [...lines, ...shut] : ['Cannot open a folder yet.'];
+  }
+
+  return {BAD_NAME, CUT, NETWORK_WARNING, PERHAPS_CUT, RIGHTS, closed, isShut, kindOf, quoted, refusal, rights, several, titled, visible};
 })();
 </script><script>
 /* The dialogs of the folders: a form that keeps what was typed when it is refused, and the typed name. */
@@ -4506,7 +4527,7 @@ window.AnimaFolderFiles = {
 </script><script>
 /* The changes of a whole folder: make it, name it, limit it, remove it, and its restore points. */
 window.AnimaFolderChanges = {
-  create({call, dialog, forms, size, space, folderOf, pointsOf, done}) {
+  create({call, dialog, forms, size, space, folderOf, pointsOf, isShared, done}) {
     const {html} = AnimaParts;
     const {at, visible} = AnimaFolderWords;
     const GIB = 1024 ** 3;
@@ -4535,6 +4556,12 @@ window.AnimaFolderChanges = {
       throw Error('Type a limit of at least 1 GiB.');
     }
 
+    /** The share of the folder changes with it, and that ends each connection for a moment (R-NEW-sharingcut). */
+    function cut(id) {
+      const shared = isShared(id);
+      return shared === false ? '' : html`<p data-folder-cut>${shared ? `People can open this folder from other computers. ${AnimaSharingWords.CUT}` : AnimaSharingWords.PERHAPS_CUT}</p>`;
+    }
+
     const requests = new WeakMap();
     /** Each try from one dialog is the same request, so a lost answer never makes a second folder. Another name or limit is another request. */
     function repeatable(form, wanted) {
@@ -4553,12 +4580,12 @@ window.AnimaFolderChanges = {
     const create = () => forms.open({id: 'folder-create-form', title: 'New folder', label: 'Make the folder',
       lead: html`<p>At first the folder is private: no app and no person can open it.</p>`, fields: html`${nameField()}${limitField()}`});
     const rename = id => forms.open({id: 'folder-rename-form', title: 'Rename this folder', label: 'Rename', data: {folder: id},
-      lead: named('It has this name now:', folderOf(id)), fields: nameField(folderOf(id).name)});
+      lead: html`${named('It has this name now:', folderOf(id))}${cut(id)}`, fields: nameField(folderOf(id).name)});
     const limit = id => forms.open({id: 'folder-limit-form', title: 'Change the size limit', label: 'Change the limit', data: {folder: id},
       lead: named('Folder:', folderOf(id)), fields: limitField(folderOf(id).limitBytes)});
     const typed = 'Type the name of the folder to go on';
     const remove = id => forms.open({id: 'folder-remove-form', title: 'Remove this folder?', label: 'Remove', tone: 'danger', data: {folder: id},
-      lead: html`${named('This moves the folder to Removed:', folderOf(id))}<p>Its files stay there and still use space. You can put it back, or erase it.</p>`, fields: forms.confirmField(typed)});
+      lead: html`${named('This moves the folder to Removed:', folderOf(id))}<p>Its files stay there and still use space. You can put it back, or erase it.</p>${cut(id)}`, fields: forms.confirmField(typed)});
     const purge = id => forms.open({id: 'folder-purge-form', title: 'Erase this folder now?', label: 'Erase now', tone: 'danger', data: {folder: id},
       lead: html`${named('This erases all its files and all its restore points:', folderOf(id))}<p>It cannot be undone. Only a backup on another drive can bring the files back.</p>`, fields: forms.confirmField(typed)});
 
@@ -4648,12 +4675,12 @@ window.AnimaFolderPage = (() => {
   const bringLink = () => section({title: 'Files somewhere else?', children: html`<div class="card">${linkRow({glyph: 'download', title: 'Bring over', detail: 'Copy folders from a drive or an old server', data: {action: 'bring-open'}})}</div>`});
 
   function folders(view) {
-    const {value, can, loading, work} = view;
+    const {value, can, loading, work, sharing} = view;
     const active = value.folders.filter(folder => !folder.removed);
     const gone = value.folders.filter(folder => folder.removed);
     const list = active.length ? html`<ul class="card folder-list">${active.map(folder => folderRow(folder, view))}</ul>`
       : html`<div class="card" data-no-folders><strong>No folders yet</strong><p>Make a folder for files that you want to keep on this server.</p>${can('folder-create') ? action({label: 'New folder', action: 'folder-create', glyph: 'add', tone: 'primary'}) : ''}</div>`;
-    const side = html`${can('bring-status') ? bringLink() : ''}${removed(gone, view)}`;
+    const side = html`${sharing}${can('bring-status') ? bringLink() : ''}${removed(gone, view)}`;
     return html`${top({title: 'Folders', detail: active.length ? several(active.length, 'folder', 'folders') : '', actions: html`${
       can('folder-create') && active.length ? action({label: 'New folder', action: 'folder-create', glyph: 'add', tone: 'primary'}) : ''}${refresh(loading)}`})}${told(view.told)}${old(view)}${
       can('folder-create') ? '' : notice({title: 'This version of Anima OS can show the folders and cannot change them.'})}<div class="home-grid backup-grid"><div class="home-main">${work}${
@@ -4685,7 +4712,7 @@ window.AnimaFolderPage = (() => {
     const {detail, known, files, can, loading} = view;
     const shown = detail?.folder ?? known;
     const change = (label, name, tone) => can(name === 'folder-limit' ? 'folder-set-limit' : name) ? button(label, name, shown.id, tone) : '';
-    const side = detail ? html`${space(detail.folder, view)}${points(detail, view)}` : view.problem
+    const side = detail ? html`${space(detail.folder, view)}${detail.folder.removed ? '' : view.access}${points(detail, view)}` : view.problem
       ? notice({tone: 'warning', live: true, title: 'This folder could not be read.', line: view.problem}) : html`<p role="status">Reading the folder…</p>`;
     return html`${top({title: shown ? visible(shown.name) : 'Folder', back: true, actions: html`${
       shown ? html`${change('Rename', 'folder-rename')}${change('Change the limit', 'folder-limit')}` : ''}${refresh(loading)}${shown ? change('Remove', 'folder-remove', 'danger') : ''}`})}${told(view.told)}${
@@ -4702,6 +4729,595 @@ window.AnimaFolderPage = (() => {
 
   return {top, told, folders, folder, waiting, unsupported, button, UNSUPPORTED};
 })();
+</script><script>
+/* The people in a copy of the server: who they are, what each can open here, and bringing them back. */
+window.AnimaBackupPeople = {
+  create({call, supports, dialog, unlocked, refreshed}) {
+    const {action, html, notice, row} = AnimaParts;
+    const {visible} = AnimaFolderWords;
+    const {quoted, RIGHTS} = AnimaSharingWords;
+    const TITLE = 'Bring people back';
+    let shown = null;
+
+    const cancel = action({label: 'Cancel', action: 'close'});
+    const back = action({label: 'Back', action: 'backup-restore', glyph: null});
+    const wait = line => dialog.modal(TITLE, html`<p role="status">${line}</p>`, '');
+    const ask = request => dialog.guard(request, {active: unlocked});
+    const offered = copy => copy.thing === 'server' && supports('backup-people');
+    const link = copy => offered(copy) ? action({label: 'People in this copy', action: 'backup-people', glyph: null}) : '';
+
+    /** A folder without a known name has only its identifier, so the line says that. */
+    function lineOf({name, right, folder}) {
+      const earlier = name == null ? 'A folder with no known name' : quoted(name);
+      if (!folder) return `${earlier} did not come back, so this person cannot open it.`;
+      const can = RIGHTS[right] ?? 'has access that this console does not know';
+      return folder.name === name ? `${earlier}: ${can}` : `${earlier} is now ${quoted(folder.name)}: ${can}`;
+    }
+
+    /** A folder that came back can have a name that no share can have. */
+    const usable = ({folder}, sharing) => folder && !['bad_name', 'removed'].includes(sharing?.folders.find(entry => entry.id === folder.id)?.state);
+    /** What happens with sharing after it. When that cannot be read, both cases are told. */
+    const after = (sharing, people) => !people.some(person => person.folders.some(grant => usable(grant, sharing))) ? 'Nobody has a folder here that can be shared yet. Choose the folders of each person in Folders, under Sharing.'
+      : !sharing ? 'Sharing starts at once if a home network is chosen on this server. If not, it stays off until you choose one.'
+      : sharing.network ? 'A home network is chosen on this server, so sharing starts at once.' : 'Sharing stays off until you choose the home network on this server.';
+
+    async function preview(copy) {
+      shown = null;
+      wait('Reading the people in this copy…');
+      const sharing = supports('sharing-list') ? call('sharing-list').catch(() => null) : null;
+      let read;
+      try {
+        read = await ask(Promise.all([call('backup-people', {copy: copy.copy}), sharing]));
+      } catch (error) {
+        return failed(error, '');
+      }
+      if (read === dialog.superseded) return;
+      const [{people, present}, network] = read;
+      const rows = people.map(person => row({title: visible(person.name), attributes: {'data-earlier-person': true},
+        details: person.folders.length ? person.folders.map(lineOf) : 'Could open no folder.'}));
+      const lost = people.some(person => person.folders.some(({folder}) => !folder));
+      const possible = people.length > 0 && present === 0 && supports('backup-people-restore');
+      if (possible) shown = {copy: copy.copy, count: people.length};
+      dialog.modal(TITLE, html`${people.length ? html`<div class="backup-list">${rows}</div>` : html`<p>This copy holds no people of shared folders.</p>`}${
+        people.length && lost && !present ? notice({tone: 'warning', title: 'Some folders did not come back yet. Bring them back first. A folder that comes later opens for nobody until you choose it in Sharing.'}) : ''}${
+        people.length && present ? notice({tone: 'warning', title: 'This server has people already, so these cannot come back.', line: 'Remove the people of this server first, or add the others by hand. Both are in Folders, under Sharing.'}) : ''}${
+        possible ? html`<p data-people-after>Their passwords stay the same. ${after(network, people)}</p>` : ''}`,
+      html`${back}${cancel}${possible ? action({label: 'Bring the people back', action: 'backup-people-start', glyph: null, tone: 'primary'}) : ''}`);
+    }
+
+    const failed = (error, line) => dialog.modal(TITLE, html`<p class="message" role="alert">${error.message}</p>${line ? html`<p>${line}</p>` : ''}`, html`${back}${cancel}`);
+
+    /** Only the view of this copy can start it, and only one time. */
+    async function start() {
+      if (!shown) return;
+      const {copy, count} = shown;
+      shown = null;
+      wait('Bringing the people back. This can take some minutes…');
+      let answer;
+      try {
+        answer = await ask(call('backup-people-restore', {copy}));
+      } catch (error) {
+        return failed(error, 'Look at the people in Folders, under Sharing, before you try again.');
+      } finally {
+        refreshed();
+      }
+      if (answer === dialog.superseded) return;
+      dialog.modal(TITLE, html`<p>${count === 1 ? 'One person is' : `${count} people are`} back, with the same passwords as before.</p><p>${answer.words} You find this in Folders, under Sharing.</p>`,
+        action({label: 'Done', action: 'close', tone: 'primary', glyph: 'checkmark'}));
+    }
+
+    return {link, preview, start, clear() { shown = null; }};
+  },
+};
+</script><script>
+/* Bringing files back: what, from which copy, which part. The files always go beside the live ones. */
+window.AnimaBackupRestore = {
+  create({call, supports, dialog, unlocked, size, refreshed, placeOf}) {
+    const {action, html, notice, row} = AnimaParts;
+    const {amount, when} = AnimaBackupWords;
+    const TITLE = 'Bring files back';
+    const NAMELESS = 'Folder with no known name';
+    const nothing = {things: [], copies: [], entries: [], copy: null, chosen: null, label: '', path: '/', next: null, part: null};
+    let flow = nothing;
+    const people = AnimaBackupPeople.create({call, supports, dialog, unlocked, refreshed});
+
+    const cancel = action({label: 'Cancel', action: 'close'});
+    const go = (label, name, data = {}, tone = 'default', ariaLabel) => action({label, action: name, glyph: null, data, tone, ariaLabel});
+    const wait = line => dialog.modal(TITLE, html`<p role="status">${line}</p>`, '');
+    const ask = request => dialog.guard(request, {active: unlocked});
+    const base = path => path === '/' ? 'Everything' : path.slice(path.lastIndexOf('/') + 1);
+    const amountOf = copy => Number.isFinite(copy.bytes) ? amount(copy.bytes, size) : 'size not known';
+    /** A thing without a name has its time and size, so that two can be told apart. */
+    const labelOf = copy => copy.name ?? (copy.thing === 'server' ? 'Server settings' : `${NAMELESS}, copied ${when(copy.at)}, ${amountOf(copy)}`);
+
+    /** Each place whose copies are missing from a list, with the reason. */
+    function missing({unreachable = [], away = []}) {
+      const all = [...unreachable, ...away.filter(place => !unreachable.some(entry => entry.place === place)).map(place => ({place, reason: 'target_away'}))];
+      return all.map(({place: id, reason}) => {
+        const place = placeOf(id);
+        const name = place?.name ?? 'A drive';
+        const locked = place?.access === 'read_only' && ['key_refused', 'needs_person'].includes(reason);
+        const why = reason === 'target_away' ? 'is not plugged in' : locked ? 'needs its recovery key again' : 'could not be read';
+        return notice({tone: 'warning', title: `${name} ${why}, so its copies are missing from this list.`,
+          children: locked ? html`<div class="actions backup-again">${go('Type the key again', 'backup-key-again', {place: id})}</div>`
+            : why === 'could not be read' ? html`<p>${AnimaBackupWords.reason(reason)}</p>` : ''});
+      });
+    }
+    /** The way to the rest of a list. An older program counts the rest and cannot send it. */
+    const rest = ({more, next}, [one, many], name) => !more && next == null ? '' : html`<div class="backup-more" data-more>${
+      more ? html`<p>${more} ${more === 1 ? `${one} is` : `${many} are`} not shown yet.${next == null ? ' This version of Anima OS cannot show the rest.' : ''}</p>` : ''}${
+      next == null ? '' : go('Show more', name)}</div>`;
+
+    /** Reads a list from its start, or its next part. The list stays on the screen while a next part is read. */
+    async function part(line, first, op, args) {
+      if (first == null) wait(line);
+      const read = await ask(call(op, {...args, ...first == null ? {} : {first}}));
+      return read === dialog.superseded ? null : read;
+    }
+    /** After "Show more" the focus goes to the first new entry. */
+    function shown(panel, before) {
+      if (before) [...panel.querySelectorAll('.backup-list .row')].slice(before).map(entry => entry.querySelector('button')).find(Boolean)?.focus();
+    }
+
+    async function open(first) {
+      const read = await part('Reading the copies…', first, 'backup-copies', {newest: true});
+      if (!read) return;
+      const before = first == null ? [] : flow.things;
+      const newest = new Map(before.map(copy => [copy.thing, copy]));
+      for (const copy of read.copies) if (!(newest.get(copy.thing)?.at >= copy.at)) newest.set(copy.thing, copy);
+      flow = {...nothing, things: [...newest.values()], next: read.next};
+      const rows = flow.things.map((copy, index) => row({title: labelOf(copy), attributes: {'data-restore-thing': copy.thing},
+        details: labelOf(copy).startsWith(NAMELESS) ? '' : `Newest copy: ${when(copy.at)} · ${amountOf(copy)}`,
+        actions: go('Choose', 'backup-restore-thing', {index}, 'default', `Choose ${labelOf(copy)}`)}));
+      shown(dialog.modal(TITLE, html`<p>What do you want back? Your current files do not change.</p>${missing(read)}${rows.length ? html`<div class="backup-list">${rows}</div>` : html`<p>No copies were found.</p>`}${rest(read, ['thing', 'things'], 'backup-restore-more-things')}`, cancel), before.length);
+    }
+
+    async function copies(copy, first) {
+      const label = labelOf(copy);
+      const read = await part('Reading the copies…', first, 'backup-copies', {thing: copy.thing});
+      if (!read) return;
+      const before = first == null ? [] : flow.copies;
+      // A new copy moves the parts by one, so an entry can come twice.
+      const all = [...before, ...read.copies.filter(entry => !before.some(other => other.copy === entry.copy))];
+      flow = {...flow, label, chosen: copy, copies: all, next: read.next};
+      const about = entry => [Number.isFinite(entry.files) ? `${entry.files.toLocaleString()} files` : '', amountOf(entry), entry.asked ? 'Made by hand' : ''].filter(Boolean).join(' · ');
+      shown(dialog.modal(TITLE, html`<p>From which copy of “${label}”?</p>${missing(read)}<div class="backup-list">${all.map((entry, at) => row({title: when(entry.at),
+        details: [about(entry), entry.complete ? '' : 'Not complete: some files are missing from it.'],
+        actions: go('Look inside', 'backup-restore-copy', {index: at}, 'default', `Look inside the copy of ${when(entry.at)}`)}))}</div>${
+        rest(read, ['older copy', 'older copies'], 'backup-restore-more-copies')}`, html`${go('Back', 'backup-restore')}${cancel}`), before.length);
+    }
+
+    async function browse(path, first) {
+      const {copy} = flow;
+      const read = await part('Opening the copy…', first, 'backup-files', {copy: copy.copy, path});
+      if (!read) return;
+      const before = first == null ? [] : flow.entries;
+      flow = {...flow, path, entries: [...before, ...read.entries], next: read.next};
+      const entry = (file, index) => row({title: file.name, details: file.kind === 'dir' ? 'Folder' : file.kind === 'file' ? amount(file.bytes, size) : file.kind === 'symlink' ? 'Link' : 'Cannot be opened',
+        actions: file.kind === 'dir' ? go('Open', 'backup-restore-open', {index}, 'default', `Open ${file.name}`)
+          : file.kind === 'file' ? go('Choose', 'backup-restore-pick', {index}, 'default', `Choose ${file.name}`) : undefined});
+      shown(dialog.modal(TITLE, html`<p class="backup-path">${flow.label} · ${when(copy.at)}<br><strong>${path === '/' ? 'All files' : path}</strong></p>
+        <div class="actions backup-browse">${path === '/' ? '' : go('Up one folder', 'backup-restore-up')}${go(path === '/' ? 'Choose everything' : 'Choose this folder', 'backup-restore-all', {}, 'primary')}${path === '/' ? people.link(copy) : ''}</div>
+        ${flow.entries.length ? html`<div class="backup-list">${flow.entries.map(entry)}</div>` : html`<p>This folder is empty.</p>`}${rest(read, [], 'backup-restore-more-files')}`,
+      html`${go('Back', 'backup-restore')}${cancel}`), before.length);
+    }
+
+    function confirm(path) {
+      const {copy} = flow;
+      flow = {...flow, part: path};
+      dialog.modal(TITLE, html`<p>${path === '/' ? 'Everything' : path} from “${flow.label}”, as it was ${when(copy.at)}.</p>
+        <p data-restore-target>${copy.thing === 'server' ? 'It goes into a new folder on this server that only an administrator can open. The settings in use do not change.'
+          : 'It goes into a new shared folder. The Backups page gives its name when it is done. Your current files do not change.'}</p>${
+        copy.complete ? '' : notice({tone: 'warning', title: 'This copy is not complete. Some files are missing from it.'})}`,
+      html`${cancel}${go('Bring back', 'backup-restore-start', {}, 'primary')}`);
+    }
+
+    async function start() {
+      const {copy, part, label} = flow;
+      wait('Starting…');
+      const started = await ask(call('backup-restore', {copy: copy.copy, thing: copy.thing, ...part === '/' ? {} : {path: part}}));
+      refreshed();
+      if (started === dialog.superseded) return;
+      dialog.modal(TITLE, html`<p>${base(part)} from “${label}” is on its way. It goes on when you leave this page.</p>
+        <p>When it is done, the Backups page says where the files are.</p>`, action({label: 'Done', action: 'close', tone: 'primary', glyph: 'checkmark'}));
+    }
+
+    return {
+      clicks: {
+        'backup-restore': () => open(), 'backup-restore-thing': data => copies(flow.things[Number(data.index)]),
+        'backup-restore-more-things': () => open(flow.next), 'backup-restore-more-copies': () => copies(flow.chosen, flow.next),
+        'backup-restore-copy': data => { flow = {...flow, copy: flow.copies[Number(data.index)]}; return browse('/'); },
+        'backup-restore-open': data => browse(flow.entries[Number(data.index)].path),
+        'backup-restore-up': () => browse(flow.path.slice(0, flow.path.lastIndexOf('/')) || '/'),
+        'backup-restore-more-files': () => browse(flow.path, flow.next),
+        'backup-restore-pick': data => confirm(flow.entries[Number(data.index)].path),
+        'backup-restore-all': () => confirm(flow.path), 'backup-restore-start': start,
+        'backup-people': () => people.preview(flow.copy), 'backup-people-start': people.start,
+      },
+      clear() { flow = nothing; people.clear(); },
+    };
+  },
+};
+</script><script>
+/* The Backups page: its readings, and the actions that start, stop and test copies. */
+window.AnimaBackups = {
+  create({call, supports, dialog, unlocked, size, changed}) {
+    const reading = (op, accept) => AnimaReading.create({call, op, accept, keepOnFailure: true, changed});
+    const list = name => value => {
+      if (!Array.isArray(value?.[name])) throw Error('Unknown reading.');
+      return value;
+    };
+    const status = AnimaReading.create({call: (op, args) => call(op, args).catch(error => { problem = error.message; throw error; }),
+      op: 'backup-status', keepOnFailure: true, changed, accept: value => list('places')(list('things')(value))});
+    const plan = reading('backup-plan', value => list('notCovered')(list('things')(value)));
+    const jobs = reading('backup-jobs', list('jobs'));
+    let problem = '';
+    const supported = () => supports('backup-status');
+    /** An earlier answer does not count when the program itself is not there. */
+    const absent = () => !supported() || status.failed && problem === AnimaBackupWords.ABSENT;
+
+    /** The state and the work are read often. The plan measures folders, so it is read on a visit only. */
+    async function refresh({visit = false} = {}) {
+      if (!supported()) return;
+      const wanted = [status.refresh(), supports('backup-jobs') && jobs.refresh(), visit && plan.refresh()];
+      await Promise.all(wanted.filter(Boolean));
+    }
+    /** A read that started before a change could still show the old state. */
+    async function again() {
+      if (status.loading) await status.refresh();
+      if (unlocked()) await refresh();
+    }
+    const refreshed = () => { void again(); };
+
+    const placeOf = id => status.value?.places.find(place => place.id === id);
+    const shared = {call, supports, dialog, unlocked, size, refreshed, placeOf};
+    const setup = AnimaBackupSetup.create(shared);
+    const restore = AnimaBackupRestore.create(shared);
+
+    /** One job copies everything to one drive. With more drives, the one with the oldest copy is first. */
+    async function run() {
+      const shown = dialog.version;
+      const usable = () => (status.value?.places ?? []).filter(AnimaBackupPage.usable);
+      // Directly after the set-up, the last answer can be from before it.
+      if (!usable().length) await again();
+      const oldest = place => Math.min(...(status.value?.things ?? []).filter(entry => entry.place === place.id).map(entry => entry.copiedAt ?? 0));
+      const [place] = usable().sort((a, b) => oldest(a) - oldest(b));
+      if (!place) throw Error('Nothing can be copied now. Check the drive and its recovery key.');
+      await call('backup-run-all', {place: place.id});
+      // A refusal is written into the dialog that asked, so it closes only now.
+      if (shown === dialog.version) dialog.close();
+      await again();
+    }
+
+    async function cancel() {
+      if (!status.value) return;
+      for (const job of AnimaBackupPage.copying({status: status.value, jobs: jobs.value})) await call('backup-cancel', {job});
+      await again();
+    }
+
+    async function test({place}) {
+      await call('backup-test', {place});
+      await again();
+    }
+
+    const clicks = {...setup.clicks, ...restore.clicks, 'backup-run': run, 'backup-cancel': cancel, 'backup-test': test,
+      'backups-refresh': () => refresh({visit: true})};
+    const named = (map, key, value) => supported() && Object.hasOwn(map, key ?? '') ? Promise.resolve(map[key](value)) : null;
+
+    return {
+      refresh,
+      /** Runs each ten seconds. */
+      tick: open => open ? refresh() : undefined,
+      handle: (name, data) => named(clicks, name, data),
+      submit: form => named(setup.forms, form.id, form),
+      clear() {
+        for (const read of [status, plan, jobs]) read.clear();
+        problem = '';
+        setup.clear();
+        restore.clear();
+      },
+      render: () => absent() ? AnimaBackupPage.unsupported() : AnimaBackupPage.render({status: status.value, plan: plan.value, jobs: jobs.value,
+        failed: status.failed, loading: status.loading, readAt: status.observedAt, problem}, size),
+    };
+  },
+};
+</script><script>
+/* The Sharing page as markup, and who can open one folder. It gets the reading and holds no state. */
+window.AnimaSharingPage = (() => {
+  const {action, html, linkRow, notice, row, section, trusted} = AnimaParts;
+  const {button, told, top} = AnimaFolderPage;
+  const words = AnimaSharingWords;
+  const {visible} = words;
+  const CHOOSE = 'sharing-network-choose';
+  const dot = tone => trusted(`<span class="dot tone-${tone}" aria-hidden="true"></span>`);
+  const choose = (label, tone = 'default') => action({label, action: CHOOSE, glyph: 'network-3', tone});
+  const add = tone => action({label: 'Add a person', action: 'sharing-person-new', glyph: 'add', tone});
+
+  /** The one button that is the next step of a state. */
+  function step({state, people}, can) {
+    if (state === 'off') return !people.length && can('sharing-person-add') ? add('primary') : '';
+    if (!can('sharing-network-set')) return '';
+    return state === 'no_network' ? choose('Choose the home network', 'primary') : state === 'away' ? choose('Choose another network') : '';
+  }
+
+  function stateCard(value, can) {
+    const [title, tone] = words.titled(value.state);
+    return html`<div class="card backup-state" data-sharing-state="${value.state}"><div><strong>${dot(tone)}${title}</strong><p>${value.words}</p></div>${step(value, can)}</div>`;
+  }
+
+  function people(value, can) {
+    if (!value.people.length) return html`<div class="card" data-no-people><strong>No people yet</strong><p>Each person has a name and a password of their own, and opens only the folders that you choose.</p></div>`;
+    const change = (person, label, name, op, tone, told) => can(op) ? button(label, name, person.id, tone, {}, told) : '';
+    const rows = value.people.map(person => {
+      const name = visible(person.name);
+      return row({title: name, details: words.rights(person, value.folders), attributes: {'data-person': person.id}, actions: html`${
+        change(person, 'Folders', 'sharing-folders', 'sharing-folders-set', 'default', `Change the folders of ${name}`)}${
+        change(person, 'New password', 'sharing-password', 'sharing-password-set', 'default', `Give ${name} a new password`)}${
+        change(person, 'Remove', 'sharing-person-remove', 'sharing-person-remove', 'danger', `Remove ${name}`)}`});
+    });
+    return html`<div class="card sharing-people">${rows}</div>`;
+  }
+
+  function unusable({folders}) {
+    const names = folders.filter(folder => folder.state === 'bad_name').map(folder => words.quoted(folder.name));
+    return names.length ? section({title: 'Folders that cannot be shared', attributes: {'data-bad-names': true}, children: html`<div class="card"><p class="sharing-names">${names.join(', ')}</p><p class="hint">${words.BAD_NAME}</p></div>`}) : '';
+  }
+
+  const facts = list => html`<dl class="placed">${list.map(([name, value]) => html`<div><dt>${name}</dt><dd>${value}</dd></div>`)}</dl>`;
+  /** The home network is chosen, and no network of now is it. */
+  const absent = state => state === 'on' ? 'A home network is chosen. Its router did not answer just now, so the addresses are not shown. Refresh the page.'
+    : state === 'away' ? 'A home network is chosen, and the server is not on it now.' : 'A home network is chosen. The server is not on it now, or its router did not answer just now.';
+  function network(value, can) {
+    const here = value.networks.find(entry => entry.home);
+    const about = !value.network ? html`<p>${words.isShut(value.state) ? 'No network is chosen, so nobody can connect.' : 'No network is chosen.'}</p>`
+      : here ? facts([['Connection', words.kindOf(here)], ['Address of this server', here.address], ['Address of the router', here.routerAddress ?? 'Not known']])
+        : html`<p>${absent(value.state)}</p>`;
+    // The card of the state has the button already when the network is the next step.
+    const next = ['no_network', 'away'].includes(value.state) || !can('sharing-network-set') ? '' : choose(value.network ? 'Choose another network' : 'Choose the home network');
+    const stop = value.network && can('sharing-network-clear') ? action({label: 'Stop sharing', action: 'sharing-stop', glyph: null, tone: 'danger'}) : '';
+    return section({title: 'Home network', attributes: {'data-home-network': true}, children: html`<div class="card">${about}<div class="actions sharing-actions">${next}${stop}</div></div>`});
+  }
+
+  function connect(value) {
+    if (value.state !== 'on') return '';
+    const address = value.networks.find(entry => entry.home)?.address;
+    const way = (system, where, typed) => html`<div><dt>${system}</dt><dd>${where} <code>${typed}</code></dd></div>`;
+    return section({title: 'How to connect', attributes: {'data-connect': true}, children: address ? html`<div class="card"><p>On a computer at home:</p><dl class="sharing-ways">${
+      way('Mac', 'In Finder, choose Go, then Connect to Server, and type', `smb://${address}`)}${
+      way('Windows', 'In File Explorer, click the address bar and type', `\\\\${address}`)}${
+      way('Linux', 'In the file manager, choose the place to type an address, and type', `smb://${address}/`)}</dl><p class="hint">Then sign in with the name and the password of the person. The router can give the server another address. If it does, look here again.</p></div>`
+      : html`<div class="card"><p>The address of this server is not known at the moment. Refresh the page.</p></div>`});
+  }
+
+  const stale = readAt => notice({tone: 'warning', live: true, title: `The last check failed. What you see is from ${readAt.toLocaleTimeString([], {timeStyle: 'short'})}.`});
+
+  function page(view) {
+    const {value, can, failed, readAt, loading, problem} = view;
+    const refresh = action({label: 'Refresh', action: 'folders-refresh', glyph: 'renew', busy: loading});
+    if (!value) return html`${top({title: 'Sharing', back: true, actions: refresh})}${failed
+      ? notice({tone: 'warning', live: true, title: 'Sharing could not be read.', line: problem}) : html`<p role="status">Reading who can open the folders…</p>`}`;
+    return html`${top({title: 'Sharing', back: true, actions: html`${value.people.length && can('sharing-person-add') ? add('primary') : ''}${refresh}`})}${told(view.told)}${failed ? stale(readAt) : ''}${
+      stateCard(value, can)}<div class="home-grid backup-grid"><div class="home-main">${
+      section({title: 'People', children: people(value, can)})}${unusable(value)}${connect(value)}</div><div class="home-side">${network(value, can)}</div></div>`;
+  }
+
+  /** The way to the page, from the list of the folders. */
+  const link = value => section({title: 'Other computers at home', children: html`<div class="card">${linkRow({glyph: 'user-avatar', title: 'Sharing',
+    detail: value ? words.titled(value.state)[0] : 'Who can open these folders', data: {action: 'sharing-open'}})}</div>`});
+
+  /** Who can open one folder. */
+  function access({value, failed, readAt, problem}, id) {
+    const folder = value?.folders.find(entry => entry.id === id);
+    const holders = (value?.people ?? []).flatMap(person => person.folders.filter(grant => grant.id === id).map(({right}) => ({person, right})));
+    const list = holders.map(({person, right}) => row({title: visible(person.name), value: words.RIGHTS[right] ?? 'Access not known'}));
+    const shut = words.isShut(value?.state);
+    const troubled = title => notice({tone: 'warning', title: `${title}.`, line: shut ? 'Nobody can connect now.' : value.words});
+    const state = !value ? html`<p role="status">${failed ? `Who can open this folder could not be read. ${problem}` : 'Reading who can open this folder…'}</p>`
+      : !shut && value.state !== 'on' ? troubled(words.titled(value.state)[0])
+      : !folder ? html`<p>Sharing does not know this folder yet. Refresh the page.</p>`
+        : folder.state === 'bad_name' ? notice({tone: 'warning', title: 'This folder cannot be shared.', line: words.BAD_NAME})
+          : shut && holders.length ? troubled(words.titled(value.state)[0]) : '';
+    return section({title: 'Who can open it', attributes: {'data-access': true}, children: html`<div class="card">${value && failed ? stale(readAt) : ''}${state}${
+      folder && !list.length ? html`<p>${shut || value.state === 'on' ? 'Nobody can open it from another computer.' : 'No person has access to it.'}</p>` : list}${linkRow({glyph: 'user-avatar', title: 'Sharing', detail: 'Change who can open the folders', data: {action: 'sharing-open'}})}</div>`});
+  }
+
+  return {page, link, access};
+})();
+</script><script>
+/* The changes of sharing: people, their folders and passwords, and the home network. */
+window.AnimaSharingChanges = {
+  create({call, supports, dialog, forms, now, place, refresh, done}) {
+    const {action, html} = AnimaParts;
+    const words = AnimaSharingWords;
+    const {CUT, quoted, visible} = words;
+    const valueOf = () => now().value;
+    const personOf = id => valueOf()?.people.find(person => person.id === id);
+    const named = (lead, person) => html`<p>${lead}</p><p class="folder-path"><strong>${visible(person.name)}</strong></p>`;
+
+    /** Each try of one form is the same request, so a lost answer changes nothing two times. What a person types after that is another request. */
+    const requests = new WeakMap();
+    function identity(form) {
+      if (!requests.has(form)) {
+        requests.set(form, crypto.randomUUID());
+        form.addEventListener('input', () => requests.delete(form), {once: true});
+      }
+      return requests.get(form);
+    }
+
+    /** How many forms were sent, for a read that must not take the place of an answer. */
+    let sent = 0;
+    let running = 0;
+    async function change(form, op, args, told) {
+      sent++;
+      running++;
+      const answer = await forms.send(form, call(op, {...args, ...op === 'sharing-network-clear' ? {} : {requestId: identity(form)}}).catch(error => {
+        void refresh(); // The change can be made all the same, and the page must not show the state from before it.
+        throw error;
+      }).finally(() => { running--; }));
+      if (answer === dialog.superseded) return refresh();
+      dialog.close();
+      const more = op === 'sharing-network-clear' && words.isShut(answer.state) ? ' Nobody can connect.' : ['on', 'off'].includes(answer.state) ? '' : ` ${answer.words}`;
+      await done(told + more);
+    }
+
+    /** The suggested password is never a part of the markup: it goes into its place as text, and the dialog empties that when it closes. */
+    const passwordFields = suggested => html`${suggested ? html`<div data-sharing-suggested><strong id="sharing-suggested-name">Suggested password</strong><p class="sharing-secret" data-secret tabindex="0" role="group" aria-labelledby="sharing-suggested-name"></p>
+      <p class="hint">Write it down now, with the hyphens. You see it only this once.</p></div>
+      <label class="reveal-password"><input type="checkbox" data-sharing-own> Type another password</label>` : ''}
+      <div data-sharing-typed${suggested ? ' hidden' : ''}><label>Password<input name="password" type="password" data-secret autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="sharing-password-hint" required${suggested ? ' disabled' : ''}></label>
+      <label class="reveal-password"><input type="checkbox" data-reveal-password> Show what I type</label><p class="hint" id="sharing-password-hint">12 to 128 characters. The server cannot show it again.</p></div>`;
+    async function withPassword(open) {
+      const page = place();
+      const answer = await forms.ask(supports('sharing-suggest-password') ? call('sharing-suggest-password').catch(() => null) : Promise.resolve(null));
+      if (answer === dialog.superseded || place() !== page) return;
+      const panel = open(!!answer?.password);
+      if (answer?.password) panel.querySelector('.sharing-secret').textContent = answer.password;
+    }
+    function passwordOf(form) {
+      const field = form.elements.password;
+      if (field.disabled) return form.querySelector('.sharing-secret').textContent;
+      const problem = words.refusal(field.value);
+      if (!problem) return field.value;
+      field.focus();
+      throw Error(problem);
+    }
+    function own(box) {
+      const {form} = box;
+      const field = form.elements.password;
+      field.disabled = !box.checked;
+      form.querySelector('[data-sharing-typed]').hidden = !box.checked;
+      form.querySelector('[data-sharing-suggested]').hidden = box.checked;
+      if (box.checked) field.focus();
+      else field.value = '';
+    }
+
+    /** A folder that the person has can stay, whatever its state is. Another one has to be ready. */
+    function folderFields(had = []) {
+      const rightOf = id => had.find(grant => grant.id === id)?.right ?? '';
+      const shown = valueOf().folders.filter(folder => folder.state !== 'removed' || rightOf(folder.id));
+      if (!shown.length) return html`<p class="hint">There is no folder yet. You can choose folders for this person later.</p>`;
+      return html`<fieldset class="sharing-folders"><legend>Folders</legend>${shown.map(folder => {
+        const note = folder.state === 'bad_name' && !rightOf(folder.id) ? 'It cannot be shared, because the home network cannot use its name.' : words.closed(folder);
+        const options = [['', 'No access'], ['read', 'Can open'], ['write', 'Can change']].map(([value, label]) => html`<option value="${value}"${value === rightOf(folder.id) ? ' selected' : ''}>${label}</option>`);
+        return html`<label class="sharing-folder"><span>${visible(folder.name)}${note ? html`<small>${note}</small>` : ''}</span><select data-sharing-right data-key="${folder.id}" data-had="${rightOf(folder.id)}"${note && !rightOf(folder.id) ? ' disabled' : ''}>${options}</select></label>`;
+      })}</fieldset>`;
+    }
+    const chosen = form => [...form.querySelectorAll('[data-sharing-right]')].filter(field => field.value).map(field => ({id: field.dataset.key, right: field.value}));
+    const taken = form => [...form.querySelectorAll('[data-sharing-right]')].some(({dataset: {had}, value}) => had && value !== had && value !== 'write');
+    /** The warning is there as soon as a choice takes something away, and before anything is sent. */
+    function warn(form) {
+      const place = form.querySelector('[data-sharing-cut]');
+      if (place) place.textContent = taken(form) ? CUT : '';
+    }
+
+    const add = () => withPassword(suggested => forms.open({id: 'sharing-add-form', title: 'Add a person', label: 'Add the person', lead: '',
+      fields: html`<label>Name<input name="name" maxlength="32" autocomplete="off" autocapitalize="words" spellcheck="false" required></label>${passwordFields(suggested)}${folderFields()}`}));
+    const password = id => withPassword(suggested => forms.open({id: 'sharing-password-form', title: 'New password', label: 'Change the password', data: {person: id},
+      lead: html`${named('The old password stops working for:', personOf(id))}<p>${CUT}</p>`, fields: passwordFields(suggested)}));
+    const folders = id => forms.open({id: 'sharing-folders-form', title: 'Change the folders', label: 'Save', data: {person: id},
+      lead: named('Choose what this person can open:', personOf(id)), fields: html`${folderFields(personOf(id).folders)}<p class="sharing-cut" role="status" data-sharing-cut></p>`});
+    const remove = id => forms.open({id: 'sharing-remove-form', title: 'Remove this person?', label: 'Remove', tone: 'danger', data: {person: id},
+      lead: html`${named('This person can no longer open any folder:', personOf(id))}<p>The files stay. ${CUT}</p>`, fields: forms.confirmField('Type the name of the person to go on')});
+    const stop = () => forms.open({id: 'sharing-stop-form', title: 'Stop sharing?', label: 'Stop sharing', tone: 'danger',
+      lead: html`<p>Each connection ends, and nobody can open a folder from another computer. The people, their passwords and their folders stay. To share again, choose the home network.</p>`});
+
+    const again = action({label: 'Look again', action: 'sharing-networks-again', glyph: 'renew'});
+    function networks() {
+      const {networks: found, state} = valueOf();
+      const usable = found.filter(network => network.router);
+      const choice = network => html`<label class="tick sharing-network"><input type="radio" name="network" value="${network.interface} ${network.router ?? ''}" required${network.router ? '' : ' disabled'}${network.home ? ' checked' : ''}><span><strong>${words.kindOf(network)}${network.home ? ' · your home network now' : ''}</strong><small>Address of this server: ${network.address}</small><small>${
+        network.router ? `Router: ${network.routerAddress ?? 'address not known'}` : 'The router does not answer, so this network cannot be chosen now.'}</small></span></label>`;
+      const lead = html`<p class="notice warning">${words.NETWORK_WARNING}</p>`;
+      if (!usable.length) return dialog.modal('Choose the home network', html`${lead}${found.length ? html`<div class="sharing-networks">${found.map(choice)}</div>` : html`<p>The server is on no network that can be used. Connect it to your router with a cable or Wi-Fi, then look again.</p>`}<p class="message" role="alert"></p>`, html`${again}${forms.cancel}`);
+      return forms.open({id: 'sharing-network-form', title: 'Choose the home network', label: 'Use this network', more: again,
+        lead: html`${lead}${state === 'on' ? html`<p>With another network, each connection of now ends.</p>` : ''}`, fields: html`<fieldset class="sharing-networks"><legend>Networks of this server</legend>${found.map(choice)}</fieldset>`});
+    }
+    async function networksAgain() {
+      if (running) return;
+      const before = sent;
+      if (await forms.ask(refresh()) === dialog.superseded || sent !== before) return;
+      const {failed, problem} = now();
+      if (failed) throw Error(`The networks could not be read, so these are the ones from before. ${problem}`);
+      networks();
+    }
+
+    /** After an answer that came too late the person can be gone behind the open dialog. */
+    function known(form) {
+      const person = personOf(form.dataset.person);
+      if (!person) throw Error(valueOf()?.state === 'still_open' ? 'This person is not in the list any more, but the server could not end the open connections. Restart the server, so that nobody keeps access.'
+        : 'This person is not there any more. Close this and look at the list.');
+      return person;
+    }
+    /** A click on a row that is gone since the last reading does nothing but read again. */
+    const of = open => ({key}) => personOf(key) ? open(key) : refresh();
+
+    return {
+      clicks: {
+        'sharing-person-new': () => valueOf() ? add() : refresh(), 'sharing-password': of(password), 'sharing-folders': of(folders), 'sharing-person-remove': of(remove),
+        'sharing-network-choose': () => valueOf() ? networks() : refresh(), 'sharing-networks-again': networksAgain, 'sharing-stop': stop,
+      },
+      submits: {
+        'sharing-add-form'(form) {
+          const name = form.elements.name.value.trim();
+          if (!name) { form.elements.name.focus(); throw Error('Type a name.'); }
+          return change(form, 'sharing-person-add', {name, password: passwordOf(form), folders: chosen(form)}, `${quoted(name)} is added.`);
+        },
+        'sharing-password-form'(form) { const {id, name} = known(form); return change(form, 'sharing-password-set', {person: id, password: passwordOf(form)}, `${quoted(name)} has a new password.`); },
+        'sharing-folders-form'(form) { const {id, name} = known(form); return change(form, 'sharing-folders-set', {person: id, folders: chosen(form)}, `The folders of ${quoted(name)} are changed.`); },
+        'sharing-remove-form'(form) { const {id, name} = known(form); return change(form, 'sharing-person-remove', {person: id, confirm: forms.confirmed(form, name), confirmed: true}, `${quoted(name)} is removed.`); },
+        'sharing-network-form'(form) {
+          const [card, router] = form.querySelector('[name=network]:checked')?.value.split(' ') ?? [];
+          if (!router) throw Error('Choose a network.');
+          return change(form, 'sharing-network-set', {network: {interface: card, router}}, 'The home network is chosen.');
+        },
+        'sharing-stop-form': form => change(form, 'sharing-network-clear', {confirmed: true}, 'Sharing has ended.'),
+      },
+      change(field) {
+        if (field.matches('[data-sharing-own]')) own(field);
+        if (field.matches('[data-sharing-right]')) warn(field.form);
+      },
+    };
+  },
+};
+</script><script>
+/* Sharing on the home network: its reading, for the Sharing page and for the pages of the folders. */
+window.AnimaSharing = {
+  create({call, supports, dialog, forms, unlocked, place, tell, changed}) {
+    /** This sentence of the session (sharing.rs, letter for letter) says that the system has no such program. */
+    const ABSENT = 'This version of Anima OS cannot share folders on the home network.';
+    let problem = '';
+    const list = AnimaReading.create({call: (op, args) => call(op, args).catch(error => { problem = error.message; throw error; }), op: 'sharing-list', keepOnFailure: true, changed, accept(value) {
+      if (![value?.networks, value?.people, value?.folders].every(Array.isArray)) throw Error('Unknown reading.');
+      return value;
+    }});
+    /** An earlier answer does not count when the program itself is not there. */
+    const offered = () => supports('sharing-list') && !(list.failed && problem === ABSENT);
+    const refresh = async () => { if (supports('sharing-list')) await list.refresh(); };
+    /** A read that started before a change could still show the old state. */
+    async function settled() {
+      if (list.loading) await list.refresh();
+      if (unlocked()) await refresh();
+    }
+    const now = () => ({value: list.value, failed: list.failed, readAt: list.observedAt, loading: list.loading, problem});
+    const changes = AnimaSharingChanges.create({call, supports, dialog, forms, now, place, refresh: settled,
+      async done(text) { tell(text); await settled(); }});
+    /** Whether people have access to a folder, or null when that is not known at the moment. */
+    function isShared(id) {
+      if (!offered()) return false;
+      const folder = list.value?.folders.find(entry => entry.id === id);
+      return folder?.people ? true : !folder || list.failed ? null : false;
+    }
+
+    return {
+      ...changes, refresh, settled, offered, clear() { list.clear(); problem = ''; },
+      get loading() { return list.loading; },
+      isShared,
+      render: shown => offered() ? AnimaSharingPage.page({...shown, ...now()}) : AnimaSharingPage.page({...shown, ...now(), value: undefined, failed: true, problem: ABSENT}),
+      link: () => offered() ? AnimaSharingPage.link(list.value) : '',
+      access: id => offered() ? AnimaSharingPage.access(now(), id) : '',
+    };
+  },
+};
 </script><script>
 /*
  * What a person ticks on an old drive or server: whole folders, and parts of them that stay behind.
@@ -5271,8 +5887,9 @@ window.AnimaFolders = {
 
     /** These sentences of the session (owner.rs and folders/words.rs, letter for letter) say that a change can be made, whole or in part. */
     const PERHAPS = ['This takes longer than expected and may still finish. Look at the list before you try again.',
-      'Part of it is erased. Remove it again to go on.', 'Part of it is erased. Choose Erase now again to go on.'];
-    const READS = ['folders', 'folder-details', 'folder-files', 'bring-status', 'bring-sources', 'bring-probe', 'bring-browse'];
+      'Part of it is erased. Remove it again to go on.', 'Part of it is erased. Choose Erase now again to go on.',
+      'The change is saved, but the server could not make sure that sharing on the home network follows it. Restart the server, so that nobody keeps access.'];
+    const READS = ['folders', 'folder-details', 'folder-files', 'bring-status', 'bring-sources', 'bring-probe', 'bring-browse', 'sharing-list', 'sharing-suggest-password'];
     const call = (op, args) => request(op, args).catch(error => {
       if (PERHAPS.includes(error.message) && !READS.includes(op)) void readAgain();
       throw error;
@@ -5280,7 +5897,7 @@ window.AnimaFolders = {
     /** A read that started before the change could still show the old state. */
     async function readAgain() {
       if (list.loading) await list.refresh();
-      if (unlocked()) await Promise.all([bring.settled(), refresh({visit: view.name === 'folder'})]);
+      if (unlocked()) await Promise.all([bring.settled(), sharing.settled(), refresh({visit: view.name === 'folder'})]);
     }
 
     const sized = bytes => Number.isFinite(bytes) ? AnimaBackupWords.amount(bytes, size) : 'Size not known';
@@ -5293,7 +5910,8 @@ window.AnimaFolders = {
     const forms = AnimaFolderForms.create({dialog, unlocked});
     const heading = selector => (document.querySelector(`.page-content ${selector}`) ?? document.querySelector('.page-content h1'))?.focus();
 
-    const shared = {call, supports, dialog, forms, unlocked, size, sized, changed, space, folderOf, pointsOf: () => detail?.reading.value?.points ?? []};
+    const shared = {call, supports, dialog, forms, unlocked, size, sized, changed, space, folderOf, isShared: id => sharing.isShared(id), pointsOf: () => detail?.reading.value?.points ?? []};
+    const sharing = AnimaSharing.create({...shared, tell, place: () => view});
     const files = AnimaFolderFiles.create({...shared, done: tell});
     const changes = AnimaFolderChanges.create({...shared, done: finished});
     const bring = AnimaBringOver.create({...shared, tell, shows: onPage, opened: openBring});
@@ -5315,7 +5933,9 @@ window.AnimaFolders = {
     /** The files of the open directory are read on a visit and after a change only: a list that moves is hard to use. */
     async function refresh({visit = false} = {}) {
       if (!supports('folders')) return;
-      await Promise.all([list.refresh(), bring.refresh(), detail?.reading.refresh(), visit && view.name === 'bring' && bring.look(),
+      // The routers can take ten seconds to answer, so only the page that is about them waits.
+      const people = (visit || view.name === 'sharing') && sharing.refresh();
+      await Promise.all([list.refresh(), bring.refresh(), detail?.reading.refresh(), view.name === 'sharing' && people, visit && view.name === 'bring' && bring.look(),
         visit && view.name === 'folder' && files.again()]);
     }
 
@@ -5332,6 +5952,7 @@ window.AnimaFolders = {
       show({name: 'folder', id});
       changed();
       heading('h1');
+      void sharing.refresh();
       await Promise.all([detail.reading.refresh(), supports('folder-files') && files.read(id, '')]);
     }
     async function openBring() {
@@ -5340,11 +5961,17 @@ window.AnimaFolders = {
       heading('h1');
       await Promise.all([bring.refresh(), bring.look()]);
     }
+    async function openSharing() {
+      show({name: 'sharing'});
+      changed();
+      heading('h1');
+      await sharing.refresh();
+    }
     async function home() {
       const from = view;
       show({name: 'list'});
       changed();
-      heading(from.name === 'folder' ? `[data-key="${CSS.escape(from.id)}"]` : '[data-action=bring-open]');
+      heading(from.name === 'folder' ? `[data-key="${CSS.escape(from.id)}"]` : `[data-action=${from.name}-open]`);
       await refresh({visit: true});
     }
 
@@ -5357,12 +5984,13 @@ window.AnimaFolders = {
       if (gone) { changed(); heading('h1'); }
       if (list.loading) await list.refresh();
       if (!unlocked()) return;
+      void sharing.settled();
       await refresh({visit: view.name === 'list'});
     }
 
-    const clicks = {...files.clicks, ...changes.clicks, ...bring.clicks, 'folder-home': home, 'folder-open': data => openFolder(data.key),
+    const clicks = {...files.clicks, ...changes.clicks, ...bring.clicks, ...sharing.clicks, 'sharing-open': openSharing, 'folder-home': home, 'folder-open': data => openFolder(data.key),
       'folder-points-all': () => { every = true; changed(); }, 'folders-refresh': () => { told = ''; return refresh({visit: true}); }};
-    const submits = {...files.submits, ...changes.submits, ...bring.submits};
+    const submits = {...files.submits, ...changes.submits, ...bring.submits, ...sharing.submits};
     const named = (map, key, value) => supports('folders') && Object.hasOwn(map, key ?? '') ? Promise.resolve().then(() => map[key](value)) : null;
 
     function render() {
@@ -5371,21 +5999,22 @@ window.AnimaFolders = {
       const shown = {can: op => supports(op) && !(op.startsWith('bring-') && bring.absent()), size, sized, told,
         folders: active, folderName: id => folderOf(id)?.name, listRead: !!list.value, failed: list.failed, readAt: list.observedAt, loading: list.loading || bring.busy()};
       if (view.name === 'bring') return bring.render(shown);
+      if (view.name === 'sharing') return sharing.render(shown);
       if (view.name === 'folder') {
         const {reading} = detail;
         const known = folderOf(view.id);
         return AnimaFolderPage.folder({...shown, detail: reading.value, known, problem: reading.failed ? detail.problem : '', failed: reading.failed, readAt: reading.observedAt,
-          all: every, files: files.render(known?.name ?? 'Folder'), loading: reading.loading || files.loading});
+          all: every, access: sharing.access(view.id), files: files.render(known?.name ?? 'Folder'), loading: reading.loading || files.loading});
       }
       const work = shown.can('bring-status') ? bring.jobs(shown) : '';
       if (!list.value) return AnimaFolderPage.waiting({...shown, problem, work});
-      return AnimaFolderPage.folders({...shown, value: list.value, work});
+      return AnimaFolderPage.folders({...shown, value: list.value, work, sharing: sharing.link()});
     }
 
     return {
       refresh, render,
       /** These only open a page or a form, so a long directory that is still read does not hold them back. */
-      moves: name => ['folder-home', 'folder-open', 'bring-open'].includes(name),
+      moves: name => ['folder-home', 'folder-open', 'bring-open', 'sharing-open'].includes(name),
       /** Each page of this part is a page of its own for the scroll place and the focus. */
       place: () => `Folders/${view.name}/${view.id ?? ''}`,
       /** Runs each ten seconds. */
@@ -5394,10 +6023,11 @@ window.AnimaFolders = {
       leave() { show({name: 'list'}); bring.forget(); },
       handle: (name, data) => named(clicks, name, data),
       submit: form => named(submits, form.id, form),
-      change(field) { if (field.matches('[data-bring-tick],[data-bring-folder]')) bring.choose(field); },
+      change(field) { if (field.matches('[data-bring-tick],[data-bring-folder]')) bring.choose(field); else sharing.change(field); },
       clear() {
         list.clear();
         bring.clear();
+        sharing.clear();
         show({name: 'list'});
         problem = '';
       },

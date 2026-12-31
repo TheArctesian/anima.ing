@@ -1,6 +1,8 @@
 //! The only writer of the folders: one bounded request from root on each connection.
+mod agreement;
 mod clock;
 mod desk;
+mod sharing;
 #[cfg(test)]
 mod tests;
 
@@ -9,36 +11,25 @@ use crate::{
     answer::{answer, reply},
     btrfs::Btrfs,
     folders::Folders,
+    known::{RECORD, ROOT},
     request::MAX_REQUEST,
+    socket::{gave_up, is_from, listen, tell_ready},
     volumes::Volumes,
 };
+use agreement::Agreement;
 use anima_os_maintenance::Admission;
-use desk::{Door, serve_all};
-use rustix::{
-    event::{PollFd, PollFlags, Timespec, poll},
-    net::sockopt::socket_peercred,
-};
+use desk::{Door, Work, serve_all};
 use serde_json::Value;
+use sharing::Shares;
 use std::{
-    ffi::OsStr,
-    fs::Permissions,
     io::{self, BufRead as _, BufReader, Read as _, Write as _},
     iter,
-    os::{
-        linux::net::SocketAddrExt as _,
-        unix::{
-            ffi::OsStrExt as _,
-            fs::PermissionsExt as _,
-            net::{SocketAddr, UnixDatagram, UnixListener, UnixStream},
-        },
-    },
+    os::unix::net::UnixStream,
     path::Path,
     time::Duration,
 };
 
 const SOCKET: &str = "/run/anima-folders/broker.sock";
-const ROOT: &str = "/persist/folders";
-const RECORD: &str = "/persist/anima-folders/folders.json";
 const MAX_REPLY: u64 = 1 << 20;
 const WAIT: Duration = Duration::from_secs(5);
 /// Erasing a folder can wait for the drive.
@@ -49,12 +40,7 @@ const WORK: Duration = Duration::from_mins(30);
 pub fn serve() -> Result<()> {
     let root = Path::new(ROOT);
     let mut folders = Folders::open(root, Path::new(RECORD), Btrfs::new(root))?;
-    match std::fs::remove_file(SOCKET) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
-        _ => (),
-    }
-    let listener = UnixListener::bind(SOCKET)?;
-    std::fs::set_permissions(SOCKET, Permissions::from_mode(0o600))?;
+    let listener = listen(Path::new(SOCKET))?;
     tell_ready(std::env::var_os("NOTIFY_SOCKET").as_deref())?;
     // After the word to systemd: a drive that answers slowly for many folders would else pass the
     // time limit of the start, at each start again. Requests wait at the socket until this ends.
@@ -66,12 +52,23 @@ pub fn serve() -> Result<()> {
     for difference in unsettled.iter().chain(&folders.differences()) {
         eprintln!("anima-os-folders: {difference:?}");
     }
+    // A stop can fall between a change and the word about it.
+    let shares = Shares::of_this_server();
+    let mut agreement = Agreement::new(move || shares.follow());
+    if let Err(error) = agreement.reach(folders.known()) {
+        eprintln!("anima-os-folders: {error}");
+    }
     let callers = iter::from_fn(move || Some(listener.accept().map(|(caller, _)| caller)));
     let door = Door {
         open: move || Btrfs::new(root),
         owner: 0,
     };
-    serve_all(callers, door, folders, act)
+    let work = Work {
+        folders,
+        act,
+        agreement,
+    };
+    serve_all(callers, door, work)
 }
 
 /// Changes wait outside maintenance; the lock is held only for this one change.
@@ -96,31 +93,9 @@ fn act<V: Volumes>(
     answer(folders, request, now)
 }
 
-/// Whether the caller closed its end. One that only sent its last byte still waits.
-fn gave_up(caller: &UnixStream) -> Result<bool> {
-    let mut ends = [PollFd::new(caller, PollFlags::empty())];
-    poll(&mut ends, Some(&Timespec::default())).map_err(io::Error::from)?;
-    let closed = PollFlags::HUP | PollFlags::ERR;
-    Ok(ends[0].revents().intersects(closed))
-}
-
-/// Tell systemd that the socket is open, so that a unit after this one finds it.
-fn tell_ready(socket: Option<&OsStr>) -> Result<()> {
-    let Some(socket) = socket else {
-        return Ok(());
-    };
-    let address = match socket.as_bytes().strip_prefix(b"@") {
-        Some(name) => SocketAddr::from_abstract_name(name)?,
-        None => SocketAddr::from_pathname(socket)?,
-    };
-    UnixDatagram::unbound()?.send_to_addr(b"READY=1", &address)?;
-    Ok(())
-}
-
 /// The request of a caller, or why it is not one. `None` when the caller did not wait.
 fn receive(stream: &UnixStream, owner: u32) -> Result<Option<Result<Request>>> {
-    let peer = socket_peercred(stream).map_err(io::Error::from)?;
-    if peer.uid.as_raw() != owner {
+    if !is_from(stream, owner)? {
         return Err(Error::BadRequest("The caller may not change folders."));
     }
     stream.set_read_timeout(Some(WAIT))?;
