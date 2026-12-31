@@ -79,6 +79,7 @@ enum OutcomeArg {
     Waiting,
     Skipped,
     Refused,
+    Missed,
 }
 
 #[derive(Debug, clap::Args)]
@@ -107,6 +108,7 @@ impl TriggersArgs {
             OutcomeArg::Waiting => bot_triggers::BotTriggerOutcome::WAITING,
             OutcomeArg::Skipped => bot_triggers::BotTriggerOutcome::SKIPPED,
             OutcomeArg::Refused => bot_triggers::BotTriggerOutcome::REFUSED,
+            OutcomeArg::Missed => bot_triggers::BotTriggerOutcome::MISSED,
         });
         let hub = invocation.hub()?;
         let variables = bot_triggers::Variables {

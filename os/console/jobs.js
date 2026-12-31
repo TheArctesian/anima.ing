@@ -8,7 +8,7 @@ window.AnimaJobs = (() => {
   };
   const states = {
     running: 'Running', waiting: 'Waiting for you', queued: 'Waiting to start',
-    failed: 'Failed', interrupted: 'Stopped by a restart',
+    failed: 'Failed', interrupted: 'Stopped before the end',
   };
   const order = Object.keys(states);
 
@@ -25,11 +25,13 @@ window.AnimaJobs = (() => {
     const failed = ['failed', 'interrupted'].includes(entry.state);
     const measured = entry.state === 'running' && Number.isFinite(entry.percent);
     const percent = measured ? Math.min(100, Math.max(0, Math.round(entry.percent))) : null;
-    const detail = [entry.subject, words(entry.step)].filter(Boolean).join(' · ');
+    // The shared list has no state for work that a person paused: it is queued, with this step.
+    const paused = entry.state === 'queued' && entry.step === 'paused';
+    const detail = [entry.subject, paused ? '' : words(entry.step)].filter(Boolean).join(' · ');
     const bar = measured
       ? html`<progress max="100" value="${percent}" aria-label="${title(entry.kind)}"></progress>` : '';
     return html`<li class="job" id="job-${entry.id}" tabindex="-1" data-job-state="${entry.state}"><div class="job-line"><strong>${title(entry.kind)}</strong><span${
-      trusted(failed ? ' class="tone-warning"' : '')}>${measured ? `${percent}%` : states[entry.state]}</span></div>${
+      trusted(failed ? ' class="tone-warning"' : '')}>${measured ? `${percent}%` : paused ? 'Paused' : states[entry.state]}</span></div>${
       detail ? html`<small>${detail}</small>` : ''}${bar}</li>`;
   }
 

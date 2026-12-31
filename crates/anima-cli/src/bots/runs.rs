@@ -157,6 +157,8 @@ fn reason(reason: &Reason) -> &str {
         Reason::SIGN_IN_REMOVED => "the sign-in was removed",
         Reason::TURN_FAILED => "the last turn failed",
         Reason::START_FAILED => "the program did not start",
+        Reason::PROGRAM_FAILED => "the program ended with an error",
+        Reason::PROGRAM_KILLED => "something ended the program",
         Reason::OTHER_FAILURE => "a different failure",
         Reason::BOT_STOPPED => "the bot was stopped",
         Reason::OPERATOR => "the operator stopped it",
@@ -198,6 +200,7 @@ fn started_by(run: &Run) -> String {
         Kind::ISSUE_OPENED => "issue opened",
         Kind::PULL_REQUEST_OPENED => "pull request opened",
         Kind::MANUAL => "by hand",
+        Kind::WORKSTREAM => "workstream",
         Kind::Other(word) => word,
     };
     format!("{kind} {}", trigger.reference)

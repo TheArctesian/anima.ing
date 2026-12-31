@@ -38,6 +38,9 @@
 # Device.machineCheck (AOS-048; task OS3-R30 of docs/proposals/spare-computer-os.md).
 # R-984 (operator, 2026-12-28; CON-001; task TH234) adds botRuns, BotRun, BotRunPage, BotRunResult and
 # BotRunReason (THR-296). There is no mutation.
+# R-989 (operator, 2026-12-30; CON-001; task TH235) adds Bot.pauseCause, Bot.pauseReason, BotPauseCause,
+# BotTriggerOutcome.MISSED, BotReason.NOT_HANDLED, BotRunReason.PROGRAM_FAILED and PROGRAM_KILLED, and
+# NotificationKind.BOT_PAUSED and BOT_MISSED (THR-296 to THR-298, THR-338).
 # R-981 (task WK3) adds the workstreams: the types of the section `workstreams`, 2 queries and 9 mutations.
 # stopWorkstream (WK9) and takeWorkstreamPieceBack (WK10) stay in contracts/proposed/workstreams-k1.graphql.
 # R-985 (operator, 2026-12-29; CON-001; task WK4) adds Workstream.summary, Workstream.summaryAt and
@@ -4305,6 +4308,10 @@ enum NotificationKind {
   REMINDER
   "An install or an update of an application failed (HOST-036). It names the application, the machine and the reason code, never a line of the log (CR-14, LOG-007), and goes to each channel that is on by default."
   APPLICATION_FAILED
+  "The hub paused a bot (THR-297, THR-338). It names the bot, the cause and a fixed reason, and goes to each channel that is on by default."
+  BOT_PAUSED
+  "The planned runs that bots missed on one day (THR-298): one notification for each day. It names the bots and the count, and goes to each channel that is on by default."
+  BOT_MISSED
 }
 
 enum WebhookMethod {
@@ -6388,6 +6395,10 @@ type Bot {
   activeWorkers: Int!
   "The count of triggers that came while the bot was paused (THR-279). It goes to 0 at resumeBot."
   skippedWhilePaused: Int!
+  "Why the hub paused the bot (THR-297, THR-338). Null while it is not paused, and for a pause of the person. The hub never resumes a bot."
+  pauseCause: BotPauseCause
+  "Why the last run failed or was lost, when pauseCause is FAILURES (THR-297)."
+  pauseReason: BotRunReason
   "Null until a write token confirms the terms, and again after each change (THR-273, OD-THR142 C)."
   terms: BotTerms
   "True when the place is the hub and the hub is small, so that confirmBotTerms needs hubLoad (THR-290). TH204 measures the size."
@@ -6498,6 +6509,14 @@ enum BotReason {
   RUNNER_NOT_READY
   "Refused: the issue or comment of the event was edited or deleted after the gate read it (TH198 finding 2, R-778)."
   EDITED
+  "Missed: the hub did not handle the time of the schedule within 15 minutes, for example because it was off (THR-298)."
+  NOT_HANDLED
+  "Skipped: the bot leads a workstream and nothing in it changed since its last run, or the workstream is gone or not active (WKS-047)."
+  NOTHING_CHANGED
+  "Refused: a run that leads a workstream runs on a computer, not on the hub (WKS-049)."
+  LEAD_NEEDS_COMPUTER
+  "WAITING: the Anima.ing of the computer is too old for a run that leads a workstream (WKS-049)."
+  COMPUTER_OUTDATED
 }
 
 "The sign-in of one program that the hub holds (THR-264). It holds no value, no path and no account name (MCP-004)."
@@ -6608,10 +6627,19 @@ type BotTrigger {
   thread: ID
 }
 
-"ISSUE_OPENED and PULL_REQUEST_OPENED: NEW (R-804, THR-294)."
-enum BotTriggerKind { SCHEDULE MENTION LABEL FAILED_WORKFLOW_RUN ISSUE_OPENED PULL_REQUEST_OPENED MANUAL }
+"ISSUE_OPENED and PULL_REQUEST_OPENED: NEW (R-804, THR-294). WORKSTREAM: something changed in a workstream that the bot leads (WKS-012); the reference is the ID of the workstream."
+enum BotTriggerKind { SCHEDULE MENTION LABEL FAILED_WORKFLOW_RUN ISSUE_OPENED PULL_REQUEST_OPENED MANUAL WORKSTREAM }
 
-enum BotTriggerOutcome { STARTED WAITING SKIPPED REFUSED }
+"MISSED: a time of the schedule that the hub did not handle within 15 minutes. It starts no run (THR-298)."
+enum BotTriggerOutcome { STARTED WAITING SKIPPED REFUSED MISSED }
+
+"Why the hub paused a bot by itself."
+enum BotPauseCause {
+  "Five runs in a row failed or were lost (THR-297)."
+  FAILURES
+  "Each trigger of seven days was refused because the computer was off (THR-338)."
+  COMPUTER_OFF
+}
 
 type BotTriggerPage {
   nodes: [BotTrigger!]!
@@ -6671,6 +6699,8 @@ enum BotRunReason {
   SIGN_IN_REMOVED
   TURN_FAILED
   START_FAILED
+  PROGRAM_FAILED
+  PROGRAM_KILLED
   OTHER_FAILURE
   # STOPPED
   BOT_STOPPED
@@ -7743,6 +7773,8 @@ type Mutation {
   linkWorkstreamPiece(id: ID!, link: WorkstreamLinkInput!): WorkstreamPiece!
   "Answers an open question, or changes a decision, also one of the lead (WKS-023, WKS-024, WKS-039). An answer is used one time. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
   decideWorkstreamQuestion(id: ID!, revision: Int!, answer: String!, reason: String): WorkstreamDecision!
+  "Writes to the lead of a workstream: its next run gets the text one time (WKS-048). At most 2,000 characters and not a secret; VALIDATION for a workstream that is finished or has no lead, and when 20 messages wait. A repeat with the same request writes nothing again. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  tellWorkstreamLead(workstream: ID!, request: ID!, text: String!): Workstream!
   "Replace the list 'Who may ask' of a bot (THR-268): at most 100 numeric GitHub account IDs, as digits (K7). revision must equal Bot.revision, or CONFLICT. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent (THR-262, R-767)."
   setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
   "The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-768)."

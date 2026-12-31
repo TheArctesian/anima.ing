@@ -2,7 +2,7 @@
   import type { SmtpSecurity } from '$lib/hub/generated/graphql';
   import Field from '../../Field.svelte';
   import { SMTP_PORT, type ChannelDraft, type Stored } from '../draft';
-  import type { DraftField } from '../input';
+  import { mailTargetChanged, type DraftField } from '../input';
   import SecretField from '../SecretField.svelte';
 
   interface Props {
@@ -12,6 +12,8 @@
   }
 
   let { email = $bindable(), stored, problemOf }: Props = $props();
+
+  const targetChanged = $derived(mailTargetChanged(email, stored));
 
   function securityChanged(next: SmtpSecurity): void {
     if (email.port === String(SMTP_PORT[email.security])) email.port = String(SMTP_PORT[next]);
@@ -53,7 +55,8 @@
   shape="hidden"
   bind:value={email.password.value}
   bind:clear={email.password.clear}
-  problem={problemOf('email.password')}
+  {targetChanged}
+  problem={targetChanged && !email.password.clear && !email.password.value ? problemOf('email.password') : ''}
   stored={stored?.emailPassword === true}
   removable
   hint="Optional."

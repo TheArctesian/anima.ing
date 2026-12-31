@@ -14,7 +14,7 @@ use crate::fleet::{
     },
 };
 
-const MIGRATION: &str = include_str!("../../../../../migrations/1110_bots_runs.sql");
+const MIGRATION: &str = include_str!("../../../../../migrations/1111_bots_pauses.sql");
 
 fn runner(outcome: &str, cause: Option<&str>) -> RunReason {
     reason(Facts::RunnerEnded { outcome, cause })
@@ -134,6 +134,35 @@ fn thr_296_a_run_on_a_node_takes_its_result_from_the_last_turn_and_not_from_the_
 }
 
 #[test]
+fn thr_296_the_end_of_the_program_counts_only_when_its_last_turn_did_not_end() {
+    let program = |outcome, end: &str| LastTurn {
+        end: Some(end.to_owned()),
+        ..last_turn("stopped", outcome)
+    };
+    let cases = [
+        ("error", ProgramFailed, RunResult::Failed),
+        ("killed", ProgramKilled, RunResult::Failed),
+        ("asked", ThreadEnded, RunResult::Stopped),
+        ("finished", TurnNotEnded, RunResult::NotKnown),
+        ("a_new_word", TurnNotEnded, RunResult::NotKnown),
+    ];
+    for (end, expected, result) in cases {
+        let found = node("started", None, Some(&program(None, end)));
+        assert_eq!((found, found.result()), (expected, result), "{end}");
+        let done = node("started", None, Some(&program(Some("completed"), end)));
+        assert_eq!(done, Completed, "{end}");
+        let by_the_person = node("started", Some("thread_ended"), Some(&program(None, end)));
+        assert_eq!(by_the_person, ThreadEnded, "{end}");
+    }
+    let asked = node(
+        "started",
+        None,
+        Some(&program(Some("interrupted"), "asked")),
+    );
+    assert_eq!(asked, ThreadEnded);
+}
+
+#[test]
 fn thr_296_a_launch_with_no_turn_says_what_its_receipt_shows() {
     use RunResult::{Failed, Lost, NotKnown, Refused, Stopped};
     let cases = [
@@ -217,7 +246,11 @@ proptest! {
     fn thr_296_only_a_last_fact_that_completed_succeeds(
         (outcome, state) in (word(), word()),
         cause in prop::option::of(word()),
-        turn in prop::option::of((word(), prop::option::of(word()), any::<bool>(), any::<bool>())),
+        turn in prop::option::of((
+            (word(), prop::option::of(word())),
+            prop::option::of(prop_oneof![Just("asked".to_owned()), Just("error".to_owned()), word()]),
+            any::<bool>(), any::<bool>(),
+        )),
     ) {
         let cause = cause.as_deref();
         let on_hub = runner(&outcome, cause).result();
@@ -228,15 +261,16 @@ proptest! {
         }
         prop_assert_eq!(reason(Facts::RunnerRefused(cause)).result(), RunResult::Refused);
 
-        let turn = turn.map(|(state, outcome, work_after, child_works)| LastTurn {
-            state, outcome, work_after, child_works,
+        let turn = turn.map(|((state, outcome), end, work_after, child_works)| LastTurn {
+            state, outcome, end, work_after, child_works,
         });
         let completed = turn.as_ref()
             .is_some_and(|turn| turn.outcome.as_deref() == Some("completed") && !turn.work_after);
         let on_node = node(&state, cause, turn.as_ref()).result();
         prop_assert_eq!(on_node == RunResult::Succeeded, completed);
         if on_node == RunResult::Stopped {
-            prop_assert_eq!(cause, Some("thread_ended"));
+            let asked = turn.as_ref().is_some_and(|turn| turn.end.as_deref() == Some("asked"));
+            prop_assert!(asked || cause == Some("thread_ended"));
         }
     }
 }

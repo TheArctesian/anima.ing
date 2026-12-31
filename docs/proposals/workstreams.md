@@ -1,18 +1,18 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 3 (2026-12-28) records the start of the build with no trial (R-982); WK2, WK3 and the merge rule of WK10 are built in 1dde14297c; the check of WK3 with the real GitHub is HT-539. Version 2 (2026-12-28) adds Full auto (Section 3.7) at the word of the operator: the lead starts its own work and the hub merges (R-980 decides OD-WKS1 and OD-WKS3). Version 1 (2026-12-28) is the first form, written at the word of the operator in chat after the comparison with Factory AI. WKS-001 to WKS-043 are in build by R-982. Its open decisions are OD-WKS4 and OD-WKS5.
+evidence: Version 4 (2026-12-30) adds Section 3.8 (WKS-044 to WKS-053) for the wake of the lead and a start on a different computer, approved by R-989; WK5 is built in 198790a76d and waits for HT-549. Version 3 (2026-12-28) records the start of the build with no trial (R-982); WK2, WK3 and the merge rule of WK10 are built in 1dde14297c; the check of WK3 with the real GitHub is HT-539. Version 2 (2026-12-28) adds Full auto (Section 3.7) at the word of the operator: the lead starts its own work and the hub merges (R-980 decides OD-WKS1 and OD-WKS3). Version 1 (2026-12-28) is the first form, written at the word of the operator in chat after the comparison with Factory AI. WKS-001 to WKS-043 are in build by R-982. Its open decisions are OD-WKS4 and OD-WKS5.
 ---
 
 # Proposal: workstreams (one goal that stays, a lead agent, and one page that shows where the work is)
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
 
-Version: 3. Date: 2026-12-28.
+Version: 4. Date: 2026-12-30.
 From: the operator, 2026-12-28. They asked for a look at Factory Workstreams and at all the work of Factory, and then for plans.
 Status: the header of this document holds the state (PLN-020). R-982 names the tasks that can be built (PLN-007).
 Map: [work-plan.md](../work-plan.md), category Use. It serves row 4.24 of the [priority order](../plan/priorities.md).
-Identifiers: WKS-001 to WKS-043, OD-WKS1 to OD-WKS6, tasks WK0 to WK11.
+Identifiers: WKS-001 to WKS-053, OD-WKS1 to OD-WKS6, tasks WK0 to WK11.
 Language: STE (design specification Section 0).
 
 ## 1. The proposal in short
@@ -148,6 +148,31 @@ the decisions here belong to one workstream. [jobs.md](jobs.md) owns the placeme
 - **WKS-043.** By default the lead and its agents get the text of an issue or a comment only from the accounts in "Who may ask" (THR-268). Other text is a count with a link. The person can open this to each account. This makes an attack harder and does not stop it: an agent
   can also read a web page or a file.
 
+### 3.8 The wake of the lead and a start on a computer (task WK5)
+
+- **WKS-044.** The hub keeps, for each workstream, the **facts that the lead knows**. A fact has fixed words and identifiers, never a text of a person or of an agent. The facts are: an accepted, dropped or finished piece; a piece that
+  ended, that waits for the person or that stopped with nothing to show; the state of the pull request of a piece; the answer to a question; the version of the brief and of each piece that the person wrote; a message of the person; and
+  a start that did not work. The lead wakes when a fact is true that it does not know. A fact that stops to be true is forgotten, so it wakes the lead again when it comes back. An open pull request whose checks run gives no fact, and an answer of GitHub that is not ready is not read as a change.
+- **WKS-045.** What the lead does itself is not a fact: its proposal, its order, its question, its summary and the start of a piece do not wake it. So a run of the lead never causes the next one by itself.
+- **WKS-046.** The hub looks each 30 seconds. It writes one trigger for one workstream, and only when the bot is not paused, has no active run and has no waiting trigger of that workstream. The facts count as known when the run starts,
+  and not when the trigger is written, so each fact that comes during the wait is in the same run. A fact that comes during a run makes one more run after it. Two wakes of one workstream are five minutes apart or more, and one hour after a run that no computer started. When no
+  program ran for a run, the lead does not know its facts, and its messages wait again. When the hub cannot prove that, a message stays given, so no instruction is done two times; the person then writes it again.
+- **WKS-047.** The schedule of a lead starts a run of the lead for a workstream that has a new fact. With no new fact the time is Skipped with "Nothing changed". A bot that leads no active workstream has its schedule as before. A
+  mention, a label and the other events of GitHub start an ordinary run of the bot, with no tools of a lead.
+- **WKS-048.** The person writes to the lead with `anima code stream tell`. The next run gets the text one time. It is text of the person, so no log and no audit entry has it (LOG-007). An API key, an MCP tool and a declared AI agent
+  cannot do this: the text would be an instruction with the authority of the person.
+- **WKS-049.** A lead runs on a computer, not on the runner of the hub: the runner cannot give it its tools yet. For a bot on the hub the trigger is Refused with that reason. For a bot on any computer the hub selects only computers. A
+  computer whose Anima.ing is too old for the tools gets no run of a lead, and the trigger says "The computer needs an update".
+- **WKS-050.** The hub binds the run to its workstream before the computer can see the launch. A launch of a lead whose workstream is gone never starts. The launch of an agent of a piece never starts when, before a computer claimed it, the
+  person deleted, dropped or paused the work or set the level Propose.
+- **WKS-051.** In the levels Work and Full auto the lead can start a piece with the tool `anima_workstream_start_piece`. The hub refuses it unless: the workstream is Active; the person accepted the piece (in Work and, until WK11, also in Full auto);
+  the piece has a repository, no agent works on it or waits to start, and it has no open pull request; fewer than three agents of the piece stopped with nothing (WKS-040), and a start of the last 24 hours that ended with no agent counts as one; the bot is not paused; each piece that it waits for is Done; and fewer pieces run than the number of WKS-009.
+- **WKS-052.** The lead names what the piece needs only from a fixed list: `macos` or `linux`. The hub selects from the computers that offer a folder of the project of the piece for the program of the lead, that take work, that report and
+  whose account is not at its limit (THR-291). With no such computer the hub starts nothing and says why. The lead never names a computer, a folder, a program or a mode.
+- **WKS-053.** The agent of a piece is an ordinary unattended thread, with no tools of the lead. Its prompt has the brief, the piece, its finish line and the decisions of the piece. The hub links the thread to the piece. A repeat of the
+  call with the same key starts nothing again. The prompt tells the agent to make its own branch and worktree from the newest commit of the default branch, to open a pull request and not to merge. The hub does not make the worktree yet:
+  this is an instruction and not a rule (WK11 has the worktree of WKS-033).
+
 ## 4. What the person sees
 
 The page has the name and one line at the top: **"2 working · 1 waits for you · 4 of 9 done"**.
@@ -169,6 +194,8 @@ On the phone the first part is the full page, and the other parts are behind one
 - A stolen login can make a workstream in Full auto. It can start Full access threads and merge today (R-459). The audit log has an entry for each change of a level or a permission, each start and each merge, with the workstream and the commit, and with no text of the brief.
 - The report of an agent is data for the lead (THR-110). A bad report can cause bad work. It cannot cause a merge by itself, because the hub reads the facts of WKS-035 and not the report.
 - The tools of the lead are not a wall (WKS-021). An agent on a computer with the login of the person can call the hub as the person. A bot has this power today.
+- A fact that comes and goes, for example a pull request that GitHub reads as ready, then not ready, can wake a lead each five minutes. WKS-027 (WK7) sets the limit of the use. When the database fails between the queue of a launch and its record, one
+  trigger can start two runs of a bot; the log of the hub says it.
 - WK3 to WK5 and WK9 to WK11 need a separate security read before they merge, as THR-285.
 
 ## 6. Tasks
@@ -182,7 +209,7 @@ R-982 names WK2, WK3, WK4, WK5, WK9, WK10 and WK11. The conditions in "Needs" st
 | WK2 | The states of a piece as a pure function of facts, with its tests (WKS-005 to WKS-008, WKS-031) | None | Done (1dde14297c) |
 | WK3 | The contract text, the store, the audit entries and `anima code stream`: the workstream with no lead, its pieces, threads that exist and its decisions (WKS-001 to WKS-004, WKS-009, WKS-010, WKS-022 to WKS-024, WKS-032) | WK2. The contract is approved (R-981). The person links a pull request by its number; the automatic link waits for TH238 | Built (1dde14297c), with its security read of 2026-12-28. It waits for HT-539 |
 | WK4 | The tools of the lead at level 1, the check of the level in the hub, the identifiers of the calls (WKS-011, WKS-013 to WKS-015, WKS-017 to WKS-021) | WK3; TH234 (the result of a run); a security read. The contract is approved (R-985) | Built (4646c0b094): the six tools, the route, and the tool server of the daemon, with its security read and the corrections of its findings. It waits for HT-541, which waits for WK5 |
-| WK5 | The wake of the lead, one run for many events, and level 2 with a start on a different computer (WKS-012, WKS-016) | WK4; TH235; a ruling for the two new things of WKS-011; a security read. From WK4: stop a launch whose workstream was deleted before the claim, or it starts as an ordinary run with no tools; show "The computer needs an update" when a daemon that does not know the member `tools` drops the claim, because it sends no refusal; start a new session for a Codex lead, which cannot resume with tools; permit the six tools in the mode `ask`, or an unattended lead waits for a person | Not started |
+| WK5 | The wake of the lead, one run for many events, and level 2 with a start on a different computer (WKS-012, WKS-016) | WK4; TH235; a security read. The causes of a wake and the start on a different computer are approved (R-989). From WK4: stop a launch whose workstream was deleted before the claim, or it starts as an ordinary run with no tools; show "The computer needs an update" when a daemon that does not know the member `tools` drops the claim, because it sends no refusal; start a new session for a Codex lead, which cannot resume with tools; permit the six tools in the mode `ask`, or an unattended lead waits for a person | Built (198790a76d): the wakes, the message to the lead, the tool that starts a piece, and what a computer says of the tools. Its security read is done, with the corrections of its findings. It waits for HT-549. These limits stay: a lead with a local model asks the person before each tool; the lead does not see the last message of an agent; the person links a pull request until TH238; the worktree of an agent is an instruction until WK11 |
 | WK6 | The page on the desktop, then the phone, and the summary of the day (WKS-028) | WK1, WK3 | Not started |
 | WK7 | The result and the limit: merged, reverted, needed a fix, use (WKS-025 to WKS-027) | WK3; TH238 | Not started |
 | WK8 | The human check: Full auto for one night on a real project with a test branch, with two computers, one of them off | WK5, WK6, WK9 to WK11 | Not started |

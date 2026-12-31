@@ -82,7 +82,7 @@
   }
 </script>
 
-<Modal open title="Connect GitHub" describedBy="{ids}-about" width={7} onClose={close}>
+<Modal open solid title="Connect GitHub" describedBy="{ids}-about" width={7} onClose={close}>
   <div class="body">
     <p id="{ids}-about">
       Make and install a GitHub App yourself (GitHub, Settings, Developer settings, GitHub Apps), then enter its details. The hub seals

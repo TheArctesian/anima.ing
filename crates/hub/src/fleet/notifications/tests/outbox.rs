@@ -117,6 +117,31 @@ async fn not_004_a_claim_skips_future_and_finished_rows_and_a_lease_expires(pool
     assert!(hour_on.iter().any(|row| row.id == future));
 }
 
+/// After a way back to this release, a row of a newer one waits and stops no other row (ROL-070).
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
+async fn rol_070_a_row_of_a_kind_of_a_newer_hub_does_not_stop_the_others(pool: PgPool) {
+    let ops = channel(&pool, "ops").await;
+    let at = now(&pool).await;
+    let newer = queue(&pool, ops, at).await;
+    let known = queue(&pool, ops, at).await;
+    sqlx::raw_sql("ALTER TABLE notifications.outbox DROP CONSTRAINT outbox_kind_check")
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE notifications.outbox SET kind = 'of_a_newer_hub' WHERE id = $1")
+        .bind(newer)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let claimed = sql::claim_due(&pool, at, TimeDelta::minutes(5), 10)
+        .await
+        .unwrap();
+    assert_eq!(
+        claimed.iter().map(|row| row.id).collect::<Vec<_>>(),
+        [known]
+    );
+}
+
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_each_claim_counts_a_try_and_a_finished_row_stays_finished(pool: PgPool) {
     let ops = channel(&pool, "ops").await;

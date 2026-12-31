@@ -2,7 +2,7 @@
 //! trigger of the kind `schedule` whose `at` is the time and whose `reference` is that time in RFC
 //! 3339; a time that waits is one whose outcome is `waiting`.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -59,16 +59,17 @@ pub(in crate::fleet::bots) async fn refuse_waited(
     Ok(references)
 }
 
-/// Writes the trigger of the time `at` of `bot`, with its outcome and reason, and gives its ID.
+/// Writes the trigger of the time `at` of `bot`, with its outcome and reason, and the day of a time that
+/// the hub handled too late (THR-298), and gives its ID.
 pub(in crate::fleet::bots) async fn add(
     conn: &mut PgConnection,
     (bot, at, reference): (BotId, DateTime<Utc>, &str),
-    (outcome, reason): (TriggerOutcome, Reason),
+    ((outcome, reason), late_on): ((TriggerOutcome, Reason), Option<NaiveDate>),
 ) -> Result<BotTriggerId, Error> {
     let id = Uuid::now_v7();
     sqlx::query(
-        "INSERT INTO bots.triggers (id, bot_id, kind, reference, at, outcome, reason) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+        "INSERT INTO bots.triggers (id, bot_id, kind, reference, at, outcome, reason, late_on) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
     )
     .bind(id)
     .bind(bot)
@@ -77,6 +78,7 @@ pub(in crate::fleet::bots) async fn add(
     .bind(at)
     .bind(outcome.as_str())
     .bind(reason.as_str())
+    .bind(late_on)
     .execute(conn)
     .await?;
     Ok(id.into())

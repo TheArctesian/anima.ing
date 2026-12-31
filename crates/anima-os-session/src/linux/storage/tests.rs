@@ -58,14 +58,6 @@ fn a_report_of_another_form_is_refused() {
     assert!(usage(json!({"schema":1})).is_err());
 }
 
-#[test]
-fn a_refusal_of_the_folder_owner_is_not_an_empty_list() {
-    let listed = json!({"version":1,"ok":true,"data":{"folders":[]}});
-    assert_eq!(folders(listed).expect("list"), json!({"folders":[]}));
-    let refused = json!({"version":1,"ok":false,"data":{"folders":[]}});
-    assert!(folders(refused).is_err());
-}
-
 #[tokio::test]
 async fn the_reads_take_no_arguments() {
     for operation in ["data-volumes", "drives", "usage", "folders"] {
@@ -75,4 +67,14 @@ async fn the_reads_take_no_arguments() {
             Err(Error::Refused("Invalid storage request."))
         ));
     }
+}
+
+/// No machine that runs this test has the folder program at its installed place.
+#[tokio::test]
+async fn the_list_of_folders_says_that_an_older_system_has_none() {
+    let error = dispatch("folders", &json!({})).await;
+    assert_eq!(
+        error.expect_err("absent").to_string(),
+        "This version of Anima OS does not have shared folders."
+    );
 }

@@ -88,6 +88,7 @@ fn make_row(folder: PathBuf) -> ThreadRow {
         prompted: None,
         turn_ended: None,
         ended: None,
+        end: None,
         open: Vec::new(),
         queued: Vec::new(),
         queue_paused: false,

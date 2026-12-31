@@ -111,7 +111,7 @@ words!(
     TriggerKind as "BotTriggerKind" {
         Schedule = "schedule", Mention = "mention", Label = "label",
         FailedWorkflowRun = "failed_workflow_run", IssueOpened = "issue_opened",
-        PullRequestOpened = "pull_request_opened", Manual = "manual",
+        PullRequestOpened = "pull_request_opened", Manual = "manual", Workstream = "workstream",
     }
 );
 
@@ -125,7 +125,7 @@ impl TriggerKind {
         match self {
             Self::Mention | Self::Label | Self::IssueOpened | Self::PullRequestOpened => true,
             Self::FailedWorkflowRun => matches!(outcome, TriggerOutcome::Refused),
-            Self::Schedule | Self::Manual => false,
+            Self::Schedule | Self::Manual | Self::Workstream => false,
         }
     }
 }
@@ -134,6 +134,7 @@ words!(
     /// What a trigger did: a wait, a skip or a refusal is not an error (THR-265, THR-266).
     TriggerOutcome as "BotTriggerOutcome" {
         Started = "started", Waiting = "waiting", Skipped = "skipped", Refused = "refused",
+        Missed = "missed",
     }
 );
 
@@ -149,8 +150,26 @@ words!(
         ThreadsOff = "threads_off", HubSignInMissing = "hub_sign_in_missing",
         InstallFailed = "install_failed", RepositoryGone = "repository_gone",
         RunnerNotReady = "runner_not_ready", Edited = "edited",
+        NotHandled = "not_handled", NothingChanged = "nothing_changed",
+        LeadNeedsComputer = "lead_needs_computer", ComputerOutdated = "computer_outdated",
     }
 );
+
+words!(
+    /// Why the hub paused a bot (THR-297, THR-338). A pause of the person has no cause.
+    PauseCause as "BotPauseCause" {
+        Failures = "failures", ComputerOff = "computer_off",
+    }
+);
+
+/// A pause that the hub made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HubPause {
+    pub cause: PauseCause,
+    /// Why the last run failed or was lost, for [`PauseCause::Failures`].
+    pub last: Option<RunReason>,
+    pub at: DateTime<Utc>,
+}
 
 /// The state of a bot (THR-284).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Enum)]
@@ -219,6 +238,8 @@ pub struct Bot {
     pub definition: Definition,
     pub askers: Vec<Asker>,
     pub paused: bool,
+    /// `None` while the bot is not paused, and for a pause of the person.
+    pub hub_pause: Option<HubPause>,
     pub skipped_while_paused: i32,
     /// The thread of the active run, which the runner sets (TH193).
     pub active_run: Option<Uuid>,

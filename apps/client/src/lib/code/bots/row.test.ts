@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { BotReason } from '$lib/hub/generated/graphql';
 import { aBot, NODES, NOW, ZONE } from './bots.fixture';
 import { botOrder, botRow } from './row';
 import { reasonWords } from './words';
@@ -47,6 +48,7 @@ it('THR-284: the limit says when it resets, on the clock of the zone', () => {
 
 it('R-778: a trigger whose issue or comment changed after the check is refused in fixed words', () => {
   expect(reasonWords('EDITED', 'the hub', null, ZONE)).toBe('Refused: the issue or comment changed after the check');
+  expect(reasonWords('NEW_IN_A_LATER_HUB' as BotReason, 'the hub', null, ZONE)).toBe('new in a later hub');
 });
 
 it('THR-291: a bot on any device that no machine can take says so, and its place is "any device"', () => {
@@ -54,4 +56,10 @@ it('THR-291: a bot on any device that no machine can take says so, and its place
   expect(row.line).toBe('Waiting: no machine can take the run');
   expect(row.attention).toBe(true);
   expect(botRow(aBot({ place: { anyDevice: true, deviceId: null, folder: null } }), FACTS).line).toBe('Next run 09:00 on any device');
+});
+
+it('THR-297: a bot that the hub paused draws the eye, says why and comes before the quiet ones', () => {
+  const paused = aBot({ id: 'p', name: 'zeta', state: 'PAUSED', skippedWhilePaused: 2, pauseCause: 'FAILURES', pauseReason: 'TURN_FAILED' });
+  expect(botRow(paused, FACTS)).toMatchObject({ end: { text: 'Paused' }, line: 'Paused after 5 failures', attention: true, quiet: false });
+  expect(botOrder([aBot({ id: 'a', name: 'alpha' }), paused]).map((bot) => bot.name)).toEqual(['zeta', 'alpha']);
 });

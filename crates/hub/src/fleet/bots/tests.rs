@@ -47,6 +47,7 @@ pub(in crate::fleet::bots) fn bot() -> Bot {
         definition: definition::check(draft()).expect("a valid draft"),
         askers: Vec::new(),
         paused: false,
+        hub_pause: None,
         skipped_while_paused: 0,
         active_run: None,
         active_device: None,

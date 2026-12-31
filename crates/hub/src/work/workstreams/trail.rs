@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::model::{Course, Decision, Definition, Link, Piece, Standing, Workstream};
 use crate::{
     fleet::events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
-    ids::{WorkstreamDecisionId, WorkstreamId, WorkstreamPieceId},
+    ids::{DeviceId, WorkstreamDecisionId, WorkstreamId, WorkstreamPieceId},
 };
 
 fn entry(id: WorkstreamId, action: (AuditAction, &str), did: &str, change: Value) -> TrailEntry {
@@ -210,6 +210,30 @@ pub fn piece_proposed(run: Uuid, of: WorkstreamId, piece: &Piece) -> TrailEntry 
     });
     let action = (AuditAction::Create, "workstream.piece.propose");
     by_lead(run, entry(of, action, "piece proposed by the lead", change))
+}
+
+/// `workstream.piece.start`: the piece, the launch of its agent and the computer that the hub picked.
+#[must_use]
+pub fn piece_started(
+    run: Uuid,
+    of: WorkstreamId,
+    (piece, launch, device): (WorkstreamPieceId, Uuid, DeviceId),
+) -> TrailEntry {
+    let change = json!({
+        "pieceId": piece.to_string(),
+        "launchId": launch.to_string(),
+        "deviceId": device.to_string(),
+    });
+    let action = (AuditAction::Start, "workstream.piece.start");
+    by_lead(run, entry(of, action, "piece started by the lead", change))
+}
+
+/// `workstream.lead.tell`: that the person wrote to the lead, never the text.
+#[must_use]
+pub fn lead_told(of: WorkstreamId, message: Uuid) -> TrailEntry {
+    let change = json!({ "messageId": message.to_string() });
+    let action = (AuditAction::Create, "workstream.lead.tell");
+    entry(of, action, "message to the lead", change)
 }
 
 /// `workstream.piece.order`, of the lead.
