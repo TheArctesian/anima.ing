@@ -92,6 +92,7 @@
 
   .region {
     position: absolute;
+    pointer-events: none;
     outline: var(--border-focus) solid var(--accent);
     background: var(--accent-tint);
   }
