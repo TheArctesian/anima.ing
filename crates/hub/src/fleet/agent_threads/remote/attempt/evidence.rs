@@ -259,10 +259,10 @@ pub(in crate::fleet::agent_threads) async fn published(
 }
 
 /// A launch that may have a thread now: the hub permitted its start, no evidence says that there is
-/// none, and the person took neither the sharing nor the device away.
+/// none, and the person took neither the sharing nor the device away and did not stop it (WKS-056).
 const MAY_RUN: &str = "\"authorization\" IS NOT NULL \
     AND (evidence IS NULL OR evidence = 'created') \
-    AND NOT withdrawn AND device_removed_at IS NULL";
+    AND NOT withdrawn AND device_removed_at IS NULL AND stop_asked_at IS NULL";
 
 /// The launch of `owner` that reserved the runner UUID `runner` and may have started its thread. It
 /// needs no summary: the program asks for its tools before the first one. `None` when the person

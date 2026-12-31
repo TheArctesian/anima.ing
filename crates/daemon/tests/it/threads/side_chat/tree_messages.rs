@@ -15,11 +15,15 @@ use super::{Client, Kit, call, kit, parent, wire};
 
 pub(super) const SEND: &str = "anima_thread_send";
 pub(super) const READ: &str = "anima_thread_read";
-pub(super) const START: &str = "anima_thread_start";
+pub(in crate::threads) const START: &str = "anima_thread_start";
 const STOP: &str = "anima_thread_stop";
 
 /// The result of a call of a tool, or its words when it was refused.
-pub(super) fn answer(path: &Path, name: &str, arguments: &Value) -> Result<Value, String> {
+pub(in crate::threads) fn answer(
+    path: &Path,
+    name: &str,
+    arguments: &Value,
+) -> Result<Value, String> {
     let replies = tool(path, name, arguments);
     let result = &replies[2]["result"];
     let text = result["content"][0]["text"]
@@ -33,14 +37,14 @@ pub(super) fn answer(path: &Path, name: &str, arguments: &Value) -> Result<Value
     }
 }
 
-pub(super) async fn rows(calls: &mut Client) -> Vec<ThreadRow> {
+pub(in crate::threads) async fn rows(calls: &mut Client) -> Vec<ThreadRow> {
     let Outcome::Threads { threads, .. } = call(calls, Action::List).await else {
         panic!("list the runner rows");
     };
     threads
 }
 
-pub(super) async fn until(what: &str, mut ready: impl AsyncFnMut() -> bool) {
+pub(in crate::threads) async fn until(what: &str, mut ready: impl AsyncFnMut() -> bool) {
     tokio::time::timeout(Duration::from_secs(15), async {
         while !ready().await {
             tokio::time::sleep(Duration::from_millis(20)).await;
@@ -50,7 +54,7 @@ pub(super) async fn until(what: &str, mut ready: impl AsyncFnMut() -> bool) {
     .unwrap_or_else(|_| panic!("{what}"));
 }
 
-pub(super) async fn idle(calls: &mut Client, thread: Uuid) {
+pub(in crate::threads) async fn idle(calls: &mut Client, thread: Uuid) {
     until("the thread is idle", async || {
         rows(calls)
             .await

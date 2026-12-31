@@ -4,7 +4,7 @@ use zeroize::Zeroizing;
 
 use super::{
     Action, Admission, Admitted, Cause, CommandState, Consumption, Delivered, Handoff, LiveControl,
-    Payload, Receipt, ReceiptOutcome, RecordedBinding, SavedCommand, Target,
+    Payload, Receipt, ReceiptOutcome, RecordedBinding, SavedCommand,
 };
 use crate::remote_code::{Store, StoreError, journal::Journal, launch::LaunchState, policy::lower};
 
@@ -41,6 +41,18 @@ impl Store {
         delivered: &Delivered,
         live: Option<&LiveControl<'_>>,
     ) -> Result<Admission, StoreError> {
+        self.admit_when(delivered, |journal| {
+            live.map_or(Err(Cause::ThreadUnknown), |live| {
+                checked(journal, delivered, live)
+            })
+        })
+    }
+
+    fn admit_when(
+        &self,
+        delivered: &Delivered,
+        check: impl FnOnce(&Journal) -> Result<(), Cause>,
+    ) -> Result<Admission, StoreError> {
         let mut locked = self.lock()?;
         let fingerprint = fingerprint(delivered, &locked.journal.key)?;
         if let Some(previous) = locked.journal.commands.get(&delivered.id) {
@@ -49,9 +61,7 @@ impl Store {
                 .map(Admission::Existing);
         }
         let mut command = SavedCommand::new(delivered, fingerprint, &locked.journal.key)?;
-        match live.map_or(Err(Cause::ThreadUnknown), |live| {
-            checked(&locked.journal, delivered, live)
-        }) {
+        match check(&locked.journal) {
             Err(cause) => command.state = CommandState::Settled(ReceiptOutcome::Refused { cause }),
             Ok(()) => match prior_handoff(&locked.journal, delivered, command.request.as_ref()) {
                 Some(Consumption::Reconciling) => {
@@ -76,12 +86,7 @@ impl Store {
         Ok(Admission::Effect(Admitted {
             id: delivered.id.clone(),
             fingerprint,
-            end: matches!(
-                delivered.payload,
-                Payload::Stop {
-                    target: Target::End { .. }
-                }
-            ),
+            end: delivered.payload.ends(),
         }))
     }
 
@@ -126,7 +131,7 @@ impl SavedCommand {
         fingerprint: [u8; 32],
         key: &[u8; 32],
     ) -> Result<Self, StoreError> {
-        let stop = matches!(delivered.payload, Payload::Stop { .. });
+        let stop = delivered.payload.is_stop();
         let request = match &delivered.payload {
             Payload::Answer {
                 process, request, ..
@@ -219,6 +224,8 @@ fn checked(journal: &Journal, delivered: &Delivered, live: &LiveControl<'_>) -> 
                 Err(Cause::TargetStale)
             }
         }
+        // It has its own check: `Store::admit_tree`.
+        Payload::StopTree => Err(Cause::TargetStale),
     }
 }
 
@@ -313,6 +320,7 @@ fn prior_handoff(
 }
 
 mod cancel;
+mod tree;
 
 #[cfg(test)]
 mod tests;

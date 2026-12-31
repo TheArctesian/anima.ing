@@ -1,22 +1,10 @@
 # The rest of the K1 text for workstreams that the hub does not serve yet. Approved under CON-001 (R-981).
 # WK3 moved the other definitions into schema.graphql with the hub. The task that serves a definition moves it:
-#   stopWorkstream and WorkstreamStop: WK9 of docs/proposals/workstreams.md, with its change of K10 (WKS-029).
 #   takeWorkstreamPieceBack: WK10 (WKS-038).
 # "Person only": a login, browser or command-line token. Never an API key. FORBIDDEN also for a request that
 # declares an AI agent (LOG-016), so that no MCP tool can call it.
 
 extend type Mutation {
-  "Pauses it, stops the lead and stops each thread that the hub started for it (WKS-029). Tier confirm. Person only."
-  stopWorkstream(id: ID!): WorkstreamStop!
   "Makes the pull request that takes a merged piece back (WKS-038). CONFLICT when the piece is not merged. Person only. WK10."
   takeWorkstreamPieceBack(id: ID!): PullRequest!
-}
-
-type WorkstreamStop {
-  workstream: Workstream!
-  stoppedThreadIds: [ID!]!
-  "Threads on a computer that is off. The hub keeps the stop until it is back. A change of K10 (WK9)."
-  waitingThreadIds: [ID!]!
-  "Threads of the desk, which only their computer can stop (R-458)."
-  notStoppedThreadIds: [ID!]!
 }

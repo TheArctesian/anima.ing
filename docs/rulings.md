@@ -10977,3 +10977,23 @@ The operator read before the answer that each of the four adds to the contract b
 has its own security read (THR-285).
 
 It does not decide: a push of the code to GitHub or a merge into `dev`, WK9 to WK11, a change of K12, or a release.
+
+## R-NEW-stopall — Stop everything in a workstream, with a stop that has no end time
+
+Operator, 2026-12-30, in chat: "yes, approve the stop rule and build Stop everything". Then, after the review of the build: "yes, change the stop rule and end the sub-agents too" (point 4).
+
+It decides, under CON-001:
+
+1. **The stop (K10 Section 6.5 C, WKS-054 to WKS-056).** The hub keeps a stop for a launch until its agent ended. The limit of 10 minutes stays
+   for each other command. A computer that is off gets the stop when it is back. A thread with such a stop gets no new prompt. An older
+   Anima.ing on a computer obeys too.
+2. **`stopWorkstream` (K1, WKS-029, WKS-057)** moves from the proposed text of R-981 to the schema. Only the person calls it, with
+   `anima code stream stop`. No agent and no API key can.
+3. **Limits that the operator read before the answer.** An agent on a computer that the hub cannot reach works until the computer is back. When
+   the person makes the workstream active again, the old agents still stop. The bot of the lead is not paused, because it can lead other
+   workstreams.
+4. **The threads below (WKS-058).** Stop everything also ends each thread that a stopped agent started itself. A computer says in its claim
+   that it can do this (`treeStops`), and the hub then sends the command `stop_tree` in place of the ordinary stop. The stop of one thread does not change. On a computer with an
+   older Anima.ing the threads below continue, and the answer names them.
+
+It does not decide: a push of the code to GitHub or a merge into `dev`, WK10, WK11 or a release. WK9 has its own security read (THR-285).

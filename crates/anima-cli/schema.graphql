@@ -42,7 +42,7 @@
 # BotTriggerOutcome.MISSED, BotReason.NOT_HANDLED, BotRunReason.PROGRAM_FAILED and PROGRAM_KILLED, and
 # NotificationKind.BOT_PAUSED and BOT_MISSED (THR-296 to THR-298, THR-338).
 # R-981 (task WK3) adds the workstreams: the types of the section `workstreams`, 2 queries and 9 mutations.
-# stopWorkstream (WK9) and takeWorkstreamPieceBack (WK10) stay in contracts/proposed/workstreams-k1.graphql.
+# takeWorkstreamPieceBack (WK10) stays in contracts/proposed/workstreams-k1.graphql.
 # R-985 (operator, 2026-12-29; CON-001; task WK4) adds Workstream.summary, Workstream.summaryAt and
 # WorkstreamPiece.dropProposed. There is no new query and no new mutation: the tools of a lead use K10 Section 6.5 E.
 # Conventions: contracts/conventions.md.
@@ -7201,6 +7201,17 @@ type WorkstreamPiece {
   changedAt: DateTime!
 }
 
+"The threads of a stopped workstream that did not rest (WKS-057). An agent that starts at this moment has no thread yet: the hub keeps its stop too, and a repeat names it."
+type WorkstreamStop {
+  workstream: Workstream!
+  "Their computer has the stop, or gets it now."
+  stoppedThreadIds: [ID!]!
+  "Threads on a computer that is off, shows no process or still answers for earlier commands. The hub keeps the stop until it is back, with no end time (WKS-055)."
+  waitingThreadIds: [ID!]!
+  "Threads that the hub did not start for the workstream or cannot control, and threads that an agent started on a computer with an older Anima.ing: only their computer can stop them (R-458, WKS-058)."
+  notStoppedThreadIds: [ID!]!
+}
+
 type WorkstreamDecision {
   id: ID!
   revision: Int!
@@ -7775,6 +7786,8 @@ type Mutation {
   decideWorkstreamQuestion(id: ID!, revision: Int!, answer: String!, reason: String): WorkstreamDecision!
   "Writes to the lead of a workstream: its next run gets the text one time (WKS-048). At most 2,000 characters and not a secret; VALIDATION for a workstream that is finished or has no lead, and when 20 messages wait. A repeat with the same request writes nothing again. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
   tellWorkstreamLead(workstream: ID!, request: ID!, text: String!): Workstream!
+  "Pauses a workstream, refuses its launches that no computer claimed, and stops each thread that the hub started for it, with each thread that its agent started (WKS-029, WKS-054, WKS-058). A finished workstream stays finished. A repeat keeps the first stop and says what still runs. Tier confirm. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  stopWorkstream(id: ID!): WorkstreamStop!
   "Replace the list 'Who may ask' of a bot (THR-268): at most 100 numeric GitHub account IDs, as digits (K7). revision must equal Bot.revision, or CONFLICT. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent (THR-262, R-767)."
   setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
   "The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-768)."

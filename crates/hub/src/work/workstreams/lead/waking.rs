@@ -241,7 +241,12 @@ impl Leads for Waking {
 
     async fn started(&self, conn: &mut PgConnection, run: Uuid) -> Result<(), LeadsFailed> {
         let known = store::know_of_run(conn, run, self.clock.now()).await;
-        known.map_err(|error| failed(&error))
+        // The person can stop the workstream between the look and the start (WKS-054).
+        if known.map_err(|error| failed(&error))? {
+            Ok(())
+        } else {
+            Err(LeadsFailed)
+        }
     }
 
     async fn unbind(&self, run: Uuid) {

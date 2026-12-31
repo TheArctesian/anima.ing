@@ -16,10 +16,12 @@ mod sweep;
 
 pub(in crate::fleet) use admission::{launch_receipt, offered, start, targets, threads_here};
 pub(in crate::fleet) use attempt::{
-    candidate, claim, dispatch, evidence, launch_of_runner, never_dispatched, never_ran,
+    Abilities, candidate, claim, dispatch, evidence, launch_of_runner, never_dispatched, never_ran,
     refuse_unclaimed, replace_targets, report,
 };
 pub(in crate::fleet) use audit::Actor;
+pub(crate) use commands::Stopping;
+pub(in crate::fleet::agent_threads) use commands::stop;
 pub(in crate::fleet) use commands::{Payload, admit, command_receipt, poll, result, valid_prompt};
 pub(in crate::fleet) use control::{control, upload};
 pub(crate) use hub::HubPlace;

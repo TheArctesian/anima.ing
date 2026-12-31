@@ -107,6 +107,7 @@ mod tests {
             device_removed_at: None,
             thread_id: None,
             retired: false,
+            stop_asked_at: None,
         };
         let work = ThreadWork::for_launch(&row, Uuid::from_u128(6), until).unwrap();
         assert!(work.parameters.get("local_model").is_none());
