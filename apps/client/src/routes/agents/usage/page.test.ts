@@ -34,7 +34,7 @@ it('AU-14: the address of the old page opens the dialog with the choices of its 
   visit('?days=90&source=CODEX&repository=github.com%2Facme%2Fblog');
   expect(usageDialog.open).toBe(true);
   expect(usageDialog.query).toMatchObject({ days: 90, source: 'CODEX', repository: 'github.com/acme/blog' });
-  expect(mocks.goto).toHaveBeenCalledWith('/devices', { replaceState: true });
+  expect(mocks.goto).toHaveBeenCalledWith('/devices', { replaceState: true, keepFocus: true });
 });
 
 it('AU-14: the address with no query keeps the last choices of the dialog', () => {
@@ -42,4 +42,5 @@ it('AU-14: the address with no query keeps the last choices of the dialog', () =
   visit('');
   expect(usageDialog.open).toBe(true);
   expect(usageDialog.query.count).toBe('tokens');
+  expect(mocks.goto).toHaveBeenCalledWith('/devices', { replaceState: true, keepFocus: true });
 });
