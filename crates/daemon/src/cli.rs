@@ -19,7 +19,7 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>] [
        anima-daemon stop
        anima-daemon work <on | off>
        anima-daemon work repositories [<owner | owner/name>...]
-       anima-daemon voice-models <on [--speech <copy>] [--choice <copy>] | off | show [--json]>
+       anima-daemon voice-models <on [--speech <copy>] [--choice <copy>] | again | off | show [--json]>
        anima-daemon jobs <on | off>
        anima-daemon applications <on | off> [--dialog]
        anima-daemon applications <setup [--user <uid>] | state>

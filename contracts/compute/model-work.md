@@ -651,7 +651,9 @@ of the batches between.
     when the sandbox is off.
 - **How the socket table is read (R-329).** On macOS the daemon runs `/usr/sbin/lsof` by its absolute
   path, with an empty environment, for the processes of the tree, with a limit of 5 seconds. A read that does not
-  end in time or does not read counts as a listener that is not on loopback (it fails closed). `proc_pidinfo` would
+  end in time or does not read proves nothing about the listener, so it fails closed in two steps (R-1005): the
+  daemon takes the address of the server back at once, reads again at the next check, and ends the server with the cause
+  `listener` when no read worked for 30 seconds. A listener that a read finds off loopback still ends the server at once. `proc_pidinfo` would
   need code that the workspace forbids (`unsafe`).
 - **Ready (R-329).** A server is `ready` when the socket table shows a TCP listener of its tree on
   loopback on its port. The daemon sends no request to the server for this. The HTTP probe, with the owner check
@@ -666,7 +668,8 @@ of the batches between.
   listening TCP socket and each bound UDP socket must be on `127.0.0.1`, `::1` or `::ffff:127.0.0.1`; no other
   address that maps IPv4 counts as loopback. If one is not, the daemon ends the process tree at once, reports
   `failed` with the cause `listener`, and does not start that server again until a new `server_start`. Between
-  two checks a listener can live for at most 15 seconds; only the isolation closes that time.
+  two checks a listener can live for at most 15 seconds, and approximately 30 seconds longer while the table does not read;
+  only the isolation closes that time.
 - **Memory and disk.** The daemon ends a server whose memory is above its share of the device policy and 10 %
   (`limit_memory`). On Linux it also sets `memory.max` of a cgroup of the server, or `RLIMIT_AS` where no cgroup
   is available. The temporary folder of a server has a limit of 2 GiB; its bytes count in the report

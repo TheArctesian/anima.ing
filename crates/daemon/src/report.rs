@@ -213,6 +213,36 @@ pub fn voice_model_failed(cause: daemon_core::model_work::cause::Cause) {
     tracing::warn!(cause = cause.as_str(), "a voice model did not load");
 }
 
+/// Once for each time that the reads begin to fail.
+pub fn model_sockets_unread(runtime: &str, error: &std::io::Error) {
+    tracing::warn!(runtime, %error, "the sockets of a model server did not read; keeping its address back and reading again");
+}
+
+pub fn model_server_exposed(runtime: &str, socket: &daemon_core::model_work::loopback::Socket) {
+    let (address, port) = (socket.address, socket.port);
+    tracing::warn!(runtime, protocol = ?socket.protocol, %address, port, "a model server was not private to this machine; ended it");
+}
+
+pub fn model_server_escaped(error: &std::io::Error) {
+    tracing::warn!(%error, "a model server is not contained");
+}
+
+/// Before a probe: the server did not prove that it owns its port, so it does not get the key.
+pub fn model_server_refused(runtime: &str, port: u16) {
+    tracing::warn!(
+        runtime,
+        port,
+        "a model server did not prove that it owns its port; sent it nothing"
+    );
+}
+
+pub fn model_server_unread(runtime: &str) {
+    tracing::warn!(
+        runtime,
+        "the sockets of a model server did not read for 30 seconds; ended it"
+    );
+}
+
 pub fn claim_failed(cause: Cause) {
     tracing::warn!(%cause, "a claim of model work failed");
 }

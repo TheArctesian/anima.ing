@@ -9,7 +9,7 @@ use super::{
     microphone::Microphone,
     place::{APP, FILES, carried, copy, same},
     saved::{self, Choice, TalkKey},
-    turn::no_words,
+    turn::{no_words, waits_to_try},
 };
 use crate::carried::DevFolders;
 
@@ -143,4 +143,22 @@ fn each_reason_of_the_daemon_has_a_sentence() {
         let text = no_words(&HearError::NotReady(NotReady::Stopped(reason.to_owned())));
         assert!(text.ends_with('.') && !text.contains('_'));
     }
+}
+
+#[test]
+fn the_key_asks_again_only_for_a_model_that_the_daemon_would_try_later() {
+    let stopped = |reason: &str| NotReady::Stopped(reason.to_owned());
+    for reason in ["load_failed", "memory_busy"] {
+        assert!(waits_to_try(&stopped(reason)), "{reason}");
+    }
+    for reason in [
+        "probe_failed",
+        "stopped_by_hub",
+        "quiet_hours",
+        "switch_off",
+    ] {
+        assert!(!waits_to_try(&stopped(reason)), "{reason}");
+    }
+    assert!(!waits_to_try(&NotReady::Loading));
+    assert!(!waits_to_try(&NotReady::Off));
 }
