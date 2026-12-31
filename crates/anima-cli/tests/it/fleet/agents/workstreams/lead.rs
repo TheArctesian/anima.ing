@@ -62,3 +62,20 @@ async fn wks_048_tell_sends_the_text_to_the_lead_of_the_named_workstream() {
     let sent = json!({ "workstream": STREAM, "request": REQUEST, "text": "Oldest first." });
     assert_eq!(hub.sent("WorkstreamTell"), sent);
 }
+
+/// WKS-057: the person sees what stops, what waits for its computer and what only that computer stops.
+#[tokio::test]
+async fn wks_057_stop_names_the_threads_that_stop_that_wait_and_that_it_cannot_stop() {
+    let hub = super::hub().await;
+    let mut paused = stream("WORK");
+    paused["state"] = json!("PAUSED");
+    let stopped = data(json!({ "stopWorkstream": { "workstream": paused,
+        "stoppedThreadIds": ["t-sent"], "waitingThreadIds": ["t-off"],
+        "notStoppedThreadIds": [] } }));
+    hub.answer("WorkstreamStop", stopped);
+    let shown = hub.operator(TOKEN).run("code stream stop Billing").await;
+    shown
+        .succeeds()
+        .prints(&["PAUSED", "t-sent", "t-off", "none"]);
+    assert_eq!(hub.sent("WorkstreamStop"), json!({ "id": STREAM }));
+}

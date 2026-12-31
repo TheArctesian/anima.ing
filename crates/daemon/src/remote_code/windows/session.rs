@@ -72,7 +72,7 @@ impl Session {
                 self.summary.state = "stopped".into();
                 Ok(None)
             }
-            Payload::Stop { .. } => Err(Cause::TargetStale),
+            Payload::Stop { .. } | Payload::StopTree => Err(Cause::TargetStale),
         }
     }
     async fn command(&mut self, r: &Runner, d: &DispatchRequest, c: Delivered) -> Option<()> {

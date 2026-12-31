@@ -144,6 +144,37 @@ pkgs.testers.runNixOSTest {
     odd = "--a\n'$(id)'"
     aside = ""
 
+    BELOW = ["default:user::rwx", "default:group::rwx", "default:other::---"]
+    INSIDE = ["user::rwx", "group::rwx", "other::---", *BELOW]
+    TOP = ["user::rwx", "user:root:--x", "group::rwx", "mask::rwx", "other::---", *BELOW]
+
+    def access(directory):
+        return machine.succeed(f"getfacl -cp {directory}").split()
+
+    @part("root without the right to pass modes can enter a folder, and not list it")
+    def enters():
+        # Such as Samba, when it closes a share.
+        weak = "setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search "
+        assert access(path) == TOP, access(path)
+        machine.succeed(f"{weak} bash -c 'cd {path}'")
+        machine.fail(f"{weak} ls {path}")
+        machine.fail(f"{weak} touch {path}/new")
+        # A folder of an earlier version gets the entry when the broker starts, also in Removed.
+        old = ask(f"create --name Earlier --limit {gib}")["id"]
+        ask(f"remove {old} --confirm Earlier")
+        place = f"/persist/folders/{old}/data"
+        for each in (path, place):
+            machine.succeed(f"setfacl --remove u:0,m {each} && chmod 2770 {each}")
+            assert access(each) == INSIDE, access(each)
+        machine.fail(f"{weak} bash -c 'cd {path}'")
+        machine.succeed("systemctl restart anima-folders-broker.service")
+        # The first answer comes after that work.
+        ask("list")
+        assert access(path) == TOP and access(place) == TOP, access(place)
+        machine.succeed(f"test $(stat -c %a:%u:%g {path}) = 2770:60600:60600")
+        machine.succeed(f"test $(stat -c %a:%u:%g /persist/folders/{films}) = 750:0:60600")
+        ask(f"purge {old} --confirm Earlier")
+
     @part("applications and people can change each other's files, and a stranger none")
     def works_together():
         machine.succeed(as_files(f"umask 022; echo app > {path}/app"))
@@ -161,7 +192,7 @@ pkgs.testers.runNixOSTest {
         request("make-directory", "name_taken", id=browse, path="Season 1")
         season = f"\"{place}/Season 1\""
         machine.succeed(f"test $(stat -c %a:%u:%g {season}) = 2770:60600:60600")
-        assert machine.succeed(f"getfacl -cp {season}") == machine.succeed(f"getfacl -cp {place}")
+        assert access(season) == INSIDE and access(place) == TOP, access(place)
         machine.succeed(as_files(f"umask 022; echo app > {season}/app"))
         machine.succeed(f"su person -c 'umask 022; echo person > {season}/person'")
         machine.succeed(as_files(f"ln -s /persist/elsewhere {place}/out"))
@@ -265,6 +296,7 @@ pkgs.testers.runNixOSTest {
         old = ask(f"restore-point restore {films} {point} --name Old")["id"]
         copy = ask(f"show {old}")["path"]
         machine.succeed(f"grep app {copy}/app && grep changed {path}/app")
+        assert access(copy) == TOP, access(copy)
         machine.succeed(as_files(f"echo new > {copy}/new"))
         assert ask(f"show {old}")["access"] == []
 

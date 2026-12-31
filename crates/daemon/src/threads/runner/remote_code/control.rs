@@ -49,7 +49,7 @@ impl Runner {
         mut commands: Vec<Delivered>,
         enrollment: &crate::config::Config,
     ) {
-        commands.sort_by_key(|row| !matches!(row.payload, Payload::Stop { .. }));
+        commands.sort_by_key(|row| !row.payload.is_stop());
         let home = self.remote_home();
         let store = Store::at(&home);
         let mut stops = Vec::<&Delivered>::new();
@@ -63,7 +63,7 @@ impl Runner {
             }
             match self.admit_remote(&store, command, enrollment) {
                 Ok(Admission::Effect(ticket)) => {
-                    if matches!(command.payload, Payload::Stop { .. }) {
+                    if command.payload.is_stop() {
                         stops.push(command);
                     }
                     let (back, response) = socket::internal_caller();
@@ -85,6 +85,9 @@ impl Runner {
         command: &Delivered,
         enrollment: &crate::config::Config,
     ) -> Result<Admission, crate::remote_code::StoreError> {
+        if matches!(command.payload, Payload::StopTree) {
+            return store.admit_tree(command, enrollment, self.stoppable(command.thread));
+        }
         let eligible = self
             .remote
             .live
@@ -124,6 +127,15 @@ impl Runner {
         store.admit(command, Some(&live))
     }
 
+    /// Whether the hub may end `thread`, which can have ended before.
+    fn stoppable(&self, thread: Uuid) -> Result<(), Cause> {
+        let known = self.threads.get(&thread).ok_or(Cause::ThreadUnknown)?;
+        self.remote_policy(&self.remote_home())
+            .filter(|policy| policy.publishable(&known.row.folder))
+            .map(|_| ())
+            .ok_or(Cause::FolderNotPermitted)
+    }
+
     async fn apply_remote(&mut self, command: &Delivered, back: socket::Caller) {
         let thread = command.thread;
         let outcome = match &command.payload {
@@ -136,6 +148,10 @@ impl Runner {
             } => {
                 self.answer_remote((thread, request), answer, back.clone())
                     .await
+            }
+            Payload::StopTree => {
+                self.stop_tree(thread, back.clone()).await;
+                Ok(())
             }
             Payload::Stop {
                 target: Target::End { .. },

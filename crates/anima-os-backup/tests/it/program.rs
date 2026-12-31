@@ -45,3 +45,28 @@ fn a_request_is_read_from_the_standard_input() {
     }
     assert_eq!(message(read), "Choose a name of 1 to 64 characters.");
 }
+
+/// The keys of passwords can be in its memory, and a person can start it in a terminal.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_crash_writes_no_memory_to_a_file() {
+    let mut program = Command::new(env!("CARGO_BIN_EXE_anima-os-backup"))
+        .args(["place", "add", "--input-fd", "0"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let limits = format!("/proc/{}/limits", program.id());
+    // It waits for its input. Before that it may need a moment to start.
+    let closed = (0..100).any(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        let limits = std::fs::read_to_string(&limits).unwrap();
+        let core = limits.lines().find(|line| line.contains("core file"));
+        let words: Vec<_> = core.unwrap().split_whitespace().collect();
+        words[4..6] == ["0", "0"]
+    });
+    drop(program.stdin.take());
+    program.wait().unwrap();
+    assert!(closed);
+}

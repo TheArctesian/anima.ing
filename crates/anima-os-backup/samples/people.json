@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "copy": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+    "people": [
+      {
+        "name": "Anna",
+        "folders": [
+          {
+            "id": "0199a0b1-1111-7aaa-8bbb-000000000001",
+            "name": "Photos",
+            "right": "write",
+            "folder": {
+              "id": "0199b1c2-aaaa-7d11-a2b3-1c2d3e4f5a6b",
+              "name": "Photos (restored 2026-12-30)"
+            }
+          },
+          {
+            "id": "0199a0b1-1111-7aaa-8bbb-000000000002",
+            "name": "Films",
+            "right": "read",
+            "folder": null
+          }
+        ]
+      },
+      {
+        "name": "Ben",
+        "folders": []
+      }
+    ],
+    "present": 0
+  }
+}

@@ -291,6 +291,11 @@ new enrollments. Changing policy and accepting a fix serialize on the device row
 Disabling deletes the current estimate in the same transaction. Manual settings,
 groups and system or GPS observations remain independent. Device deletion cascades.
 
+Migration 2240 adds agent_threads.launches.stop_asked_at (WKS-055, R-999): since when the hub stops the launch. The stop
+stands while the launch can have a thread that the hub controls (`evidence` null or `created`, not `withdrawn`, not `control_closed`).
+It also adds workstreams.piece_starts.stopped: the person stopped the workstream while the start waited, so it does not count as a failed start.
+It also adds agent_threads.start_offers.tree_stops (WKS-058): the last claim of the computer said that it ends a thread with each thread below it. agent_threads.launches.tree_stop_asked_at: since when the hub ends the threads below the thread of the launch; null when the computer answered. agent_threads.launches.tree_stop_refused: the computer does not know that thread any more, so the hub does not ask again.
+
 Migration 2239 adds agent_threads.start_offers.lead_tools (WKS-049, R-989): the last claim of the computer said that
 it can give a run the tools of a lead. False for a computer that does not say it.
 

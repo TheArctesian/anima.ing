@@ -175,6 +175,7 @@ fn quoted(text: &str) -> String {
 
 /// A start that is written, and that the computer does not see yet.
 pub(super) struct Ready {
+    of: WorkstreamId,
     launch: Uuid,
     spot: Spot,
     prompt: String,
@@ -245,6 +246,7 @@ pub(super) async fn prepare(
     store::keep_call(&mut *conn, (run, &start.key), Thing::Start(launch)).await?;
     let entry = trail::piece_started(run, workstream.id, (piece.id, launch, spot.device()));
     let ready = Ready {
+        of: workstream.id,
         launch,
         spot,
         prompt,
@@ -260,12 +262,23 @@ impl Ready {
         db: &PgPool,
         starts: &PieceStarts,
     ) -> Result<Option<Done>, Error> {
+        const STOPPED: &str =
+            "The person changed or stopped this work at this moment. Nothing was started.";
         const NOT_TAKEN: &str = "The computer did not take the piece. Try again later.";
-        if starts.queue(self.launch, &self.spot, self.prompt).await != Queued::No {
-            return Ok(None);
+        // The lock holds back a stop of the workstream until it can see the launch (WKS-054).
+        let mut tx = db.begin().await?;
+        store::lock_row(&mut *tx, self.of).await?;
+        if store::may_start(&mut *tx, self.launch).await? != Some(true) {
+            store::remove_start(&mut *tx, self.launch).await?;
+            tx.commit().await?;
+            return Ok(Some(Done::refused(STOPPED)));
         }
-        store::remove_start(db, self.launch).await?;
-        Ok(Some(Done::refused(NOT_TAKEN)))
+        let taken = starts.queue(self.launch, &self.spot, self.prompt).await != Queued::No;
+        if !taken {
+            store::remove_start(&mut *tx, self.launch).await?;
+        }
+        tx.commit().await?;
+        Ok((!taken).then(|| Done::refused(NOT_TAKEN)))
     }
 }
 

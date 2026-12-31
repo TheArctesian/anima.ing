@@ -35,6 +35,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
 | HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
+| HT-550 | Sharing on the home network with real computers (OS3-R38) | An Anima OS computer with a screen and an image that holds OS3-R38, a Mac, a Windows computer and a phone on the home network, a second Wi-Fi with another router, and a backup drive | Open |
+| HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) | An Anima OS computer with an image that holds OS3-R30, its owner password and a screen; one whose Docker check fails on the device page, if there is one | Open |
 | HT-539 | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
@@ -410,6 +412,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
 | HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) | A hub and a daemon of this work, a bot whose runs start (HT-356), and a notification channel | Open |
 | HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of WK5, which starts the lead | Open |
+| HT-551 | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) | A hub and daemons of this work, HT-549 done, and two computers | Open |
 | HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 
@@ -15329,6 +15332,29 @@ What the gates do not cover: a real USB drive, a real old server and the package
 8. Take the drive of a real Windows computer (NTFS), once pulled out while Windows ran and once after a normal shutdown with fast start on. Expected: each time the check warns that the newest files can be missing. After a full shutdown (hold Shift) there is no warning.
 9. Pull a Linux drive (ext4) out of a running computer. Expected: the server refuses it and says to eject it on that or another Linux computer. After that the copy works.
 
+## HT-550 — Sharing on the home network with real computers (OS3-R38)
+
+Status: Open. Task OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real Mac, Windows computer or phone, a real router, and the packaged console. The browser tests use sample answers.
+
+1. Open Folders, then Sharing. Expected: "Nobody can open a folder yet", and no address to connect to.
+2. Choose Add a person. Write the suggested password on paper with its hyphens. Give one folder "Can open" and another "Can change". Expected: the person is in the list, and the page says that no home network is chosen.
+3. Choose the home network. Expected: a warning not to choose a network of other people, and the kind and the address of each network. After the choice: "Sharing is on", with the address for Mac, Windows and Linux.
+4. On the Mac, in Finder, choose Go, then Connect to Server, and type the address. Sign in with the name and the password. Expected: only the two folders. A file can be saved in one and not in the other.
+5. On the Windows computer, type the address in File Explorer and sign in. Expected: the same as in step 4. Repeat it with a wrong password. Expected: no access.
+6. On the phone, connect to the same address in the file application. Expected: the same two folders. Write down the application and the result; the page does not promise a phone.
+7. Copy a large file from the Mac. In this time, give another person a new password. Expected: the page said before that connections drop. The copy stops or waits, and the Mac connects again.
+8. Take one folder away from the person. Expected: the warning shows before Save. The folder goes from the Mac and the Windows computer.
+9. Rename a shared folder. Expected: the same warning, and the new name on the computers. Then give it a name with `#`. Expected: its page and Sharing say that it cannot be shared and why.
+10. Connect the phone to the other Wi-Fi and try the address. Expected: no answer.
+11. Connect the server to the other Wi-Fi and remove its cable. Wait one minute. Expected: "The server is not on your home network", and nobody can connect. Connect it at home again. Expected: sharing is on again without a choice.
+12. Choose Stop sharing. Expected: no computer can connect, and the people stay in the list.
+13. Make a backup. On a server with no people, bring the folders back, then open People in this copy. Expected: each person, right and folder name of now. After the restore, the page says that sharing stays off. Choose the network and sign in with the old password. Expected: it works.
+14. Do steps 2 and 3 with the keyboard only, and one time with text of 200%. Expected: each control can be reached and nothing is cut.
+
+Result: Open.
+
 ## HT-544 — Home and Drives on an installed Anima OS (OS3-R35)
 
 Status: Open. Task OS3-R35 of [spare-computer-os.md](proposals/spare-computer-os.md).
@@ -15423,6 +15449,30 @@ What the gates do not cover: a real Claude Code or Codex that uses the tools, a 
 5. Take the lead away from the workstream while it runs, then ask it to read the workstream. Expected: its tool does not work, and it says so.
 6. Look at the audit log. Expected: one entry for each change, by the bot, with no title, question or reason.
 7. Do step 1 again with the other agent program, and on a Mac.
+
+Result: Open.
+
+## HT-551 — Stop everything ends each agent of a workstream, also on a computer that was off (WK9)
+
+Status: Open. Task WK9 of [workstreams.md](proposals/workstreams.md), WKS-029 and WKS-054 to WKS-058. Do HT-549 first.
+
+What is built: `anima code stream stop <name>` pauses a workstream and ends each agent that the hub started for it. The hub keeps the stop for a
+computer that is off, with no end time.
+
+What the gates do not cover: a real agent program that ends in the middle of its work, and a real computer that sleeps for hours.
+
+1. In a workstream of the level Work, let the lead start agents on two computers. While both work, run `anima code stream stop <name>`.
+   Expected: the state is PAUSED and "Stop sent" names each thread. In one minute no agent program of the workstream runs on the two computers.
+2. Run the command again. Expected: each list says none.
+3. Make the workstream active. Expected: a new run of the lead can start, and no old agent goes on.
+4. Let two agents work again. Disconnect one computer from the network, wait one minute and run the command. Expected: "Waits for its
+   computer" names the thread of that computer.
+5. Leave it disconnected for more than 20 minutes, then connect it. Expected: in one minute its agent program ends.
+6. Start a thread yourself at a computer, link it to a piece, let it work and run the command. Expected: "Stop it at its computer" names it,
+   and it goes on.
+
+Not in these steps: the end of the threads below an agent (WKS-058). An agent that the hub starts does not have the tools that start them yet,
+so there is nothing to see. The task that gives it these tools (TH193) adds that step.
 
 Result: Open.
 

@@ -6,7 +6,7 @@ mod error;
 mod input;
 mod types;
 
-pub use self::changes::Mutation;
+pub use self::changes::{Mutation, StopMutation};
 pub(super) use self::error::to_graphql;
 
 use async_graphql::{Context, ID, Object, Result};

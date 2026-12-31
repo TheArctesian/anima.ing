@@ -30,8 +30,8 @@ pub(super) struct ThreadOffer {
     missing_tools: Vec<String>,
     #[serde(default)]
     native_profile: i16,
-    #[serde(default)]
-    lead_tools: bool,
+    #[serde(flatten)]
+    can: remote::Abilities,
     types: Vec<String>,
     kinds: Vec<String>,
 }
@@ -286,12 +286,7 @@ async fn offer_thread(
     remote::replace_targets(
         conn,
         owner,
-        (
-            offered,
-            offer.enabled(),
-            &offer.thread_models,
-            offer.lead_tools,
-        ),
+        (offered, offer.enabled(), &offer.thread_models, offer.can),
         at,
     )
     .await?;

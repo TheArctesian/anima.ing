@@ -1,4 +1,4 @@
-use super::{NOW, Server, shown};
+use super::{NOW, SAME, Server, shown};
 use crate::{Error, Request, answer::answer, folders::files::enter, request::Kind};
 use serde_json::{Value, json};
 use std::{
@@ -210,7 +210,15 @@ fn a_new_directory_gets_the_access_of_the_folder_or_does_not_stay() {
         .make_directory(id, "Season 1/Extras")
         .unwrap();
     let made = fs::canonicalize(files.join("Season 1/Extras")).unwrap();
-    assert_eq!(server.drive.shared.borrow().last(), Some(&made));
+    assert_eq!(server.drive.shared.borrow().last(), Some(&(made, false)));
+
+    // A folder of an earlier version gets it when the broker starts, also in Removed.
+    let top = (fs::canonicalize(&files).unwrap(), true);
+    assert_eq!(server.drive.shared.take()[0], top);
+    server.folders.remove(id, "Films", NOW).unwrap();
+    assert_eq!(server.folders.settle(), SAME);
+    assert_eq!(server.drive.shared.take(), [top]);
+    server.folders.undelete(id).unwrap();
 
     let taken = server.folders.make_directory(id, "a.mkv");
     assert_eq!(taken.unwrap_err().code(), "name_taken");

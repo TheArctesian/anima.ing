@@ -263,8 +263,10 @@ finds an entry that a union kept two times (`decision-row-twice`, `finding-twice
 mockups have one record for each mockup (`docs/mockup/records/`, PLN-019), and the table of
 `docs/mockup/README.md` is generated from them by `bun run register`, so two interface branches conflict only
 when both compared the same mockup. The merge settles that (`src/merge/mockups.ts`, from `finish.ts`): it keeps
-the record whose comparison is at the later commit (`git merge-base --is-ancestor`; with no order, the one of
-the branch), writes the table again, and the documents gate on the merge commit checks the kept comparison. A
+the lines "Compared" of both sides, the later one last (`git merge-base --is-ancestor`; with no order, the one of
+the branch); when the sides differ in another field too, it keeps the later record whole. Then it writes the table
+again, and the documents gate on the merge commit passes a layout file that is as one of the latest comparisons saw
+it (`src/documents/screens.ts`): a file that both sides changed is as neither saw it, so it needs a new comparison. A
 branch that still changes the table of before the records is settled the same way: each row that it changed
 after the merge base becomes its record. Two branches that each add a record touch the same lines of the
 generated table: the merge takes neither table, merges the parts of the index that a person writes three ways

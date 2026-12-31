@@ -39,12 +39,12 @@ window.AnimaFolderPage = (() => {
   const bringLink = () => section({title: 'Files somewhere else?', children: html`<div class="card">${linkRow({glyph: 'download', title: 'Bring over', detail: 'Copy folders from a drive or an old server', data: {action: 'bring-open'}})}</div>`});
 
   function folders(view) {
-    const {value, can, loading, work} = view;
+    const {value, can, loading, work, sharing} = view;
     const active = value.folders.filter(folder => !folder.removed);
     const gone = value.folders.filter(folder => folder.removed);
     const list = active.length ? html`<ul class="card folder-list">${active.map(folder => folderRow(folder, view))}</ul>`
       : html`<div class="card" data-no-folders><strong>No folders yet</strong><p>Make a folder for files that you want to keep on this server.</p>${can('folder-create') ? action({label: 'New folder', action: 'folder-create', glyph: 'add', tone: 'primary'}) : ''}</div>`;
-    const side = html`${can('bring-status') ? bringLink() : ''}${removed(gone, view)}`;
+    const side = html`${sharing}${can('bring-status') ? bringLink() : ''}${removed(gone, view)}`;
     return html`${top({title: 'Folders', detail: active.length ? several(active.length, 'folder', 'folders') : '', actions: html`${
       can('folder-create') && active.length ? action({label: 'New folder', action: 'folder-create', glyph: 'add', tone: 'primary'}) : ''}${refresh(loading)}`})}${told(view.told)}${old(view)}${
       can('folder-create') ? '' : notice({title: 'This version of Anima OS can show the folders and cannot change them.'})}<div class="home-grid backup-grid"><div class="home-main">${work}${
@@ -76,7 +76,7 @@ window.AnimaFolderPage = (() => {
     const {detail, known, files, can, loading} = view;
     const shown = detail?.folder ?? known;
     const change = (label, name, tone) => can(name === 'folder-limit' ? 'folder-set-limit' : name) ? button(label, name, shown.id, tone) : '';
-    const side = detail ? html`${space(detail.folder, view)}${points(detail, view)}` : view.problem
+    const side = detail ? html`${space(detail.folder, view)}${detail.folder.removed ? '' : view.access}${points(detail, view)}` : view.problem
       ? notice({tone: 'warning', live: true, title: 'This folder could not be read.', line: view.problem}) : html`<p role="status">Reading the folder…</p>`;
     return html`${top({title: shown ? visible(shown.name) : 'Folder', back: true, actions: html`${
       shown ? html`${change('Rename', 'folder-rename')}${change('Change the limit', 'folder-limit')}` : ''}${refresh(loading)}${shown ? change('Remove', 'folder-remove', 'danger') : ''}`})}${told(view.told)}${

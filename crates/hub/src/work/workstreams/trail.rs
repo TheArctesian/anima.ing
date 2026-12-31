@@ -6,6 +6,7 @@
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
+use super::Stopped;
 use super::model::{Course, Decision, Definition, Link, Piece, Standing, Workstream};
 use crate::{
     fleet::events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
@@ -117,6 +118,21 @@ pub fn state_set(workstream: &Workstream) -> TrailEntry {
     };
     let change = json!({ "state": workstream.course.as_str(), "revision": workstream.revision });
     entry(workstream.id, (action, "workstream.state"), did, change)
+}
+
+/// `workstream.stop`: the threads whose computer has the stop, the ones that wait for their computer, and
+/// the ones that the hub cannot stop.
+#[must_use]
+pub fn stopped(stop: &Stopped) -> TrailEntry {
+    let change = json!({
+        "state": stop.workstream.course.as_str(),
+        "revision": stop.workstream.revision,
+        "stopped": ids(&stop.stopped),
+        "waiting": ids(&stop.waiting),
+        "notStopped": ids(&stop.not_stopped),
+    });
+    let action = (AuditAction::End, "workstream.stop");
+    entry(stop.workstream.id, action, "everything stopped", change)
 }
 
 /// `workstream.delete`: how many pieces and decisions went with it.

@@ -53,6 +53,9 @@ pub(super) struct PlaceSettings {
 }
 
 pub(super) const SETTINGS: &str = "settings.json";
+/// No settings of a server are larger.
+pub(super) const SETTINGS_LIMIT: usize = 1024 * 1024;
+pub(super) const PEOPLE: &str = "people of the shared folders, with their passwords";
 const SERVER: &str = "Server settings";
 
 impl Backup<'_> {
@@ -65,7 +68,7 @@ impl Backup<'_> {
         let mut things = Vec::new();
         for source in sources(&folders)? {
             if thing.is_none_or(|wanted| *wanted == source.thing) {
-                things.push(planned(source));
+                things.push(planned(source, self.has_people()));
             }
         }
         if things.is_empty() {
@@ -166,13 +169,14 @@ pub(super) fn left_out(thing: &Thing) -> Vec<LeftOut> {
         return Vec::new();
     }
     vec![LeftOut {
-        name: "passwords and keys".into(),
+        name: "passwords and keys of the server".into(),
         why: "A new server makes its own.".into(),
         intended: true,
     }]
 }
 
-fn planned(source: Source) -> PlannedThing {
+fn planned(source: Source, has_people: bool) -> PlannedThing {
+    let with_people = has_people && source.folder.is_none();
     let part = match &source.folder {
         Some(folder) => PlannedPart {
             name: "files".into(),
@@ -183,11 +187,15 @@ fn planned(source: Source) -> PlannedThing {
             bytes: None,
         },
     };
+    let people = with_people.then(|| PlannedPart {
+        name: PEOPLE.into(),
+        bytes: None,
+    });
     PlannedThing {
         left_out: left_out(&source.thing),
         thing: source.thing,
         name: source.name,
-        parts: vec![part],
+        parts: [part].into_iter().chain(people).collect(),
         stops: Vec::new(),
     }
 }

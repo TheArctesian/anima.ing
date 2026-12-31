@@ -8,6 +8,7 @@ crates=(
   anima-applications anima-osd anima-os-session anima-os-update anima-os-install
   anima-os-maintenance anima-os-execution anima-os-storage anima-os-hardware
   anima-os-backup anima-os-bring-over anima-os-disks anima-os-folders anima-os-jobs
+  anima-os-sharing
   agent-threads anima-applications-wire compose-rules daemon-core oci-artifact
   power redaction remote-login
 )

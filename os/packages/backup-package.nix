@@ -2,6 +2,7 @@
 let
   restic = import ./restic-package.nix { inherit pkgs; };
   folders = import ./folders-package.nix { inherit pkgs workspaceRoot; };
+  sharing = import ./sharing-package.nix { inherit pkgs workspaceRoot; };
   binary = (import ./rust-package.nix {
     inherit pkgs workspaceRoot;
     name = "anima-os-backup";
@@ -21,7 +22,7 @@ let
   };
 in pkgs.writeShellApplication {
   name = "anima-os-backup";
-  runtimeInputs = [ folders pkgs.coreutils pkgs.docker pkgs.util-linux ];
+  runtimeInputs = [ folders sharing pkgs.coreutils pkgs.docker pkgs.util-linux ];
   # In a mount space of its own each mount goes away with the program, also after a crash. The
   # system sees none of them, and a drive that the system unmounts goes away here too.
   text = ''

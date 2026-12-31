@@ -60,6 +60,7 @@ async function recoverAddress(page: Page) {
   await capture(page, 'invalid-host');
   await address.fill(stored);
   await address.press('Tab');
+  await expect(address).not.toBeFocused();
   await expect(address).not.toHaveAttribute('aria-invalid', 'true');
   await expect(device.getByText('Not saved', { exact: true })).toHaveCount(0);
   await expect(address).toHaveAccessibleDescription('Host name or IP address.');
@@ -75,6 +76,10 @@ async function dismissSuggestion(web: Locator) {
     await route.fulfill({ json: { data: { dismissWebInterfaceSuggestion: suggestion.checkId } } });
   });
   const dismiss = web.getByRole('button', { name: 'Dismiss Panel' });
+  // Let the device rows above Web interfaces settle before centering the suggestion.
+  await expect(page.getByText('Reading daemon state.', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Install or update the Anima daemon on this device to use this.', { exact: true })).toBeVisible();
+  await dismiss.scrollIntoViewIfNeeded();
   await reveal(dismiss);
   await reachable(web.getByRole('button', { name: 'Add Panel' }));
   const url = web.getByText(suggestion.url, { exact: true });
