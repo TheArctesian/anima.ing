@@ -1,12 +1,13 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
+import { approved, passed } from '../../src/coverage/artifacts.ts';
 import { assess, type Case, type Review } from '../../src/coverage/register.ts';
 
 const source = { path: 'apps/client/src/lib/nav/Nav.svelte', fingerprint: 'surface', blob: 'source' };
 const commit = 'a'.repeat(40);
 const frame = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 
-function example() {
+function example(configuration = 'dark', id = 'sidebar') {
   const files = new Map<string, Buffer>();
   function put(value: object) {
     const bytes = Buffer.isBuffer(value) ? value : Buffer.from(JSON.stringify(value));
@@ -14,8 +15,8 @@ function example() {
     files.set(id, bytes);
     return id;
   }
-  const binding = { scenario: 'sidebar', steps: 'Open Settings', blob: 'harness' };
-  const scenario = { scenario: binding.scenario, configuration: 'dark', state: 'expanded', expected: 'Names visible' };
+  const binding = { scenario: id, steps: 'Open Settings', blob: 'harness' };
+  const scenario = { scenario: binding.scenario, configuration, state: 'expanded', expected: 'Names visible' };
   const target = { ...binding, ...scenario, path: source.path, fingerprint: source.fingerprint, commit, platform: 'web' };
   const decision = { decision: 'approved' as const, reviewer: 'Alex', date: '2026-12-24' };
   const image = put(frame);
@@ -28,9 +29,9 @@ function example() {
   const item: Case = { ...scenario, review: { ...decision, before, after }, regression: { ...run, evidence: put(report) } };
   const record: Review = {
     ...source, commit, platform: 'web', owner: 'DS-03', trigger: binding.steps, capability: 'Signed in',
-    configurations: ['dark'], states: ['expanded'], bindings: [binding], cases: [item], exclusions: [],
+    configurations: [configuration], states: ['expanded'], bindings: [binding], cases: [item], exclusions: [],
   };
-  const inventory = { sha: commit, scenarios: new Map([['sidebar', binding.blob]]), records: [record] };
+  const inventory = { sha: commit, scenarios: new Map([[binding.scenario, binding.blob]]), records: [record] };
   const artifacts = (id: string) => files.get(id);
   const check = () => assess(source, { ...inventory, artifacts });
   return { check, inventory, put, files, image, log, capture, report, item, record, before, after, decision, run };
@@ -90,4 +91,21 @@ test('component declarations cannot fill application cases or certify rendered o
   expect(check()).toMatchObject({ scenarios: true, design: false, regression: false });
   Object.assign(item, { engine: 'webkit' });
   expect(check()).toMatchObject({ scenarios: false, design: false, regression: false });
+});
+
+test('a browser binding cannot satisfy the component fixture configuration even with matching evidence', () => {
+  const id = 'browser:apps/client/browser/demo.spec.ts:focus';
+  const { check } = example('Vitest component fixture', id);
+  expect(check()).toMatchObject({
+    scenarios: false, design: false, regression: false, gaps: ['expanded / Vitest component fixture'],
+  });
+});
+
+test('fixture-labelled evidence is ineligible even when read outside matrix assessment', () => {
+  for (const id of ['browser:demo.spec.ts:focus', 'swift:DemoTests:focus']) {
+    const { files, record, item } = example('Vitest component fixture', id);
+    const read = (digest: string) => files.get(digest);
+    expect(approved(read, record, item)).toBe(false);
+    expect(passed(read, record, item)).toBe(false);
+  }
 });
