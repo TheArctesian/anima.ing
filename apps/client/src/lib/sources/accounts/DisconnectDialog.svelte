@@ -15,7 +15,7 @@
   let choice = $state<'keep' | 'delete'>('keep');
 </script>
 
-<Modal open title="Disconnect {label}" describedBy="{ids}-about" preset="sm" onClose={onCancel}>
+<Modal open solid title="Disconnect {label}" describedBy="{ids}-about" preset="sm" onClose={onCancel}>
   <p id="{ids}-about">
     The hub deletes its {sourceName} key and stops reading. Choose what happens to the records already read.
   </p>
