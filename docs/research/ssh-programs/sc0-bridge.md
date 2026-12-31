@@ -1,13 +1,14 @@
 # SC0: a prototype of the bridge for SSH programs
 
-Version 0.1, 2026-12-31. Task SC0 of [cli-mcp-plan.md](../../plans/cli-mcp-plan.md) Section 19. This record adds no
-requirement (PLN-010). It is not complete: no graphical program is tested, and no tool ran on the device after its installation.
+Version 0.2, 2026-12-31. Task SC0 of [cli-mcp-plan.md](../../plans/cli-mcp-plan.md) Section 19. This record adds no
+requirement (PLN-010). It is not complete: no graphical program is tested.
 
 ## 1. The test
 
 A Linux laptop (OpenSSH 10.6) and an Intel Mac (macOS 15.8) of one hosted hub. The prototype is a script of about 120 lines
 that does not merge. OpenSSH starts it as `ProxyCommand`. It answers SSH on its standard input and output, and it runs
-`anima ssh DEVICE -- COMMAND` (RA-091) for each channel. The hub did not change. The SSH configuration was in a separate folder.
+`anima ssh DEVICE -- COMMAND` (RA-091) for each channel. The hub did not change. The SSH configuration was first in a separate
+folder, then in `~/.ssh/config` of the laptop, which had none before.
 
 | Function | How the prototype does it | Result |
 | --- | --- | --- |
@@ -16,6 +17,8 @@ that does not merge. OpenSSH starts it as `ProxyCommand`. It answers SSH on its 
 | SFTP, 1 MB in each direction | A command that starts the `sftp-server` of macOS | Passed, the same bytes, 21.6 s |
 | A forward to a loopback port of the device | A command that starts `nc` | Passed |
 | A forward to a different host | Refused in the bridge | Passed, refused |
+| A forward from a port of the device to the laptop (`ssh -R`) | Refused in the bridge | Refused, as CMD-050 says |
+| `ssh` with the short `PATH` of a desktop application | The full path of `anima` in the bridge | Passed |
 | Five commands at the same time in one connection (`ControlMaster`) | Five sessions | Passed |
 | A terminal with a command | An `anima ssh` terminal that types the command | A terminal opened. K4 has no command with a terminal |
 | No question about a key or a password | Its own host key and file of known hosts | Passed |
@@ -38,9 +41,10 @@ reached the hub through a relay. `ControlMaster` does not help, because each cha
 
 | Program | Result |
 | --- | --- |
-| Herdr 0.9.5 | Tested to its installation. `herdr --remote <name>` found the name, recognised the Mac and asked to install its server. The answer was no. It ran 6 commands one after the other: 25 s. It gives its own `-F` file that includes the configuration of the person, and it uses `ControlMaster` and `/bin/sh -s` |
+| Herdr 0.9.5 | Passed. `herdr --remote <name>` found the name, recognised the Mac, installed its server and opened its window. A command typed in it ran on the Mac, and its result came back in 0.46 s. The first connection needed 87 s, of which 35 s sent the server. The next one needed 25 s, for 7 commands one after the other. It gives its own `-F` file that includes the configuration of the person, and it uses `ControlMaster` and `/bin/sh -s` |
+| Codex 0.180.0 | The part on the device passed. `codex app-server` started on the Mac through `ssh` and answered in 4.2 s, then in 0.6 s for each request. The Mac has no sign-in, so no task ran. The graphical program was not run. Its code runs `codex app-server proxy` on the device, waits for a `ProxyCommand` that needs the `PATH` of the shell, and turns off `ControlMaster` for a new connection. For its desktop tools it also opens a forward with `-R`, which the bridge refuses. A function with the name `connectWithDesktopMcpFallback` suggests that it continues without them. That is not tested |
+| Claude Code | Not run. The code of its desktop application reads `ProxyCommand` and has two ways to connect: the `ssh` of the computer and its own SSH library |
 | T3 Code | Not run. Its source (`packages/ssh`, read on 2026-12-31) reads `~/.ssh/config` with `Include`, runs the `ssh` of the computer, sends its script to `sh -s`, and connects to a server on a loopback port of the device. The bridge carries each of these |
-| Codex, Claude Code | Not run. Both need their graphical program, an entry in the real SSH configuration of the person, and an installation and a sign-in on the device |
 
 ## 4. What the build must do
 
