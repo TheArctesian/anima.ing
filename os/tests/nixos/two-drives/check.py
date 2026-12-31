@@ -70,11 +70,15 @@ def holds(guest, *names):
         guest.succeed(f"cd /persist && sha256sum -c {name}.sum")
 
 
-def unchanged(before, after):
-    """The system partition holds the same bytes as before."""
-    images = [json.dumps({"driver": "raw", "offset": SYSTEM_OFFSET, "file": {"driver": "qcow2", "file": {"driver": "file", "filename": str(path)}}})
-              for path in (before, after)]
-    subprocess.run([QEMU_IMG, "compare", *(f"json:{image}" for image in images)], check=True)
+def written(path):
+    """Whether anything was written to the system partition of this drive since its last start."""
+    parts = json.loads(subprocess.check_output([QEMU_IMG, "map", "--output=json", str(path)]))
+    # Depth 0 is the drive itself; what it did not write comes from the drive it was made from.
+    return any(part["depth"] == 0 and part["present"] and part["start"] + part["length"] > SYSTEM_OFFSET for part in parts)
+
+
+def unchanged(path):
+    assert not written(path), f"{path} was written to"
 
 
 def refused(guest, reason):
@@ -169,13 +173,14 @@ for first in ("one", "two"):
     write(guest, "after-scan")
     holds(guest, "first", "on-one", "after-return")
     guest.shutdown()
-    unchanged(pair["two"], disks["two"])
+    assert written(disks["one"]), "the check sees no write on the drive that is used"
+    unchanged(disks["two"])
     returned = disks
 guest, disks = boot("returned-other", one=pair["one"], two=two_alone)
 assert up(guest)[0] == "alone DRIVE-TWO old-copy"
 holds(guest, "first", "on-two")
 guest.shutdown()
-unchanged(pair["one"], disks["one"])
+unchanged(disks["one"])
 guest, disks = boot("returned-late", one=one_alone, two=pair["two"], late=("two",))
 guest.wait_for_console_text("Choose the drives that start Anima OS")
 time.sleep(20)
@@ -184,7 +189,7 @@ assert up(guest)[0] == "alone DRIVE-ONE old-copy"
 holds(guest, "first", "on-one")
 write(guest, "after-late")
 guest.shutdown()
-unchanged(pair["two"], disks["two"])
+unchanged(disks["two"])
 passed("an old copy that comes back is not used and not changed, whichever drive starts, also when it comes late")
 
 # Add it back, which erases the old copy.
@@ -211,8 +216,8 @@ passed("after the old copy is made new, the other drive may fail")
 for first in ("one", "two"):
     guest, disks = boot(f"split-{first}", one=one_alone, two=two_alone, first=first)
     refused(guest, "each ran without the other")
-    unchanged(one_alone, disks["one"])
-    unchanged(two_alone, disks["two"])
+    unchanged(disks["one"])
+    unchanged(disks["two"])
 passed("two drives that each ran alone stop the start, and neither changes")
 
 # A drive that drops out while the system runs leaves no mark by itself.
@@ -228,13 +233,13 @@ guest, disks = boot("pulled-returned", one=pulled, two=pulled_two, first="two")
 assert up(guest)[0] == "alone DRIVE-ONE old-copy"
 holds(guest, "first", *(f"pulled-{number}" for number in range(5)))
 guest.shutdown()
-unchanged(pulled_two, disks["two"])
+unchanged(disks["two"])
 passed("a drive that dropped out while the system ran is not used again as current")
 
 guest, disks = boot("pulled-split", one=pulled, two=two_alone)
 refused(guest, "each ran without the other")
-unchanged(pulled, disks["one"])
-unchanged(two_alone, disks["two"])
+unchanged(disks["one"])
+unchanged(disks["two"])
 passed("that drive stops the start if it then ran alone")
 
 # A power cut during writes is not a lost drive.
@@ -263,15 +268,15 @@ guest.shutdown()
 foreign = disks["two"]
 guest, disks = boot("foreign", one=IMAGE, two=foreign)
 refused(guest, "Another installation has the same name")
-unchanged(IMAGE, disks["one"])
-unchanged(foreign, disks["two"])
+unchanged(disks["one"])
+unchanged(disks["two"])
 passed("another installation with the same name stops the start, and neither drive changes")
 
 # A drive that somebody copied sector by sector has the same identity as the first.
 guest, disks = boot("cloned", one=pair["one"], two=pair["one"])
 refused(guest, "is a copy of the other")
-unchanged(pair["one"], disks["one"])
-unchanged(pair["one"], disks["two"])
+unchanged(disks["one"])
+unchanged(disks["two"])
 passed("an exact copy of a drive stops the start, and neither drive changes")
 
 print("TWO DRIVES: " + str(len(results)) + " of 13 situations passed")
