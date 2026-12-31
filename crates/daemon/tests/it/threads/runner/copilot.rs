@@ -10,7 +10,7 @@ use super::Kit;
 /// Keeps the names of its environment, then answers as Copilot 1.0.129 does.
 const COPILOT: &str = r#"#!/usr/bin/perl
 $| = 1;
-if ($ARGV[0] eq '--version') { print "GitHub Copilot CLI 1.0.129.\n"; exit; }
+if ($ARGV[0] eq '--version') { exit 1 if $ENV{GH_TOKEN} || $ENV{COPILOT_ALLOW_ALL}; print "GitHub Copilot CLI 1.0.129.\n"; exit; }
 open(my $names, '>', 'started'); print $names join("\n", sort keys %ENV); close($names);
 my $agent = 'https://agentclientprotocol.com/protocol/session-modes#agent';
 while (my $line = <STDIN>) {

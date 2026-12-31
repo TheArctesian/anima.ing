@@ -61,6 +61,7 @@ Each row began with `allow_all` `off`.
 | `.mcp.json`, an agent file or an extension in the repository | Yes | No |
 | A hook file whose name ends in `.JSON` | No | **Yes** |
 | A hook file whose name ends in `.jsonc`, `.txt` or `.yaml` | Yes | No |
+| A hook file whose name begins with a dot (`.json`, `.a.json`) or whose folder does, or a file in a folder named `x.json` | Yes | No |
 | `defaultPermissionMode: allow-all` in the settings of the person | Yes | No |
 | A hook file that appears after the session started | Yes, in that session | No |
 | A repository inside a repository with hook files, also when the inner `.git` is an empty folder, an empty file or a broken link to a folder | Yes | No |
@@ -70,7 +71,7 @@ Each row began with `allow_all` `off`.
 
 **The hooks of a repository are the important row.** The help text says that they run only after the person trusts the folder. A terminal asks for that trust. Over ACP no such question came, and the hooks ran: one with the first prompt, also when the prompt called no tool, and one that allowed the tool call with no question. Before the first prompt, 4 seconds after the session opened, no hook had run. No option of the program that we tried turns them off. Thus the first prompt of a thread in Ask lets the repository run a program on the computer of the person.
 
-In a folder that the person trusted in Copilot, the MCP servers of `.mcp.json` and `.github/mcp.json` started too. That is what the person agreed to in Copilot. The list of trusted folders is in the file that also holds the login, so Anima does not read it.
+In a folder that the person trusted in Copilot, the MCP servers of `.mcp.json` and `.github/mcp.json` started too. An extension in `.github/extensions/` and a language server in `.github/lsp.json` did not start there. What Ask does with the MCP servers is OD-THR171. The list of trusted folders is in the file that also holds the login, so Anima does not read it.
 
 ## 5. What follows for the driver
 
@@ -95,6 +96,10 @@ On 2027-01-01 the real Copilot 1.0.129 ran below the thread runner and the `anim
 | Ask, with a file in `.github/hooks/` | Refused before the program started, with the name of the file. |
 | No sign-in | The thread ended and said which command signs in. |
 | `anima code models` | The model of the test was in the list. |
+
+## 5b. The security review
+
+A separate review of the change on 2027-01-01 read the driver, the runner, the installer and the hub part. It proved no High finding. It had one that could be High: a hook file named only `.json` went past the check. Copilot 1.0.129 does not run such a file (Section 4), and the check now counts it. Corrected too: the question for the version got the variables that a thread does not get; a file name of the repository could put words in the refusal; an answer to a change of the model did not have to confirm the mode; the filter took away settings that hold Copilot back. One finding is a decision of the operator: the MCP servers of a trusted folder (OD-THR171).
 
 ## 6. Not measured
 

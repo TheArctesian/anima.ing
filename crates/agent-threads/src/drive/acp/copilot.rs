@@ -27,7 +27,7 @@ pub static COPILOT: AcpAgent = AcpAgent {
         ],
     }),
     takes: variable,
-    lead: Some("The message of the person:"),
+    lead: Some("Message:"),
     signs_in: Some("login"),
     model_option: "model",
     effort_option: "reasoning_effort",
@@ -53,10 +53,17 @@ fn mode(mode: Mode) -> Option<ModeCall> {
 }
 
 /// A setting of Copilot in the environment can turn its questions off or give it a different
-/// account, and `GIT_DIR` can move the repository whose hooks it runs. Its folders stay.
+/// account, and `GIT_DIR` can move the repository whose hooks it runs. Its folders stay, and so do
+/// the settings with which a person holds it back.
 fn variable(name: &str) -> bool {
     match name {
-        "COPILOT_HOME" | "COPILOT_CACHE_HOME" | "COPILOT_GH_HOST" => true,
+        "COPILOT_HOME"
+        | "COPILOT_CACHE_HOME"
+        | "COPILOT_GH_HOST"
+        | "COPILOT_ALLOW_PROCESS_SPAWN"
+        | "COPILOT_CLI_POLICY_HELPER_FAILURE_MODE"
+        | "COPILOT_DISABLE_LOGIN_SHELL_ENV"
+        | "COPILOT_PLUGIN_DIR_ONLY" => true,
         "GH_TOKEN" | "GITHUB_TOKEN" | "GIT_DIR" | "GIT_WORK_TREE" => false,
         _ => !name.starts_with("COPILOT_"),
     }

@@ -115,3 +115,26 @@ fn thr357_hooks_that_came_after_the_start_stop_the_thread_before_its_prompt() {
     assert!(says(&steps, "hooks for GitHub Copilot"));
     assert_eq!(writes(&steps), Vec::<Value>::new());
 }
+
+#[test]
+fn th261_a_model_answer_that_does_not_confirm_the_mode_sends_no_prompt() {
+    let mut row = row(Program::Copilot);
+    row.mode = Mode::Ask;
+    row.model = Some("fake-model".into());
+    let mut thread = Thread::new(row, None, None);
+    thread.begin("hello");
+    let mut says_id = |thread: &mut Thread, id: &str, result: &Value| {
+        let line = json!({"jsonrpc":"2.0","id":id,"result":result}).to_string();
+        thread.line(&line, &mut counter())
+    };
+    says_id(
+        &mut thread,
+        "copilot-initialize",
+        &json!({"protocolVersion":1}),
+    );
+    hears(&mut thread, NEW);
+    let steps = hears(&mut thread, OFF);
+    assert_eq!(writes(&steps)[0]["params"]["configId"], "model");
+    let steps = says_id(&mut thread, "copilot-model", &json!({}));
+    assert!(!sends_prompt(&steps) && says(&steps, "did not keep the permissions"));
+}

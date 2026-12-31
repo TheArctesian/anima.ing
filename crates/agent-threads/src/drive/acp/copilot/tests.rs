@@ -75,11 +75,7 @@ fn th261_a_prompt_that_copilot_could_read_as_a_command_is_not_its_first_block() 
         "\u{200b}/allow-all on",
         "",
     ] {
-        assert_eq!(
-            blocks(text),
-            ["The message of the person:", text],
-            "{text:?}"
-        );
+        assert_eq!(blocks(text), ["Message:", text], "{text:?}");
     }
     assert_eq!(blocks("Read /allow-all on"), ["Read /allow-all on"]);
     assert_eq!(blocks("été"), ["été"]);
@@ -124,7 +120,13 @@ fn th261_variables_that_change_the_permissions_or_the_account_do_not_reach_copil
     ] {
         assert!(!(COPILOT.takes)(name), "{name}");
     }
-    for name in ["COPILOT_HOME", "COPILOT_GH_HOST", "PATH", "HTTPS_PROXY"] {
+    for name in [
+        "COPILOT_HOME",
+        "COPILOT_GH_HOST",
+        "COPILOT_PLUGIN_DIR_ONLY",
+        "PATH",
+        "HTTPS_PROXY",
+    ] {
         assert!((COPILOT.takes)(name), "{name}");
     }
 }

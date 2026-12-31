@@ -59,6 +59,7 @@ impl Runner {
                 // One ask for each copy at a time: a later start waits for the same answer.
                 let asked = self.asks.open.values().any(|open| open.path == asking.path);
                 let env = login::with_folder_of(self.env.clone(), &asking.path);
+                let env = login::taken(asking.new.program, env);
                 let (path, copies) = (asking.path.clone(), asking.copies.clone());
                 let ask = async move {
                     let load = super::silence::load().await;

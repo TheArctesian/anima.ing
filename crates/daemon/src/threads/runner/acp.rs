@@ -187,6 +187,11 @@ impl Acp {
                 self.model();
                 Vec::new()
             }
+            Setup::Model | Setup::Effort
+                if !self.agent.keeps(&result["configOptions"], self.row.mode) =>
+            {
+                self.fails(self.mode_lost())
+            }
             Setup::Model => {
                 self.effort();
                 Vec::new()

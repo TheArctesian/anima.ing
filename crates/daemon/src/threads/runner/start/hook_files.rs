@@ -37,12 +37,22 @@ pub(in crate::threads::runner) fn refusal(
         Ok(None) => None,
         Ok(Some(file)) => Some(format!(
             "This repository has hooks for {name} ({}). They can allow commands without asking you, so Ask cannot start here. Choose Full access, or remove the hooks.",
-            file.display()
+            shown(&file, files.folder)
         )),
         Err(()) => Some(format!(
             "Anima could not read if this repository has hooks for {name}. Hooks can allow commands without asking you, so Ask cannot start here. Choose Full access, or correct the files in .github and .claude."
         )),
     }
+}
+
+/// The path of `file` for the sentence of Anima, or only `folder`: the repository chose the name, and
+/// a name can hold words, new lines or marks that do not show.
+fn shown(file: &Path, folder: &str) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "/._-".contains(c);
+    file.to_str()
+        .filter(|path| path.len() <= 100 && path.chars().all(plain))
+        .unwrap_or(folder)
+        .to_owned()
 }
 
 /// The first hook file, by its path from the folder that holds it; an error when a file is there
@@ -108,10 +118,9 @@ fn hook_in(folder: &Path, deeper: usize, left: &mut usize) -> Result<Option<Path
     for entry in entries {
         let path = entry.map_err(|_| ())?.path();
         *left = left.checked_sub(1).ok_or(())?;
-        let json = path
-            .extension()
-            .is_some_and(|extension| extension.eq_ignore_ascii_case("json"));
-        if json {
+        // The end of the name, not its extension: `.json` alone has no extension.
+        let name = path.file_name().unwrap_or_default().as_encoded_bytes();
+        if name.to_ascii_lowercase().ends_with(b".json") {
             return Ok(Some(path));
         }
         if path.is_dir() {

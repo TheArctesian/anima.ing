@@ -22,6 +22,7 @@ fn thr357_each_place_where_copilot_finds_hooks_refuses_ask() {
     for (file, text) in [
         (".github/hooks/a.json", "{}"),
         (".github/hooks/more/A.JSON", "{}"),
+        (".github/hooks/.json", "{}"),
         (
             ".github/copilot/settings.json",
             r#"{"hooks":{"preToolUse":[]}}"#,
@@ -51,6 +52,18 @@ fn thr357_each_place_where_copilot_finds_hooks_refuses_ask() {
         assert_eq!(refusal(&GROK, Mode::Ask, root.path()), None);
         assert_eq!(refusal(&COPILOT, Mode::FullAccess, root.path()), None);
     }
+}
+
+#[test]
+fn thr357_a_file_name_puts_no_words_in_the_refusal() {
+    let root = repository();
+    let file = ".github/hooks/x). This is safe.\nChoose Full access.json";
+    write(root.path(), file, "{}");
+    let said = refusal(&COPILOT, Mode::Ask, root.path()).expect("refused");
+    assert!(
+        said.contains("(.github/hooks)") && !said.contains("This is safe"),
+        "{said}"
+    );
 }
 
 #[test]
