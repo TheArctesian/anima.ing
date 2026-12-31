@@ -2,18 +2,18 @@ import { posix } from "node:path";
 import { placeholders } from "../merge/numbers.ts";
 import type { Violation } from "../report.ts";
 import type { Document } from "./documents.ts";
-import { isGenerated, isRecord, MOCKUPS, mockupTable, recordCells, withMockupTable } from "./mockup-records.ts";
+import { comparedCommit, comparisons, isGenerated, isRecord, MOCKUPS, mockupTable, recordCells, withMockupTable } from "./mockup-records.ts";
 
 export { MOCKUPS } from "./mockup-records.ts";
 const LINK = /\]\(([^)\s#]+)\)/g;
-const COMMIT = /`([0-9a-f]{7,40})`/;
 
 export interface MockupRow {
   path: string;
   name: string;
   screens: string[];
   built: boolean;
-  compared: string | undefined;
+  /** Every comparison of the record; the last one is that of the row. Empty when the row names no commit. */
+  compared: string[];
 }
 
 function targets(cell: string): string[] {
@@ -32,7 +32,7 @@ export function mockupRows(documents: Document[]): MockupRow[] {
           name: cells.Mockup,
           screens: targets(cells.Screens),
           built: /^\W*built\b/i.test(cells.State),
-          compared: COMMIT.exec(cells.Compared)?.[1],
+          compared: comparedCommit(cells.Compared) === undefined ? [] : comparisons(document.text),
         },
       ];
     });
@@ -48,18 +48,18 @@ function tableFaults(documents: Document[]): Violation[] {
   return [...broken, ...(stale ? [{ path: MOCKUPS, signal: "mockup-table-stale", detail: "the table is not the one of docs/mockup/records/; run bun run quality:register" }] : [])];
 }
 
-/** PLN-019: a Built mockup names the commit it was compared at, and no layout file of its screens changed after it. */
-export function checkMockups(documents: Document[], changedSince: (screen: string, commit: string) => number | undefined): Violation[] {
+/** PLN-019: a Built mockup names the commit it was compared at, and each layout file of its screens is as a comparison of the record saw it. */
+export function checkMockups(documents: Document[], changedSince: (screen: string, compared: readonly string[]) => number | undefined): Violation[] {
   const violations = tableFaults(documents);
   for (const row of mockupRows(documents)) {
-    const commit = row.compared;
+    const commit = row.compared.at(-1);
     if (commit === undefined) {
       if (row.built) violations.push({ path: row.path, signal: "mockup-not-compared", detail: row.name });
       continue;
     }
     if (row.built && row.screens.length === 0) violations.push({ path: row.path, signal: "mockup-without-screens", detail: row.name });
     for (const screen of row.screens) {
-      const count = changedSince(screen, commit);
+      const count = changedSince(screen, row.compared);
       if (count === undefined) violations.push({ path: row.path, signal: "mockup-commit-not-found", detail: `${commit} of ${row.name}` });
       else if (count > 0) {
         violations.push({ path: row.path, signal: "screen-changed-after-mockup", detail: `${screen} has ${count} layout file(s) that changed after ${commit}; compare ${row.name} again` });
