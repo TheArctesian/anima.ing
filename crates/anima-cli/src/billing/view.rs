@@ -3,6 +3,7 @@
 
 use serde::Serialize;
 
+use super::card::{CardOnFile, card_text};
 use super::money::{Money, amount_text};
 use super::monthly::{self, MonthlyUsage};
 use super::plan::{
@@ -58,6 +59,12 @@ pub struct Summary {
     pub monthly_usage: Option<MonthlyUsage>,
     pub billing: String,
     pub owes: bool,
+    /// The card on file in words (HM-T71); left out when not known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub card: Option<String>,
+    /// Whether a card is saved; left out when not known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub card_saved: Option<bool>,
     pub account_page: &'static str,
 }
 
@@ -123,7 +130,18 @@ pub fn summary(plan: &Plan) -> Summary {
         monthly_usage: plan.monthly.as_ref().map(monthly::summary),
         billing: billing_text(plan),
         owes: plan.owes,
+        card: plan.card.as_ref().map(|card| card_text(card, plan.until)),
+        card_saved: plan.card.as_ref().map(|card| *card != CardOnFile::None),
         account_page: ACCOUNT_PAGE,
+    }
+}
+
+impl Summary {
+    /// What the MCP tool gives: whether a card is saved, and nothing of the card itself.
+    #[must_use]
+    pub fn for_tool(mut self) -> Self {
+        self.card = None;
+        self
     }
 }
 
@@ -158,6 +176,9 @@ pub fn rows(summary: &Summary) -> Vec<(String, String)> {
         rows.extend(monthly::rows(usage));
     }
     rows.push(("Billing".to_owned(), summary.billing.clone()));
+    if let Some(card) = &summary.card {
+        rows.push(("Card".to_owned(), card.clone()));
+    }
     if summary.owes {
         rows.push(("Amount due".to_owned(), OWES.to_owned()));
     }

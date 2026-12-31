@@ -154,8 +154,7 @@ export function fakeForgeHub(data: FakeRepository = fakeRepository()): FakeForge
 }
 
 function answer(data: FakeRepository, name: string, variables: Record<string, unknown>): unknown {
-  const v = variables as Record<string, never>;
-  const state = v['state'] as string | undefined;
+  const state = variables['state'] as string | undefined;
   switch (name) {
     case 'AccountMacTestBuilders':
       return {
@@ -188,11 +187,11 @@ function answer(data: FakeRepository, name: string, variables: Record<string, un
     case 'ForgeReleases':
       return { repositoryReleases: connection([{ id: 'v1', tag: 'v1.0.0', name: 'First', draft: false, prerelease: false, publishedAt: at(60 * 50), createdAt: at(60 * 50), url: 'https://github.com/acme/acme-site/releases/v1.0.0' }]) };
     default:
-      return name.startsWith('ForgeCode') ? code(name, v) : change(data, name, v);
+      return name.startsWith('ForgeCode') ? code(name, variables) : change(data, name, variables);
   }
 }
 
-function code(name: string, v: Record<string, never>): unknown {
+function code(name: string, v: Record<string, unknown>): unknown {
   switch (name) {
     case 'ForgeCodeDirectory': {
       const path = String(v['path'] ?? '');
@@ -208,7 +207,7 @@ function code(name: string, v: Record<string, never>): unknown {
   }
 }
 
-function change(data: FakeRepository, name: string, v: Record<string, never>): unknown {
+function change(data: FakeRepository, name: string, v: Record<string, unknown>): unknown {
   switch (name) {
     case 'ForgeCreateIssue': {
       const input = v['input'] as { title: string; body: string | null };
