@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { example, commit } from './example.ts';
-import type { Case } from '../../src/coverage/register.ts';
+import type { Case } from '../../../src/coverage/register.ts';
 
 const configuration = 'Vitest component fixture';
 const path = 'apps/client/src/lib/nav/nav.test.ts';
@@ -84,6 +84,59 @@ test('a valid rendered case in a different state cannot stand in for a fixture',
   record.configurations = ['dark'];
   fixture.state = 'collapsed';
   inventory.records[1].states = ['collapsed'];
-  fixture.regression!.evidence = put({ ...receipt, state: 'collapsed' });
+  if (!fixture.regression) throw new Error('Missing fixture receipt');
+  fixture.regression.evidence = put({ ...receipt, state: 'collapsed' });
   expect(check()).toMatchObject({ design: false, regression: false });
+});
+
+test('no revalidation of production evidence can substitute for an exact fixture rerun', () => {
+  const { inventory, record, put, check } = mixed();
+  const sha = 'd'.repeat(40);
+  inventory.sha = sha;
+  const proof = { path: record.path, fingerprint: record.fingerprint, commit, kind: 'revalidation', reviewer: 'Sam', sha, reason: 'Docs' };
+  record.revalidated = { sha, reviewer: 'Sam', evidence: put(proof) };
+  expect(check()).toMatchObject({ scenarios: true, regression: false });
+});
+
+test('matching fixture evidence still needs a rendered assertion for the same expectation', () => {
+  const { fixture, receipt, put, check } = mixed();
+  fixture.expected = 'Other assertion';
+  if (!fixture.regression) throw new Error('Missing fixture receipt');
+  fixture.regression.evidence = put({ ...receipt, expected: fixture.expected });
+  expect(check()).toMatchObject({ scenarios: true, design: false, regression: false });
+});
+
+test('a missing receipt, changed fixture closure or duplicate observation cannot pass', () => {
+  const missing = mixed();
+  delete missing.fixture.regression;
+  expect(missing.check().regression).toBe(false);
+  const changed = mixed();
+  changed.inventory.scenarios.set(scenario, 'new');
+  expect(changed.check().scenarios).toBe(false);
+  const duplicate = mixed();
+  duplicate.record.cases.push(duplicate.fixture);
+  expect(duplicate.check().scenarios).toBe(false);
+});
+
+test('a browser cannot stand in for required native or packaged checks', () => {
+  for (const label of ['iOS native', 'packaged macOS']) {
+    const { check } = example(label, 'browser:demo.spec.ts:focus');
+    expect(check()).toMatchObject({ scenarios: false, design: false, regression: false });
+  }
+});
+
+test('a valid fixture cannot certify itself, including with a complete execution receipt', () => {
+  const { record, check, fixture, item } = mixed();
+  record.configurations = [configuration];
+  record.cases = [fixture];
+  record.bindings = record.bindings.filter(binding => binding.scenario !== item.scenario);
+  expect(check()).toMatchObject({ scenarios: true, design: false, regression: false });
+});
+
+test('omitting an older fixture from a production-only record keeps the gap open', () => {
+  const { record, check, item } = mixed();
+  record.configurations = ['dark'];
+  record.cases = [item];
+  record.bindings = record.bindings.filter(binding => binding.scenario === item.scenario);
+  expect(check()).toMatchObject({ scenarios: false, design: false, regression: false, gaps: ['expanded / ' + configuration] });
 });

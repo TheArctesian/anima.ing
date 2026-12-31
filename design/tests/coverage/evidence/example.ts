@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { assess, type Case, type Review } from '../../src/coverage/register.ts';
+import { assess, type Case, type Review } from '../../../src/coverage/register.ts';
 
 export const source = { path: 'apps/client/src/lib/nav/Nav.svelte', fingerprint: 'surface', blob: 'source' };
 export const commit = 'a'.repeat(40);

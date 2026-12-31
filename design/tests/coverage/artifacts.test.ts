@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { approved, passed } from '../../src/coverage/artifacts.ts';
 import { assess } from '../../src/coverage/register.ts';
-import { example, source, commit } from './example.ts';
+import { example, source, commit } from './evidence/example.ts';
 
 test('only retrievable, content-addressed evidence can complete the corresponding measures', () => {
   const { inventory, check, files, image, log } = example();
