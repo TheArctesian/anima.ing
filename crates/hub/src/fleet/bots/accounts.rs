@@ -10,17 +10,22 @@
 mod audit;
 mod destination;
 mod earlier;
+mod health;
 #[cfg(test)]
 mod tests;
 
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
 
-pub(in crate::fleet::bots) use self::destination::place;
 pub use self::{
     audit::{Change, entry},
     destination::{Destination, Target, destination},
     earlier::move_earlier,
+    health::{Held, Shown},
+};
+pub(in crate::fleet::bots) use self::{
+    destination::place,
+    health::{mark, tell},
 };
 use super::{
     Error,
@@ -176,7 +181,7 @@ pub async fn list(db: &PgPool, program: Option<Program>) -> Result<Vec<Used>, Er
 }
 
 /// One account with its bots, as the transaction sees it.
-async fn used(conn: &mut PgConnection, id: AgentAccountId) -> Result<Used, Error> {
+pub(super) async fn used(conn: &mut PgConnection, id: AgentAccountId) -> Result<Used, Error> {
     let account = store::get(&mut *conn, id).await?.ok_or(Error::NoAccount)?;
     let users = store::users(&mut *conn).await?;
     let own = users.into_iter().filter(|(account, _)| *account == id);

@@ -18,6 +18,7 @@
 
 mod anywhere;
 mod by_hand;
+pub mod check;
 mod choice;
 mod compose;
 mod ending;

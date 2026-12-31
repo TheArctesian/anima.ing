@@ -78,10 +78,16 @@ pub enum Error {
     NoAccount,
     #[error("the hub holds no copy of the sign-in of the program")]
     NoHubSignIn,
+    #[error("the runner of the hub cannot take a run now")]
+    NoRunner,
+    #[error("the runner does not have the program yet")]
+    Installing,
+    #[error("a test of the account runs, or the last one is less than a minute old")]
+    Checking,
     /// The source names the fault of the key or of the value, never a byte of the sign-in.
     #[error("the copy of the sign-in cannot be sealed or opened")]
     Sealing(#[source] credentials::Error),
-    #[error("the notification of a bot could not be queued")]
+    #[error("a notification could not be queued")]
     Notice(#[source] crate::fleet::notifications::Error),
     #[error("database error")]
     Database(#[from] sqlx::Error),

@@ -3,6 +3,7 @@
 //!
 //! A channel's secrets are sealed by `sealing` and never leave the hub (SEC-003, SEC-005).
 
+mod accounts;
 mod application;
 mod bots;
 mod channels;
@@ -27,6 +28,7 @@ use sqlx::PgPool;
 
 use crate::fleet::credentials;
 
+pub use accounts::{AccountEnd, AccountNotice, queue_account_notice};
 pub use application::{ApplicationFailed, queue_application_failed};
 pub use bots::{BotNotice, queue_bot_notice};
 pub use dispatch::{Sending, spawn_dispatcher};

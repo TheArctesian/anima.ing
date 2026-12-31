@@ -5,7 +5,12 @@
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgExecutor};
 
-use super::super::{Error, accounts::Kind, model::Program, sign_ins::CopiedSignIn};
+use super::super::{
+    Error,
+    accounts::{Held, Kind},
+    model::Program,
+    sign_ins::CopiedSignIn,
+};
 use crate::{
     fleet::credentials::Sealed,
     ids::{AgentAccountId, DeviceId},
@@ -13,10 +18,27 @@ use crate::{
 
 /// The account that a run on the hub uses: the named one, or the default of the program. It must be
 /// of the program, hold a value and not need a new sign-in; `$1` is the program and `$2` the account.
+/// `$3` also takes one that the vendor refused, for a test.
 const USABLE: &str = "FROM bots.agent_accounts AS account JOIN bots.agent_account_values AS value \
     ON value.account_id = account.id WHERE account.program = $1 \
-    AND account.state <> 'needs_sign_in' \
+    AND (account.state <> 'needs_sign_in' OR ($3 AND account.failure = 'refused')) \
     AND (account.id = $2 OR ($2::uuid IS NULL AND account.is_default))";
+
+/// What a value is opened for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::fleet::bots) enum Purpose {
+    Run,
+    /// A test of the account (THR-347), also of one that the vendor refused.
+    Check,
+}
+
+/// A value as the store holds it, with its account.
+pub(in crate::fleet::bots) struct Stored {
+    pub held: Held,
+    pub kind: Kind,
+    pub copy: u64,
+    pub sealed: Sealed,
+}
 
 /// The key ID, the nonce and the ciphertext of a sealed value.
 type Parts = (String, Vec<u8>, Vec<u8>);
@@ -125,16 +147,18 @@ pub(in crate::fleet::bots) async fn refresh(
 pub(in crate::fleet::bots) async fn forget_device(
     conn: &mut PgConnection,
     (device, program): (DeviceId, Option<Program>),
-) -> Result<Vec<CopiedSignIn>, Error> {
-    let rows: Vec<Row> = sqlx::query_as(
+) -> Result<Vec<(CopiedSignIn, bool)>, Error> {
+    let rows: Vec<(AgentAccountId, String, Option<DeviceId>, DateTime<Utc>, i64, bool)> = sqlx::query_as(
         "WITH gone AS (DELETE FROM bots.agent_account_values AS value \
          USING bots.agent_accounts AS account \
          WHERE account.id = value.account_id AND account.device_id = $1 \
-         AND account.program = ANY($2) RETURNING value.account_id, value.copy) \
+         AND account.program = ANY($2) RETURNING value.account_id, value.copy, \
+         account.state <> 'needs_sign_in' AS started) \
          UPDATE bots.agent_accounts AS account \
          SET state = 'needs_sign_in', failure = 'computer_signed_out' \
          FROM gone WHERE account.id = gone.account_id \
-         RETURNING account.id, account.program, account.device_id, account.signed_in_at, gone.copy",
+         RETURNING account.id, account.program, account.device_id, account.signed_in_at, gone.copy, \
+         gone.started",
     )
     .bind(device)
     .bind(
@@ -146,7 +170,11 @@ pub(in crate::fleet::bots) async fn forget_device(
     )
     .fetch_all(conn)
     .await?;
-    rows.into_iter().map(copied).collect()
+    rows.into_iter()
+        .map(|(id, program, device, at, copy, started)| {
+            Ok((copied((id, program, device, at, copy))?, started))
+        })
+        .collect()
 }
 
 /// The account that a run of `program` on the hub uses, and the computer of its copy; `None` when no
@@ -159,28 +187,47 @@ pub(in crate::fleet::bots) async fn usable(
     Ok(sqlx::query_as(&sql)
         .bind(program.as_str())
         .bind(account)
+        .bind(false)
         .fetch_optional(conn)
         .await?)
 }
 
-/// The account that a run of `program` on the hub uses, with its kind, its revision and its value.
+/// The account that a run or a test of `program` on the hub uses, with its value.
 pub(in crate::fleet::bots) async fn sealed(
     conn: impl PgExecutor<'_>,
     (program, account): (Program, Option<AgentAccountId>),
-) -> Result<Option<(AgentAccountId, Kind, u64, Sealed)>, Error> {
+    purpose: Purpose,
+) -> Result<Option<Stored>, Error> {
+    #[derive(sqlx::FromRow)]
+    struct Row {
+        id: AgentAccountId,
+        signed_in_at: DateTime<Utc>,
+        kind: String,
+        copy: i64,
+        key_id: String,
+        nonce: Vec<u8>,
+        ciphertext: Vec<u8>,
+    }
     let sql = format!(
-        "SELECT account.id, account.kind, value.copy, value.key_id, value.nonce, value.ciphertext \
-         {USABLE}"
+        "SELECT account.id, account.signed_in_at, account.kind, value.copy, value.key_id, \
+         value.nonce, value.ciphertext {USABLE}"
     );
-    let row: Option<(AgentAccountId, String, i64, String, Vec<u8>, Vec<u8>)> = sqlx::query_as(&sql)
+    let row: Option<Row> = sqlx::query_as(&sql)
         .bind(program.as_str())
         .bind(account)
+        .bind(purpose == Purpose::Check)
         .fetch_optional(conn)
         .await?;
-    row.map(|(id, kind, copy, key_id, nonce, ciphertext)| {
-        let sealed = unsealed((key_id, nonce, ciphertext))?;
-        let kind = Kind::parse(&kind).ok_or(Error::Unreadable)?;
-        Ok((id, kind, revision(copy)?, sealed))
+    row.map(|row| {
+        Ok(Stored {
+            held: Held {
+                account: row.id,
+                signed_in_at: row.signed_in_at,
+            },
+            kind: Kind::parse(&row.kind).ok_or(Error::Unreadable)?,
+            copy: revision(row.copy)?,
+            sealed: unsealed((row.key_id, row.nonce, row.ciphertext))?,
+        })
     })
     .transpose()
 }

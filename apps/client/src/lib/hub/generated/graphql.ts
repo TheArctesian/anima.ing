@@ -589,6 +589,8 @@ export type BotRunReason =
   | 'RUNNER_LOST'
   | 'RUNNER_REFUSED'
   | 'SECRET_FAILED'
+  /** The vendor refused the account of the run (THR-345). */
+  | 'SIGN_IN_REFUSED'
   | 'SIGN_IN_REMOVED'
   | 'SLOTS_FULL'
   | 'START_FAILED'
@@ -2255,6 +2257,8 @@ export type NotificationChannelInput = {
 };
 
 export type NotificationKind =
+  /** An account of an agent program needs a new sign-in (THR-346). It names the program, the label and the bots that wait, and goes to each channel that is on by default. */
+  | 'AGENT_ACCOUNT'
   /** An install or an update of an application failed (HOST-036). It names the application, the machine and the reason code, never a line of the log (CR-14, LOG-007), and goes to each channel that is on by default. */
   | 'APPLICATION_FAILED'
   /** The planned runs that bots missed on one day (THR-298): one notification for each day. It names the bots and the count, and goes to each channel that is on by default. */

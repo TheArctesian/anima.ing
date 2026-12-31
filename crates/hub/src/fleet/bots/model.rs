@@ -36,6 +36,15 @@ impl Program {
         }
     }
 
+    /// The name in a sentence.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "Claude Code",
+            Self::Codex => "Codex",
+        }
+    }
+
     pub(super) fn parse(word: &str) -> Option<Self> {
         match word {
             "claude_code" => Some(Self::ClaudeCode),

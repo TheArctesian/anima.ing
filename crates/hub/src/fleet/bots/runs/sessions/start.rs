@@ -69,11 +69,12 @@ pub(super) async fn start(
     gates(sessions, account, request.hub_load).await?;
     let ready = prepare(sessions, &request).await?;
     match commit(sessions, &request, program, &ready).await {
-        Ok(Committed::Started(receipt, reports)) => {
+        Ok(Committed::Started(receipt, reports, held)) => {
             let shared = Arc::clone(running);
             let live = Arc::clone(&sessions.live);
             let session = follow::Session {
                 run: ready.run,
+                held,
                 repository: ready.repository,
                 token: ready.token,
             };
@@ -212,6 +213,7 @@ enum Committed {
     Started(
         LaunchReceipt,
         tokio::sync::mpsc::Receiver<runner::channel::RunReport>,
+        accounts::Held,
     ),
     /// A start with the same launch ID came first, while this one read GitHub.
     Prior(LaunchReceipt),
@@ -232,7 +234,8 @@ async fn commit(
     let launch = (request.account, &request.start, ready.run);
     let receipt = hub::admit_start(&mut tx, launch, request.actor.clone()).await?;
     let account = (program, request.start.agent_account.map(Into::into));
-    let sign_in = runner::start_sign_in(&mut *tx, &running.vault, account)
+    let purpose = store::sign_ins::Purpose::Run;
+    let (sign_in, held) = runner::held_sign_in(&mut *tx, &running.vault, account, purpose)
         .await
         .map_err(|error| match error {
             Error::NoHubSignIn => HubRefusal::SignInMissing,
@@ -246,7 +249,7 @@ async fn commit(
         let _ = running.link.stop(ready.run, StopReason::Expired);
         return Err(remote::Error::from(error).into());
     }
-    Ok(Committed::Started(receipt, reports))
+    Ok(Committed::Started(receipt, reports, held))
 }
 
 /// The frame `start` of a session (K12 Section 5.4): the kind `session`, the mode of THR-033, the

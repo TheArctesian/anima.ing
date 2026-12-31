@@ -7,6 +7,8 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
+use std::{collections::HashSet, sync::Arc};
+
 use async_graphql::{Context, Enum, ID, Object, Result, SimpleObject};
 use chrono::{DateTime, Utc};
 
@@ -16,6 +18,7 @@ use super::{
 };
 use crate::{
     api_errors::{begin, commit, internal, pool, schema_dependency},
+    clock::Clock,
     fleet::{
         access::{Authenticated, person_only},
         bots::{
@@ -23,8 +26,10 @@ use crate::{
             definition::Refusal,
             model::Program,
             runner::channel::Link,
+            runs::check::{self, Check},
         },
-        events::{ActorKind, Operator, Trail},
+        credentials::Vault,
+        events::{ActorKind, Bus, Operator, Trail},
     },
     ids::AgentAccountId,
 };
@@ -55,6 +60,15 @@ enum HubAgentAccountFailure {
     ValueMissing,
 }
 
+/// The accounts whose test runs.
+type Running = HashSet<AgentAccountId>;
+
+fn running(ctx: &Context<'_>) -> Running {
+    ctx.data_opt::<Link>()
+        .map(Link::checking)
+        .unwrap_or_default()
+}
+
 /// One account of one program that the hub holds for the bots and sessions that run on the hub.
 #[derive(SimpleObject)]
 struct HubAgentAccount {
@@ -68,7 +82,6 @@ struct HubAgentAccount {
     failure: Option<HubAgentAccountFailure>,
     last_worked_at: Option<DateTime<Utc>>,
     last_failed_at: Option<DateTime<Utc>>,
-    /// The test of an account is TH256: until it lands, none runs.
     testing: bool,
     added_at: DateTime<Utc>,
     signed_in_at: DateTime<Utc>,
@@ -76,8 +89,10 @@ struct HubAgentAccount {
 }
 
 impl HubAgentAccount {
-    /// The account as K1 shows it; `person` also sees the computer of a copy.
-    fn shown(Used { account, bots }: Used, person: bool) -> Self {
+    /// The account as K1 shows it, with the tests that ran before it was read; `person` also sees the
+    /// computer of a copy.
+    fn shown(running: &Running, Used { account, bots }: Used, person: bool) -> Self {
+        let testing = running.contains(&account.id);
         let (state, failure) = match account.state {
             State::NotUsed => (HubAgentAccountState::NotUsed, None),
             State::Working => (HubAgentAccountState::Working, None),
@@ -106,7 +121,7 @@ impl HubAgentAccount {
             failure,
             last_worked_at: account.last_worked_at,
             last_failed_at: account.last_failed_at,
-            testing: false,
+            testing,
             added_at: account.added_at,
             signed_in_at: account.signed_in_at,
             bots,
@@ -162,13 +177,14 @@ impl Query {
         program: Option<String>,
     ) -> Result<Vec<HubAgentAccount>> {
         let program = program.as_deref().map(program_named).transpose()?;
+        let running = running(ctx);
         let person = is_person(ctx)?;
         let accounts = accounts::list(pool(ctx)?, program)
             .await
             .map_err(to_graphql)?;
         Ok(accounts
             .into_iter()
-            .map(|used| HubAgentAccount::shown(used, person))
+            .map(|used| HubAgentAccount::shown(&running, used, person))
             .collect())
     }
 }
@@ -189,6 +205,7 @@ impl Mutation {
         person::asks(ctx, AGENT)?;
         let id = account_id(&id, "id")?;
         let trail = Trail::from_context(ctx)?;
+        let running = running(ctx);
         let mut tx = begin(ctx).await?;
         let (used, changed) = accounts::rename(&mut tx, id, &label)
             .await
@@ -198,7 +215,7 @@ impl Mutation {
             trail.write(&mut tx, entry).await.map_err(internal)?;
         }
         commit(tx).await?;
-        Ok(HubAgentAccount::shown(used, true))
+        Ok(HubAgentAccount::shown(&running, used, true))
     }
 
     /// Makes an account the default of its program: each bot that names no account uses it from its
@@ -212,6 +229,7 @@ impl Mutation {
         person::asks(ctx, AGENT)?;
         let id = account_id(&id, "id")?;
         let trail = Trail::from_context(ctx)?;
+        let running = running(ctx);
         let mut tx = begin(ctx).await?;
         let (used, changed) = accounts::set_default(&mut tx, id)
             .await
@@ -221,7 +239,28 @@ impl Mutation {
             trail.write(&mut tx, entry).await.map_err(internal)?;
         }
         commit(tx).await?;
-        Ok(HubAgentAccount::shown(used, true))
+        Ok(HubAgentAccount::shown(&running, used, true))
+    }
+
+    /// Starts one short run with a fixed prompt and no project, to see if the vendor takes the account.
+    /// It answers at once with testing true; hubAgentAccounts has the result. Write.
+    #[graphql(guard = "Authenticated")]
+    async fn test_hub_agent_account(&self, ctx: &Context<'_>, id: ID) -> Result<HubAgentAccount> {
+        let id = account_id(&id, "id")?;
+        let trail = Trail::from_context(ctx)?;
+        let check = Check {
+            pool: pool(ctx)?.clone(),
+            bus: schema_dependency::<Bus>(ctx)?.clone(),
+            vault: schema_dependency::<Vault>(ctx)?.clone(),
+            link: ctx.data_opt::<Link>().cloned().unwrap_or_else(Link::absent),
+            clock: Arc::clone(schema_dependency::<Arc<dyn Clock>>(ctx)?),
+        };
+        let used = check::start(check, id, trail).await.map_err(to_graphql)?;
+        Ok(HubAgentAccount::shown(
+            &Running::from([id]),
+            used,
+            is_person(ctx)?,
+        ))
     }
 
     /// Deletes an account and its value, and stops each run that uses it (`forgetSignIn`, OD-THR157

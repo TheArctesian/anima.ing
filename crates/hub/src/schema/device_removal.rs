@@ -69,7 +69,7 @@ impl Removing {
             .await
             .map_err(internal)?;
         // A copy of a sign-in of the hub does not outlive the node that it came from (TH198).
-        let copies = bot_sign_ins::remove_from_device(&mut tx, id, None)
+        let copies = bot_sign_ins::remove_from_device(&mut tx, (id, None), trail.now)
             .await
             .map_err(internal)?;
         for copy in &copies {

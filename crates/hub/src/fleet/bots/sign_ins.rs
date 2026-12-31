@@ -36,7 +36,7 @@ use super::{
     store::{accounts as holders, sign_ins as store},
 };
 use crate::{
-    fleet::{credentials::Vault, events::TrailEntry},
+    fleet::{credentials::Vault, events::TrailEntry, notifications::AccountEnd},
     ids::{AgentAccountId, DeviceId},
 };
 
@@ -114,16 +114,24 @@ pub async fn keep(
 /// Deletes each copy that came from `device`, of `program` only when it is set: a sign-out on the
 /// node (THR-264), or, in the transaction that deletes the device or revokes its daemon token, the
 /// end of the trust in it (TH198, finding 5; K8 Section 14.2). Each account stays and needs a new
-/// sign-in, so each bot on the hub that uses it is Broken until then.
+/// sign-in, so each bot on the hub that uses it is Broken until then; an account that worked before
+/// queues its one notification (THR-346).
 ///
 /// # Errors
-/// `Database` or `Unreadable`.
+/// `Database`, `Unreadable` or `Notice`.
 pub async fn remove_from_device(
     conn: &mut PgConnection,
-    device: DeviceId,
-    program: Option<Program>,
+    (device, program): (DeviceId, Option<Program>),
+    now: DateTime<Utc>,
 ) -> Result<Vec<CopiedSignIn>, Error> {
-    store::forget_device(conn, (device, program)).await
+    let mut copies = Vec::new();
+    for (copy, started) in store::forget_device(&mut *conn, (device, program)).await? {
+        if started {
+            accounts::tell(&mut *conn, (copy.account, AccountEnd::ComputerGone), now).await?;
+        }
+        copies.push(copy);
+    }
+    Ok(copies)
 }
 
 /// What became of a refresh (K12 Section 8.2).

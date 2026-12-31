@@ -25,7 +25,7 @@ use async_graphql::SchemaBuilder;
 use sqlx::PgExecutor;
 use zeroize::Zeroizing;
 
-use super::{Error, model::Program, store::sign_ins as store};
+use super::{Error, accounts::Held, model::Program, store::sign_ins as store};
 use crate::{fleet::credentials::Vault, ids::AgentAccountId};
 
 pub use sign_in::{LARGEST, Refused, SignIn};
@@ -68,17 +68,34 @@ pub const fn from_channel(program: ChannelProgram) -> Program {
 pub async fn start_sign_in(
     conn: impl PgExecutor<'_>,
     vault: &Vault,
-    (program, account): (Program, Option<AgentAccountId>),
+    named: (Program, Option<AgentAccountId>),
 ) -> Result<SignInCopy, Error> {
-    let (id, kind, copy, sealed) = store::sealed(conn, (program, account))
+    let (copy, _) = held_sign_in(conn, vault, named, store::Purpose::Run).await?;
+    Ok(copy)
+}
+
+/// As [`start_sign_in`], with what the end of the run needs to say how the account did (THR-345).
+///
+/// # Errors
+/// As [`start_sign_in`].
+pub(super) async fn held_sign_in(
+    conn: impl PgExecutor<'_>,
+    vault: &Vault,
+    (program, account): (Program, Option<AgentAccountId>),
+    purpose: store::Purpose,
+) -> Result<(SignInCopy, Held), Error> {
+    let stored = store::sealed(conn, (program, account), purpose)
         .await?
         .ok_or(Error::NoHubSignIn)?;
-    let opened = sign_in::open(vault, &sealed, (id, program, kind)).map_err(Error::Sealing)?;
+    let id = stored.held.account;
+    let opened =
+        sign_in::open(vault, &stored.sealed, (id, program, stored.kind)).map_err(Error::Sealing)?;
     let bytes =
         secret::SignIn::new(Zeroizing::new(opened.expose().to_vec())).ok_or(Error::Unreadable)?;
-    Ok(SignInCopy {
+    let copy = SignInCopy {
         account: id.into(),
-        copy,
+        copy: stored.copy,
         bytes,
-    })
+    };
+    Ok((copy, stored.held))
 }

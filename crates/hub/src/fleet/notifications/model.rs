@@ -64,6 +64,8 @@ pub enum NotificationKind {
     BotPaused,
     /// Bots missed times of their schedules on one day (THR-298).
     BotMissed,
+    /// An account of an agent program that needs a new sign-in (THR-346).
+    AgentAccount,
 }
 
 impl NotificationKind {
@@ -81,6 +83,7 @@ impl NotificationKind {
             Self::ApplicationFailed => "application_failed",
             Self::BotPaused => "bot_paused",
             Self::BotMissed => "bot_missed",
+            Self::AgentAccount => "agent_account",
         }
     }
 
@@ -89,11 +92,15 @@ impl NotificationKind {
     pub const fn has_own_words(self) -> bool {
         matches!(
             self,
-            Self::Reminder | Self::ApplicationFailed | Self::BotPaused | Self::BotMissed
+            Self::Reminder
+                | Self::ApplicationFailed
+                | Self::BotPaused
+                | Self::BotMissed
+                | Self::AgentAccount
         )
     }
 
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Down,
         Self::Up,
         Self::StillDown,
@@ -104,6 +111,7 @@ impl NotificationKind {
         Self::ApplicationFailed,
         Self::BotPaused,
         Self::BotMissed,
+        Self::AgentAccount,
     ];
 
     /// The kind whose stored text is `text`.

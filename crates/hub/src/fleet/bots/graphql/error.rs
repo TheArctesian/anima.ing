@@ -50,6 +50,18 @@ pub(super) fn to_graphql(error: Error) -> GraphQlError {
             ErrorCode::Conflict,
         ),
         Error::NoAccount => coded("No account has this ID.", ErrorCode::NotFound),
+        Error::NoRunner => coded(
+            "The runner of the hub is not ready, or each of its slots is busy. Try again.",
+            ErrorCode::Unavailable,
+        ),
+        Error::Installing => coded(
+            "The hub installs this program first. Try again in a few minutes.",
+            ErrorCode::Unavailable,
+        ),
+        Error::Checking => coded(
+            "A test of this account runs, or the last one started less than a minute ago.",
+            ErrorCode::Conflict,
+        ),
         Error::NoHubSignIn => coded(
             "The hub holds no copy of the sign-in of this program.",
             ErrorCode::NotFound,

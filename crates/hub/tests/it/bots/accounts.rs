@@ -4,7 +4,10 @@
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use super::{Bots, DEVICE, add_account, change_query, code, confirm_query, input, make_query};
+use super::{
+    Bots, DEVICE, add_account, change_query, code, confirm_query, input, make_query,
+    schedule::pauses,
+};
 
 const LIST: &str = "{ hubAgentAccounts { id program label kind deviceId isDefault state failure \
     testing bots } }";
@@ -204,7 +207,9 @@ async fn thr_350_a_bot_takes_an_account_of_its_program_and_a_change_asks_again(p
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn thr_348_an_account_stays_when_its_computer_goes_and_needs_a_new_sign_in(pool: PgPool) {
+    pauses::channel(&pool).await;
     let bots = Bots::new(&pool).await;
+    active(&bots, "nightly", None).await;
     let deleted = bots
         .post(
             "mutation($id: ID!) { deleteDevice(id: $id) }",
@@ -220,6 +225,13 @@ async fn thr_348_an_account_stays_when_its_computer_goes_and_needs_a_new_sign_in
             &json!("NEEDS_SIGN_IN"),
             &json!("COMPUTER_SIGNED_OUT")
         )
+    );
+    let told = pauses::notices(&pool, "agent_account").await;
+    assert_eq!(told.len(), 1, "THR-346: {told:?}");
+    let body = told[0]["body"].as_str().unwrap();
+    assert!(
+        body.contains("Account 1 signed out") && body.contains("nightly"),
+        "{body}"
     );
 }
 

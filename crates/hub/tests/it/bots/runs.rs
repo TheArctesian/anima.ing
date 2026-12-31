@@ -37,6 +37,7 @@ use super::{
 };
 use crate::hub::{confirm_agent_terms, start, test_vault};
 
+mod account_health;
 mod accounts;
 mod any_device;
 mod by_hand;

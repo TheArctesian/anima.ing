@@ -22,6 +22,10 @@ pub enum Change {
     MadeDefault,
     /// `agent.account.remove`: the account and its value.
     Removed,
+    /// `agent.account.test`: a caller started a test.
+    Tested,
+    /// `agent.account.refused`: the vendor refused it, and it needs a new sign-in.
+    Refused,
 }
 
 impl Change {
@@ -52,6 +56,16 @@ impl Change {
                 "agent.account.remove",
                 "The hub deleted an account of",
             ),
+            Self::Tested => (
+                AuditAction::Start,
+                "agent.account.test",
+                "A test started of an account of",
+            ),
+            Self::Refused => (
+                AuditAction::Update,
+                "agent.account.refused",
+                "The vendor refused an account of",
+            ),
         }
     }
 }
@@ -67,7 +81,10 @@ pub fn entry(
     let (action, name, words) = change.words();
     TrailEntry {
         source: Source::Hub,
-        severity: Severity::Info,
+        severity: match change {
+            Change::Refused => Severity::Warning,
+            _ => Severity::Info,
+        },
         device: None,
         message: format!("{words} {}.", program.as_str()),
         action,

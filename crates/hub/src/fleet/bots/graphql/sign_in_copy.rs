@@ -103,14 +103,6 @@ fn person_asks(ctx: &Context<'_>) -> Result<()> {
     )
 }
 
-/// The name of a program in a sentence.
-const fn shown(program: Program) -> &'static str {
-    match program {
-        Program::ClaudeCode => "Claude Code",
-        Program::Codex => "Codex",
-    }
-}
-
 fn unavailable(node: &Device, program: Program) -> async_graphql::Error {
     coded(
         format!(
@@ -125,7 +117,7 @@ fn unavailable(node: &Device, program: Program) -> async_graphql::Error {
 
 /// The fixed sentence of a state that is not `sent` (K1 table of R-770), on the field `device`.
 fn declined(node: &Device, program: Program, state: SignInCopyState) -> async_graphql::Error {
-    let (name, word, word_shown) = (&node.name, program.as_str(), shown(program));
+    let (name, word, word_shown) = (&node.name, program.as_str(), program.name());
     let message = match state {
         SignInCopyState::Off => format!(
             "{name} does not permit a copy of {word_shown}. At that computer, run \

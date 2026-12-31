@@ -34,7 +34,7 @@ impl TokenRevocation {
         let runner = ctx.data_opt::<Link>();
         let mut tx = begin(ctx).await?;
         let device = revoke_daemon_token(ctx, &mut tx, &device_id).await?;
-        let copies = bot_sign_ins::remove_from_device(&mut tx, device.id, None)
+        let copies = bot_sign_ins::remove_from_device(&mut tx, (device.id, None), trail.now)
             .await
             .map_err(internal)?;
         for copy in &copies {

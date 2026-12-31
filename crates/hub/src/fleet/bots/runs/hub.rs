@@ -29,6 +29,7 @@ use super::super::{
         self,
         active_run::{self, Claim},
         runs as stored,
+        sign_ins::Purpose,
     },
     trail,
 };
@@ -191,7 +192,8 @@ async fn commit(
         _ => return give_back(running, ready).await,
     };
     let account = (bot.definition.program, bot.definition.account);
-    let sign_in = runner::start_sign_in(&mut *tx, &running.vault, account).await?;
+    let (sign_in, held) =
+        runner::held_sign_in(&mut *tx, &running.vault, account, Purpose::Run).await?;
     let (run, trigger) = (ready.run, ready.picked.trigger.id);
     let claim = Claim {
         bot: bot.id,
@@ -235,6 +237,7 @@ async fn commit(
         run,
         bot: bot.id,
         trigger,
+        held,
         repository: bot.definition.repository,
         token: ready.token,
     };

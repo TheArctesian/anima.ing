@@ -61,7 +61,7 @@ pub async fn record_reported(
     let mut removed = Vec::new();
     if replaced {
         for (program, ..) in rows.iter().filter(|row| row.1 == SignInState::SignedOut) {
-            for copy in remove_from_device(&mut *conn, device, Some(*program)).await? {
+            for copy in remove_from_device(&mut *conn, (device, Some(*program)), now).await? {
                 Trail::new(bus, (Operator::hub(), HUB_CLIENT), now)
                     .write(&mut *conn, removed_entry(&copy, Removal::SignedOut))
                     .await

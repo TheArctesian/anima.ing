@@ -17,6 +17,7 @@
 //! Logs (LOG-007): a frame is named by its type and its run only. No log, event or error holds
 //! the token, a challenge, a nonce, a proof, a sign-in, a git token, a prompt or an entry.
 
+mod checks;
 #[cfg(unix)]
 pub mod listen;
 pub mod logins;
@@ -49,6 +50,7 @@ use crate::{fleet::agent_threads::HubPlace, ids::AgentAccountId};
 pub use anima_runner_channel::message::Limits;
 
 pub use self::{
+    checks::Checking,
     record::{RunnerProgram, RunnerState, RunnerView},
     runs::RunReport,
 };
@@ -95,6 +97,8 @@ struct Shared {
     runs: Mutex<Runs>,
     /// The sign-ins of the hub itself that a person has open (K12 Section 8.4).
     logins: Mutex<logins::Logins>,
+    /// The accounts whose test runs now (THR-347).
+    checked: Mutex<std::collections::HashSet<AgentAccountId>>,
     /// The queue of the live session, if any.
     outbound: Mutex<Option<mpsc::Sender<FromHub>>>,
     /// The queue to the task that writes frames to the store, once it serves.
@@ -126,6 +130,7 @@ impl Link {
                 record: Mutex::new(record),
                 runs: Mutex::default(),
                 logins: Mutex::default(),
+                checked: Mutex::default(),
                 outbound: Mutex::default(),
                 to_store: Mutex::default(),
                 hub_place: HubPlace::default(),

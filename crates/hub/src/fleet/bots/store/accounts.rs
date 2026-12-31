@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use super::super::{
     Error,
-    accounts::{Account, Failure, Kind, State},
+    accounts::{Account, Failure, Held, Kind, State},
     model::Program,
 };
 use crate::ids::{AgentAccountId, DeviceId};
@@ -155,6 +155,66 @@ pub(in crate::fleet::bots) async fn renew(
     .bind(kind.as_str())
     .bind(device)
     .bind(now)
+    .execute(conn)
+    .await?;
+    Ok(done.rows_affected() == 1)
+}
+
+/// Marks the account of a run that worked. A computer that signed out took its value, so a run that
+/// started before does not bring it back.
+pub(in crate::fleet::bots) async fn worked(
+    conn: &mut PgConnection,
+    held: Held,
+    now: DateTime<Utc>,
+) -> Result<(), Error> {
+    sqlx::query(
+        "UPDATE bots.agent_accounts SET state = 'working', failure = NULL, last_worked_at = $3 \
+         WHERE id = $1 AND signed_in_at = $2 AND (failure IS NULL OR failure = 'refused')",
+    )
+    .bind(held.account)
+    .bind(held.signed_in_at)
+    .bind(now)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Marks the account of a run that the vendor refused. Returns whether it started to need a sign-in:
+/// false when it did before, and for a sign-in that is not the one of the run.
+pub(in crate::fleet::bots) async fn refused(
+    conn: &mut PgConnection,
+    held: Held,
+    now: DateTime<Utc>,
+) -> Result<bool, Error> {
+    let started: Option<bool> = sqlx::query_scalar(
+        "WITH before AS (SELECT id, state FROM bots.agent_accounts \
+             WHERE id = $1 AND signed_in_at = $2 AND (failure IS NULL OR failure = 'refused') \
+             FOR UPDATE), \
+         marked AS (UPDATE bots.agent_accounts AS account SET state = 'needs_sign_in', \
+             failure = 'refused', last_failed_at = $3 FROM before WHERE account.id = before.id) \
+         SELECT state <> 'needs_sign_in' FROM before",
+    )
+    .bind(held.account)
+    .bind(held.signed_in_at)
+    .bind(now)
+    .fetch_optional(conn)
+    .await?;
+    Ok(started.unwrap_or(false))
+}
+
+/// Records that a test starts at `now`; false when the last one started after `since`.
+pub(in crate::fleet::bots) async fn tested(
+    conn: &mut PgConnection,
+    id: AgentAccountId,
+    (now, since): (DateTime<Utc>, DateTime<Utc>),
+) -> Result<bool, Error> {
+    let done = sqlx::query(
+        "UPDATE bots.agent_accounts SET tested_at = $2 \
+         WHERE id = $1 AND (tested_at IS NULL OR tested_at <= $3)",
+    )
+    .bind(id)
+    .bind(now)
+    .bind(since)
     .execute(conn)
     .await?;
     Ok(done.rows_affected() == 1)

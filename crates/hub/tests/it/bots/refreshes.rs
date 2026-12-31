@@ -266,8 +266,8 @@ async fn th218_a_new_copy_after_a_removal_never_takes_an_old_revision(pool: PgPo
     let account = codex(&pool).await;
     let removed = sign_ins::remove_from_device(
         &mut pool.acquire().await.unwrap(),
-        DEVICE.parse().unwrap(),
-        None,
+        (DEVICE.parse().unwrap(), None),
+        start(),
     )
     .await
     .unwrap()
