@@ -51,6 +51,8 @@ async function shelfImage(page: Page) {
 }
 
 async function installShelf(page: Page, moved: boolean) {
+  // WebKit routes the local preview through the synthetic hub unless the browser handles its own blob URL.
+  await page.route(url => url.protocol === 'blob:' && url.origin === HUB_ORIGIN, route => route.continue());
   const body = await shelfImage(page);
   const photo = { id: '146bbd43-d045-4a0f-a928-73afcd59fd10', name: 'shelf.jpg', key: 'library', mediaType: 'image/jpeg', size: body.length };
   const scan = { ...region, bounds: original, captured: '2026-11-24T12:00:00Z', placeId: moved ? 'attic' : book.placeId };
