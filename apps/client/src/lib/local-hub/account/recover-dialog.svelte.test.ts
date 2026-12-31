@@ -10,7 +10,10 @@ const shell = vi.hoisted(() => ({
   newTotp: vi.fn<typeof newTotp>(),
   createLocalAccount: vi.fn<typeof createLocalAccount>(),
 }));
-vi.mock('$lib/desktop/local-hub/shell', () => shell);
+vi.mock('$lib/desktop/local-hub/shell', async (original) => ({
+  ...shell,
+  localHubMessage: (await original<typeof import('$lib/desktop/local-hub/shell')>()).localHubMessage,
+}));
 vi.mock('motion', async (original) => (await import('$lib/code/screen.fixture')).fakeMotion(original));
 
 const show = useScreen();
@@ -123,4 +126,29 @@ it('FRN-007: a busy shell does not finish recovery and a later save reports succ
   expect(shell.newTotp).toHaveBeenCalledOnce();
   expect(onclose).not.toHaveBeenCalled();
   expectBlankAccount(dialog);
+});
+
+it('FRN-007: Back and repeated codes cannot change steps or submit twice while the shell decides', async () => {
+  const pending = Promise.withResolvers<Awaited<ReturnType<typeof createLocalAccount>>>();
+  shell.createLocalAccount.mockReturnValueOnce(pending.promise);
+  const { dialog, onclose, onrecovered } = open();
+  await continueWith('sample');
+  await vi.waitFor(() => expect(dialog.querySelector('[role="group"] input')).not.toBeNull());
+  enterCode('111111');
+  await vi.waitFor(() => expect(button('Back').getAttribute('aria-disabled')).toBe('true'));
+  button('Back').click();
+  flushSync();
+  enterCode('222222');
+  await tick();
+  expect(dialog.textContent).toContain('Saving the account');
+  expect(shell.createLocalAccount).toHaveBeenCalledOnce();
+  expect(onrecovered).not.toHaveBeenCalled();
+  pending.resolve({ ok: false, problem: 'cancelled', message: 'Cancelled.' });
+  await vi.waitFor(() => expect(dialog.querySelector('[role="alert"]')?.textContent).toBe('Recovery was cancelled. Nothing changed.'));
+  expect(button('Back').getAttribute('aria-disabled')).not.toBe('true');
+  button('Back').click();
+  flushSync();
+  expectBlankAccount(dialog);
+  expect(onrecovered).not.toHaveBeenCalled();
+  expect(onclose).not.toHaveBeenCalled();
 });
