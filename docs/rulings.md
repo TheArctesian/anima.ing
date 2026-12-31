@@ -11245,3 +11245,14 @@ It decides OD-THR169 (option A) of [agent-threads.md](proposals/agent-threads.md
 
 It does not decide: a download of either program (the operator is asked for each one, with its name, source and size), a sign-in with a real account, a
 merge into `dev` or a release.
+
+## R-NEW-copilotask — GitHub Copilot has no Ask in a repository with hook files
+
+Operator, 2027-01-01, in chat, first-hand: "refuse Ask in repositories with hook files". The question was: "What should Ask mode do for Copilot
+in a repository that has hook files?", with the options A (refuse Ask there, say why and offer Full access; recommended), B (ask one time
+for trust in the hook files) and C (Full access only, in each repository).
+
+It decides OD-THR170 (option A) of [agent-threads.md](proposals/agent-threads.md) and approves THR-357. The reason: Copilot runs the hook files
+of a repository with the first prompt, and a hook can allow a command with no question ([record](research/agent-threads/th261-github-copilot.md)).
+
+It does not decide: a sign-in with a real account, a merge into `dev` or a release.
