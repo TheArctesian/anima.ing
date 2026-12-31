@@ -26,9 +26,11 @@ export function lexicalBindings(file: ts.SourceFile) {
     } else node.forEachChild(child => collect(child, left));
   }
   collect(file);
-  return (id: ts.Identifier) => {
+  // Only mutation guards may inspect the original binding of a written name.
+  // No call or mount may rely on it to grant coverage.
+  return (id: ts.Identifier, purpose?: 'mutation') => {
     const symbol = checker.getSymbolAtLocation(id);
-    const declarations = symbol && !written.has(symbol) ? symbol.declarations : undefined;
+    const declarations = symbol && (purpose === 'mutation' || !written.has(symbol)) ? symbol.declarations : undefined;
     return declarations?.length === 1 ? declarations[0] : undefined;
   };
 }

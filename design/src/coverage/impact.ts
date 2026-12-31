@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { dirname, posix } from 'node:path';
+import ts from 'typescript';
 import { componentTests } from './component/vitest.ts';
 import type { Snapshot } from './revision.ts';
 
@@ -129,6 +130,17 @@ function* componentInputs(path: string, source: string, blobs: Map<string, strin
   }
 }
 
+// Vite can resolve a source TypeScript file for a JS-spelled import. Preserve
+// exact files first and use the same resolver for mock targets and setup edges.
+export function componentImport(path: string, target: string, files: ReadonlyMap<string, string>) {
+  const resolved = local(path, target, files);
+  if (resolved) return resolved;
+  const name = target.split('?')[0];
+  if (!/\.[cm]?jsx?$/.test(name)) return;
+  const substitute = name.replace(/\.([cm]?)js(x?)$/, '.$1ts$2');
+  return local(path, substitute, files) ?? (name.endsWith('.js') ? local(path, substitute + 'x', files) : undefined);
+}
+
 // Extend only component scenario closures. Never introduce test dependencies into
 // production signatures, even if a source happens to point into a fixture tree.
 function componentGraph({ blobs, read }: Snapshot, production: Map<string, string[]>) {
@@ -138,15 +150,19 @@ function componentGraph({ blobs, read }: Snapshot, production: Map<string, strin
     if (componentTests.match(path)) pending.add(path);
   }
   for (const path of pending) {
-    const known = production.get(path);
-    if (known) {
-      for (const link of known) pending.add(link);
-      continue;
-    }
-    if (!path.startsWith('apps/client/') || !/\.(ts|svelte|css|m?js)$/.test(path)) continue;
+    if (!path.startsWith('apps/client/') || !/\.([cm]?[jt]sx?|svelte|css)$/.test(path)) continue;
     const source = read(path);
-    const links = new Set(dependencies(path, source, blobs));
-    for (const link of componentInputs(path, source, blobs)) links.add(link);
+    const known = production.get(path);
+    const links = new Set(known ?? dependencies(path, source, blobs));
+    // The TypeScript scanner handles comments between tokens, re-exports and
+    // literal dynamic imports. Enrich transitive production modules only here.
+    if (/\.[cm]?[jt]sx?$/.test(path)) {
+      for (const { fileName } of ts.preProcessFile(source, true, true).importedFiles) {
+        const target = componentImport(path, fileName, blobs);
+        if (target) links.add(target);
+      }
+    }
+    if (!known) for (const link of componentInputs(path, source, blobs)) links.add(link);
     graph.set(path, [...links].sort());
     for (const link of links) pending.add(link);
   }

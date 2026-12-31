@@ -1,16 +1,21 @@
 import ts from 'typescript';
-import { closure, dependencies } from '../impact.ts';
+import { closure, componentImport } from '../impact.ts';
 import { lexicalBindings } from './mounts.ts';
 import type { Snapshot } from '../revision.ts';
 
 type Resolve = ReturnType<typeof lexicalBindings>;
 const methods = new Set(['mock', 'doMock', 'spyOn']);
 
+function unwrapped(node: ts.Expression): ts.Expression {
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) ||
+      ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node)) return unwrapped(node.expression);
+  return node;
+}
+
 function literal(arg: ts.Expression | undefined, resolve: Resolve, seen = new Set<ts.Declaration>()): string | undefined {
   if (!arg) return;
+  arg = unwrapped(arg);
   if (ts.isStringLiteralLike(arg)) return arg.text;
-  if (ts.isParenthesizedExpression(arg) || ts.isAsExpression(arg) || ts.isTypeAssertionExpression(arg) ||
-      ts.isSatisfiesExpression(arg) || ts.isNonNullExpression(arg)) return literal(arg.expression, resolve, seen);
   if (!ts.isIdentifier(arg)) return;
   const declaration = resolve(arg);
   if (!declaration || seen.has(declaration) || !ts.isVariableDeclaration(declaration) ||
@@ -28,8 +33,7 @@ function method(node: ts.Expression, resolve: Resolve) {
 function mockApi(node: ts.Expression, resolve: Resolve, seen = new Set<ts.Expression>()): boolean {
   if (seen.has(node)) return true;
   seen.add(node);
-  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isNonNullExpression(node))
-    return mockApi(node.expression, resolve, seen);
+  node = unwrapped(node);
   if (ts.isPropertyAccessExpression(node)) return ['vi', 'vitest'].includes(node.name.text);
   if (!ts.isIdentifier(node)) return false;
   if (['vi', 'vitest'].includes(node.text)) return true;
@@ -86,7 +90,7 @@ function writesProtected(target: ts.Expression | undefined, name: string | undef
 function mutation(node: ts.Node, resolve: Resolve) {
   if (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
       node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
-    const left = node.left;
+    const left = unwrapped(node.left);
     if (ts.isPropertyAccessExpression(left) || ts.isElementAccessExpression(left))
       return writesProtected(left.expression, method(left, resolve), resolve);
     return pattern(left, resolve);
@@ -98,10 +102,16 @@ function mutation(node: ts.Node, resolve: Resolve) {
   return (name === 'assign' || name === 'defineProperties') && namespace(node.arguments[0], resolve);
 }
 
-function namespace(node: ts.Expression | undefined, resolve: Resolve): boolean {
-  if (!node || !ts.isIdentifier(node)) return false;
-  const binding = resolve(node);
-  return !!binding && ts.isNamespaceImport(binding);
+function namespace(node: ts.Expression | undefined, resolve: Resolve, seen = new Set<ts.Declaration>()): boolean {
+  if (!node) return false;
+  const target = unwrapped(node);
+  if (!ts.isIdentifier(target)) return false;
+  const binding = resolve(target, 'mutation');
+  if (!binding) return false;
+  if (ts.isNamespaceImport(binding) || seen.has(binding)) return true;
+  if (!ts.isVariableDeclaration(binding)) return false;
+  seen.add(binding);
+  return namespace(binding.initializer, resolve, seen);
 }
 
 // Hoisted mocks can affect earlier cases. Ignore the mocked module and all paths
@@ -116,11 +126,9 @@ function mocked(file: ts.SourceFile, tree: Snapshot, graph: Map<string, string[]
       uncertain = true;
       return;
     }
-    const paths = dependencies(file.fileName, 'import ' + JSON.stringify(source), tree.blobs);
-    if (!paths.length && source.endsWith('.svelte')) uncertain = true;
-    for (const path of paths) {
-      for (const dep of closure(path, graph)) blocked.add(dep);
-    }
+    const path = componentImport(file.fileName, source, tree.blobs);
+    if (!path && source.endsWith('.svelte')) uncertain = true;
+    if (path) for (const dep of closure(path, graph)) blocked.add(dep);
   }
   function visit(node: ts.Node) {
     if (indirect(node, resolve) || mutation(node, resolve)) uncertain = true;
