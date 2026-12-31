@@ -112,7 +112,8 @@ fn proxmox(text: &str) -> Credentials {
     let print = words(text)
         .map(|word| word.rsplit('=').next().unwrap_or(word))
         .find(|word| word.len() == 95 && word.split(':').count() == 32);
-    let mut found = kept(vec![("fingerprint", print)]);
+    let address = words(text).find(|word| word.starts_with("https://"));
+    let mut found = kept(vec![("url", address), ("fingerprint", print)]);
     if let Some(token) = token {
         found.set("token", token);
     }

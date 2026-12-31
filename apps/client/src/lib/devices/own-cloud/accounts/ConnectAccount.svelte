@@ -5,6 +5,7 @@
   import Select from '$lib/forms/input/Select.svelte';
   import type { HubError } from '$lib/hub/hub';
   import type { Account, CloudApi, Provider } from '../api';
+  import { here, nearest } from '../suggested/near';
   import PastedKeys from './PastedKeys.svelte';
   import SetupSteps from './SetupSteps.svelte';
 
@@ -33,7 +34,9 @@
   let files = $state<Record<string, File | undefined>>({});
   let wanted = $state(false);
   type FormField = Provider['fields'][number];
-  const valueOf = (field: FormField) => values[field.key] ?? field.choices[0]?.value ?? '';
+  /** A region starts with the one nearest to the person. */
+  const firstOf = (field: FormField) => nearest(field.choices.map((one) => ({ id: one.value, name: one.label })), here())?.id ?? '';
+  const valueOf = (field: FormField) => values[field.key] ?? firstOf(field);
   const chosen = $derived(provider.fields.filter((field) => field.choices.length > 0).map(valueOf));
   const setup = $derived(provider.setups?.find((one) => one.choice == null || chosen.includes(one.choice)));
   /** One paste gives several values, or the output of a command (CVM-036); one token has its own field. */
@@ -64,9 +67,9 @@
     void connect();
   }
 
-  /** A pasted token is complete, so it is tested at once. The other place asks first, so it waits for the button. */
+  /** A pasted token is complete, so it is tested at once. */
   function pastedInto(field: FormField): void {
-    if (setup === undefined || !field.secret || also !== undefined) return;
+    if (setup === undefined || !field.secret) return;
     setTimeout(() => void connect(), 0);
   }
 
@@ -95,6 +98,8 @@
   <Field label="Name (optional)">
     {#snippet children(link)}<Input {...link} maxlength={100} placeholder={provider.name} bind:value={label} />{/snippet}
   </Field>
+  <!-- Before the key, because a paste is tested at once. -->
+  {#if also !== undefined}<label><input type="checkbox" bind:checked={wanted} /> {also.label}</label>{/if}
   {#if setup !== undefined && !pasting}<SetupSteps {provider} {setup} />{/if}
   {#each fields as field (field.key)}
     <div class="field">
@@ -126,7 +131,6 @@
   {/if}
   {#if pastes}<div class="actions"><FormButton size="sm" onclick={() => { byHand = !byHand; pasted = null; }}>{byHand ? 'Use one paste' : 'Give each value by hand'}</FormButton></div>{/if}
   {#if busy}<p role="status">Testing it with {provider.name}…</p>{/if}
-  {#if also !== undefined}<label><input type="checkbox" bind:checked={wanted} /> {also.label}</label>{/if}
   <p>This hub keeps the credentials encrypted and never shows them again.</p>
   {#if problem !== null}<p role="alert">{problem.message}</p>{/if}
   <div class="actions">

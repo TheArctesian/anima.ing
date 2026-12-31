@@ -47,7 +47,7 @@ function fakeApi(accounts: readonly Account[], servers: (readonly Server[])[]) {
     end: vi.fn<CloudApi['end']>(() => ok('s1')),
     create: vi.fn<CloudApi['create']>(() => ok('s1')),
     delete: vi.fn<CloudApi['delete']>(() => ok('s1')),
-    plan: vi.fn<CloudApi['plan']>(),
+    plan: vi.fn<CloudApi['plan']>(() => ok({ order: 'o1', names: ['server-2'], monthlyEach: 4, monthly: 4, refusal: null, account: { currency: 'EUR', monthlyLimit: null } })),
     createSeveral: vi.fn<CloudApi['createSeveral']>(),
     ordered: vi.fn<CloudApi['ordered']>(),
     retry: vi.fn<CloudApi['retry']>(),
@@ -63,7 +63,7 @@ async function settle(): Promise<void> {
   }
 }
 
-async function open(api: CloudApi, props: { provider?: Provider } = {}): Promise<HTMLElement> {
+async function open(api: CloudApi, props: { provider?: Provider; startWith?: string } = {}): Promise<HTMLElement> {
   const target = document.createElement('div');
   document.body.append(target);
   app = mount(OwnCloud, { target, props: { cloud: new OwnCloudState(api), ...props, onchanged: changed, pollMs: 10 } });
@@ -93,6 +93,7 @@ function fill(target: HTMLElement, label: string, value: string): void {
 }
 
 afterEach(() => {
+  localStorage.clear();
   vi.useRealTimers();
   if (app !== undefined) void unmount(app);
   app = undefined;
@@ -127,8 +128,7 @@ describe('servers in the person’s own cloud (CVM-030)', () => {
 
   it('orders the shown size, place and system once, with the price of the place on the screen', async () => {
     const api = fakeApi([HETZNER], [[]]);
-    const target = await open(api);
-    await press(target, 'New server');
+    const target = await open(api, { startWith: 'a1' });
     expect(target.textContent).toContain('EUR 4.00 a month');
     fill(target, 'Name', 'Web 1');
     await press(target, 'Make server');

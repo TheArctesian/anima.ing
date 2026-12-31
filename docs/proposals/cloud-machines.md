@@ -466,6 +466,12 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
   2. When an account is connected, "New server" opens at once with that account.
   3. "New server" is in the places where a person looks for a new device. A new place on an approved screen needs the approval of
      its mockup first (PLN-019).
+  4. "New server" starts with values that a person can order as they are: a free name, the place nearest to the time zone of the
+     computer that sells a server now, the cheapest size with 2 GB of memory, and the newest Ubuntu with long support, or the newest
+     Debian. The next order of the account starts with the place, the size, the system and the SSH key of the last one. These choices
+     stay on the computer. The number of servers and the automatic delete always start at one and at "Never": the first costs money
+     and the second deletes a disk, so a person chooses them each time. No value is ordered before the person sees the price and presses
+     the one button.
 - **CVM-036.** Asked by the operator (2026-12-31, in chat); the API text waits for OD-CVM4. To connect an account takes as few steps as
   the provider permits.
   1. For each provider the hub gives the exact page, the exact names of the rights and, where the provider has a shell, one command
@@ -475,6 +481,8 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
      `anima cloud account connect` shows the page, the rights and the command, and takes the text with `--pasted PATH`, or `-` for
      standard input. No MCP tool connects an account (MCP-004).
   3. A sign-in with an approval page of the provider is a separate decision (OD-CVM5).
+  4. A form with a region starts with the region nearest to the time zone of the computer. It never starts with a region that a new
+     account must turn on first. The command for Proxmox prints the address too, so nothing is typed when the hub is in the same network.
 
 ### The build (CVM-T1, 2026-12-23)
 
@@ -508,7 +516,7 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
 | CVM-T4 | A new install command for a server that Anima ordered and that did not join (CVM-030; operator, 2026-12-23, in chat) | In progress. Built on the branch `cloud/own-install-code`, on top of CVM-T3; the check on a real account is step 10 of HT-517 |
 | CVM-T5 | Microsoft Azure and Google Cloud as providers of the person's own cloud accounts (CVM-030, R-971) | In progress. Built on the branch `cloud/own-azure-google`, on top of CVM-T4; the check on real accounts is HT-531 |
 | CVM-T6 | Several servers in one order: hub, command, MCP tools and client (CVM-034) | In progress. Built on the branch `feat/own-cloud-several`; the API text waits for OD-CVM4, and the check on a real account is HT-NEW-severalservers |
-| CVM-T7 | A new server that is easy to find (CVM-035) | In progress. Items 1 and 2 are built on the branch `feat/own-cloud-several`; item 3 waits for OD-CVM6 |
+| CVM-T7 | A new server that is easy to find and quick to order (CVM-035) | In progress. Items 1, 2 and 4 are built on the branch `feat/own-cloud-several`; item 3 waits for OD-CVM6 |
 | CVM-T8 | A shorter connection of an account (CVM-036) | In progress. Built on the branch `feat/own-cloud-several`; the API text waits for OD-CVM4, and the check on real accounts is HT-NEW-shortconnection |
 
 Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
@@ -523,6 +531,24 @@ a local copy of the API: each failure ends with status 1 and the code of the API
 `(unauthorized)`; `--datacenter` is gone and `--location` is its replacement. Not verified: whether the scopes of a token can be read, whether `server delete` removes snapshots,
 backups, volumes and addresses, whether Hetzner sets a root password with no SSH key, and whether the
 terms of Hetzner allow a third-party client to do this.
+
+### The steps from no account to an ordered server (CVM-035 and CVM-036, counted 2026-12-31)
+
+Counted from the page of the provider in Integrations to the order of one server, only the steps in Anima. "Before" is `dev` at
+`2489580b1f`. The steps at the provider are in the form; no person did them yet (HT-NEW-shortconnection).
+
+| Provider | Before: clicks, typed fields, pastes | Now: clicks, typed fields, pastes | What the clicks are now |
+| --- | --- | --- | --- |
+| Hetzner Cloud, DigitalOcean, Vultr | 4, 1, 1 | 2, 0, 1 | Open the page; Make server |
+| OVHcloud | 4, 1, 3 | 2, 0, 1 | Open the page; Make server. Outside Europe also the region of the account |
+| Amazon Web Services | 5, 1, 2 | 3, 0, 1 | Open the page; Copy command; Make server |
+| Microsoft Azure | 5, 1, 4 | 3, 0, 1 | The same |
+| Google Cloud | 6, 1, 0 | 3, 0, 1 | The same. Before, the key was a file to choose |
+| Proxmox VE | 3, 2, 2 | 2, 0, 1 | Copy command; Make server |
+
+A choice of the region counts as one click before. The command is pasted one more time in the shell of the provider. With an approval
+page (OD-CVM5), DigitalOcean needs no paste: Connect, the approval at DigitalOcean, and Make server. Two to ten servers need
+the number and one more click, "See the total", because the person confirms the names and the exact total (CVM-034, item 2).
 
 ### An approval page of the provider (CVM-036, checked 2026-12-31)
 

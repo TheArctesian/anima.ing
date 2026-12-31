@@ -4,6 +4,7 @@ import type { Account, FoundServer, Options, Server } from './api';
 export interface Size {
   readonly id: string;
   readonly words: string;
+  readonly memoryMb: number;
   readonly hourly: number | null;
   readonly monthly: number | null;
 }
@@ -13,17 +14,17 @@ function capacity(cores: number, memoryMb: number, diskGb: number): string {
   return `${String(cores)} CPU, ${memory} memory${diskGb === 0 ? '' : `, ${String(diskGb)} GB disk`}`;
 }
 
-/** The types of a place, the cheapest first; one with no known price is last. */
+/** The types of a place, the cheapest first; one with no known price is last, the smallest of them first. */
 export function sizesIn(options: Options, place: string): readonly Size[] {
   const sizes = options.types.flatMap((type): Size[] => {
     const price = type.prices.find((one) => one.location === place);
     if (price === undefined) return [];
-    return [{ id: type.id, words: `${type.name}: ${capacity(type.cores, type.memoryMb, type.diskGb)}`, hourly: price.hourly ?? null, monthly: price.monthly ?? null }];
+    return [{ id: type.id, words: `${type.name}: ${capacity(type.cores, type.memoryMb, type.diskGb)}`, memoryMb: type.memoryMb, hourly: price.hourly ?? null, monthly: price.monthly ?? null }];
   });
   const cost = (size: Size) => size.hourly ?? (size.monthly === null ? Infinity : size.monthly / 730);
   return sizes.sort((a, b) => {
     const [first, second] = [cost(a), cost(b)];
-    return first === second ? a.id.localeCompare(b.id) : first - second;
+    return first === second ? a.memoryMb - b.memoryMb || a.id.localeCompare(b.id) : first - second;
   });
 }
 

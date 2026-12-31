@@ -3,7 +3,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import AccountRow from './accounts/AccountRow.svelte';
-  import type { ComponentProps } from 'svelte';
+  import { onMount, type ComponentProps } from 'svelte';
   import type { Account, Provider } from './api';
   import ConnectAccount from './accounts/ConnectAccount.svelte';
   import ImportServer from './import/ImportServer.svelte';
@@ -20,6 +20,8 @@
     active?: boolean;
     /** Where the credentials of a new connection can go too, on this computer. */
     also?: ComponentProps<typeof ConnectAccount>['also'];
+    /** An account that was connected just now in a different place: "New server" opens with it at once (CVM-035). */
+    startWith?: string | undefined;
     /** Called when a server came into Devices or went out of it. */
     onchanged?: () => void;
     /** Called when the person goes to the accounts in Settings. */
@@ -27,7 +29,7 @@
     pollMs?: number;
   }
 
-  const { cloud, provider, active = true, also, onchanged, onleave, pollMs = 5000 }: Props = $props();
+  const { cloud, provider, active = true, also, startWith, onchanged, onleave, pollMs = 5000 }: Props = $props();
   let view = $state<'list' | 'connect' | 'order' | 'import'>('list');
   /** The account that gets new credentials; null for a new account. */
   let renewed = $state.raw<Account | null>(null);
@@ -59,11 +61,20 @@
   async function connected(account: string): Promise<void> {
     const renewing = renewed !== null;
     await load();
-    first = account;
-    show(!renewing && accounts?.some((one) => one.id === account) === true ? 'order' : 'list');
+    if (renewing) show('list');
+    else open(account);
   }
 
-  $effect(() => { void load(); });
+  /** "New server" of the account, or the list when the hub does not have the account. */
+  function open(account: string): void {
+    first = account;
+    show(accounts?.some((one) => one.id === account) === true ? 'order' : 'list');
+  }
+
+  onMount(async () => {
+    await load();
+    if (startWith !== undefined) open(startWith);
+  });
   $effect(() => {
     if (!active || !cloud.pending) return undefined;
     const timer = setInterval(() => void loadServers(), pollMs);

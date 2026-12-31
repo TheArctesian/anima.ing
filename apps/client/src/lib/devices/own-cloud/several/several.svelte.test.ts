@@ -25,13 +25,16 @@ function fakeApi(plan: Plan = PLAN) {
   return {
     options: vi.fn<CloudApi['options']>(() => ok(OPTIONS)),
     create: vi.fn<CloudApi['create']>(() => ok('s1')),
-    plan: vi.fn<CloudApi['plan']>(() => ok(plan)),
+    plan: vi.fn<CloudApi['plan']>((asked) => ok(asked.count === 1 ? { ...plan, names: ['server'] } : plan)),
     createSeveral: vi.fn<CloudApi['createSeveral']>(() => ok('o1')),
     ordered: vi.fn<CloudApi['ordered']>(() => ok({ id: 'o1', lines: [made('web-1'), made('web-2')] })),
     retry: vi.fn<CloudApi['retry']>(() => ok('o1')),
     limit: vi.fn<CloudApi['limit']>(() => ok('a1')),
   };
 }
+
+/** The plans that a person asked for; the form asks one more for a free name. */
+const totals = (api: ReturnType<typeof fakeApi>) => api.plan.mock.calls.filter(([asked]) => asked.count > 1).length;
 
 async function settle(): Promise<void> {
   for (let turn = 0; turn < 3; turn += 1) {
@@ -75,6 +78,7 @@ async function planned(target: HTMLElement): Promise<void> {
 }
 
 afterEach(() => {
+  localStorage.clear();
   if (app !== undefined) void unmount(app);
   app = undefined;
   document.body.replaceChildren();
@@ -85,7 +89,7 @@ describe('several servers in one order (CVM-034)', () => {
     const api = fakeApi();
     const target = await open(api);
     await planned(target);
-    expect(api.plan).toHaveBeenCalledWith({ account: 'a1', name: 'web', count: 2, location: 'fsn1', type: 'cx23' });
+    expect(api.plan).toHaveBeenLastCalledWith({ account: 'a1', name: 'web', count: 2, location: 'fsn1', type: 'cx23' });
     for (const words of ['web-1', 'web-2', 'EUR 4.00', 'EUR 8.00']) expect(target.textContent).toContain(words);
     expect(api.createSeveral).not.toHaveBeenCalled();
     await press(target, 'Make 2 servers for EUR 8.00 a month');
@@ -102,7 +106,7 @@ describe('several servers in one order (CVM-034)', () => {
     fill(target, 'Name', 'web');
     fill(target, 'How many', '11');
     await press(target, 'See the total');
-    expect(api.plan).not.toHaveBeenCalled();
+    expect(totals(api)).toBe(0);
     expect(target.textContent).toContain('from 1 to 10');
     fill(target, 'How many', '1');
     await press(target, 'Make server');
@@ -124,7 +128,7 @@ describe('several servers in one order (CVM-034)', () => {
     fill(target, 'Most a month (EUR)', '5');
     await press(target, 'Save limits');
     expect(api.limit).toHaveBeenCalledWith('a1', { monthly: 5, servers: 10 });
-    expect(api.plan).toHaveBeenCalledTimes(2);
+    expect(totals(api)).toBe(2);
   });
 
   it('says that the provider gives no price, and that own hardware costs nothing at a provider', async () => {
@@ -150,7 +154,7 @@ describe('an order that did not end well (CVM-034)', () => {
     expect(target.textContent).toContain('The hub did not answer.');
     await press(target, 'Make 2 servers for EUR 8.00 a month');
     expect(api.createSeveral.mock.calls[1]).toEqual(api.createSeveral.mock.calls[0]);
-    expect(api.plan).toHaveBeenCalledOnce();
+    expect(totals(api)).toBe(1);
   });
 
   it('shows which servers were made and which were not, and tries only the order again', async () => {
@@ -165,5 +169,42 @@ describe('an order that did not end well (CVM-034)', () => {
     expect(api.retry).toHaveBeenCalledExactlyOnceWith('o1');
     expect(api.createSeveral).toHaveBeenCalledOnce();
     expect(button(target, 'Try again')).toBeUndefined();
+  });
+});
+
+describe('one server with the values that are filled in (CVM-035)', () => {
+  const ordered = { account: 'a1', name: 'server', location: 'fsn1', image: 'ubuntu', type: 'cx23', sshKeys: [], end: { deleteAfterHours: null, idleMinutes: null } };
+
+  it('orders with one press, and starts the next order with the last choices but never with an automatic delete', async () => {
+    const api = fakeApi();
+    api.options.mockImplementation(() => ok({ ...OPTIONS, types: [...OPTIONS.types, { id: 'big', name: 'big', cores: 8, memoryMb: 16_384, diskGb: 80, prices: [{ location: 'fsn1', hourly: 0.1, monthly: 60 }] }] }));
+    const target = await open(api);
+    expect(target.textContent, 'the price is on the screen before the press').toContain('EUR 4.00 a month');
+    await press(target, 'Make server');
+    expect(api.create).toHaveBeenLastCalledWith(ordered);
+    for (const [index, value] of [[1, 'big'], [3, 'after-24']] as const) {
+      const select = target.querySelectorAll('select')[index];
+      if (select === undefined) throw new Error('no choice');
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      flushSync();
+    }
+    await press(target, 'Make server');
+    expect(api.create).toHaveBeenLastCalledWith({ ...ordered, type: 'big', end: { deleteAfterHours: 24, idleMinutes: null } });
+    if (app !== undefined) void unmount(app);
+    await press(await open(api), 'Make server');
+    expect(api.create).toHaveBeenLastCalledWith({ ...ordered, type: 'big' });
+  });
+
+  it('keeps the name that the person typed when the free name comes later', async () => {
+    const api = fakeApi();
+    const later = Promise.withResolvers<Awaited<ReturnType<CloudApi['plan']>>>();
+    api.plan.mockReturnValueOnce(later.promise);
+    const target = await open(api);
+    fill(target, 'Name', 'mail');
+    later.resolve({ ok: true, value: { ...PLAN, names: ['server-1'] } });
+    await settle();
+    await press(target, 'Make server');
+    expect(api.create).toHaveBeenLastCalledWith({ ...ordered, name: 'mail' });
   });
 });

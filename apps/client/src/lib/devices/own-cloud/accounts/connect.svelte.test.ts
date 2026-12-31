@@ -105,3 +105,25 @@ it('waits for the address that the paste does not give (CVM-036)', async () => {
   expect(connect).toHaveBeenCalledWith(expect.objectContaining({ pasted: '{"value":"x"}', credentials: [{ key: 'url', value: 'https://pve:8006' }] }));
   close();
 });
+
+it('tests a pasted token at once also when a second place can take it, whose tick is above the field (CVM-036, ITG-015)', async () => {
+  const connect = vi.fn<CloudApi['connect']>(() => Promise.resolve({ ok: true, value: 'a1' }));
+  const save = vi.fn(() => Promise.resolve());
+  const target = document.createElement('div');
+  document.body.append(target);
+  const provider: Provider = { key: 'vultr', name: 'Vultr', fields: [field('api_key')], setups: [way()] };
+  const app = mount(ConnectAccount, { target, props: { api: { connect }, provider, replaces: null, ondone: vi.fn(), also: { label: 'Also here', save } } });
+  flushSync();
+  const [tick, key] = [target.querySelector<HTMLInputElement>('input[type="checkbox"]'), target.querySelector<HTMLInputElement>('input[type="password"]')];
+  if (tick === null || key === null) throw new Error('no fields');
+  expect(tick.compareDocumentPosition(key)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  tick.click();
+  key.dispatchEvent(new Event('paste', { bubbles: true }));
+  key.value = 'fake-key';
+  key.dispatchEvent(new Event('input', { bubbles: true }));
+  await settle();
+  await settle();
+  expect(connect).toHaveBeenCalledOnce();
+  expect(save).toHaveBeenCalledExactlyOnceWith({ api_key: 'fake-key' });
+  void unmount(app);
+});

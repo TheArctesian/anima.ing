@@ -174,13 +174,14 @@ pub const PROXMOX: &[Setup] = &[Setup {
     page: None,
     steps: &[
         "In Proxmox, select a node and open its Shell as root.",
-        "Run the command. It makes a user with only the roles below, and prints its token and the fingerprint of the certificate.",
+        "Run the command. It makes a user with only the roles below, and prints its token, the address and the fingerprint of the certificate.",
     ],
     rights: &["PVEVMAdmin", "PVEDatastoreUser", "PVESDNUser"],
     command: Some(concat!(
         "U=anima$RANDOM@pve; pveum user add $U && ",
         "pveum acl modify / --users $U --roles PVEVMAdmin,PVEDatastoreUser,PVESDNUser && ",
         "pveum user token add $U hub --privsep 0 --output-format json && echo && ",
+        "echo https://$(hostname -I | cut -d' ' -f1):8006 && ",
         "{ [ -f /etc/pve/local/pveproxy-ssl.pem ] || ",
         "openssl x509 -in /etc/pve/local/pve-ssl.pem -noout -fingerprint -sha256; }",
     )),

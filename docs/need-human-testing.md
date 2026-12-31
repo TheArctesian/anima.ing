@@ -14957,7 +14957,8 @@ provider or saw a real key page. Test only the providers that you use. To make a
 
 1. Open Settings, Integrations and the provider. Expected: the steps, the link to the page and the names of the rights agree with
    what the provider shows. Note each name that is different.
-2. Hetzner Cloud, DigitalOcean or Vultr: copy the token and paste it. Expected: the test starts at once and "New server" opens.
+2. Hetzner Cloud, DigitalOcean or Vultr: copy the token and paste it. Expected: the test starts at once and "New server" opens with a
+   name, a near place, a small size, the newest Ubuntu and a price. Do not press "Make server" here.
 3. DigitalOcean: give the token only the scopes that the form names. Expected: the sizes, the images and the SSH keys show, and a server can be
    made and deleted.
 4. OVHcloud: select the region of the account, open the page and make the keys. Expected: the rights are filled in. Copy the three keys
@@ -14965,8 +14966,8 @@ provider or saw a real key page. Test only the providers that you use. To make a
 5. Amazon Web Services: open CloudShell, run the command and paste what it prints. Expected: the account is in the list and shows prices.
    In IAM, the new user has only the rights of the form.
 6. Microsoft Azure and Google Cloud: the same in their Cloud Shell. Expected: the account is in the list, and a server can be made and deleted.
-7. Proxmox VE: give the address, run the command in the Shell of a node and paste what it prints. Expected: the account is in the
-   list with no value given by hand.
+7. Proxmox VE: run the command in the Shell of a node and paste what it prints. Expected: the account is in the list with no value
+   given by hand, when the hub is in the same network. If the hub cannot reach that address, give one in the field Address and select Connect.
 8. Paste a text that holds no key. Expected: a refusal that names the missing value and shows nothing of the text.
 9. Delete the keys that you made for this check at each provider.
 

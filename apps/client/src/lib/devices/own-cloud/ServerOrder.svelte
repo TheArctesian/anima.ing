@@ -11,6 +11,9 @@
   import { imagesIn, MOST_AT_ONCE, nameProblem, priceOf, sizesIn, totalOf } from './offer';
   import ConfirmServers from './several/ConfirmServers.svelte';
   import OrderProgress from './several/OrderProgress.svelte';
+  import { BASE, firstImage, firstPlace, firstSize } from './suggested/first';
+  import { keepChoice, lastAccount, lastChoice, START } from './suggested/last';
+  import { here } from './suggested/near';
 
   interface Props {
     api: Pick<CloudApi, 'options' | 'create' | 'plan' | 'createSeveral' | 'ordered' | 'retry' | 'limit'>;
@@ -25,15 +28,18 @@
   }
 
   const { api, accounts, first, onlimited, pollMs, ondone, oncancel }: Props = $props();
-  let chosenAccount = $state(untrack(() => first ?? ''));
+  let chosenAccount = $state(untrack(() => first ?? lastAccount() ?? ''));
   let options = $state.raw<Options | null>(null);
-  let name = $state('');
+  /** What the person typed; null while the name is the suggested one. */
+  let typed = $state<string | null>(null);
+  /** A name that is free on the link and at the provider. */
+  let free = $state(BASE);
   let chosenPlace = $state('');
   let chosenSize = $state('');
   let chosenImage = $state('');
   let sshKey = $state('');
   let ending = $state.raw<Ending>(KEEP);
-  let hand = $state({ cores: 2, memoryMb: 2048, diskGb: 20 });
+  let hand = $state({ ...START.hand });
   let wrongName = $state<string | null>(null);
   let problem = $state<HubError | null>(null);
   let busy = $state(false);
@@ -45,11 +51,13 @@
 
   const account = $derived(accounts.find((one) => one.id === chosenAccount) ?? accounts[0]);
   const byHand = $derived(account?.provider.sizedByHand ?? false);
-  const place = $derived(options?.locations.find((one) => one.id === chosenPlace)?.id ?? options?.locations[0]?.id ?? '');
+  const place = $derived(options?.locations.find((one) => one.id === chosenPlace)?.id ?? (options === null ? '' : firstPlace(options, byHand, here())));
   const sizes = $derived(options === null ? [] : sizesIn(options, place));
-  const size = $derived(sizes.find((one) => one.id === chosenSize) ?? sizes[0]);
+  const size = $derived(sizes.find((one) => one.id === chosenSize) ?? firstSize(sizes));
   const images = $derived(options === null ? [] : imagesIn(options, place));
-  const image = $derived(images.find((one) => one.id === chosenImage) ?? images[0]);
+  const image = $derived(images.find((one) => one.id === chosenImage) ?? firstImage(images));
+  const many = $derived(typeof count === 'number' && count > 1);
+  const name = $derived(typed ?? (many ? BASE : free));
   const ready = $derived(place !== '' && image !== undefined && (byHand || size !== undefined) && name.trim() !== '');
 
   async function load(id: string): Promise<void> {
@@ -57,12 +65,25 @@
     problem = null;
     const answer = await api.options(id);
     if (id !== account?.id) return;
-    if (answer.ok) options = answer.value;
-    else problem = answer.error;
+    if (!answer.ok) {
+      problem = answer.error;
+      return;
+    }
+    const last = lastChoice(id);
+    [chosenPlace, chosenSize, chosenImage, hand] = [last.place, last.size, last.image, { ...last.hand }];
+    sshKey = answer.value.sshKeys.some((key) => key.id === last.sshKey) ? last.sshKey : '';
+    options = answer.value;
+    await findName(id);
+  }
+
+  /** Asks the hub for a free name. Without an answer the suggested name stays, and the hub checks it at the order. */
+  async function findName(id: string): Promise<void> {
+    if (place === '' || (!byHand && size === undefined)) return;
+    const answer = await api.plan({ account: id, name: BASE, count: 1, location: place, ...kind });
+    if (answer.ok && id === account?.id) free = answer.value.names[0] ?? BASE;
   }
 
   const kind = $derived(byHand ? { size: { ...hand } } : { type: size?.id ?? null });
-  const many = $derived(typeof count === 'number' && count > 1);
 
   /** Asks the hub and keeps its refusal. */
   async function asked<T>(answer: Promise<HubResult<T>>): Promise<T | null> {
@@ -91,7 +112,14 @@
       return;
     }
     const made = await asked(api.create({ account: account.id, name: name.trim(), image: image.id, ...rest(), ...kind }));
-    if (made !== null) ondone();
+    if (made === null) return;
+    remember();
+    ondone();
+  }
+
+  /** The end is not kept: a server must never get a delete that the person did not choose for it. */
+  function remember(): void {
+    if (account !== undefined) keepChoice(account.id, { place, size: size?.id ?? '', image: image?.id ?? '', sshKey, hand: { ...hand } });
   }
 
   const rest = () => ({ location: place, sshKeys: sshKey === '' ? [] : [sshKey], end: ending.input });
@@ -100,6 +128,7 @@
   async function confirm(): Promise<void> {
     if (busy || plan === null || account === undefined || image === undefined) return;
     ordered = await asked(api.createSeveral({ account: account.id, order: plan.order, names: [...plan.names], monthly: plan.monthly ?? null, image: image.id, ...rest(), ...kind }));
+    if (ordered !== null) remember();
   }
 
   const accountId = $derived(account?.id);
@@ -131,8 +160,8 @@
     <Field label="How many" error={wrongCount ?? undefined}>
       {#snippet children(link)}<Input {...link} type="number" min={1} max={MOST_AT_ONCE} step={1} bind:value={count} />{/snippet}
     </Field>
-    <Field label="Name" error={wrongName ?? undefined} {...(many ? { constraint: `The servers are called ${name.trim() || 'web'}-1, ${name.trim() || 'web'}-2 and so on.` } : {})}>
-      {#snippet children(link)}<Input {...link} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength={63} placeholder={many ? 'web' : 'web-1'} bind:value={name} />{/snippet}
+    <Field label="Name" error={wrongName ?? undefined} {...(many ? { constraint: `The servers are called ${name.trim() || BASE}-1, ${name.trim() || BASE}-2 and so on.` } : {})}>
+      {#snippet children(link)}<Input {...link} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength={63} value={name} oninput={(event) => { typed = event.currentTarget.value; }} />{/snippet}
     </Field>
     <Field label="Location">
       {#snippet children(link)}

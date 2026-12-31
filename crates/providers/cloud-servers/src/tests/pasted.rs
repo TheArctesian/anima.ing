@@ -76,12 +76,16 @@ fn cvm_036_the_json_of_a_shell_is_found_after_its_other_lines() {
 }
 
 #[test]
-fn cvm_036_proxmox_gives_one_token_and_the_fingerprint_of_its_certificate() {
+fn cvm_036_proxmox_gives_one_token_its_address_and_the_fingerprint_of_its_certificate() {
     let print = ["AB"; 32].join(":");
     let shell = format!(
-        "{{\"full-tokenid\":\"anima1@pve!hub\",\"info\":{{\"privsep\":\"0\"}},\"value\":\"u-1\"}}\nsha256 Fingerprint={print}\n"
+        "{{\"full-tokenid\":\"anima1@pve!hub\",\"info\":{{\"privsep\":\"0\"}},\"value\":\"u-1\"}}\nhttps://192.0.2.7:8006\nsha256 Fingerprint={print}\n"
     );
-    let wanted = [("fingerprint", &*print), ("token", "anima1@pve!hub=u-1")];
+    let wanted = [
+        ("fingerprint", &*print),
+        ("token", "anima1@pve!hub=u-1"),
+        ("url", "https://192.0.2.7:8006"),
+    ];
     has(&values(Provider::Proxmox, &shell), &wanted);
     let typed = values(Provider::Proxmox, "anima@pve!hub=u-2");
     has(&typed, &[("token", "anima@pve!hub=u-2")]);
