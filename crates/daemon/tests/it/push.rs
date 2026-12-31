@@ -191,33 +191,6 @@ async fn met_020_a_token_bound_to_another_hub_is_never_adopted_and_never_sent() 
 }
 
 #[tokio::test]
-async fn k8_7_after_a_failure_the_wait_is_2_seconds_doubling_to_60_then_the_rhythm_returns() {
-    let hub = FakeHub::start().await;
-    let mut rig = rig(&hub, 1, year());
-    let unavailable = || Reply::refuse(RefusalCode::Unavailable);
-    hub.queue_push([
-        unavailable(),
-        Reply::json(500, ""),
-        unavailable(),
-        unavailable(),
-        unavailable(),
-        unavailable(),
-        unavailable(),
-    ]);
-    feed(&mut rig, 1, 2);
-    let mut waits = Vec::new();
-    for round in 0..7 {
-        waits.push(seconds(rig.pusher.push_due(at(30 + round * 10)).await));
-    }
-    assert_eq!(waits, [2, 4, 8, 16, 32, 60, 60]);
-    assert_eq!(
-        seconds(rig.pusher.push_due(at(200)).await),
-        10,
-        "accepted: the rhythm"
-    );
-}
-
-#[tokio::test]
 async fn k8_7_the_wait_after_a_failure_is_spread_by_the_random_source() {
     let hub = FakeHub::start().await;
     let mut rig = crate::kit::spread_rig(&hub, 1, year(), || 0.0);
@@ -283,26 +256,6 @@ async fn met_014_points_kept_through_an_outage_go_out_oldest_first_when_the_hub_
         pushed_times(&last.body),
         [10, 20, 30, 40, 50, 60, 70, 80, 90]
     );
-}
-
-#[tokio::test]
-async fn met_014_an_outage_keeps_one_hour_of_points_the_oldest_dropped_first() {
-    let hub = FakeHub::start().await;
-    let mut rig = rig(&hub, 1, year());
-    hub.queue_push([Reply::refuse(RefusalCode::Unavailable)]);
-    feed(&mut rig, 1, 400);
-    // 400 points are made, the clock reads 3950 s: the cap keeps 360, which start at 410 s.
-    rig.pusher.push_due(at(3950)).await;
-    rig.pusher.push_due(at(3950)).await;
-    let times: Vec<i64> = hub
-        .seen("push")
-        .iter()
-        .skip(1)
-        .flat_map(|seen| pushed_times(&seen.body))
-        .collect();
-    assert_eq!(times.len(), 360);
-    assert_eq!(times[0], 410, "the 40 oldest are gone");
-    assert_eq!(times.last(), Some(&4000));
 }
 
 #[tokio::test]

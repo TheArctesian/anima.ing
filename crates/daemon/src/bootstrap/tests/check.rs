@@ -108,8 +108,14 @@ proptest! {
     }
 
     #[test]
-    fn u28_no_time_and_no_state_passes_without_the_mark(now in 0u64..1_000_000, restarts in 0u32..10, state in "[a-z]{0,12}") {
+    fn u28_no_time_and_no_state_passes_without_the_mark(
+        now in 0..2 * CHECK_MS,
+        restarts in 0u32..10,
+        state in prop::sample::select(vec![
+            "active", "activating", "deactivating", "reloading", "inactive", "failed", "",
+        ]),
+    ) {
         let mut check = Check::new(version("0.9.0"), 0);
-        prop_assert_ne!(check.observe(now, seen(&state, restarts, None)), Verdict::Passed);
+        prop_assert_ne!(check.observe(now, seen(state, restarts, None)), Verdict::Passed);
     }
 }

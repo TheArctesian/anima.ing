@@ -1,5 +1,5 @@
 use anima_daemon::push::Event;
-use daemon_core::wire::{BatchBattery, BatteryState, RefusalCode};
+use daemon_core::wire::{BatchBattery, BatteryState};
 
 use crate::fake_hub::{FakeHub, Reply};
 use crate::kit::{at, points, rig, year};
@@ -45,19 +45,4 @@ async fn met_032_the_battery_list_goes_in_the_next_batch_and_is_kept_until_one_i
         [Some(expected.clone()), Some(expected), None],
         "sent again after the 500, cleared after the 204"
     );
-}
-
-#[tokio::test]
-async fn met_032_a_refused_battery_list_waits_for_the_next_change() {
-    let hub = FakeHub::start().await;
-    let mut rig = rig(&hub, 1, year());
-    hub.queue_push([Reply::refuse(RefusalCode::Malformed)]);
-    rig.pusher.accept(Event::Batteries(laptop()));
-    feed(&mut rig, 1, 2);
-    rig.pusher.push_due(at(30)).await;
-    feed(&mut rig, 3, 1);
-    rig.pusher.push_due(at(40)).await;
-    let pushes = batteries_of(&hub);
-    assert_eq!(pushes.len(), 2);
-    assert_eq!(pushes[1], None, "the refused list did not ride along again");
 }

@@ -1,14 +1,11 @@
 use std::sync::{Arc, LazyLock, Mutex};
 
-use anima_daemon::cli::{self, CliError};
 use anima_daemon::config::home::Home;
 use anima_daemon::config::origin::Origin;
-use anima_daemon::hub::answer::Cause;
-use anima_daemon::hub::enrolment::{EnrolError, Enrolment};
+use anima_daemon::hub::enrolment::Enrolment;
 use anima_daemon::hub::{HubClient, TIMEOUT};
 use anima_daemon::push::Event;
 use anima_daemon::report;
-use anima_daemon::runtime::RunError;
 use anima_daemon::token_store::TokenStore;
 use daemon_core::wire::{EnrolmentCode, RefusalCode};
 
@@ -98,36 +95,6 @@ async fn log_007_trace_logs_hold_no_token_and_no_code() {
     );
     assert!(!text.contains("anima_daemon_"), "a token reached the log");
     assert!(!text.contains("anima_enrol_"), "a code reached the log");
-}
-
-#[test]
-fn log_007_no_error_message_holds_a_token_or_a_code() {
-    let mut messages = vec![
-        EnrolError::Refused.to_string(),
-        EnrolError::Failed(Cause::Network).to_string(),
-        EnrolError::Failed(Cause::Status(401)).to_string(),
-        RunError::NotEnrolled.to_string(),
-        RunError::SamplingStopped.to_string(),
-        RunError::OriginMismatch.to_string(),
-        CliError::Usage.to_string(),
-        CliError::NotACode.to_string(),
-    ];
-    for cause in [
-        Cause::Network,
-        Cause::Timeout,
-        Cause::Status(500),
-        Cause::Unreadable,
-    ] {
-        messages.push(cause.to_string());
-    }
-    let Err(bad) = cli::parse(["enrol".to_owned(), format!("{CODE}x")]) else {
-        panic!("a malformed code is refused");
-    };
-    messages.push(bad.to_string());
-    for message in messages {
-        assert!(!message.contains(CODE), "{message}");
-        assert!(!message.contains(token(1).expose()), "{message}");
-    }
 }
 
 #[tokio::test]

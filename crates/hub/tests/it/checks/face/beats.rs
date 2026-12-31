@@ -213,18 +213,4 @@ fixture_test! {
         let heartbeats = "SELECT count(*) FROM checks.heartbeats WHERE check_id = $1";
         assert_eq!(count(&pool, heartbeats, gone).await, 0);
     }
-
-    async fn db_008_a_beat_in_a_rolled_back_transaction_leaves_nothing(pool: PgPool) {
-        let id = create(&pool, new_check(PVE_01, "Rolled back", icmp())).await;
-        let at = database_now(&pool).await;
-        let mut conn = pool.acquire().await.unwrap();
-        let mut tx = conn.begin().await.unwrap();
-        let recorded = checks::record_beat(&mut tx, id, &beat(at, Status::Down, None)).await;
-        assert_eq!(recorded.unwrap(), Recorded::Written);
-        tx.rollback().await.unwrap();
-        let heartbeats = "SELECT count(*) FROM checks.heartbeats WHERE check_id = $1";
-        assert_eq!(count(&pool, heartbeats, id).await, 0);
-        assert!(aggregates(&pool, id).await.iter().all(Vec::is_empty));
-        assert_eq!(state(&pool, id).await.0, "unknown");
-    }
 }

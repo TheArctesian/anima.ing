@@ -74,19 +74,38 @@ fn a_chosen_release_carries_the_signed_lifetime_and_format_2() {
     assert!(release.validate(&Feed::Legacy, 1_796_000_000).is_ok());
 }
 
-#[test]
-fn only_a_listed_version_is_withdrawn() {
-    let listing = listing(&json!({"withdrawn": ["20261120000000"]}));
-    assert!(listing.withdrawn("20261120000000"));
-    assert!(!listing.withdrawn("20261121000000"));
-    assert!(!listing.withdrawn("2026112000000"));
-}
-
 proptest::proptest! {
+    /// The shared feed with its format and its withdrawn versions set, and in half of the cases one
+    /// changed byte.
     #[test]
-    fn any_bytes_parse_and_validate_without_a_panic(bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..4096)) {
-        if let Ok(listing) = serde_json::from_slice::<Listing>(&bytes) {
-            let _ = listing.validate(&Feed::Legacy, 1_796_000_000);
+    fn a_changed_listing_is_valid_only_when_it_keeps_each_rule(
+        format in 1u8..4,
+        withdrawn in proptest::collection::vec("[0-9]{13,15}", 0..3),
+        target_withdrawn in proptest::prelude::any::<bool>(),
+        change in proptest::option::of(proptest::prelude::any::<(proptest::sample::Index, u8)>()),
+    ) {
+        let mut withdrawn = withdrawn;
+        let versions = withdrawn.iter().all(|version| version.len() == 14);
+        if target_withdrawn {
+            withdrawn.push("20261121000000".to_owned());
+        }
+        let mut payload = cases()["base"].clone();
+        payload["format"] = json!(format);
+        payload["withdrawn"] = json!(withdrawn);
+        let mut bytes = serde_json::to_vec(&payload).unwrap();
+        if let Some((at, byte)) = change {
+            let at = at.index(bytes.len());
+            bytes[at] = byte;
+        }
+        let valid = serde_json::from_slice::<Listing>(&bytes)
+            .ok()
+            .filter(|listing| listing.validate(&Feed::Legacy, 1_796_000_000).is_ok());
+        if change.is_none() {
+            proptest::prop_assert_eq!(valid.is_some(), format == 2 && versions && !target_withdrawn);
+        }
+        if let Some(listing) = valid {
+            proptest::prop_assert_eq!(listing.format, 2);
+            proptest::prop_assert!(!listing.withdrawn(&listing.target.version));
         }
     }
 

@@ -59,8 +59,26 @@ proptest! {
     }
 
     #[test]
-    fn upd_010_any_sums_bytes_are_checked_without_a_panic(bytes in prop::collection::vec(any::<u8>(), 0..512)) {
-        let _ = check_sums(&bytes, &files());
+    fn upd_010_sums_pass_only_with_the_one_right_line(
+        lines in prop::collection::vec(
+            (any::<bool>(), prop::sample::select(vec!["  ", " ", ""]), any::<bool>()),
+            0..3,
+        ),
+        end in prop::sample::select(vec!["", "\n"]),
+    ) {
+        let files = files();
+        let (right, wrong) = (files[0].sha256.clone(), "0".repeat(64));
+        let text: Vec<String> = lines
+            .iter()
+            .map(|(sum, gap, name)| {
+                let sum = if *sum { &right } else { &wrong };
+                let name = if *name { files[0].name.as_str() } else { "other" };
+                format!("{sum}{gap}{name}")
+            })
+            .collect();
+        let sums = text.join("\n") + end;
+        let listed = lines == [(true, "  ", true)];
+        prop_assert_eq!(check_sums(sums.as_bytes(), &files).is_ok(), listed, "{}", sums);
     }
 
     #[test]

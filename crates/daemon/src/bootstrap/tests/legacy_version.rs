@@ -80,11 +80,24 @@ fn b3_the_legacy_version_is_read_strictly() {
 
 proptest! {
     /// B3: no output of the legacy program panics the parse, and a version comes only from the one
-    /// form.
+    /// form. In half of the cases one byte is changed.
     #[test]
-    fn b3_any_output_of_the_legacy_program_reads_without_a_panic(
-        printed in proptest::collection::vec(any::<u8>(), 0..80)
+    fn b3_a_version_is_read_only_from_the_one_form(
+        prefix in prop::sample::select(vec!["anima-daemon ", " anima-daemon ", "anima-agent ", ""]),
+        lead in prop::sample::select(vec!["", "0", "v"]),
+        (major, minor, patch) in any::<(u16, u16, u16)>(),
+        end in prop::sample::select(vec!["", "\n", "\n\n", " beta\n"]),
+        change in proptest::option::of(any::<(prop::sample::Index, u8)>()),
     ) {
+        let number = format!("{major}.{minor}.{patch}");
+        let mut printed = format!("{prefix}{lead}{number}{end}").into_bytes();
+        if let Some((at, byte)) = change {
+            let at = at.index(printed.len());
+            printed[at] = byte;
+        } else {
+            let whole = prefix == "anima-daemon " && lead.is_empty() && ["", "\n"].contains(&end);
+            prop_assert_eq!(legacy_version_of(&printed), whole.then(|| version(&number)));
+        }
         if let Some(found) = legacy_version_of(&printed) {
             let line = format!("anima-daemon {found}");
             let with_end = format!("{line}\n");

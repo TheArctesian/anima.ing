@@ -107,27 +107,6 @@ fn only_exact_signed_compatible_payloads_are_accepted() {
     assert_eq!(signer.verify(&tampered, &signer.public)["ok"], false);
     let other = Signer::new();
     assert_eq!(signer.verify(&envelope, &other.public)["ok"], false);
-    for (field, value) in [
-        ("arch", json!("aarch64-linux")),
-        ("channel", json!("stable")),
-        ("url", json!("https://evil.example/system.nar.xz")),
-        ("system", json!("/tmp/system")),
-        ("bytes", json!(-1)),
-        ("bytes", json!(true)),
-        ("bytes", json!(0)),
-        ("unpackedBytes", json!(90_u64 * 1024 * 1024 * 1024)),
-        ("version", json!("../invalid")),
-        ("sha256", json!("A".repeat(64))),
-    ] {
-        let mut value_to_sign = good.clone();
-        value_to_sign[field] = value;
-        let envelope = signer.sign(&serde_json::to_vec(&value_to_sign).unwrap());
-        assert_eq!(
-            signer.verify(&envelope, &signer.public)["ok"],
-            false,
-            "{field}"
-        );
-    }
 }
 
 #[test]

@@ -81,7 +81,8 @@ async fn the_private_control_socket_ignores_invalid_requests_and_keeps_a_stop_re
     let mut invalid = anima_windows::socket::Stream::connect(&path).await.unwrap();
     invalid.write_all(b"wrong").await.unwrap();
     drop(invalid);
-    assert!(!stop.is_asked());
+    let asked = tokio::time::timeout(Duration::from_millis(500), stop.asked()).await;
+    assert!(asked.is_err(), "an invalid request asks for no stop");
     let mut valid = anima_windows::socket::Stream::connect(&path).await.unwrap();
     valid.write_all(b"stop\n").await.unwrap();
     tokio::time::timeout(SOON, stop.asked()).await.unwrap();

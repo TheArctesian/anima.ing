@@ -103,9 +103,18 @@ fn thr_041_a_restart_while_a_full_access_turn_waits_never_counts_on_the_profile(
         !saved.keeps,
         "Codex may take the turn while the runner is down"
     );
-    let mut again = Codex::new(PathBuf::from("/home/you"), Mode::Ask, None, None)
-        .keeping(Some(kept()))
-        .known(Some("th".to_owned()), None, saved);
+    let restored = || {
+        Codex::new(PathBuf::from("/home/you"), Mode::Ask, None, None)
+            .keeping(Some(kept()))
+            .known(Some("th".to_owned()), None, saved.clone())
+    };
+    let line: Value =
+        serde_json::from_str(&restored().prompt(&Prompt::plain("go")).remove(0)).expect("JSON");
+    assert_eq!(
+        line["params"]["sandboxPolicy"]["type"], "dangerFullAccess",
+        "the mode of the record applies with no new change"
+    );
+    let mut again = restored();
     let (_, policy) = turn(&mut again, Mode::Ask);
     assert_eq!(policy, "workspaceWrite");
 }

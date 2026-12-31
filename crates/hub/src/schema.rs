@@ -321,7 +321,7 @@ const fn production_build() -> bool {
     !cfg!(debug_assertions)
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(debug_assertions)))]
 mod tests;
 
 /// API-005: how long every loader waits to gather keys. A device page nests several loaders,

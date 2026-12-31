@@ -193,36 +193,67 @@ mod tests {
         *state
     }
 
+    fn below(state: &mut u64, count: usize) -> usize {
+        usize::try_from(next(state) % count as u64).unwrap()
+    }
+
+    /// The name of a member, and the values it may take, each with whether it is valid.
+    type Member = (&'static str, &'static [(&'static str, bool)]);
+
+    /// Messages near the closed set, each member valid or wrong: one decodes exactly when each
+    /// member is valid, and no cut message does.
     #[test]
-    fn k4_9_no_hub_text_panics_the_decoder() {
-        let pieces = [
-            "{",
-            "}",
-            "[",
-            "]",
-            "\"type\"",
-            ":",
-            ",",
-            "\"entries\"",
-            "\"download\"",
-            "\"done\"",
-            "\"size\"",
-            "18446744073709551616",
-            "0",
-            "\"path\"",
-            "\"/\"",
-            "null",
-            "\u{1b}",
+    fn k4_9_a_message_decodes_only_when_each_member_is_valid() {
+        const PATHS: &[(&str, bool)] = &[
+            (r#""/""#, true),
+            (r#""""#, false),
+            ("null", false),
+            ("\"\u{1b}\"", false),
+        ];
+        const ENTRIES: &[(&str, bool)] = &[
+            ("[]", true),
+            (
+                r#"[{"name":"a","kind":"link","size":null,"modifiedAt":null}]"#,
+                true,
+            ),
+            (r#"[{"name":"a","size":1,"modifiedAt":null}]"#, false),
+            ("[7]", false),
+            ("null", false),
+        ];
+        const SIZES: &[(&str, bool)] = &[
+            ("0", true),
+            ("18446744073709551615", true),
+            ("18446744073709551616", false),
+            ("-1", false),
+            (r#""1""#, false),
+        ];
+        const REASONS: &[(&str, bool)] =
+            &[(r#""DENIED""#, true), (r#""denied""#, false), ("7", false)];
+        const KINDS: &[(&str, &[Member])] = &[
+            ("entries", &[("path", PATHS), ("entries", ENTRIES)]),
+            ("download", &[("size", SIZES)]),
+            ("refused", &[("reason", REASONS)]),
+            ("done", &[]),
+            ("ping", &[]),
         ];
         let mut state = 0x2545_f491_4f6c_dd1d_u64;
         for _ in 0..20_000 {
-            let count = next(&mut state) % 14;
-            let text: String = (0..count)
-                .map(|_| {
-                    pieces[usize::try_from(next(&mut state) % pieces.len() as u64).unwrap_or(0)]
-                })
-                .collect();
-            let _decoded = decode(&text);
+            let (kind, members) = KINDS[below(&mut state, KINDS.len())];
+            let mut text = format!(r#"{{"type":"{kind}""#);
+            let mut valid = true;
+            for (name, values) in members {
+                let (value, fits) = values[below(&mut state, values.len())];
+                text.extend([r#",""#, name, r#"":"#, value]);
+                valid &= fits;
+            }
+            if below(&mut state, 4) == 0 {
+                text.push_str(r#","x":1"#);
+                valid = false;
+            }
+            text.push('}');
+            assert_eq!(decode(&text).is_some(), valid, "{text}");
+            let cut = &text[..below(&mut state, text.len())];
+            assert_eq!(decode(cut), None, "{cut}");
         }
     }
 }

@@ -1,7 +1,10 @@
 //! K8 Section 14 (TH205): the sign-in report of a node and the one copy of a login file. The
 //! parsers get hostile input; no error or `Debug` text holds a byte of a sign-in (LOG-007).
 
+use std::collections::BTreeSet;
+
 use proptest::prelude::*;
+use proptest::sample::select;
 use serde_json::{Value, json};
 use static_assertions::assert_not_impl_any;
 use zeroize::Zeroizing;
@@ -187,10 +190,44 @@ fn k8_14_4_one_json_object_is_a_sign_in_and_nothing_else_is() {
     }
 }
 
+/// Names of programs, each with whether it is a program word (K8 Section 14.2).
+const PROGRAMS: &[(&str, bool)] = &[
+    ("codex", true),
+    ("claude_code", true),
+    ("gemini_cli", true),
+    ("kimi", true),
+    ("other_program", true),
+    ("../codex", false),
+    ("", false),
+];
+
+/// The bytes of `body`, with one byte set by `change`.
+fn changed(body: &Value, change: Option<(prop::sample::Index, u8)>) -> Vec<u8> {
+    let mut bytes = serde_json::to_vec(body).unwrap();
+    if let Some((at, byte)) = change {
+        let at = at.index(bytes.len());
+        bytes[at] = byte;
+    }
+    bytes
+}
+
 proptest! {
+    /// A copy body with valid and wrong members, and in half of the cases one changed byte.
     #[test]
-    fn th205_any_copy_body_parses_or_is_refused_without_panic(bytes in proptest::collection::vec(any::<u8>(), 0..512)) {
-        if let Ok(copy) = serde_json::from_slice::<SignInCopy>(&bytes) {
+    fn th205_any_copy_body_parses_or_is_refused_without_panic(
+        (program, word) in select(PROGRAMS),
+        state in select(vec!["sent", "off", "missing", "too_large"]),
+        sign_in in proptest::option::of("([A-Za-z0-9+/]{4}){0,20}={0,2}"),
+        change in proptest::option::of(any::<(prop::sample::Index, u8)>()),
+    ) {
+        let mut body = copy_body(state, sign_in.as_deref());
+        body["program"] = json!(program);
+        let read = serde_json::from_slice::<SignInCopy>(&changed(&body, change)).ok();
+        if change.is_none() {
+            let fits = read.as_ref().map(SignInCopy::fits);
+            prop_assert_eq!(fits, Some(word && sign_in.is_some() == (state == "sent")));
+        }
+        if let Some(copy) = read {
             if copy.fits() {
                 prop_assert_eq!(copy.sign_in.is_some(), copy.state == SignInCopyState::Sent);
             }
@@ -200,9 +237,28 @@ proptest! {
         }
     }
 
+    /// A report with valid and wrong rows, and in half of the cases one changed byte.
     #[test]
-    fn th205_any_report_parses_or_is_refused_without_panic(text in "\\PC{0,300}") {
-        if let Ok(list) = serde_json::from_str::<SignIns>(&text)
+    fn th205_any_report_parses_or_is_refused_without_panic(
+        revision in prop_oneof![
+            select(vec![-1, 0, 1, (1_i64 << 53) - 1, 1_i64 << 53]),
+            1..1_000_i64,
+        ],
+        rows in proptest::collection::vec(select(PROGRAMS), 0..6),
+        change in proptest::option::of(any::<(prop::sample::Index, u8)>()),
+    ) {
+        let sent: Vec<Value> = rows.iter().map(|(name, _)| row(name, "unknown", "off")).collect();
+        let body = json!({ "revision": revision, "programs": sent });
+        let read = serde_json::from_slice::<SignIns>(&changed(&body, change)).ok();
+        if change.is_none() {
+            let names: BTreeSet<_> = rows.iter().map(|(name, _)| name).collect();
+            let fits = (1..1_i64 << 53).contains(&revision)
+                && rows.len() <= 4
+                && names.len() == rows.len()
+                && rows.iter().all(|(_, word)| *word);
+            prop_assert_eq!(read.as_ref().map(SignIns::fits), Some(fits));
+        }
+        if let Some(list) = read
             && list.fits()
         {
             prop_assert!(list.programs.len() <= 4);

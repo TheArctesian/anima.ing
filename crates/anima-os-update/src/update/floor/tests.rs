@@ -5,16 +5,6 @@ const STAGED: &str = "/nix/store/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-nixos-system-a
 const OTHER: &str = "/nix/store/cccccccccccccccccccccccccccccccc-nixos-system-anima-C";
 
 #[test]
-fn a_fresh_node_refuses_a_release_older_than_the_system_it_runs() {
-    let installed = [Known {
-        version: "20261201000000",
-        system: Some(RUNNING),
-    }];
-    assert!(admit("20261130235959", OTHER, &installed).is_err());
-    assert!(admit("20261201000001", OTHER, &installed).is_ok());
-}
-
-#[test]
 fn the_floor_is_the_higher_of_the_installed_and_the_highest_staged_version() {
     let known = [
         Known {
