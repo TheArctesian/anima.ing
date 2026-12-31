@@ -15335,6 +15335,7 @@ What the gates do not cover: a real USB drive, a real old server and the package
 Status: Open. Task OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
 What the gates do not cover: a real hard drive with many files. The VM test `dailyPoints` limits a fast drive to the speed of a hard drive, with 60,000 small files.
+There the daily run of 12 folders took 203 s, and one point at most 4.2 s (run 52887916039, commit `85261bd227`).
 
 1. Make a folder and copy about 100,000 files into it. Leave the server on for eight days, and use the folder each day. Expected:
    `sudo anima-os-folders list` shows a time of the last night in `daily.lastAt`, and `missed` is null.

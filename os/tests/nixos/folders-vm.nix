@@ -93,7 +93,8 @@ pkgs.testers.runNixOSTest {
     def ask(words, code=None):
         return checked(machine.execute(f"anima-os-folders {words}"), code)
 
-    def request(action, code=None, **fields):
+    def request(action, code=None, /, **fields):
+        """`code` is the expected error. A field of the request can have the same name."""
         sent = shlex.quote(json.dumps({"action": action, **fields}))
         return checked(machine.execute(f"printf %s {sent} | anima-os-folders request"), code)
 
@@ -454,6 +455,9 @@ pkgs.testers.runNixOSTest {
         fresh("2031-01-01")
         folder = with_videos(5, 2 * gib)
         before = points(folder)
+        # With a point of a person the folder can ask its whole limit again. With 6 GiB that is more
+        # than this drive has above the part of the server, so the point would be refused.
+        ask(f"set-limit {folder} {3 * gib}")
         # The same video as the newest point.
         mine = ask(f"restore-point add {folder}")["id"]
         leave(6 * gib)

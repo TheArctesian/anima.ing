@@ -236,6 +236,8 @@ A removed point counts as gone also when the drive has no space to write the fol
 
 A daily point does not count in the space that folders promise, because it goes when space is low. A point of a person does.
 
+The folder service does one thing at a time, so a request can wait for one point. On a drive with 120 operations a second and 12 folders of 5,000 small files, one point took 3.5 s (median) and 4.2 s (longest), and `list` during the daily run at most 3.7 s (`dailyPoints`, run 52887916039, commit `85261bd227`). A folder with many more files can take longer.
+
 | `action` | Fields | `data` |
 | --- | --- | --- |
 | `daily` | `id` | `{}`. The daily work of one folder. `copying`: a backup reads the folder or Bring over fills it now |
