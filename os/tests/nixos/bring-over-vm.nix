@@ -98,9 +98,9 @@ in pkgs.testers.runNixOSTest {
         return {"kind": "server", "address": address, "name": "ann", "password": password}
 
     def job(name):
-        jobs = ask("status")["jobs"]
-        found = [job for job in jobs if job["id"] == name]
-        assert len(found) == 1, jobs
+        answer = ask("status")
+        found = [job for job in answer["jobs"] if job["id"] == name]
+        assert len(found) == 1 and answer["unreadable"] == 0, answer
         return found[0]
 
     def wait(name, state, seconds=180):
