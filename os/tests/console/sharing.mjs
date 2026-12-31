@@ -246,15 +246,18 @@ async function checkFolder(tools) {
 async function checkRestore(tools) {
   const {js, click, assert} = tools;
   const after = text('[data-people-after]');
+  const chooseCopy = async () => {
+    await click('[data-restore-thing=server] [data-action=backup-restore-thing]');
+    await click('.dialog [data-action=backup-restore-copy]');
+    await click('.dialog [data-action=backup-people]');
+  };
   const look = async (sharing, code = '') => {
     await js(`fixture.useFolders(); fixture.useSharing('${sharing}'); fixture.useBackups('healthy');
       fixture.backups.copies.copies.push({...fixture.backups.copies.copies[0], copy: '${'7b'.repeat(32)}', thing: 'server', name: null}); ${code}`);
     await click('nav [data-page=Overview]');
     await click('nav [data-page=Backups]');
     await click('main [data-action=backup-restore]');
-    await click('[data-restore-thing=server] [data-action=backup-restore-thing]');
-    await click('.dialog [data-action=backup-restore-copy]');
-    await click('.dialog [data-action=backup-people]');
+    await chooseCopy();
   };
   const restores = `fixture.backups.calls.filter(call => call.op === 'backup-people-restore')`;
   await look('none');
@@ -270,8 +273,20 @@ async function checkRestore(tools) {
   await look('none', `fixture.failSharing = {'sharing-list': 'Sharing does not answer. Try again in a moment.'}`);
   await assert(`${after}.includes('Sharing starts at once if a home network is chosen on this server. If not,')`, 'When that is not known, both cases are told');
   await click('.dialog [data-action=close]');
-  await look('none', 'fixture.backups.people.present = 1');
+  // Another operator adds a person between preview and confirmation.
+  await look('none');
+  await assert(`!!document.querySelector('.dialog [data-action=backup-people-start]') && !${restores}.length`, 'An eligible preview does not start a restore');
+  await js('fixture.backups.people.present = 1');
+  await click('.dialog [data-action=backup-people-start]');
+  await assert(`${text('.dialog [role=alert]')}.includes('This server has people already') &&
+    ${dialog}.includes('Look at the people in Folders, under Sharing, before you try again.') &&
+    !document.querySelector('.dialog [data-action=backup-people-start]') && !${after}`, 'A refused restore clears the old offer and tells where to check');
+  await looks(tools, 'sharing-restore-conflict');
+  await click('.dialog [data-action=backup-restore]');
+  await chooseCopy();
   await assert(`${dialog}.includes('This server has people already') && !document.querySelector('[data-action=backup-people-start]') && !${after}`, 'A server with people offers no restore');
+  await assert(`fixture.backups.calls.filter(call => call.op === 'backup-people').length === 2 &&
+    ${restores}.length === 1 && ${restores}[0].args.copy === '${'7b'.repeat(32)}' && fixture.backups.people.present === 1`, 'Back rereads the copy without retrying or replacing the new person');
   await click('.dialog [data-action=close]');
   await look('none', `fixture.backups.people.people[0].name = ${JSON.stringify(HOSTILE)}; fixture.backups.people.people[0].folders[0].name = 'a\\u202eb'; fixture.backups.people.people[0].folders[1].name = null`);
   await assert(`!document.querySelector('[data-untrusted-person]') && ${dialog}.includes(${JSON.stringify(HOSTILE)}) && ${dialog}.includes('\\\\u{202e}') && !${dialog}.includes('\\u202e') && ${dialog}.includes('A folder with no known name did not come back')`, 'Names from a copy are text');
