@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { ANDROID, IPHONE, expectPhoneFrame } from '../../gallery/code-phone/phone-frame';
 import { expect, test } from '../../test-hub';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../gallery/threads/scenario';
@@ -91,5 +92,40 @@ for (const [width, height, scale, theme] of [[320, 680, 200, 'dark'], [390, 844,
     await expect(trigger).toBeFocused();
     await expect(message).toHaveText(plainChat.prompt);
     expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+for (const [device, userAgent, width] of [['Android', ANDROID, 360], ['iPhone', IPHONE, 390]] as const) {
+  test.describe(device + ' Chat', () => {
+    test.use({ userAgent, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    test('edit settings with the keyboard open without desktop window controls', async ({ page, context, watch }, info) => {
+      await installDesktopShell(context, { ...EVERY_STATE, plainChat });
+      await page.goto('/code');
+      await page.getByRole('button', { name: 'Chat mode', exact: true }).tap();
+      const form = page.getByRole('form', { name: 'Chat composer' });
+      const trigger = form.getByRole('button', { name: /^Chat settings/ });
+      const dialog = form.getByRole('dialog', { name: 'Chat settings' });
+      await trigger.tap();
+      await expect(dialog).toBeVisible();
+      await expectPhoneFrame(page);
+      await checkPanel(dialog);
+      const system = dialog.getByRole('textbox', { name: 'System prompt' });
+      await system.tap();
+      await page.setViewportSize({ width, height: 400 });
+      await expect(system).toBeFocused();
+      await page.keyboard.type('Keep it brief.');
+      await checkPanel(dialog);
+      await checkField(system);
+      await expectPhoneFrame(page);
+      await page.screenshot({ path: info.outputPath('phone-editing.png'), animations: 'disabled', scale: 'css' });
+      const close = dialog.getByRole('button', { name: 'Close Chat settings' });
+      await close.scrollIntoViewIfNeeded();
+      await checkField(close);
+      await close.tap();
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await expectPhoneFrame(page);
+      expect(watch.pageErrors).toEqual([]);
+    });
   });
 }
