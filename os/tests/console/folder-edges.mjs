@@ -88,7 +88,7 @@ async function checkKind(tools) {
   await click('#folder-entry-remove-form [type=submit]');
   await assert(`${dialog}.includes('This changed since you looked.') && !document.querySelector('#folder-entry-remove-form') && ${calls('folder-file-remove')}[0].args.kind === 'folder' && ${calls('folder-files')}.length === 1`, 'A thing that changed is not removed, and the list is read again');
   await click('.dialog [data-action=close]');
-  await assert(`${closed} && document.activeElement.dataset.key === 'thing' && document.activeElement.dataset.action === 'folder-entry' && ${text('.file-row')}.includes('1 bytes')`, 'The person is back on it, and sees what it is now');
+  await assert(`${closed} && document.activeElement.dataset.key === 'thing' && document.activeElement.dataset.action === 'folder-entry' && document.activeElement.closest('.file-row').querySelector('small').textContent.split(' · ')[0] === '1 byte'`, 'The person is back on it, and sees what it is now');
 }
 
 async function checkUnfinished(tools) {

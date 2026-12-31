@@ -1,12 +1,13 @@
 /* Bringing files back: what, from which copy, which part. The files always go beside the live ones. */
 window.AnimaBackupRestore = {
-  create({call, dialog, unlocked, size, refreshed, placeOf}) {
+  create({call, supports, dialog, unlocked, size, refreshed, placeOf}) {
     const {action, html, notice, row} = AnimaParts;
     const {amount, when} = AnimaBackupWords;
     const TITLE = 'Bring files back';
     const NAMELESS = 'Folder with no known name';
     const nothing = {things: [], copies: [], entries: [], copy: null, chosen: null, label: '', path: '/', next: null, part: null};
     let flow = nothing;
+    const people = AnimaBackupPeople.create({call, supports, dialog, unlocked, refreshed});
 
     const cancel = action({label: 'Cancel', action: 'close'});
     const go = (label, name, data = {}, tone = 'default', ariaLabel) => action({label, action: name, glyph: null, data, tone, ariaLabel});
@@ -84,7 +85,7 @@ window.AnimaBackupRestore = {
         actions: file.kind === 'dir' ? go('Open', 'backup-restore-open', {index}, 'default', `Open ${file.name}`)
           : file.kind === 'file' ? go('Choose', 'backup-restore-pick', {index}, 'default', `Choose ${file.name}`) : undefined});
       shown(dialog.modal(TITLE, html`<p class="backup-path">${flow.label} · ${when(copy.at)}<br><strong>${path === '/' ? 'All files' : path}</strong></p>
-        <div class="actions backup-browse">${path === '/' ? '' : go('Up one folder', 'backup-restore-up')}${go(path === '/' ? 'Choose everything' : 'Choose this folder', 'backup-restore-all', {}, 'primary')}</div>
+        <div class="actions backup-browse">${path === '/' ? '' : go('Up one folder', 'backup-restore-up')}${go(path === '/' ? 'Choose everything' : 'Choose this folder', 'backup-restore-all', {}, 'primary')}${path === '/' ? people.link(copy) : ''}</div>
         ${flow.entries.length ? html`<div class="backup-list">${flow.entries.map(entry)}</div>` : html`<p>This folder is empty.</p>`}${rest(read, [], 'backup-restore-more-files')}`,
       html`${go('Back', 'backup-restore')}${cancel}`), before.length);
     }
@@ -119,8 +120,9 @@ window.AnimaBackupRestore = {
         'backup-restore-more-files': () => browse(flow.path, flow.next),
         'backup-restore-pick': data => confirm(flow.entries[Number(data.index)].path),
         'backup-restore-all': () => confirm(flow.path), 'backup-restore-start': start,
+        'backup-people': () => people.preview(flow.copy), 'backup-people-start': people.start,
       },
-      clear() { flow = nothing; },
+      clear() { flow = nothing; people.clear(); },
     };
   },
 };

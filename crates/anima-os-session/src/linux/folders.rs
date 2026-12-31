@@ -22,9 +22,12 @@ const MOST_POINTS: usize = 1_000;
 /// The list of all folders is also a part of other pages.
 const LIST: Limit = Limit::Read(10);
 const READ: Limit = Limit::Read(15);
-const CHANGE: Limit = Limit::Change(60);
+/// Each of these can also change who opens the folder on the network, so sharing must answer too.
+const CHANGE: Limit = Limit::Change(90);
 /// The program stops an erase after about a minute, and its answer must still arrive.
 const ERASE: Limit = Limit::Change(120);
+/// An erase, and then the word to sharing.
+const PURGE: Limit = Limit::Change(150);
 
 pub const INSTALLED: Owner<'static> = Owner {
     program: "/run/current-system/sw/bin/anima-os-folders",
@@ -124,7 +127,8 @@ async fn changed(
         _ => Err(Error::Refused("Unsupported folder operation.")),
     }?;
     let limit = match operation {
-        "folder-purge" | "folder-point-remove" | "folder-file-remove" => ERASE,
+        "folder-purge" => PURGE,
+        "folder-point-remove" | "folder-file-remove" => ERASE,
         _ => CHANGE,
     };
     let ask = Ask {

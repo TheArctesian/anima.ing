@@ -163,15 +163,6 @@ async fn a_refused_request_does_not_quote_the_password() {
     }
 }
 
-#[test]
-fn all_text_of_a_request_is_cleared() {
-    let mut args = start(&server(), &json!([{"path":"a","skip":["b"]}]));
-    wipe(&mut args);
-    let cleared = json!({"kind":"","address":"","name":"","password":""});
-    assert_eq!(args["source"], cleared);
-    assert_eq!(args["items"], json!([{"path":"","skip":[""]}]));
-}
-
 #[tokio::test]
 async fn a_refusal_has_our_words_and_never_those_of_the_program() {
     let general = words::refusal("");

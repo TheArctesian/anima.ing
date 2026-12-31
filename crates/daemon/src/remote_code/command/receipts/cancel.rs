@@ -14,7 +14,7 @@ impl Store {
         if stop.owner != prompt.owner
             || stop.launch != prompt.launch
             || stop.thread != prompt.thread
-            || !matches!(stop.payload, Payload::Stop { .. })
+            || !stop.payload.is_stop()
             || !matches!(prompt.payload, Payload::Prompt { .. })
         {
             return Err(StoreError::Conflict);

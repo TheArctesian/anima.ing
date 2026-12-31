@@ -104,6 +104,7 @@ window.AnimaBackupWords = (() => {
 
   /** The size of one file or copy, also when it is small. */
   function amount(bytes, large) {
+    if (bytes === 1) return '1 byte';
     if (bytes >= 1024 ** 3) return large(bytes);
     const [unit, name] = bytes >= 1024 ** 2 ? [1024 ** 2, 'MiB'] : bytes >= 1024 ? [1024, 'KiB'] : [1, 'bytes'];
     return `${unit === 1 ? bytes : (bytes / unit).toFixed(1)} ${name}`;

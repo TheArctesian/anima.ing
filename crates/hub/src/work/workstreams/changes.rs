@@ -2,6 +2,10 @@
 //! the transaction of its caller, which writes the audit entry in it, and locks its workstream
 //! first.
 
+mod stopping;
+
+pub use self::stopping::{Stopped, stop};
+
 use std::collections::HashSet;
 
 use chrono::{DateTime, Utc};

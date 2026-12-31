@@ -35,6 +35,7 @@ export async function checkDrives(tools) {
   await assert(`document.querySelector('[data-drive-health=watch] .drive-state').innerText.startsWith('Keep an eye on it · Some spots on it are damaged.') &&
     document.querySelector('[data-drive-health=watch] strong').nextElementSibling.matches('.drive-state')`, 'The reason stands next to the state, before the numbers of the drive');
   await assert(`${list}.includes('3.6 TiB') && ${list}.includes('128.0 GiB') && !/\\d{4,}\\.\\d GiB/.test(document.querySelector('main').innerText)`, 'A large size is in TiB');
+  await shot('drives-watch-unknown', 'main [data-drive-health=watch]');
   await js('fixture.busyServer()');
   await click('main [data-action=storage-refresh]');
   await assert(`document.querySelector('[data-drive-verdict]').textContent === '1 of 2 drives needs watching.'`, 'Drives gives the same count as Home');
