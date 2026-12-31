@@ -37,6 +37,12 @@ async function open(page: Page): Promise<void> {
     await route.fulfill({ json: { data: ANSWERS[name] } });
   });
   await openSettings(page, 'Integrations');
+  await expect(row(page, 'Hetzner Cloud')).toBeVisible();
+}
+
+/** The page starts with what is connected. */
+async function showAll(page: Page): Promise<void> {
+  await page.getByRole('radio', { name: /^All/ }).click();
   await expect(row(page, 'Proxmox VE')).toBeVisible();
 }
 
@@ -56,8 +62,11 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.addInitScript((theme) => { localStorage.setItem('anima.theme', theme); }, scheme);
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
+    await expect(list(page).getByRole('listitem')).toHaveCount(4);
+    await expect(detail(page, 'Codex')).toBeVisible();
+    await picture(page, `wide-connected-${scheme}`);
+    await showAll(page);
     await expect(list(page).getByRole('listitem')).toHaveCount(12);
-    await expect(detail(page, 'Claude Code')).toBeVisible();
     await picture(page, `wide-agent-${scheme}`);
     await row(page, 'Hetzner Cloud').click();
     await expect(detail(page, 'Hetzner Cloud').getByText('build-1', { exact: true })).toBeVisible();
@@ -77,7 +86,7 @@ test('ITG-010: in a phone width the detail takes the place of the list, and Back
   await open(page);
   await page.getByRole('radiogroup', { name: 'Show' }).evaluate((node) => { node.scrollIntoView({ block: 'center' }); });
   await picture(page, 'phone-list');
-  await expect(detail(page, 'Claude Code')).toBeHidden();
+  await expect(detail(page, 'Codex')).toBeHidden();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await row(page, 'DigitalOcean').click();
   await expect(list(page)).toBeHidden();
@@ -106,12 +115,13 @@ test('ITG-011: Devices keeps the servers and leads to the accounts in Settings',
 test('ITG-012: a link opens the detail of its integration', async ({ page }) => {
   await open(page);
   await page.goto(`${HUB_ORIGIN}/settings?integration=agent-codex#settings-integrations`);
-  await expect(detail(page, 'Codex').getByRole('button', { name: 'Copy again' })).toBeVisible();
+  await expect(detail(page, 'Codex').getByText('Copy again')).toBeVisible();
 });
 
 test('ITG-009, ITG-010: a typed key stays when the search or the category of Settings changes', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
+  await showAll(page);
   await page.getByRole('searchbox', { name: 'Search integrations' }).fill('vultr');
   const token = detail(page, 'Vultr').getByLabel('API token');
   await token.fill('fake-token');
@@ -170,10 +180,11 @@ test('ITG-016: the page leads to the places that Anima sends to', async ({ page 
 test('IT-3: a coding agent with no sign-in on the hub offers Sign in first, and the copy from a computer', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
+  await showAll(page);
   await row(page, 'Claude Code').click();
   const agent = detail(page, 'Claude Code');
-  await expect(agent.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
-  await expect(agent.getByText('The hub is not signed in to Claude Code')).toBeVisible();
+  await expect(agent.getByRole('button', { name: 'Sign in with Anthropic', exact: true })).toBeVisible();
+  await expect(agent.getByText('Copy from a computer')).toBeVisible();
   await picture(page, 'phone-agent-sign-in');
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await page.getByRole('button', { name: 'Back' }).click();
