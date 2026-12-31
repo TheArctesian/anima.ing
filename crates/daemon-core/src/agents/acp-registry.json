@@ -426,7 +426,7 @@
       "name": "Qoder CLI",
       "vendor": "Qoder AI",
       "licence": "proprietary",
-      "version": "1.2.8",
+      "version": "1.2.9",
       "address": "https://qoder.com",
       "kinds": [
         "npx"

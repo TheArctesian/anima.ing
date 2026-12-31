@@ -9,6 +9,9 @@ export const SOURCE = "https://cdn.agentclientprotocol.com/registry/v1/latest/re
 /** Anima drives the programs of the first two itself (BOT-042), and the last is an old identifier of `opencode`. */
 export const LEFT_OUT: readonly string[] = ["claude-acp", "codex-acp", "opencode-v2"];
 
+/** Names that Anima uses for its own programs: an entry with one of them could pass for it. */
+export const RESERVED: readonly string[] = ["claude", "claude-code", "codex", "grok"];
+
 const KINDS = ["binary", "npx", "uvx"] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -43,19 +46,22 @@ const isKind = (word: string): word is Kind => (KINDS as readonly string[]).incl
 const FORMS = {
   id: /^[a-z0-9][a-z0-9-]{0,63}$/,
   version: /^[0-9][0-9A-Za-z.+-]{0,63}$/,
-  // Letters, marks, digits and plain signs: no control character, no change of the direction of the text and no markup.
-  words: /^[\p{L}\p{M}\p{N} .,&'()+/_-]{1,80}$/u,
+  // Only plain ASCII: a person who reads the difference sees each character, and no letter looks like a different one.
+  words: /^[A-Za-z0-9][A-Za-z0-9 .,&'()+/_-]{0,79}$/,
 } as const;
 
+/** A page of a public host name, in the one spelling that each reader of addresses understands in the same way. */
 function isPage(address: string): boolean {
-  if (address.length > 300 || !/^[!-~]+$/.test(address) || !URL.canParse(address)) return false;
-  const { protocol, username, password, port } = new URL(address);
-  return protocol === "https:" && username === "" && password === "" && port === "";
+  if (address.length > 300 || address.includes("@") || !URL.canParse(address)) return false;
+  const { protocol, port, hostname, href } = new URL(address);
+  const named = /^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(hostname);
+  return protocol === "https:" && port === "" && named && (href === address || href === `${address}/`);
 }
 
 function faultsOf(agent: Agent): string[] {
   const faults: string[] = [];
   if (!FORMS.id.test(agent.id)) faults.push("the identifier has a wrong form");
+  if (RESERVED.includes(agent.id)) faults.push("the identifier is one of Anima");
   if (!FORMS.version.test(agent.version)) faults.push("the version has a wrong form");
   for (const field of ["name", "vendor", "licence"] as const) {
     if (!FORMS.words.test(agent[field])) faults.push(`the ${field} has a wrong form`);
@@ -76,12 +82,17 @@ export function check(agents: readonly Agent[]): string[] {
   });
 }
 
-/** An author without the mail address that some entries carry: a person did not give it to us. */
+const isText = (value: unknown): value is string => typeof value === "string";
+const MAIL = /^[^\s@]+@[^\s@]+$/;
+
+/**
+ * The authors without the mail address that some entries carry: a person did not give it to us. No author, or only a mail
+ * address, gives the name of the program. Authors of a wrong form give no word, which `check` refuses.
+ */
 function vendorOf(authors: unknown, name: string): string {
-  const named = (Array.isArray(authors) ? authors : [])
-    .filter((author) => typeof author === "string")
-    .map((author) => author.replace(/<[^<>]*@[^<>]*>/g, "").trim())
-    .filter((author) => author !== "" && !author.includes("@"));
+  if (authors === undefined) return name;
+  if (!Array.isArray(authors) || !authors.every(isText)) return "";
+  const named = authors.map((author) => author.replace(/<[^<>]*@[^<>]*>/g, "").trim()).filter((author) => author !== "" && !MAIL.test(author));
   return named.length === 0 ? name : named.join(", ");
 }
 
@@ -89,7 +100,7 @@ function agentOf(entry: unknown): Agent {
   const from = isRecord(entry) ? entry : {};
   const text = (field: string): string => {
     const value = from[field];
-    return typeof value === "string" ? value.trim() : "";
+    return isText(value) ? value.trim() : "";
   };
   const distribution = from["distribution"];
   return {
@@ -98,7 +109,7 @@ function agentOf(entry: unknown): Agent {
     vendor: vendorOf(from["authors"], text("name")),
     licence: text("license"),
     version: text("version"),
-    address: text("website") || text("repository"),
+    address: from["website"] === undefined ? text("repository") : text("website"),
     // `check` refuses a kind that is not known, so the type is true for each entry that is kept.
     kinds: Object.keys(isRecord(distribution) ? distribution : {}).sort() as Kind[],
   };

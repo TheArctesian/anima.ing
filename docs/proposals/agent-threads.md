@@ -3157,7 +3157,7 @@ No task of Sections 6.18 to 6.22 can start before a ruling names it (PLN-007). T
 
 | Task | Does | Needs | Pass | State |
 | --- | --- | --- | --- | --- |
-| TH260 | The checked copy of the registry, the script that writes it, and a check of its form (THR-351 to THR-353). | OD-THR169 | An entry with an unknown kind, an address that is not `https` or an identifier that is there twice fails the check. No other program reads the registry. | In progress; built on `int-agents-registry` as `bun run quality:agents`, with 43 entries read on 2026-12-31; the security review is open |
+| TH260 | The checked copy of the registry, the script that writes it, and a check of its form (THR-351 to THR-353). | OD-THR169 | An entry with an unknown kind, an address that is not `https` or an identifier that is there twice fails the check. No other program reads the registry. | In progress; built on `int-agents-registry` as `bun run quality:agents`, with 43 entries. The security review (2027-01-01) found no High, two Medium and six Low; all are corrected |
 | TH261 | GitHub Copilot: the terms row, recorded lines, the driver entry, the pin, and Install and Sign in on a computer. | TH260; TH119; a yes of the operator to the download of the package | Its own security review has no open High finding. A mode that the lines do not prove is refused. | Not started |
 | TH262 | OpenCode: the same. | TH261; a yes of the operator to the download of the package | As TH261. A rule of a project cannot permit more than the mode that a person selected. | Not started |
 
