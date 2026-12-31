@@ -97,4 +97,7 @@ test('transitive setup mocks invalidate a factory without poisoning unrelated se
   expect(withSetup('', imports + "vi.mock('../../screen.fixture');")).toEqual([[]]);
   expect(withSetup('', imports + "vi.spyOn(console,'warn');")).toEqual([[view]]);
   expect(withSetup('', imports + "vi.mock('motion');")).toEqual([[view]]);
+  expect(withSetup('', imports + "Object.defineProperty(Element.prototype, key, descriptor);")).toEqual([[view]]);
+  expect(withSetup('', imports + "Object.defineProperty(runtime, key, descriptor);")).toEqual([[]]);
+  expect(withSetup('', "const grammars = {svelte: () => import('shiki/langs/svelte.mjs')}; grammars[lang]();")).toEqual([[view]]);
 });

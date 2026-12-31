@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import { closure, dependencies } from '../impact.ts';
-import type { lexicalBindings } from './mounts.ts';
+import { lexicalBindings } from './mounts.ts';
 import type { Snapshot } from '../revision.ts';
 
 type Resolve = ReturnType<typeof lexicalBindings>;
@@ -49,22 +49,64 @@ function escaped(node: ts.PropertyAccessExpression | ts.ElementAccessExpression,
   return methods.has(name);
 }
 
-function indirect(node: ts.Node, resolve: Resolve) {
-  if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-    const key = node.propertyName ?? node.name;
-    if (ts.isComputedPropertyName(key)) {
-      const name = literal(key.expression, resolve);
-      return !name || methods.has(name);
-    }
-    return (ts.isIdentifier(key) || ts.isStringLiteralLike(key)) && methods.has(key.text);
+function mockKey(key: ts.Node, resolve: Resolve) {
+  if (ts.isComputedPropertyName(key)) {
+    const name = literal(key.expression, resolve);
+    return !name || methods.has(name);
   }
+  return (ts.isIdentifier(key) || ts.isStringLiteralLike(key)) && methods.has(key.text);
+}
+
+// Assignment patterns are ObjectLiteralExpression nodes, unlike declarations.
+function pattern(node: ts.Node, resolve: Resolve): boolean {
+  if (ts.isParenthesizedExpression(node) || ts.isArrayLiteralExpression(node) || ts.isObjectLiteralExpression(node))
+    return node.forEachChild(child => pattern(child, resolve) || undefined) === true;
+  if (ts.isPropertyAssignment(node)) return mockKey(node.name, resolve) || pattern(node.initializer, resolve);
+  if (ts.isShorthandPropertyAssignment(node)) return mockKey(node.name, resolve);
+  if (ts.isBinaryExpression(node)) return pattern(node.left, resolve);
+  return false;
+}
+
+function indirect(node: ts.Node, resolve: Resolve) {
+  if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent))
+    return mockKey(node.propertyName ?? node.name, resolve);
   if (ts.isImportSpecifier(node)) return methods.has((node.propertyName ?? node.name).text);
+  if (ts.isForOfStatement(node) || ts.isForInStatement(node)) return pattern(node.initializer, resolve);
   return (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && escaped(node, resolve);
+}
+
+function protectedKey(name?: string) {
+  return !name || ['mount', 'useScreen', 'default'].includes(name);
+}
+
+function writesProtected(target: ts.Expression | undefined, name: string | undefined, resolve: Resolve) {
+  return name === undefined ? namespace(target, resolve) : protectedKey(name);
+}
+
+function mutation(node: ts.Node, resolve: Resolve) {
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+      node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
+    const left = node.left;
+    if (ts.isPropertyAccessExpression(left) || ts.isElementAccessExpression(left))
+      return writesProtected(left.expression, method(left, resolve), resolve);
+    return pattern(left, resolve);
+  }
+  if (!ts.isCallExpression(node)) return false;
+  const name = method(node.expression, resolve);
+  if (name === 'defineProperty' || name === 'set' && node.expression.getText() === 'Reflect.set')
+    return writesProtected(node.arguments[0], literal(node.arguments[1], resolve), resolve);
+  return (name === 'assign' || name === 'defineProperties') && namespace(node.arguments[0], resolve);
+}
+
+function namespace(node: ts.Expression | undefined, resolve: Resolve): boolean {
+  if (!node || !ts.isIdentifier(node)) return false;
+  const binding = resolve(node);
+  return !!binding && ts.isNamespaceImport(binding);
 }
 
 // Hoisted mocks can affect earlier cases. Ignore the mocked module and all paths
 // through it, even when a factory claims to return part of the actual module.
-export function mocked(file: ts.SourceFile, tree: Snapshot, graph: Map<string, string[]>, resolve: Resolve) {
+function mocked(file: ts.SourceFile, tree: Snapshot, graph: Map<string, string[]>, resolve: Resolve) {
   const blocked = new Set<string>();
   let uncertain = false;
   function exclude(arg?: ts.Expression) {
@@ -81,17 +123,43 @@ export function mocked(file: ts.SourceFile, tree: Snapshot, graph: Map<string, s
     }
   }
   function visit(node: ts.Node) {
-    if (indirect(node, resolve)) uncertain = true;
+    if (indirect(node, resolve) || mutation(node, resolve)) uncertain = true;
     if (ts.isCallExpression(node)) {
       const name = method(node.expression, resolve);
       if (name === 'mock' || name === 'doMock') exclude(node.arguments[0]);
       if (name === 'spyOn') {
         const key = literal(node.arguments[1], resolve);
-        if (!key || ['mount', 'useScreen', 'default'].includes(key) || node.arguments.some(ts.isSpreadElement)) uncertain = true;
+        if (protectedKey(key) || node.arguments.some(ts.isSpreadElement)) uncertain = true;
       }
     }
     node.forEachChild(visit);
   }
   visit(file);
   return (path: string) => uncertain || blocked.has(path);
+}
+
+// Imported setup files can install a spy before the test factory is evaluated.
+// Parse each reachable helper at most once per snapshot, without executing imports.
+export function mockChecks(tree: Snapshot, graph: Map<string, string[]>) {
+  const cache = new Map<string, ReturnType<typeof mocked> | null>();
+  function helper(path: string) {
+    if (cache.has(path)) return cache.get(path);
+    cache.set(path, null);
+    if (!/\.[cm]?[jt]sx?$/.test(path) || !tree.blobs.has(path)) return;
+    const text = tree.read(path);
+    if (!/\b(vitest|vi|mock|doMock|spyOn|useScreen|mount|definePropert(?:y|ies))\b|screen\.fixture|import\s*\*/.test(text)) return;
+    const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+    const check = mocked(file, tree, graph, lexicalBindings(file));
+    cache.set(path, check);
+    return check;
+  }
+  return (file: ts.SourceFile, resolve: Resolve) => {
+    const checks = [mocked(file, tree, graph, resolve)];
+    for (const path of closure(file.fileName, graph)) {
+      if (path === file.fileName) continue;
+      const check = helper(path);
+      if (check) checks.push(check);
+    }
+    return (path: string) => checks.some(check => check(path));
+  };
 }

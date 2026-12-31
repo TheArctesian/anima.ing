@@ -4,13 +4,13 @@ import type { Snapshot } from '../revision.ts';
 import type { Scenario } from '../scenarios.ts';
 import { imported, lexicalBindings, mounts } from './mounts.ts';
 import { screenBindings } from './screen.ts';
-import { mocked } from './mocks.ts';
+import { mockChecks } from './mocks.ts';
 import { componentDeclarations } from './vitest.ts';
 
-function views(tree: Snapshot, path: string, graph: Map<string, string[]>) {
+function views(tree: Snapshot, path: string, graph: Map<string, string[]>, checks: ReturnType<typeof mockChecks>) {
   const file = ts.createSourceFile(path, tree.read(path), ts.ScriptTarget.Latest, true);
   const resolve = lexicalBindings(file);
-  const blocked = mocked(file, tree, graph, resolve);
+  const blocked = checks(file, resolve);
   const screens = screenBindings(file, tree, resolve, { blocked, links: graph.get(path) ?? [] });
   const byTitle = new Map<string, { line: number; paths: Set<string> }>();
   const rows = componentDeclarations(file, (title, call, body) => {
@@ -36,11 +36,12 @@ function views(tree: Snapshot, path: string, graph: Map<string, string[]>) {
 
 export function componentTargets(tree: Snapshot, catalogue: Scenario[], links: Record<string, string[]>) {
   const graph = new Map(Object.entries(links));
+  const checks = mockChecks(tree, graph);
   const byPath = new Map<string, ReturnType<typeof views>>();
   const targets = new Map<string, Set<string>>();
   for (const row of catalogue) {
     if (row.kind !== 'component' || row.dynamic) continue;
-    const cases = byPath.get(row.path) ?? views(tree, row.path, graph);
+    const cases = byPath.get(row.path) ?? views(tree, row.path, graph, checks);
     byPath.set(row.path, cases);
     const entry = cases.get(row.title);
     if (entry?.line === row.line && entry.paths.size) targets.set(row.id, entry.paths);
