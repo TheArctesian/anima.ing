@@ -4,6 +4,7 @@
 //! has committed the erase. So after a power loss each subvolume of ours is in the record, and an unknown one is never ours to delete.
 mod differences;
 mod erase;
+mod facts;
 mod files;
 mod held;
 mod nested;
@@ -13,15 +14,15 @@ mod saved;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-mod trial;
+pub mod trial;
 
+pub use facts::Facts;
 pub use files::Shown;
 
 use crate::{
     Error, Result,
     budget::ERASE_TIME,
     record::{Folder, Record, Removed, Right, Who, notes::Notes},
-    reserve::Space,
     volumes::Volumes,
 };
 use nested::NESTED;
@@ -105,16 +106,12 @@ impl<V: Volumes> Folders<V> {
         &self.record
     }
 
-    pub fn notes(&self) -> &Notes {
-        &self.notes
-    }
-
-    pub fn space(&self) -> Result<Space> {
-        self.volumes.space()
+    pub fn volumes(&self) -> &V {
+        &self.volumes
     }
 
     pub fn files(&self, id: Uuid) -> PathBuf {
-        self.directory(id).join("data")
+        facts::files(&self.root, id)
     }
 
     pub fn used(&self, id: Uuid) -> Option<u64> {

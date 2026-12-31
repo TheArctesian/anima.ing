@@ -174,7 +174,7 @@ fn an_erased_folder_leaves_no_notes() {
     let (id, _) = server.with_points("A", 1);
     let (other, _) = server.with_points("B", 1);
     let known = |server: &Server| -> Vec<_> {
-        let notes = server.folders.notes();
+        let notes = server.folders.facts().notes;
         notes.folders.keys().copied().collect()
     };
     assert_eq!(known(&server), [id, other]);

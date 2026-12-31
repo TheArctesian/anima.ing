@@ -1,5 +1,6 @@
 //! The only writer of the folders: one bounded request from root on each connection.
 mod clock;
+mod desk;
 #[cfg(test)]
 mod tests;
 
@@ -12,6 +13,7 @@ use crate::{
     volumes::Volumes,
 };
 use anima_os_maintenance::Admission;
+use desk::{Door, serve_all};
 use rustix::{
     event::{PollFd, PollFlags, Timespec, poll},
     net::sockopt::socket_peercred,
@@ -21,6 +23,7 @@ use std::{
     ffi::OsStr,
     fs::Permissions,
     io::{self, BufRead as _, BufReader, Read as _, Write as _},
+    iter,
     os::{
         linux::net::SocketAddrExt as _,
         unix::{
@@ -63,12 +66,12 @@ pub fn serve() -> Result<()> {
     for difference in unsettled.iter().chain(&folders.differences()) {
         eprintln!("anima-os-folders: {difference:?}");
     }
-    loop {
-        let (stream, _) = listener.accept()?;
-        if let Err(error) = serve_one(&stream, 0, |request| act(&mut folders, request, &stream)) {
-            eprintln!("anima-os-folders: a request ended early: {error}");
-        }
-    }
+    let callers = iter::from_fn(move || Some(listener.accept().map(|(caller, _)| caller)));
+    let door = Door {
+        open: move || Btrfs::new(root),
+        owner: 0,
+    };
+    serve_all(callers, door, folders, act)
 }
 
 /// Changes wait outside maintenance; the lock is held only for this one change.
@@ -114,11 +117,8 @@ fn tell_ready(socket: Option<&OsStr>) -> Result<()> {
     Ok(())
 }
 
-fn serve_one(
-    mut stream: &UnixStream,
-    owner: u32,
-    act: impl FnOnce(Request) -> Result<Value>,
-) -> Result<()> {
+/// The request of a caller, or why it is not one. `None` when the caller did not wait.
+fn receive(stream: &UnixStream, owner: u32) -> Result<Option<Result<Request>>> {
     let peer = socket_peercred(stream).map_err(io::Error::from)?;
     if peer.uid.as_raw() != owner {
         return Err(Error::BadRequest("The caller may not change folders."));
@@ -126,14 +126,15 @@ fn serve_one(
     stream.set_read_timeout(Some(WAIT))?;
     stream.set_write_timeout(Some(WAIT))?;
     let line = read_line(stream, MAX_REQUEST);
-    // The request can have waited here for minutes. Its caller told a person that it failed, and
-    // something new can have the same name now.
     if gave_up(stream)? {
-        return Ok(());
+        return Ok(None);
     }
-    let result = line
-        .and_then(|line| Ok(serde_json::from_slice(&line)?))
-        .and_then(act);
+    Ok(Some(
+        line.and_then(|line| Ok(serde_json::from_slice(&line)?)),
+    ))
+}
+
+fn send(mut stream: &UnixStream, result: Result<Value>) -> Result<()> {
     let mut bytes = serde_json::to_vec(&reply(result))?;
     bytes.push(b'\n');
     Ok(stream.write_all(&bytes)?)

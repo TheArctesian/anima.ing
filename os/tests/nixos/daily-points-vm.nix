@@ -102,20 +102,33 @@ let
         return timed(read)
 
     def lists_beside(work):
-        """The times of the list, while a page of the console asks for it and the work runs."""
-        times, done = [], threading.Event()
+        """The times of the list, while a page of the console asks for it and the work runs.
+
+        Beside it, the same counts read from the drive without the folder service: they tell whether a
+        slow list waits for the service or for the drive. And for how long a change ran at most that a
+        list did not show yet."""
+        times, counts, changes, done = [], [], [0], threading.Event()
+        places = [folder["path"] for folder in folders()]
         def look():
             while not done.is_set():
-                times.append(timed(folders))
+                times.append(timed(lambda: changes.append(ask("list")["changeSeconds"] or 0)))
+                done.wait(1)
+        def count():
+            for place in places:
+                run("btrfs", "--format", "json", "qgroup", "show", "-f", place)
+        def look_at_the_drive():
+            while not done.is_set():
+                counts.append(timed(count))
                 done.wait(1)
         with ThreadPoolExecutor() as pool:
-            page = pool.submit(look)
+            page, drive = pool.submit(look), pool.submit(look_at_the_drive)
             try:
                 work()
             finally:
                 done.set()
             page.result()
-        return times
+            drive.result()
+        return {"list": times, "counts without the service": counts, "running change in a list": changes}
 
     def reads():
         return {"240 random reads": [random_reads(240)]}
@@ -157,7 +170,7 @@ let
             start = time.monotonic()
             lists = lists_beside(lambda: run("systemctl", "start", "anima-folders-daily.service"))
             took = time.monotonic() - start
-        return {"daily run of all folders": [took], "list of the folders": lists,
+        return {"daily run of all folders": [took], "list of the folders": lists.pop("list"), **lists,
                 "save beside the points": load.pauses}
 
     def little_space():
@@ -179,7 +192,7 @@ let
         finally:
             os.remove(other)
             run("sync")
-        return {"look at a drive with little space": looks, "list with little space": lists,
+        return {"look at a drive with little space": looks, "list with little space": lists.pop("list"), **lists,
                 "save beside the points": load.pauses}
 
     steps = {"build": build, "change": change, "reads": reads, "quiet": quiet, "make": make,
@@ -220,9 +233,9 @@ pkgs.testers.runNixOSTest {
         """Seconds for one command, so that the answer comes before the limit of the whole test."""
         return max(1, min(most, int(8400 - (time.monotonic() - began))))
 
-    # Seconds, for both drives. The folder service does one thing at a time, and the console stops
-    # waiting for the list after 10 seconds. So the list, and each answer that it can wait for, has
-    # half of that.
+    # Seconds, for both drives. The console stops waiting for the list after 10 seconds, so the list
+    # has half of that. So has each change, because the folder service makes one at a time, and what a
+    # person asks for next waits for it.
     limits = {
         "make a point": 5,
         "remove a point, answer": 5,
@@ -248,8 +261,7 @@ pkgs.testers.runNixOSTest {
     # What took too long, in words.
     too_slow: list[str] = []
 
-    # One point takes more than half of its limit on the slow drive, and the list waits for a point.
-    # So one pause of the build machine can pass the limit. When the median is within the limit, the
+    # One point takes more than half of its limit on the slow drive. So one pause of the build machine can pass the limit. When the median is within the limit, the
     # step runs one time more, and that run decides. A folder that is always slow fails both.
     once_too_slow: list[str] = []
 

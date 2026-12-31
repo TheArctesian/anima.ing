@@ -113,6 +113,9 @@ impl Volumes for Trial {
 
     fn snapshot(&self, from: &Path, to: &Path, kind: Snapshot) -> Result<()> {
         self.step("snapshot")?;
+        if let Some(wait) = &*self.before_snapshot.borrow() {
+            wait();
+        }
         self.copy(from, to)?;
         let writable = kind == Snapshot::Writable;
         self.writable.borrow_mut().insert(to.into(), writable);

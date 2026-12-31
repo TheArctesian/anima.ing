@@ -51,6 +51,8 @@ pub struct State {
     pub late: Cell<&'static str>,
     /// No volume can be deleted.
     pub keeps: Cell<bool>,
+    /// What each snapshot waits for.
+    pub before_snapshot: RefCell<Option<Box<dyn Fn()>>>,
     /// The step that fails.
     pub fails: Cell<&'static str>,
 }
@@ -91,6 +93,7 @@ impl Trial {
             full: RefCell::default(),
             late: Cell::new(""),
             keeps: Cell::new(false),
+            before_snapshot: RefCell::default(),
             fails: Cell::new(""),
         }))
     }

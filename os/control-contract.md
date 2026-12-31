@@ -236,7 +236,9 @@ A removed point counts as gone also when the drive has no space to write the fol
 
 A daily point does not count in the space that folders promise, because it goes when space is low. A point of a person does.
 
-The folder service does one thing at a time, so a request can wait for one point. On a drive with 120 operations a second and 12 folders of 5,000 small files, one point took 3.5 s (median) and 4.2 s (longest), and `list` during the daily run at most 3.7 s (`dailyPoints`, run 52887916039, commit `85261bd227`). A folder with many more files can take longer.
+The folder service makes one change at a time, in the order in which the requests came. Only `list` does not wait for its turn: it shows the folders as the last whole change left them, with the used and free space of this moment. A change is in each `list` that is asked after its answer. `changeSeconds` of `list` is null, or for how many seconds the oldest change waits or runs that this list does not show. A caller that did not wait for the answer of its change cannot tell from a `list` with a number there that the change was not made. Each other request waits for the changes before it, `show`, `list-points` and `list-files` too. When 64 requests wait, one more gets `busy`.
+
+Daily points are not proven fast enough with full quotas (R-992): the VM test `dailyPoints` answered YES in run 52887916039 (commit `85261bd227`) and NO in run 52891379907 (commit `876bbbe848`). With 120 operations a second and 12 folders of 5,000 small files, one point took at most 4.2 s and 3.5 s, and `list`, which still waited for the daily work of a folder then, at most 3.7 s and 5.5 s (limit 5).
 
 | `action` | Fields | `data` |
 | --- | --- | --- |

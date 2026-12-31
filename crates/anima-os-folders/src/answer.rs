@@ -1,13 +1,14 @@
 //! Requests in, one JSON result out.
 use crate::{
     Error, FILES_ID, Request, Result,
-    folders::{By, Folders, PointOf, Shown},
+    folders::{By, Facts, Folders, PointOf, Shown},
     record::{Folder, PointKind},
     reserve::Space,
     retention,
     volumes::Volumes,
 };
 use serde_json::{Value, json};
+use std::time::Duration;
 use uuid::Uuid;
 
 pub fn reply(result: Result<Value>) -> Value {
@@ -35,7 +36,10 @@ pub fn answer<V: Volumes>(
 
 fn read<V: Volumes>(folders: &Folders<V>, request: &Request) -> Result<Value> {
     match request {
-        Request::Show { id } => Ok(view(folders, folders.record().folder(*id)?)),
+        Request::Show { id } => {
+            let facts = folders.facts();
+            Ok(view(&facts, folders.volumes(), facts.record.folder(*id)?))
+        }
         Request::ListPoints { id } => {
             let points: Vec<_> = folders.record().folder(*id)?.kept_points().collect();
             Ok(json!({ "points": points }))
@@ -45,17 +49,24 @@ fn read<V: Volumes>(folders: &Folders<V>, request: &Request) -> Result<Value> {
             Ok(serde_json::to_value(page)?)
         }
         Request::Check {} => Ok(json!({ "differences": folders.differences() })),
-        _ => {
-            let all = folders.record().folders.iter();
-            let all: Vec<_> = all.map(|folder| view(folders, folder)).collect();
-            Ok(json!({ "folders": all, "room": room(folders) }))
-        }
+        _ => Ok(list(&folders.facts(), folders.volumes(), None)),
     }
 }
 
+/// `change` is the time of the oldest change that waits or runs and is not in the facts.
+pub fn list(facts: &Facts, volumes: &impl Volumes, change: Option<Duration>) -> Value {
+    let all = facts.record.folders.iter();
+    let all: Vec<_> = all.map(|folder| view(facts, volumes, folder)).collect();
+    json!({
+        "folders": all,
+        "room": room(facts, volumes),
+        "changeSeconds": change.map(|change| change.as_secs()),
+    })
+}
+
 /// The free space of the drive that all folders share, and what the server did about it.
-fn room<V: Volumes>(folders: &Folders<V>) -> Value {
-    let (room, space) = (&folders.notes().room, folders.space().ok());
+fn room(facts: &Facts, volumes: &impl Volumes) -> Value {
+    let (room, space) = (&facts.notes.room, volumes.space().ok());
     json!({
         "state": room.state,
         "since": room.since,
@@ -132,7 +143,7 @@ fn change<V: Volumes>(
     }
 }
 
-fn view<V: Volumes>(folders: &Folders<V>, folder: &Folder) -> Value {
+fn view(facts: &Facts, volumes: &impl Volumes, folder: &Folder) -> Value {
     let removed = folder.removed.as_ref().map(|removed| {
         json!({
             "at": removed.at,
@@ -141,16 +152,17 @@ fn view<V: Volumes>(folders: &Folders<V>, folder: &Folder) -> Value {
             "eraseBegan": removed.erase_began,
         })
     });
-    let days = folders.notes().days(folder.id);
+    let days = facts.notes.days(folder.id);
+    let files = facts.files(folder.id);
     // In the order of the record, because a date can be wrong.
     let last_daily = retention::daily(&folder.points).last();
     json!({
         "id": folder.id,
         "name": folder.name,
-        "path": folders.files(folder.id),
+        "path": files,
         "filesId": FILES_ID,
         "limitBytes": folder.limit_bytes,
-        "usedBytes": folders.used(folder.id),
+        "usedBytes": volumes.used(&files),
         "createdAt": folder.created_at,
         "removed": removed,
         "access": folder.access,

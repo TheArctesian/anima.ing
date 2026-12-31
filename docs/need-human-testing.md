@@ -15335,12 +15335,13 @@ What the gates do not cover: a real USB drive, a real old server and the package
 Status: Open. Task OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
 What the gates do not cover: a real hard drive with many files. The VM test `dailyPoints` limits a fast drive to the speed of a hard drive, with 60,000 small files.
-There the daily run of 12 folders took 203 s, and one point at most 4.2 s (run 52887916039, commit `85261bd227`).
+It answered YES in run 52887916039 (commit `85261bd227`) and NO in run 52891379907 (commit `876bbbe848`): the list of the folders took up to
+5.5 s, and the limit is 5. Do this test only with an image whose commit has a YES of `dailyPoints` after that.
 
 1. Make a folder and copy about 100,000 files into it. Leave the server on for eight days, and use the folder each day. Expected:
    `sudo anima-os-folders list` shows a time of the last night in `daily.lastAt`, and `missed` is null.
 2. Run `sudo systemctl start anima-folders-daily.service` with `time` in front, and play a film from the server at the same time. Expected:
-   the film does not stop, and the run ends within 15 minutes.
+   the film does not stop, and the run ends within 15 minutes. During the run, `sudo anima-os-folders list` answers within 5 seconds each time.
 3. Run `sudo anima-os-folders check`. Expected: no `wrong-counts`.
 4. Run `sudo fallocate -l SIZE /persist/other-files`, with a size that leaves 4 GiB free, and wait 20 minutes. Expected: only the oldest
    daily points are gone, or `room.state` says `other_files`, `kept_points` or `no_more_points`. The newest point of each folder and each point that you
