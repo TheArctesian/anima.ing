@@ -129,6 +129,15 @@
     transition: background-color var(--duration-fast) var(--ease-enter);
   }
 
+  @media (max-width: 767.98px) {
+    .close {
+      min-inline-size: var(--target-min-touch);
+      min-block-size: var(--target-min-touch);
+      inset-block-start: var(--space-2);
+      inset-inline-end: var(--space-2);
+    }
+  }
+
   .close:hover {
     background: var(--surface-hover);
     color: var(--text);

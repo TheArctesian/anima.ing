@@ -1,5 +1,7 @@
 //! The only writer of the folders: one bounded request from root on each connection.
+mod agreement;
 mod clock;
+mod desk;
 mod sharing;
 #[cfg(test)]
 mod tests;
@@ -14,11 +16,14 @@ use crate::{
     socket::{gave_up, is_from, listen, tell_ready},
     volumes::Volumes,
 };
+use agreement::Agreement;
 use anima_os_maintenance::Admission;
+use desk::{Door, Work, serve_all};
 use serde_json::Value;
 use sharing::Shares;
 use std::{
     io::{self, BufRead as _, BufReader, Read as _, Write as _},
+    iter,
     os::unix::net::UnixStream,
     path::Path,
     time::Duration,
@@ -34,7 +39,7 @@ const WORK: Duration = Duration::from_mins(30);
 /// The record is damaged, or the socket cannot be opened.
 pub fn serve() -> Result<()> {
     let root = Path::new(ROOT);
-    let mut folders = Folders::open(root, Path::new(RECORD), Btrfs { root })?;
+    let mut folders = Folders::open(root, Path::new(RECORD), Btrfs::new(root))?;
     let listener = listen(Path::new(SOCKET))?;
     tell_ready(std::env::var_os("NOTIFY_SOCKET").as_deref())?;
     // After the word to systemd: a drive that answers slowly for many folders would else pass the
@@ -47,29 +52,21 @@ pub fn serve() -> Result<()> {
     for difference in unsettled.iter().chain(&folders.differences()) {
         eprintln!("anima-os-folders: {difference:?}");
     }
-    // A stop can fall between a change and the word about it.
+    // A stop can fall between a change and the word about it, so the first question is due at once. No
+    // list waits for its answer.
     let shares = Shares::of_this_server();
-    if let Err(error) = shares.follow() {
-        eprintln!("anima-os-folders: {error}");
-    }
-    loop {
-        let (stream, _) = listener.accept()?;
-        let act = |request| {
-            let before = folders.known();
-            let answered = act(&mut folders, request, &stream);
-            // Also after an error: the record can have changed before it.
-            tell(&shares, answered, before != folders.known())
-        };
-        if let Err(error) = serve_one(&stream, 0, act) {
-            eprintln!("anima-os-folders: a request ended early: {error}");
-        }
-    }
-}
-
-/// A caller hears of a folder that is removed or has another name only when the network agrees.
-fn tell(shares: &Shares, answered: Result<Value>, changed: bool) -> Result<Value> {
-    let told = if changed { shares.follow() } else { Ok(()) };
-    answered.and_then(|answer| told.map(|()| answer))
+    let agreement = Agreement::new(move |limit| shares.follow(limit), &folders.facts());
+    let callers = iter::from_fn(move || Some(listener.accept().map(|(caller, _)| caller)));
+    let door = Door {
+        open: move || Btrfs::new(root),
+        owner: 0,
+    };
+    let work = Work {
+        folders,
+        act,
+        agreement,
+    };
+    serve_all(callers, door, work)
 }
 
 /// Changes wait outside maintenance; the lock is held only for this one change.
@@ -81,7 +78,11 @@ fn act<V: Volumes>(
     if request.only_reads() {
         return answer(folders, request, None);
     }
-    let _maintenance = Admission::configuration().map_err(|_| Error::Busy)?;
+    let _maintenance = if request.only_notes() {
+        None
+    } else {
+        Some(Admission::configuration().map_err(|_| Error::Busy)?)
+    };
     let now = clock::synchronized_now();
     // The clock can take seconds to answer.
     if gave_up(caller)? {
@@ -90,25 +91,23 @@ fn act<V: Volumes>(
     answer(folders, request, now)
 }
 
-fn serve_one(
-    mut stream: &UnixStream,
-    owner: u32,
-    act: impl FnOnce(Request) -> Result<Value>,
-) -> Result<()> {
+/// The request of a caller, or why it is not one. `None` when the caller did not wait.
+fn receive(stream: &UnixStream, owner: u32) -> Result<Option<Result<Request>>> {
     if !is_from(stream, owner)? {
         return Err(Error::BadRequest("The caller may not change folders."));
     }
     stream.set_read_timeout(Some(WAIT))?;
     stream.set_write_timeout(Some(WAIT))?;
     let line = read_line(stream, MAX_REQUEST);
-    // The request can have waited here for minutes. Its caller told a person that it failed, and
-    // something new can have the same name now.
     if gave_up(stream)? {
-        return Ok(());
+        return Ok(None);
     }
-    let result = line
-        .and_then(|line| Ok(serde_json::from_slice(&line)?))
-        .and_then(act);
+    Ok(Some(
+        line.and_then(|line| Ok(serde_json::from_slice(&line)?)),
+    ))
+}
+
+fn send(mut stream: &UnixStream, result: Result<Value>) -> Result<()> {
     let mut bytes = serde_json::to_vec(&reply(result))?;
     bytes.push(b'\n');
     Ok(stream.write_all(&bytes)?)

@@ -1,4 +1,5 @@
 //! The one record of the folders and of who may open them.
+pub mod notes;
 #[cfg(test)]
 mod tests;
 
@@ -223,11 +224,12 @@ impl Removed {
 }
 
 impl Folder {
-    /// The new bytes that the folder may still ask from the drive. While a restore point or
+    /// The new bytes that the folder may still ask from the drive. While a point of a person or
     /// another folder holds the same bytes, a new version of a file frees none.
     pub fn promised(&self, used: Option<u64>) -> u64 {
-        // A temporary point is gone soon, and the copy that needs it stops when space is low.
-        let shared = self.shares_bytes || self.kept_points().next().is_some();
+        // A temporary point is gone soon, and daily points go when space is low.
+        let by_a_person = |point: &Point| point.kind == PointKind::Manual;
+        let shared = self.shares_bytes || self.points.iter().any(by_a_person);
         let freed = if shared { 0 } else { used.unwrap_or(0) };
         self.limit_bytes.saturating_sub(freed)
     }

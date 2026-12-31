@@ -15,6 +15,7 @@ const runner = {
 };
 
 async function openAgent(page: Page) {
+  await page.context().route('https://claude.com/**', route => route.fulfill({ contentType: 'text/html', body: '<h1>Vendor</h1>' }));
   const replies: unknown[] = [];
   const answers: Record<string, object> = {
     CodeHubSignIns: { hubAgentSignIns: [] },
@@ -30,10 +31,10 @@ async function openAgent(page: Page) {
   });
   await page.goto(HUB_ORIGIN + '/settings?integration=agent-claude_code#settings-integrations');
   const detail = section(page, 'Claude Code');
-  const start = detail.getByRole('button', { name: 'Sign in', exact: true });
+  const start = detail.getByRole('button', { name: 'Sign in with Anthropic', exact: true });
   const finish = detail.getByRole('button', { name: 'Finish sign-in' });
-  const input = detail.getByLabel('Approve, then paste the code that the page shows');
-  const link = detail.getByRole('link', { name: 'Open the Anthropic page' });
+  const input = detail.getByLabel('Approve it at Anthropic, then paste the code here');
+  const link = detail.getByRole('link', { name: 'Open the page again' });
   await expect(detail.getByText('The runner of the hub is ready')).toBeVisible();
   await expect(detail.getByText(/Claude Code: Installed, version 1.2.3 · 4 processors, 8192 MiB/)).toBeVisible();
   return { detail, start, finish, input, link, replies };
@@ -69,7 +70,7 @@ test.describe('DS-10: hub runner sign-in on a compact phone', () => {
     await start.press('Enter');
     await expect.poll(() => step(hub, 'CHALLENGE', 'fresh')).toBe(1);
     await expect(input).toHaveValue('');
-    await expect(finish).toHaveAttribute('aria-disabled', 'true');
+    await expect(finish).toHaveCount(0);
     await input.press('Enter');
     await expect(input).toBeVisible();
     await input.fill('demo-new');

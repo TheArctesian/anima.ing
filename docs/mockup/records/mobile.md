@@ -306,6 +306,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `27393824c1f52f30bfb621fd7509d7e1bb9d75ea` (2026-12-29, MOB-010). Reviewed interrupted and resumed threads at 200% text in Chromium, Firefox and WebKit. At 320 × 568 scrolling keeps Reconnect in view while revealing the focused draft and Send above navigation. At 402 × 874 the draft and new reply fit without scrolling. Native keyboard and drag remain untested.
 
+- Compared: `65305319bce8f4bef10c9ef6a3bc7382d5170584` (2026-12-29, HM-T70), by source. The sheet "Add device" that this mockup draws has the same buttons in the same order. The change is in the sheet that opens after "Create an invite": a choice between the app and the command line, drawn in [computer-install](../computer-install/index.html).
+
 - Compared: `2b2a799c79f58731c4062143ac00fe7d708ead68` (2026-12-29, OS3-R30), by source, after a merge of `dev`. The two layout files of the device page that changed after the line above are those of this branch, compared in its own line above: the card "Machine check", which this mockup does not draw. The screens of the lines above are unchanged by it.
 
 - Compared: `4d3b9c6f81c540a2e6dd9024b973438355de7099` (2026-12-29, MOB-010). Compared Connection recovery after a live interruption with draft storage unavailable. At 402 × 874 and double text in Chromium, Firefox and WebKit, the entire warning, Reconnect, final draft line and Send fit above the simulated keyboard. The header scrolls away. Closing and reopening preserves the draft and returns the caret to its end.
@@ -313,6 +315,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the scrollable Overview and lower navigation with Frame 5 at 390 px in dark. Tapping the Hosting link reveals Work with an intact outline. Wrapped guidance and both switches clear navigation. The mockup does not depict the Work card.
 
 - Compared: `9b09af88f52b0ba52320bb02701452d3a350f123` (2026-12-29, H229). Compared the Work handoff with the interrupted conversation at double text. Work stays clear of navigation. At 320 px scrolling reveals Reconnect and the complete composer with the last draft line visible. At 402 px the full draft remains visible. Recovery leaves both composers accessible.
+
+- Compared: `ed48f0e45ee0dbe9f7555bb40ea3f7bcc8720fe2` (2026-12-30, HM-T70), by source, after a merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
 
 - Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. This mockup does not draw the card. No new picture was made.
 
@@ -337,7 +341,6 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
 
-
 - Compared: `9d445c4fc135904a1b2862e2494b5947d146cd6e` (2026-12-30). The phone study has no book timeline frame. In ten WebKit captures of [Library review](../../../apps/client/browser/acceptance/phone/library/loan-review.spec.ts), the book titles fit on a single line at 320 and 390 px. Close stays beside the heading with its focus ring visible. The past-date capture shows the scrolled validation message. Native devices remain unchecked.
 - Compared: `7d534f5fcacdbd42f35ec8ddc1d86df1b1e330ff` (2026-12-30, DS-14). Compared the Hub sign-in confirmation against six earlier warnings and twelve new Chromium, WebKit and Firefox captures at 320 and 360 px. Cancel previously measured under 40 px wide. Both actions now provide at least 44 px in each direction above the fade. Cancelling leaves the copied sign-in intact.
 
@@ -358,3 +361,11 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `eae87dbe859cc57affdcd3486f1dc08a6b8bfe0f` (2026-12-30). In section 6, Check first prompt clears the navigation bar at 320 px with double text in Chromium, Firefox and WebKit. Scrolling reveals Open thread. The 18 browser captures cover arrival and scrolling. On the earlier combined layout at `772f76c2a334cff3329fcb913bf2e4e86044dd4a`, the edited last line and Send remained visible after simulated keyboard dismissal at 844 × 390 px. Native keyboard verification remains open.
 
 - Compared: `cc3a36509aec77b181d30d52fd5b189f93e4e4fe` (2026-12-30). Checked the scroll calculation against section 6. Moving the calculation into a helper keeps the same limits for the warning, retry button and navigation bar. This source comparison retains the layout reviewed at `eae87dbe859cc57affdcd3486f1dc08a6b8bfe0f`.
+
+- Compared: `212d3f36a4ddacc1cbe684597544368b7425b1c7` (2026-12-30, HM-T70), by source, after a second merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
+
+- Compared: `4f98d6a13ea599a3e99954cfae3866179143ea4c` (2026-12-31, HM-T70), by source, after a third merge of `dev`. The layout files that differ from `dev` are `DevicesPage.svelte` and the install command of a cloud server, both of this branch and compared in its own line above. `dev` made the cloud dialog solid, with larger controls on a phone; the install command sits inside it, and `cloud-draft.spec.ts` passes on the merged build at 320 and 390 px in Chromium, WebKit and Firefox. The panel of this branch, "Enroll another device", is a different panel, which `dev` did not change. The other changes of `dev` have their own lines. No new picture was made.
+
+- Compared: `248f4db8965edea1e258f33d1d9617e4b899962d` (2026-12-31, IT-9), by source. In Settings only the section Integrations changed: it draws its title on one line with its controls, and the phone rule that removes the space in a section leaves it out. This mockup does not draw that section, and the parts that it draws did not change.
+
+- Compared: `74b3e7bb226d2fc2401379229ec55b54b9454302` (2026-12-31, IT-9), by source. In the choice of a computer for the sign-in of the hub, a computer that permits no copy shows a shorter reason and then the command. No frame of this mockup draws that text, and the layout did not change.

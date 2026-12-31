@@ -12,7 +12,30 @@ pub fn refusal(operation: &str, code: &str) -> &'static str {
             "There are too many restore points already. Remove one first."
         }
         ("folder-files", "too_many") => "This folder holds too many files to show here.",
+        (_, "no_space") => no_space(operation),
         _ => general(code),
+    }
+}
+
+/// Old restore points are never removed for a request, so the person must make the space.
+fn no_space(operation: &str) -> &'static str {
+    match operation {
+        "folder-create" => {
+            "The drive has too little free space for this limit. Choose a smaller limit, or erase folders in Removed and restore points that you do not need. The server removes no restore point for a new folder."
+        }
+        "folder-set-limit" => {
+            "The drive has too little free space for this limit. Choose a smaller limit, or erase folders in Removed and restore points that you do not need."
+        }
+        "folder-point-restore" => {
+            "The drive has too little free space for one more folder with the same limit. Make the limit of this folder smaller, or erase folders in Removed and restore points that you do not need. The server removes no restore point for a new folder."
+        }
+        "folder-point-add" => {
+            "The drive has too little free space for one more restore point made by hand. Make the limit of this folder smaller, or erase folders in Removed and restore points that you do not need. The server removes no old restore point for a new one made by hand."
+        }
+        "folder-undelete" => {
+            "The drive has too little free space to put this folder back. Make the limit of another folder smaller, or erase restore points that you do not need."
+        }
+        _ => "There is not enough space.",
     }
 }
 
@@ -23,7 +46,6 @@ fn general(code: &str) -> &'static str {
         "not_a_folder" => "This is a file, not a folder.",
         "not_found" => "This is no longer there. Refresh the page.",
         "name_taken" => "Something else already has this name. Choose another name.",
-        "no_space" => "There is not enough space.",
         "in_use" => {
             "This folder cannot be changed now. An app may use it, or it may be in Removed. Refresh the page."
         }
@@ -37,7 +59,7 @@ fn general(code: &str) -> &'static str {
         "erase_began" => "Part of this folder is erased already, so it cannot be put back.",
         "too_many" => "There are too many already.",
         "still_shared" => {
-            "The change is saved, but the server could not make sure that sharing on the home network follows it. Restart the server, so that nobody keeps access."
+            "The change is saved, but sharing on the home network does not follow it yet. The server tries again by itself, and you can try again too. Until then the list may show the folder as it was before. If this takes more than some minutes, restart the server, so that nobody keeps access."
         }
         "limit_below_use" => "The folder already holds more than this limit.",
         "not_running" => "The folder service does not answer. Try again in a moment.",

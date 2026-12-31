@@ -4,7 +4,7 @@ import type { Provider } from '$lib/devices/own-cloud/api';
 import type { OwnCloudState } from '$lib/devices/own-cloud/own-cloud.svelte';
 import type { ReadingAccounts } from '$lib/library/accounts/reading.svelte';
 import type { SourcesStore } from '$lib/sources/store.svelte';
-import { agentRows, cloudRows, readingRows, sourceRows } from './list';
+import { agentRows, cloudRows, type Integration, readingRows, sourceRows } from './list';
 
 interface Parts {
   readonly bots: BotsState;
@@ -60,6 +60,13 @@ export class IntegrationsState {
     ];
     return parts.flatMap(([part, message]) => (message === null ? [] : [{ part, message }]));
   });
+
+  /** How many accounts the hub has of a source or a reading service; null while it did not say. */
+  accountsOf({ kind, key }: Integration): number | null {
+    if (kind === 'reading') return this.reading.list?.filter((account) => account.provider === key).length ?? null;
+    if (kind === 'source') return this.sources.status === 'ready' ? this.sources.rows.filter((account) => account.sourceKey === key).length : null;
+    return null;
+  }
 
   async load(): Promise<void> {
     this.loading = true;

@@ -1,76 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 import { ANDROID, IPHONE, expectPhoneFrame } from '../../gallery/code-phone/phone-frame';
-import { onOperations } from '../../gallery/steps';
-import { installDesktopShell } from '../../gallery/threads/desktop-shell';
-import { EVERY_STATE } from '../../gallery/threads/scenario';
+import { open } from './exit-shell';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { expect, test } from '../../test-hub';
 
 test.use({ signedIn: true, reducedMotion: 'reduce' });
-
-// Only the synthetic shell sees these reads. Never forward an exit command, even an unexpected one.
-function installExit({ origin, theme }: { origin: string; theme: string }) {
-  localStorage.setItem('anima.theme', theme);
-  localStorage.setItem('anima.vpn.last.' + origin + '.extension', 'on');
-  Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined });
-  const shell = Reflect.get(window, '__TAURI_INTERNALS__') as {
-    invoke: (method: string, args?: { action?: string; request?: string }) => Promise<unknown>;
-  };
-  const fallback = shell.invoke;
-  const actions: string[] = [];
-  Reflect.set(window, 'exitActions', actions);
-  let regions = 0;
-  let checks = 0;
-  function handleExit(input?: string) {
-    if (input === 'status') {
-      const stage = Number(sessionStorage.getItem('sample'));
-      if (!stage) return { action: 'stop', value: '' };
-      const traffic = { seconds: stage * 2, latency: 17, download: stage * 4096, upload: stage * 2048, address: '' };
-      return { action: 'connect', value: 'Workshop', traffic };
-    }
-    actions.push('exit:' + String(input));
-    if (input === 'diagnostics' && ++checks === 2) return { action: 'stop', value: 'Synthetic routes checked.' };
-    throw new Error('Routing service unavailable');
-  }
-
-  function handleProvider(input?: string) {
-    const request = JSON.parse(input ?? '{}') as { action: string; region?: string };
-    actions.push('provider:' + request.action);
-    if (request.action === 'regions' && ++regions === 2) return [{ city: 'Amsterdam', country: 'NL', id: 'ams' }];
-    if (request.action === 'quotes' && request.region === 'ams') return [{ id: 'sample', monthly_cost: 7 }];
-    throw new Error('Provider unavailable');
-  }
-
-  shell.invoke = async (name, args) => {
-    if (name === 'link_status') return { joined: true, state: 'up', publicKey: 'fixture-local', path: 'direct' };
-    if (name === 'link_exit') return handleExit(args?.action);
-    if (name === 'cloud_hub_vpn') {
-      actions.push('availability');
-      return { version: 1, reason: 'inventory_unavailable' };
-    }
-    if (name === 'exit_cloud') return handleProvider(args?.request);
-    if (name === 'cloud_vpn_operation' || name === 'link_join') {
-      actions.push(name);
-      throw new Error('Unexpected operation');
-    }
-    return fallback(name, args);
-  };
-}
-
-async function open(page: Page, theme: string) {
-  await installDesktopShell(page.context(), EVERY_STATE);
-  await page.context().addInitScript(installExit, { origin: HUB_ORIGIN, theme });
-  await onOperations(page, ['LinkDevices'], route => {
-    const node = {
-      name: 'Workshop', address: '192.0.2.20', key: 'fixture-peer', fingerprint: 'sample-workshop', path: 'DIRECT',
-      streams: 0, relay: null, expiresAt: null, lastPresent: new Date().toISOString(), lastHandshake: null, sentBytes: null, receivedBytes: null,
-    };
-    return route.fulfill({ json: { data: { linkDevices: [node] } } });
-  });
-  await page.goto('/vpn');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-  await page.evaluate(async () => { await document.fonts.ready; });
-}
 
 async function frame(target: Locator, name: string) {
   await expect(target).toBeVisible();
@@ -196,6 +130,81 @@ async function quotes(panel: Locator) {
   await expect(button(panel, 'Manage direct orders')).toBeVisible();
 }
 
+async function addressRecovery(page: Page, theme: string) {
+  await page.addInitScript(origin => {
+    const key = 'anima.vpn.last.' + origin + '.profiles';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ quick: 'offline-peer' }));
+  }, HUB_ORIGIN);
+  await open(page, theme);
+  const panel = page.locator('.vpn-browser');
+  await button(panel, 'Profiles').press('Enter');
+  const quick = panel.getByLabel('Quick Connect preference');
+  await expect(quick.locator('option[value="sample-workshop"]')).toHaveCount(1);
+  await expect(quick.locator('option:checked')).toHaveText('Saved node offline');
+  await frame(quick, 'offline-node');
+  await quick.selectOption('sample-workshop');
+  await expect(quick.getByText('Saved node offline')).toHaveCount(0);
+  await button(panel, 'Settings').press('Enter');
+  const lookup = panel.getByRole('checkbox', { name: /^Show public IP/ });
+  await expect(lookup).not.toBeChecked();
+  await lookup.press('Space');
+  await expect(lookup).toBeChecked();
+  expect(await actions(page)).toEqual([]);
+  await page.reload();
+  await expect(panel.getByRole('button', { name: /Workshop.*Connect/ })).toBeEnabled();
+  await button(panel, 'Profiles').press('Enter');
+  await expect(quick).toHaveValue('sample-workshop');
+  await button(panel, 'Settings').press('Enter');
+  await expect(lookup).toBeChecked();
+  const meter = panel.locator('.meter');
+  await page.evaluate(() => sessionStorage.setItem('sample', '1'));
+  await expect(meter).toContainText('Exit IP · Checking…');
+  await expect(lookup).toBeDisabled();
+  await page.evaluate(() => sessionStorage.setItem('sample', '6'));
+  await frame(meter.getByText('Exit IP · Unavailable'), 'address-unavailable');
+  await page.evaluate(() => sessionStorage.setItem('sample', '7'));
+  await frame(meter.getByText('Exit IP · 192.0.2.42'), 'address-recovered');
+  await page.evaluate(() => sessionStorage.removeItem('sample'));
+  await expect(meter).toHaveCount(0);
+  await expect(lookup).toBeEnabled();
+  await lookup.press('Space');
+  await expect(lookup).not.toBeChecked();
+  await page.evaluate(() => sessionStorage.setItem('sample', '7'));
+  await expect(meter).toContainText('Connected time');
+  await expect(meter).not.toContainText('192.0.2.42');
+  expect(await actions(page)).toEqual([]);
+}
+
+async function dismissPending(page: Page, theme: string) {
+  await page.addInitScript(origin => {
+    const row = { start: Date.now(), monthly: 7, expiry: 0, onDisconnect: false };
+    localStorage.setItem('anima.vpn.last.' + origin + '.rentals', JSON.stringify([
+      { ...row, id: 'pending:one', name: 'first-order', label: 'one' },
+      { ...row, id: 'existing', name: 'second-order', label: 'two', failed: true },
+    ]));
+  }, HUB_ORIGIN);
+  await open(page, theme);
+  const panel = page.locator('.vpn-browser');
+  await button(panel, 'Orders').press('Enter');
+  await button(panel, 'Manage direct orders').press('Enter');
+  const pending = panel.getByRole('button', { name: /first-order/ });
+  const failed = panel.getByRole('button', { name: /second-order.*cleanup failed/ });
+  const reminder = panel.getByText(/Unconfirmed purchase/);
+  await expect(pending).toBeVisible();
+  await frame(reminder, 'unconfirmed-purchase');
+  await button(panel, 'Dismiss unconfirmed order').press('Enter');
+  await expect(reminder).toHaveCount(0);
+  await expect(pending).toHaveCount(0);
+  await button(panel, 'Back to orders').press('Enter');
+  await button(panel, 'Manage direct orders').press('Enter');
+  await expect(pending).toHaveCount(0);
+  await failed.press('Enter');
+  await expect(panel.getByLabel('Order name')).toHaveValue('second-order');
+  await expect(button(panel, 'Check order')).toBeDisabled();
+  await frame(failed, 'cleanup-failed');
+  expect(await actions(page)).toEqual(['availability', 'availability']);
+}
+
 test.afterEach(async ({ hub, watch }) => {
   for (const operation of ['OpenInternetExit', 'CreateLinkInvite', 'RevokeLinkDevice']) {
     expect(hub.recording.where({ operation })).toHaveLength(0);
@@ -214,6 +223,12 @@ for (const [width, theme] of [[1280, 'dark'], [1024, 'light']] as const) {
       await diagnostics(panel);
       await traffic(panel);
       expect(await actions(page)).toEqual(['exit:diagnostics', 'exit:diagnostics']);
+    });
+    test('LINK-EXIT: replace an offline preference and follow the public address through lookup recovery', async ({ page }) => {
+      await addressRecovery(page, theme);
+    });
+    test('LINK-EXIT-CLOUD: dismiss only the unconfirmed reminder and retain the failed cleanup record', async ({ page }) => {
+      await dismissPending(page, theme);
     });
     test('LINK-EXIT-CLOUD: retry region lookup and leave a capped quote without ordering', async ({ page }) => {
       await open(page, theme);

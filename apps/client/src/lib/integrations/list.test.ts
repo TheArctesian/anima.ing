@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { aBot } from '$lib/code/bots/bots.fixture';
 import type { Account, Provider, Server } from '$lib/devices/own-cloud/api';
 import { account } from '$lib/sources/sources.fixture';
-import { agentRows, cloudRows, grouped, shownRows, sourceRows } from './list';
+import { agentRows, cloudRows, grouped, readingRows, shownRows, sourceRows } from './list';
 
 const HUB = { anyDevice: false, deviceId: null, folder: null } as unknown as ReturnType<typeof aBot>['place'];
 const NODES = new Map([['d-1', 'studio-mac']]);
@@ -51,4 +51,11 @@ it('ITG-009: the filters and the search leave the rows that fit, in the groups o
   expect(names('attention', '')).toEqual(['Hetzner Cloud', 'Claude Code']);
   expect(names('all', ' VUL ')).toEqual(['Vultr']);
   expect(grouped(rows).map(({ group }) => group)).toEqual(['Coding agents', 'Code', 'Clouds']);
+});
+
+it('UI-014: each cloud and reading service of the hub shows its brand mark, and one with no mark shows its letter', () => {
+  const clouds = ['hetzner', 'digitalocean', 'vultr', 'aws', 'azure', 'google', 'ovhcloud', 'proxmox'];
+  const rows = [...cloudRows({ providers: clouds.map((key) => provider(key, key)), accounts: [], servers: [] }), ...readingRows([])];
+  expect(rows.filter(({ mark }) => 'letter' in mark).map(({ name }) => name)).toEqual([]);
+  expect(cloudRows({ providers: [provider('new', 'Newcloud')], accounts: [], servers: [] })[0]?.mark).toEqual({ letter: 'N' });
 });

@@ -18,8 +18,8 @@
 
 <div class="install">
   <p>Sign in to {server} as root, or as a user with sudo. Run the command there, and give it the install code when it asks. The code works once, until {until}.</p>
-  <CopyText label="Command" text={install.line} shown={whole ? install.line : `${install.line.slice(0, 64)}…`} />
-  <CopyText label="Install code" text={install.code} shown={open ? install.code : '••••••••••••'} />
+  <CopyText label="Command" text={install.line} shown={whole ? install.line : `${install.line.slice(0, 64)}…`} onfailed={() => { whole = true; }} />
+  <CopyText label="Install code" text={install.code} shown={open ? install.code : '••••••••••••'} onfailed={() => { open = true; }} />
   <div class="actions">
     <FormButton size="sm" aria-expanded={whole} onclick={() => { whole = !whole; }}>{whole ? 'Shorten command' : 'Show whole command'}</FormButton>
     <FormButton size="sm" aria-expanded={open} onclick={() => { open = !open; }}>{open ? 'Hide code' : 'Show code'}</FormButton>

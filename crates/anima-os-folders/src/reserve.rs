@@ -17,6 +17,21 @@ impl Space {
     pub fn keeps(self, promised: u64) -> bool {
         self.free >= self.reserve().saturating_add(promised)
     }
+
+    /// Whether the drive uses a part of the reserve. The server then makes room.
+    pub fn is_low(self) -> bool {
+        !self.keeps(0)
+    }
+
+    /// The bytes until the server stops making room. That is a quarter of the reserve above the
+    /// start, so that a small write does not start it again.
+    pub fn missing(self) -> u64 {
+        self.goal().saturating_sub(self.free)
+    }
+
+    pub fn goal(self) -> u64 {
+        self.reserve() + self.reserve() / 4
+    }
 }
 
 #[cfg(test)]
@@ -30,6 +45,17 @@ mod tests {
             Space { total, free }.reserve() / GIB
         };
         assert_eq!([reserve(20), reserve(200), reserve(4000)], [5, 20, 50]);
+    }
+
+    #[test]
+    fn making_room_ends_above_the_place_where_it_starts() {
+        let space = |free| Space {
+            total: 200 * GIB,
+            free,
+        };
+        assert!(!space(20 * GIB).is_low() && space(20 * GIB - 1).is_low());
+        assert_eq!(space(20 * GIB).missing(), 5 * GIB);
+        assert_eq!(space(25 * GIB).missing(), 0);
     }
 
     #[test]

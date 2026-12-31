@@ -152,7 +152,13 @@ func (l *Link) Permit(ctx context.Context, device devices.Device) (devices.Devic
 // Invite makes an invite whose temporary key the relay admits; with no such relay answer, it gives none
 // (LNK-003, HMD-096).
 func (l *Link) Invite(ctx context.Context, name string) (invites.Invite, invites.Record, error) {
-	invite, record, err := l.invites.Make(l.Address(), name, l.now(), rand.Reader)
+	return l.InviteFor(ctx, name, invites.Life)
+}
+
+// InviteFor makes an invite that ends after life, which is at most invites.Life.
+func (l *Link) InviteFor(ctx context.Context, name string, life time.Duration) (invites.Invite, invites.Record, error) {
+	now := l.now()
+	invite, record, err := l.invites.MakeUntil(l.Address(), invites.Record{Name: name, Expires: now.Add(life)}, now, rand.Reader)
 	if err != nil {
 		return invites.Invite{}, invites.Record{}, err
 	}
