@@ -140,6 +140,36 @@ describe('a strip too narrow for its tabs (NAV-005, UI-003)', () => {
     expect(list.classList.contains('compact')).toBe(false);
   });
 
+  it.each([false, true])('NAV-005 MOT-041: scrolling back from the last tab keeps the selection with reduced motion %s', (reduced) => {
+    const { onSelect } = tabs('checks', reduced);
+    const list = document.querySelector<HTMLElement>('[role="tablist"]');
+    if (!list) throw new Error('Missing tab strip');
+    const scrollBy = vi.fn();
+    list.scrollBy = scrollBy;
+    const behavior = reduced ? 'instant' : 'smooth';
+    list.scrollLeft = 400;
+    measure(list, 200, 600);
+    const earlier = document.querySelector<HTMLButtonElement>('button[title="Earlier tabs"]');
+    if (!earlier) throw new Error('Missing backward arrow');
+    expect(earlier.tabIndex).toBe(-1);
+    expect(earlier.getAttribute('aria-hidden')).toBe('true');
+    expect(list.hasAttribute('data-more-before')).toBe(true);
+    expect(document.querySelector('[title="More tabs"]')).toBeNull();
+    earlier.click();
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ left: -150, behavior });
+
+    // After a wider layout, both ends overflow. The next step uses the new width.
+    list.scrollLeft = 250;
+    measure(list, 300, 600);
+    expect(document.querySelector('[title="Earlier tabs"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('button[title="More tabs"]')?.click();
+    expect(scrollBy).toHaveBeenCalledTimes(2);
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: 225, behavior });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(tabButtons()[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(tabButtons().filter(tab => tab.tabIndex === 0)).toEqual([tabButtons()[1]]);
+  });
+
   it('NAV-005: an end with tabs past it fades and has an arrow out of the tab order, which scrolls the strip', () => {
     const list = strip(ITEMS);
     measure(list, 300, 600);
