@@ -111,6 +111,7 @@ for (const [device, userAgent] of [['iPhone', IPHONE], ['Android', ANDROID]] as 
         await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
         await page.goto('/code?thread=attention');
         const input = page.getByRole('textbox', { name: 'Follow-up', exact: true });
+        const send = page.getByRole('button', { name: 'Send follow-up', exact: true });
         await expect(input).toBeVisible();
         await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
         await input.fill(plainChat.prompt);
@@ -121,6 +122,9 @@ for (const [device, userAgent] of [['iPhone', IPHONE], ['Android', ANDROID]] as 
           await expect(page.getByRole('button', { name: 'Chat mode', exact: true })).toHaveCount(0);
           await expect(page.getByRole('form', { name: 'Chat composer' })).toHaveCount(0);
           await page.evaluate(() => document.fonts.ready);
+          await expect(input).toBeVisible();
+          await expect(input).toBeInViewport({ ratio: 1 });
+          await checkTarget(send);
           await page.screenshot({ path: info.outputPath('phone-' + String(size) + '.png'), animations: 'disabled', scale: 'css' });
         }
         expect(watch.pageErrors).toEqual([]);
