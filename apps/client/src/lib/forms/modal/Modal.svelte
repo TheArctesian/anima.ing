@@ -196,6 +196,8 @@
 
   /* The surface's top is fixed, so an opening section never moves the clicked control (MOT-007). */
   .frame {
+    /* The frameless window strip stays above the dialog. Keep the scrim full size. */
+    inset-block-start: var(--titlebar-block-size);
     display: grid;
     /* One row of the window's height, not of the surface's content, so `100%` below is the window. */
     grid-template-rows: minmax(0, 1fr);

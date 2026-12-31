@@ -90,3 +90,7 @@
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device list launch point now opens an opaque cloud form. Size text including the disk capacity wraps within the phone width. The resulting import preview uses a synthetic server.
 
 - Compared: `bae577525d0b6e9fd498e651e0c93c88e6555131` (2026-12-30). Compared the Work and Code detail structure with the synthetic project captures at 390 and 1280 pixels in both themes across Chromium, WebKit and Firefox. The workflow review keeps the run list behind a solid dialog. The selected workflow path fits at phone width and keyboard focus is visible on Cancel. The file preview now counts a single line in the singular. Native workflow execution was outside this comparison.
+
+- Compared: `ccecb39276ab76d55a09e5e8ba0d7aff747cdbf3` (2026-12-30, PRO-072), by source. The Projects grid, list and search controls keep their layout. The change returns focus to the folder button in the group view after the panel closes.
+
+- Compared: `88120c749849ed360718284d6e656610f52a8909` (2026-12-31, PRO-072), by source after merging dev. The Projects workspace still places Find a project alongside Grid and List. The merged desk change returns focus to a group folder after its panel closes. The workflow selector wraps the selected path in the separate detail dialog and the Code preview uses the singular for one line. Neither changes the workspace controls.

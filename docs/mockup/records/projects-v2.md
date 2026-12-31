@@ -47,3 +47,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `74c2b8e483bb2f5621077b7ae8fc6c53cc73f150` (2026-12-28, IT-3), by source, after a merge of the running batch of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. The batch changed none of them, and the screens that it changed have their own lines.
 
 - Compared: `bae577525d0b6e9fd498e651e0c93c88e6555131` (2026-12-30). Compared the repository and branch controls in the mockup with synthetic project workflow and file previews in both themes at 390 and 1280 pixels. The run dialog adds a workflow path to the selection and keeps the branch editable. The phone view shows the complete selected path. The project confirmation surface hides text from the underlying list. The build recipe screen itself was unchanged.
+
+- Compared: `ccecb39276ab76d55a09e5e8ba0d7aff747cdbf3` (2026-12-30, PRO-072), by source. The focus change applies only when a group folder closes. The Projects filters, project cards and selection toolbar keep their layout and order.
+
+- Compared: `88120c749849ed360718284d6e656610f52a8909` (2026-12-31, PRO-072), by source after merging dev. Frame 3 keeps the group cards and selection controls in place. The desk change affects focus after dismissal. Frame 5 shows wrapping checkout details in the build form. The merged workflow change wraps the selected workflow path above the editable branch in a separate confirmation dialog and leaves the build form alone.
