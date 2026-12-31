@@ -5,14 +5,13 @@ use rustix::{
     fs::{AtFlags, Dir, unlinkat},
     io::Errno,
 };
-use std::{os::fd::OwnedFd, time::Duration};
+use std::{ffi::CString, os::fd::OwnedFd, time::Duration};
 
 /// Bring over keeps the files of a job under such a name until the job is complete.
 const BRING: &[u8] = b".anima-bring-";
 
-/// Erase the copies that are not complete at the top of a new folder. No job knows them there, and
-/// no person could see or erase them.
-pub fn erase_copies(volumes: &impl Volumes, top: &OwnedFd) -> Result<()> {
+/// The copies that are not complete at the top of a folder.
+pub fn copies(top: &OwnedFd) -> Result<Vec<CString>> {
     let mut names = Vec::new();
     for entry in Dir::read_from(top).map_err(refused)? {
         let name = entry.map_err(refused)?.file_name().to_owned();
@@ -20,7 +19,13 @@ pub fn erase_copies(volumes: &impl Volumes, top: &OwnedFd) -> Result<()> {
             names.push(name);
         }
     }
-    for name in names {
+    Ok(names)
+}
+
+/// Erase the copies that are not complete at the top of a new folder. No job knows them there, and
+/// no person could see or erase them.
+pub fn erase_copies(volumes: &impl Volumes, top: &OwnedFd) -> Result<()> {
+    for name in copies(top)? {
         match unlinkat(top, &name, AtFlags::empty()) {
             Err(Errno::ISDIR) => {
                 let directory = top.try_clone()?;

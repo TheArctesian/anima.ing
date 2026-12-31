@@ -41,7 +41,7 @@ fn removed(server: &mut Server) -> Uuid {
 }
 
 fn is_there(server: &Server, id: Uuid) -> bool {
-    server.folders.record().folder(id).is_ok()
+    server.folders.record.folder(id).is_ok()
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn without_a_date_no_day_is_counted() {
     let answer = answer(&mut server.folders, Request::Daily { id }, None);
     assert!(matches!(answer, Err(Error::Clock)));
     server.folders.daily(id, TODAY).unwrap();
-    let removed = &server.folders.record().folder(id).unwrap().removed;
+    let removed = &server.folders.record.folder(id).unwrap().removed;
     assert_eq!(removed.as_ref().unwrap().days, 0);
 }
 
@@ -163,7 +163,7 @@ fn a_volume_that_cannot_come_out_stops_the_erase_before_any_loss() {
         server.drive.nest(&files.join("made by an app"));
         server.drive.fails.set(step);
         server.folders.purge(id, "Films").unwrap_err();
-        let point = server.folders.record().folder(id).unwrap().points[0].id;
+        let point = server.folders.record.folder(id).unwrap().points[0].id;
         assert!(files.join("a.mkv").exists(), "{step}");
         server.drive.fails.set("");
         let found = server.folders.differences();
@@ -180,7 +180,7 @@ fn a_folder_that_a_power_loss_left_only_in_the_record_can_go() {
     server.folders.remove(id, "Films", NOW).unwrap();
     server.folders.purge(id, "Films").unwrap();
     assert_eq!(server.folders.differences(), SAME);
-    assert!(server.folders.record().folder(id).is_err());
+    assert!(server.folders.record.folder(id).is_err());
 }
 
 #[test]
@@ -209,7 +209,7 @@ fn a_purge_that_has_no_more_time_keeps_the_folder_in_removed_and_goes_on_later()
             Err(Error::Unfinished) => (),
             answer => break answer.unwrap(),
         }
-        assert!(server.folders.record().removed(id).is_ok());
+        assert!(server.folders.record.removed(id).is_ok());
         requests += 1;
         assert!(requests < 5000);
     }

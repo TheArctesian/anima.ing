@@ -10,6 +10,7 @@ import type { Account, Provider, Server } from '$lib/devices/own-cloud/api';
 import { meaningOf, type ReadingAccount, servicesOf } from '$lib/library/accounts/providers';
 import type { Source } from '$lib/sources/api';
 import { healthWords } from '$lib/sources/health';
+import type { IconName } from '$lib/icons/icons';
 
 /** `unknown`: the hub did not say it yet, or the read failed. */
 export type Standing = 'connected' | 'attention' | 'off' | 'unknown';
@@ -22,7 +23,7 @@ export interface Integration {
   readonly kind: Kind;
   /** The key that the hub knows it by: a program, a source, a provider or a reading service. */
   readonly key: string;
-  readonly group: string;
+  readonly group: Group;
   readonly name: string;
   readonly mark: BrandMark;
   readonly standing: Standing;
@@ -32,14 +33,29 @@ export interface Integration {
 
 export const PROGRAMS: readonly AgentThreadLaunchProgram[] = ['claude_code', 'codex'];
 export const GROUPS = ['Coding agents', 'Code', 'Clouds', 'Books and films', 'Location', 'Other'] as const;
-type Group = (typeof GROUPS)[number];
+export type Group = (typeof GROUPS)[number];
+export const GROUP_ICONS: Readonly<Record<Group, IconName>> = {
+  'Coding agents': 'carbon:code', Code: 'carbon:branch', Clouds: 'carbon:cloud-upload', 'Books and films': 'carbon:book', Location: 'carbon:location', Other: 'carbon:link',
+};
 
 const SOURCE_GROUPS: Readonly<Record<string, Group>> = { github: 'Code', dawarich: 'Location' };
+/** By the key of the hub. Dawarich keeps its letter: no package has its mark, and its own is under the AGPL (UI-014). */
 const MARKS: Readonly<Record<string, BrandMark>> = {
   claude_code: { icon: 'simple-icons:claude' },
   codex: { icon: 'simple-icons:openai' },
   github: { icon: 'simple-icons:github' },
+  hetzner: { icon: 'simple-icons:hetzner' },
+  digitalocean: { icon: 'simple-icons:digitalocean' },
+  vultr: { icon: 'simple-icons:vultr' },
+  aws: { icon: 'simple-icons:amazonwebservices' },
+  azure: { icon: 'simple-icons:microsoftazure' },
+  google: { icon: 'simple-icons:googlecloud' },
+  ovhcloud: { icon: 'simple-icons:ovh' },
   proxmox: { icon: 'simple-icons:proxmox' },
+  Audible: { icon: 'simple-icons:audible' },
+  Goodreads: { icon: 'simple-icons:goodreads' },
+  Hardcover: { icon: 'upstream:hardcover' },
+  Letterboxd: { icon: 'simple-icons:letterboxd' },
 };
 
 const NOT_READ = 'Not read yet';
@@ -139,6 +155,12 @@ export function fits(row: Integration, filter: Filter): boolean {
   if (filter === 'all') return true;
   if (row.standing === 'attention') return filter === 'attention' || row.kind !== 'agent';
   return filter === 'connected' && row.standing === 'connected';
+}
+
+/** What the page shows before the person chooses: the connected ones, then what needs them; the open one is always there. */
+export function firstFilter(rows: readonly Integration[], open: Integration | undefined): Filter {
+  if (open !== undefined && !fits(open, 'connected')) return 'all';
+  return !rows.some((row) => fits(row, 'connected')) && rows.some((row) => fits(row, 'attention')) ? 'attention' : 'connected';
 }
 
 /** The groups that have a row, in the order of the page. */

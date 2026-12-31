@@ -3,7 +3,18 @@ use super::HubError;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use zeroize::Zeroizing;
 
-const SITE: &str = "https://anima.ing";
+/// The account site itself: `anima.ing` answers with a redirect, which this client never follows.
+const SITE: &str = super::cloud::CLOUD_URL;
+
+/// What the person approves: the hub gives a claim of that kind only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum Purpose {
+    /// A session of the command line, which can manage the hub.
+    CommandLine,
+    /// The installation of this computer as a device; no token of the person (HM-T70).
+    Computer,
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -11,6 +22,8 @@ pub struct Started {
     pub device_code: String,
     pub user_code: String,
     pub verification_uri: String,
+    /// The page with the code filled in, for a QR code. Only an installation gets one.
+    pub verification_uri_complete: Option<String>,
     pub interval: u64,
 }
 
@@ -36,10 +49,10 @@ impl Drop for Access {
     }
 }
 
-pub(crate) async fn start(computer: &str) -> Result<Started, HubError> {
+pub(crate) async fn start(computer: &str, purpose: Purpose) -> Result<Started, HubError> {
     post(
         "/v1/cli/sign-in",
-        &serde_json::json!({"computer": computer}),
+        &serde_json::json!({"computer": computer, "purpose": purpose}),
     )
     .await
 }
