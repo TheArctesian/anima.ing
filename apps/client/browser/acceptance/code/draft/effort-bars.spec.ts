@@ -22,6 +22,49 @@ async function checkScale(chip: Locator, height: number, label: string, filled: 
   }
 }
 
+async function focusRing(control: Locator) {
+  await expect(control).toBeFocused();
+  await expect(control).toHaveCSS('outline-style', 'solid');
+  await expect(control).not.toHaveCSS('outline-width', '0px');
+  await expect(control).toBeInViewport({ ratio: 1 });
+}
+
+async function lockedPreview(chip: Locator, locked: Locator, popup: Locator, tab: string) {
+  const page = chip.page();
+  await checkScale(chip, 14, 'High', 3);
+  await checkScale(locked, 12, 'High', 3);
+  await expect(locked).toBeDisabled();
+  await expect(locked).toHaveAccessibleDescription('This preview is read-only.');
+  // Enter the specimen from the preceding text-only picker. A direct press can skip keyboard focus styling.
+  await page.locator('[data-kit="picker"] button[aria-haspopup="dialog"]').focus();
+  await page.keyboard.press(tab);
+  await focusRing(chip);
+  await page.keyboard.press(tab);
+  await focusRing(locked);
+  await page.keyboard.press('Enter');
+  await focusRing(locked);
+  await expect(locked).toHaveAttribute('aria-expanded', 'false');
+  await expect(popup).toHaveCount(0);
+}
+
+async function checkThinking(popup: Locator) {
+  const thinking = popup.getByRole('switch', { name: 'Thinking' });
+  await expect(thinking).toBeChecked();
+  // The last row scrolls independently of the speed and permissions footer.
+  await thinking.evaluate(node => node.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+  await expect(thinking).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => thinking.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    return [box.left + 3, box.right - 3].every(x =>
+      [box.top + 3, box.bottom - 3].every(y => node.contains(document.elementFromPoint(x, y))));
+  })).toBe(true);
+  await thinking.tap();
+  await expect(thinking).not.toBeChecked();
+  await thinking.tap();
+  await expect(thinking).toBeChecked();
+  await expect(popup.getByRole('radio', { name: 'Low', exact: true })).toBeChecked();
+}
+
 async function choose(group: Locator, level: string, phone: boolean) {
   const option = group.getByRole('radio', { name: level, exact: true });
   const current = group.getByRole('radio', { checked: true });
@@ -32,10 +75,10 @@ async function choose(group: Locator, level: string, phone: boolean) {
     const page = group.page();
     await expect(page.locator('[data-kit="effort-bars"]').getByRole('combobox', { name: 'Search models' })).toBeFocused();
     await page.keyboard.press('ArrowRight');
-    await expect(current).toBeFocused();
+    await focusRing(current);
     const arrows = level === 'Low' ? ['ArrowUp', 'ArrowUp'] : Array<string>(4).fill('ArrowDown');
     for (const key of arrows) await page.keyboard.press(key);
-    await expect(option).toBeFocused();
+    await focusRing(option);
     await expect(current).not.toBeFocused();
     await page.keyboard.press('Space');
   }
@@ -65,23 +108,33 @@ if (process.env['VITE_ANIMA_SPECIMEN'] === '1') {
           const popup = samples.getByRole('dialog', { name: 'Model', exact: true });
           const group = popup.getByRole('radiogroup', { name: 'Reasoning' });
           const capture = (name: string) => page.screenshot({ path: info.outputPath(name), animations: 'disabled', scale: 'css' });
-          await checkScale(chip, 14, 'High', 3);
-          await checkScale(locked, 12, 'High', 3);
-          await expect(locked).toBeDisabled();
-          await expect(locked).toHaveAccessibleDescription('This preview is read-only.');
-          await locked.press('Enter');
-          await expect(locked).toBeFocused();
-          await expect(locked).toHaveAttribute('aria-expanded', 'false');
-          await expect(popup).toHaveCount(0);
+          const tab = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+          await lockedPreview(chip, locked, popup, tab);
           await capture('locked-high.png');
+          await page.keyboard.press('Shift+' + tab);
+          await focusRing(chip);
           for (const level of ['Low', 'Max']) {
             if (phone) await chip.tap();
-            else await chip.press('Enter');
+            else await page.keyboard.press('Enter');
             const option = await choose(group, level, phone);
-            if (level === 'Low') await capture('low-selected.png');
-            await option.press('Escape');
+            if (level === 'Low') {
+              await capture('low-selected.png');
+              if (phone) {
+                await checkThinking(popup);
+                await capture('thinking-reachable.png');
+              }
+            }
+            if (phone) await option.press('Escape');
+            else await page.keyboard.press('Escape');
             await expect(popup).toBeHidden();
             await expect(chip).toBeFocused();
+            if (phone) {
+              // After touch, switch back to keyboard and verify both traversal directions.
+              await page.keyboard.press(tab);
+              await focusRing(locked);
+              await page.keyboard.press('Shift+' + tab);
+            }
+            await focusRing(chip);
             if (level === 'Low') {
               await checkScale(chip, 14, 'Low', 1);
               await checkScale(locked, 12, 'Low', 1);
