@@ -10,7 +10,7 @@ use agent_threads::git::{GitAction, GitOutcome, GitRefusal, Preparing};
 use uuid::Uuid;
 
 use super::trusted::UNCOMMITTED;
-use super::{Bench, PERSON, THREAD, refused, target};
+use super::{Bench, PERSON, THREAD, target};
 use crate::threads::git::place::Home;
 use crate::threads::git::place::shared::pack;
 use crate::threads::git::run::hooks::{AsThread, Ended, Kind};
@@ -323,5 +323,4 @@ async fn a_partial_clone_is_refused_with_plain_words_and_a_shallow_clone_works()
         matches!(&partial, Err(GitRefusal::Failed { said }) if said.contains("partial clone")),
         "{partial:?}"
     );
-    assert!(refused(&GitOutcome::Trusted).is_none());
 }

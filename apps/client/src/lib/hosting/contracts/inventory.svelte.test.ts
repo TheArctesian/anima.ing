@@ -52,6 +52,7 @@ function fixtureHub() {
   }
   const operations: string[][] = [];
   const inventories: string[] = [];
+  const applies: { deviceId: string; query: string }[] = [];
   const details: { deviceId: string; containerId: string }[] = [];
   const fetch: typeof globalThis.fetch = (_request, init) => {
     const body = init?.body;
@@ -78,8 +79,7 @@ function fixtureHub() {
         return [scenario.container];
       },
       applicationApplies: ({ deviceId }: { deviceId: string }) => {
-        expect(deviceId).toBe(scenario.readable.id);
-        assertApplySelection(wire.query);
+        applies.push({ deviceId, query: wire.query });
         return [];
       },
       containerDetail: ({ deviceId, containerId }: { deviceId: string; containerId: string }) => {
@@ -91,12 +91,12 @@ function fixtureHub() {
     return Promise.resolve(Response.json(graphqlSync({ schema, source: wire.query, variableValues: wire.variables, rootValue })));
   };
   const hub = createRequestHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve(operator), fetch });
-  return { hub, startup, operations, inventories, details };
+  return { hub, startup, operations, inventories, applies, details };
 }
 
 it('H63 inventory preserves the machine refusal and reads protected detail only for the selected target', async () => {
   installAnimations();
-  const { hub, startup, operations, inventories, details } = fixtureHub();
+  const { hub, startup, operations, inventories, applies, details } = fixtureHub();
   const store = new HostingStore(hostingApi(hub));
   store.view = 'containers';
   const list = mount(HostingList, { target: document.body, props: { store } });
@@ -106,6 +106,8 @@ it('H63 inventory preserves the machine refusal and reads protected detail only 
     expect(store.status, store.problem).toBe('ready');
     expect(operations).toEqual(startup);
     expect(inventories.toSorted()).toEqual([scenario.readable.id, scenario.denied.id].toSorted());
+    expect(applies.map((read) => read.deviceId)).toEqual([scenario.readable.id]);
+    for (const read of applies) assertApplySelection(read.query);
     expect(document.body.textContent).toContain(scenario.refusal.message);
     expect(document.body.textContent).toContain(scenario.container.name);
     expect(store.places.find((place) => place.id === scenario.readable.id)?.containers[0]).toMatchObject({

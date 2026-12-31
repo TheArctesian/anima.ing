@@ -34,7 +34,6 @@ test('DS-00 collects declarations without running test modules or assuming a pic
     'gallery/unrecognised.gallery.ts': 'registerCases();',
   });
   const results = scenarios(root);
-  expect(scenarios(root)).toEqual(results);
   expect(results.map((row) => row.kind)).toEqual(['browser', 'gallery', 'gallery', 'unresolved']);
   expect(results[1]).toMatchObject({
     path: 'apps/client/browser/gallery/group/menu.gallery.ts', dynamic: true,

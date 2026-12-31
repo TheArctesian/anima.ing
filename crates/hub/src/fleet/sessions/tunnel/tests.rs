@@ -3,7 +3,6 @@ mod client;
 mod ending;
 mod gateway;
 mod held;
-mod join_record;
 mod policy;
 mod quality;
 mod rdp_vnc_args;

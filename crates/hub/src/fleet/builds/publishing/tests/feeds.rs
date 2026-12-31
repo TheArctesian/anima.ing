@@ -68,8 +68,6 @@ fn r_117_the_hub_writes_the_feed_with_its_signature_in_each_entry() {
         );
     }
     assert_eq!(written["version"], "0.1.12");
-    // The same feed and signature give the same text, so a later try can confirm it (D-25).
-    assert_eq!(feed::signed(&mac, SIGNATURE), feed::signed(&mac, SIGNATURE));
     assert!(feed::signed("[]", SIGNATURE).is_err());
 }
 

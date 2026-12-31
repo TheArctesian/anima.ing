@@ -3093,6 +3093,12 @@ No task of Sections 6.18 to 6.22 can start before a ruling names it (PLN-007). T
 | TH253 | Client: the findings in the diff, put aside, and "Correct these" (THR-336), with the mockup. | TH252; TH247 | The person can read the ones that were put aside. | Not started |
 | TH254 | Hub: the post of a review and the counts (THR-335, THR-337). | TH252; OD-THR167; a change of K1 and K-E1 | The head commit moves before the post: nothing is posted. No answer of GitHub: it is not posted again. | Not started |
 
+### 6.23 Accounts of agent programs on the hub (task TH255)
+
+| Task | Does | Needs | Pass | State |
+| --- | --- | --- | --- | --- |
+| TH255 | Hub: the tables of the accounts of agent programs, the move of the rows that exist, and the reads and changes of an account. The requirements and the ruling of the operator (2026-12-31) are on the branch `int-agents-accounts`. | The ruling | A hub with a row of today starts, and its bot runs with the same account. A bot whose account is removed is Broken and does not use a different one. No backup holds a value. | In progress |
+
 ## 7. Requirements of the drive side (stages 1b to 4; not approved)
 
 - **THR-030.** An approval is bound to one request of one live process of one thread. The runner gives each request an ID, keeps the reference of the program, and writes both to its record, so that the ID is the same after a restart of the daemon while the holder keeps the process. It accepts one answer for an ID while that process lives; a second answer, an answer to an ID that it did not make, or an answer after the process ended is refused and logged (THR-044). "Allow for the session" sends to the program only a rule that the request itself offered; the runner writes no rule of its own and no file of the program.

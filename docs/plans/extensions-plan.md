@@ -766,6 +766,9 @@ Each function of the page has its hub API and its `anima` command already, so CM
 | IT-4 | Client: the reading accounts (ITG-014) | Built on the branch `design/integrations-page`, not merged yet; check HT-537 | |
 | IT-5 | Client: one entry for the Vultr key of the hub and of the VPN exits (ITG-015) | Built on the branch `design/integrations-page`, not merged yet; check HT-537 | |
 | IT-6 | Client: the link to Notifications (ITG-016) | Built on the branch `design/integrations-page`, not merged yet; check HT-537 | |
+| IT-7 | Client: the brand mark of each cloud and each reading service in the list (ITG-001, UI-014, UI-016). Dawarich keeps its letter, because no pinned package has its mark | Built on the branch `integrations/page-redesign`, not merged yet | |
+| IT-8 | The mockup `integrations/v2.html`: the connected services first, one dialog "Add an integration", and one main button to sign in | Drawn on the branch `integrations/page-redesign`, approved by the operator on 2026-12-31, not merged yet | |
+| IT-9 | Client: the page of the mockup `integrations/v2.html`, with only the parts that the hub has | In progress on the branch `integrations/page-redesign`; the operator approved the mockup on 2026-12-31 | |
 
 ### 4.6 People
 

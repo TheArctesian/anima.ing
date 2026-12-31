@@ -165,7 +165,7 @@ describe("hardening and images (SEC-001)", () => {
   test("SEC-001 only certs adds CHOWN and only the runner adds SETUID, SETGID and KILL (K12 Section 2.2)", () => {
     const added: Record<string, string[]> = { certs: ["CHOWN"], runner: ["SETUID", "SETGID", "KILL"] };
     for (const [name, container] of services) {
-      expect(container.cap_add ?? added[name] ?? []).toEqual(added[name] ?? []);
+      expect(container.cap_add ?? []).toEqual(added[name] ?? []);
     }
   });
 
