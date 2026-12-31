@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test';
+import { ANDROID, expectPhoneFrame, IPHONE } from '../../../gallery/code-phone/phone-frame';
 import { onOperations, openSettings, section } from '../../../gallery/steps';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import type { SyntheticHub } from '../../../synthetic/synthetic-hub';
@@ -191,6 +192,96 @@ for (const size of WIDTHS) {
       await dialog.getByRole('button', { name: 'All integrations' }).click();
       await expect(page.getByRole('dialog', { name: 'Add an integration' })).toBeVisible();
       expect(await sideways(page)).toBeLessThanOrEqual(0);
+    });
+  });
+}
+
+async function refuseCopies(page: Page): Promise<void> {
+  // Refuse automatic and manual writes until the retry. The restored method writes only to the fixture.
+  await page.evaluate(() => {
+    const clipboard = navigator.clipboard;
+    const write = clipboard.writeText;
+    clipboard.write = () => Promise.reject(new DOMException('Refused', 'NotAllowedError'));
+    clipboard.writeText = () => Promise.reject(new DOMException('Refused', 'NotAllowedError'));
+    window.addEventListener('allow-copy', () => { clipboard.writeText = write; }, { once: true });
+  });
+}
+
+test('IT-9, LOG-007: retry a refused Codex copy by keyboard without announcing the device code', async ({ page, context, hub }) => {
+  await openEmpty(page, context);
+  await refuseCopies(page);
+  await tile(page, 'Codex').press('Enter');
+  await expect.poll(() => push(hub, 'CHALLENGE', { url: OPENAI, code: CODE })).toBe(1);
+  const dialog = page.getByRole('dialog', { name: 'Connect Codex' });
+  await expect(dialog.getByRole('link', { name: 'Open the OpenAI page' })).toBeVisible();
+  const group = dialog.getByRole('group', { name: 'Paste this code at OpenAI' });
+  const copy = group.getByRole('button', { name: 'Copy the code' });
+  const status = group.getByRole('status');
+  const code = group.locator('code');
+  await expect(code).toHaveText(CODE);
+  const inAttribute = await dialog.evaluate((root, text) => [root, ...root.querySelectorAll('*')].some((node) =>
+    node.getAttributeNames().some((name) => node.getAttribute(name)?.includes(text))
+  ), CODE);
+  expect(inAttribute).toBe(false);
+  await expect(status).toBeEmpty();
+  await expect(dialog.locator('[aria-live], [role="status"], [role="alert"]').filter({ hasText: CODE })).toHaveCount(0);
+  await copy.press('Enter');
+  await expect(status).toHaveText('Could not copy. Select the code and copy it.');
+  await expect(code).toBeVisible();
+  await expect(copy).toBeFocused();
+  expect((await seen(page)).copied).toEqual([]);
+
+  await page.evaluate(() => { window.dispatchEvent(new Event('allow-copy')); });
+  await page.keyboard.press('Space');
+  await expect(status).toHaveText('Copied');
+  await expect(copy).toBeFocused();
+  expect((await seen(page)).copied).toEqual([CODE]);
+  expect(context.pages()).toHaveLength(1);
+  await dialog.getByRole('button', { name: 'Cancel sign-in' }).press('Enter');
+  await expect(group).toHaveCount(0);
+  await expect(page.getByText(CODE)).toHaveCount(0);
+});
+
+for (const [phone, userAgent, width, height, theme] of [
+  ['iPhone', IPHONE, 320, 640, 'dark'],
+  ['Android', ANDROID, 390, 844, 'light'],
+] as const) {
+  test.describe(`Codex copy on ${phone} at ${String(width)}px`, () => {
+    test.use({ userAgent, viewport: { width, height }, hasTouch: true, colorScheme: theme });
+
+    test('IT-9: tap to recover from a refused copy without leaving the phone challenge', async ({ page, context, hub }, info) => {
+      await page.addInitScript((value) => { localStorage.setItem('anima.theme', value); }, theme);
+      await openEmpty(page, context);
+      await refuseCopies(page);
+      await tile(page, 'Codex').tap();
+      await expect.poll(() => push(hub, 'CHALLENGE', { url: OPENAI, code: CODE })).toBe(1);
+      const dialog = page.getByRole('dialog', { name: 'Connect Codex' });
+      await expect(dialog.getByRole('link', { name: 'Open the OpenAI page' })).toBeVisible();
+      const group = dialog.getByRole('group', { name: 'Paste this code at OpenAI' });
+      const copy = group.getByRole('button', { name: 'Copy the code' });
+      const status = group.getByRole('status');
+      const capture = async (name: string) => {
+        await expectPhoneFrame(page);
+        await expect(copy).toBeInViewport({ ratio: 1 });
+        await expect(status).toBeInViewport({ ratio: 1 });
+        await expect(group.locator('code')).toHaveText(CODE);
+        expect(await sideways(page)).toBeLessThanOrEqual(0);
+        await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
+      };
+      await copy.tap();
+      await expect(status).toHaveText('Could not copy. Select the code and copy it.');
+      expect((await seen(page)).copied).toEqual([]);
+      await capture('refused');
+
+      await page.evaluate(() => { window.dispatchEvent(new Event('allow-copy')); });
+      await copy.tap();
+      await expect(status).toHaveText('Copied');
+      expect((await seen(page)).copied).toEqual([CODE]);
+      expect(context.pages()).toHaveLength(1);
+      await capture('recovered');
+      await dialog.getByRole('button', { name: 'Cancel sign-in' }).tap();
+      await expect(page.getByText(CODE)).toHaveCount(0);
+      expect(hub.recording.foreignRequests).toBe(0);
     });
   });
 }
