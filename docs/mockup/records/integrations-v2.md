@@ -5,7 +5,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Mockup: [integrations/v2.html](../integrations/v2.html)
 - Owner: [extensions-plan.md](../../plans/extensions-plan.md) Section 4.5 (tasks IT-8 and IT-9)
 - Screens: The Settings section [integrations](../../../apps/client/src/lib/integrations)
-- State: Built, not merged yet (approved by the operator, 2026-12-31, in chat: "Approve, build it")
+- State: Built (approved by the operator, 2026-12-31, in chat: "Approve, build it"; the merge: "Yes, merge to dev")
 - Compared: `248f4db8965edea1e258f33d1d9617e4b899962d` (2026-12-31, IT-9), with the synthetic hub at 1440 px (dark and light) and 390 px (dark) in WebKit; the page checks passed in WebKit and Chromium. The first use, the list with "Add more", the dialog Add, the sign-in of Claude Code and Codex and the panel after a connection agree.
 - Differences: A cloud connects with the button Connect, and its own page opens from a link in the form, because the form of the clouds is the work of a different branch. The application shows the state of the runner for an agent, and the servers of a cloud with "New server" and "Import server". A row that needs attention shows its reason and a dot. The strip above the application names the parts that wait for other work: several accounts and Test, agents other than Claude Code and Codex, versions on each computer, the sign-in for clouds, domains and registries. The commands, the codes and the figures are samples.
 
