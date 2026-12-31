@@ -66,8 +66,9 @@ pub struct Prepared {
     /// A test of an account (THR-347): the run refuses each request of the program, and nothing that
     /// the program says leaves the runner.
     pub check: bool,
-    /// The API key of the account, for a program that reads it from its environment (THR-344).
-    pub key: Option<Variable>,
+    /// The API key of the account, for a program that reads it from its environment (THR-344). The
+    /// drive takes it at the start of the program, so it is wiped there.
+    pub key: Mutex<Option<Variable>>,
     /// The commands of a person to a session (K12 Section 7.4), which the drive takes once;
     /// `None` for a run of a bot. No lock of it is held across an `await`.
     pub commands: Mutex<Option<mpsc::Receiver<Commanded>>>,
@@ -199,7 +200,8 @@ impl Life {
     }
 }
 
-/// The secrets of a start, which the supervisor holds only until the end of step 4.
+/// The secrets of a start for the helper `prepare`, which the supervisor holds only until the end of
+/// step 4. A key for the environment of the program stays in [`Prepared::key`] until step 6.
 pub(super) struct Secrets<'start> {
     program: Program,
     /// The bytes of the login file; empty for a program that reads an API key elsewhere.
@@ -267,7 +269,7 @@ async fn place_of(
             repository: workspace,
             mode,
             check,
-            key,
+            key: Mutex::new(key),
             commands: Mutex::new(commands),
         };
         (names, prepared)

@@ -11,7 +11,7 @@ use anima_runner_channel::message::from_hub::SignInForm;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use super::{RENAME, actions, listed};
+use super::{REMOVE, RENAME, actions, listed};
 use crate::{
     bots::{Bots, add_account, code, test_vault},
     logs::Capture,
@@ -105,6 +105,17 @@ async fn thr_344_a_key_replaces_no_sign_in_and_a_bad_one_is_refused(pool: PgPool
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn thr_344_a_key_takes_no_bots_over_from_a_default_that_is_gone(pool: PgPool) {
+    let bots = Bots::new(&pool).await;
+    add_account(&pool, "Work", b"{}").await;
+    let first = listed(&bots).await[0]["id"].clone();
+    let removed = bots.post(REMOVE, json!({ "id": first })).await;
+    assert_eq!(removed["data"]["removeHubAgentAccount"], true, "{removed}");
+    let key = added(&bots, json!({ "program": "codex", "key": MARKER })).await;
+    assert_eq!(key["isDefault"], false, "{key}");
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn thr_344_only_a_person_gives_a_key(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let variables = json!({ "program": "codex", "key": MARKER, "label": "Key" });
@@ -140,6 +151,7 @@ async fn thr_344_no_answer_log_line_event_entry_or_column_holds_a_key(pool: PgPo
     let answers = [kept, broken, bots.post(RENAME, renamed).await];
 
     let mut written = capture.text();
+    assert!(!written.is_empty(), "the log is read");
     while let Ok(signal) = signals.try_recv() {
         writeln!(written, "{signal:?}").unwrap();
     }
@@ -158,6 +170,9 @@ async fn thr_344_no_answer_log_line_event_entry_or_column_holds_a_key(pool: PgPo
     .unwrap();
     assert!(stored.iter().any(|row| row.contains("agent.account.add")));
     written.push_str(&stored.join("\n"));
-    let as_bytes: String = MARKER.bytes().map(|byte| format!("{byte:02x}")).collect();
+    let mut as_bytes = String::new();
+    for byte in MARKER.bytes() {
+        write!(as_bytes, "{byte:02x}").unwrap();
+    }
     assert!(!written.contains(MARKER) && !written.contains(&as_bytes));
 }

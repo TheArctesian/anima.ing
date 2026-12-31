@@ -167,18 +167,18 @@ impl Vendor {
             mcp_config: None,
         };
         let invocation = launch.invocation().map_err(|_| failed("step_failed"))?;
+        let key = prepared
+            .key
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
         let mut command = self.children.command(&invocation.program, prepared.user);
         command
             .args(&invocation.args)
             .env("HOME", &prepared.home)
             .env("LANG", "C.UTF-8")
             .envs(plan.recipe.environment.iter().copied())
-            .envs(
-                prepared
-                    .key
-                    .iter()
-                    .map(|key| (key.name, key.value.as_str())),
-            )
+            .envs(key.iter().map(|key| (key.name, key.value.as_str())))
             .current_dir(&prepared.workspace)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped());

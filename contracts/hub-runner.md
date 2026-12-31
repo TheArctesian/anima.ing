@@ -424,8 +424,7 @@ not into the volume or the image of the hub. Section 6.15.3 of agent-threads.md 
    mode `0600`, with `O_NOFOLLOW` and `O_EXCL`, and the git token in a file of the home, mode `0600`. The supervisor
    wipes its buffers of both at once (`zeroize`). The child wipes its buffers when the files are written.
    With `form` `api_key`, Codex gets a login file that holds the key (`auth_mode` `apikey`), and Claude Code gets no login file:
-   the supervisor keeps the key until the end of the run and gives it to the program in the variable `ANTHROPIC_API_KEY` of its
-   environment. The key is never an argument, and no other process of the runner gets it: the clone and each helper start with an
+   the supervisor keeps the key until step 6 and gives it to the program in the variable `ANTHROPIC_API_KEY` of its environment. The key is never an argument, and no other process of the runner gets it: the clone and each helper start with an
    empty environment. The agent of the run can read its own key, as it can read the login file. A key that breaks its form ends
    the run with `secret_failed`.
 5. The child makes the workspace `/var/lib/anima-runner/work/<random 128 bits>` with mode `0700` (the folder `work/`
@@ -446,7 +445,9 @@ A failure in steps 3 to 6 ends the run with `failed` and the cause `isolation_fa
 
 ### 7.2 What the supervisor keeps of the sign-in
 
-The supervisor keeps the plain sign-in only between the frame `start` and the end of step 4. It keeps no copy for a
+The supervisor keeps the plain sign-in only between the frame `start` and the end of step 4, and an API key that a program
+reads from its environment until that program started (step 6). The operating system call that starts the program copies its
+environment, and that copy is freed with no wipe; the supervisor writes no core file. It keeps no copy for a
 later run: each run gets its sign-in from the hub in its own `start`. The Rust type of the bytes has no `Debug`,
 `Display`, `Clone` or `Serialize`, and wipes on drop, as `SignIn` of TH204.
 

@@ -138,6 +138,8 @@ export const REFUSED_ROOTS: readonly string[] = [
   "replyHubAgentSignIn",
   // The copy of a sign-in from a node and the nodes that can give one: a person only (R-770).
   "copyAgentSignInToHub",
+  // A key of a vendor for the runs of the hub: a person only (THR-344).
+  "addHubAgentAccountKey",
   "agentSignInSources",
   // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
   "agentSessionContent",

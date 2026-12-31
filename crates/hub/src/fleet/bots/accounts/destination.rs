@@ -207,7 +207,9 @@ async fn place(
     let (label, is_default) = match new {
         New::Default => (
             next_label(&others),
-            !others.iter().any(|account| account.is_default),
+            // A key costs money for each run, so it takes no bots over from a default that is gone.
+            others.is_empty()
+                || (kind != Kind::ApiKey && !others.iter().any(|account| account.is_default)),
         ),
         New::Labelled(label) => {
             free(label, &others, None)?;

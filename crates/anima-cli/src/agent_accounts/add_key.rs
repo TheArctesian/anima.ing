@@ -4,13 +4,19 @@
 
 use std::path::Path;
 
-use zeroize::Zeroizing;
+use zeroize::{Zeroize as _, Zeroizing};
 
 use super::{
     documents::{AgentAccountAddKey, agent_account_add_key},
     record, resolve,
 };
-use crate::{failure::Failure, input, invocation::Invocation, prompt::Prompter};
+use crate::{
+    devices::credentials::input::send_wiping,
+    failure::{Failure, Hint},
+    input,
+    invocation::Invocation,
+    prompt::Prompter,
+};
 
 /// The longest key that the hub takes, and the line end of a pipe.
 const LARGEST: usize = 4096 + 2;
@@ -25,6 +31,9 @@ pub struct AddKeyArgs {
     /// Put the key in the place of the key of this account, by its ID or label.
     #[arg(long)]
     account: Option<String>,
+    /// Only to refuse a key that a person typed here: the text of clap would print it.
+    #[arg(hide = true)]
+    extra: Vec<String>,
 }
 
 impl AddKeyArgs {
@@ -34,6 +43,14 @@ impl AddKeyArgs {
     /// [`Failure`] for an account that is not known, a declined question, an input that holds no key, or
     /// the refusal of the hub.
     pub(super) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        if !self.extra.is_empty() {
+            return Err(Failure::Usage {
+                message: "This command takes no key as an argument: other programs can read it there, \
+                          and your shell keeps it. If you typed a key, make a new one at the vendor."
+                    .to_owned(),
+                hint: Some(Hint::run("anima code account add-key --help")),
+            });
+        }
         let hub = invocation.hub()?;
         let account = match &self.account {
             Some(account) => Some(resolve(&hub, Some(&self.program), account).await?),
@@ -52,7 +69,8 @@ impl AddKeyArgs {
             account,
         };
         drop(key);
-        let answer = hub.run::<AgentAccountAddKey>(variables).await?;
+        let wipe = |sent: &mut agent_account_add_key::Variables| sent.key.zeroize();
+        let answer = send_wiping::<AgentAccountAddKey>(&hub, variables, wipe).await?;
         invocation
             .output
             .data(&answer.add_hub_agent_account_key, record)
