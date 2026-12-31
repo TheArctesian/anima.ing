@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '$lib/icons/Icon.svelte';
+  import PaymentCardRow from '$lib/hosted/card/PaymentCardRow.svelte';
   import AppleSoloRows from '$lib/hosted/apple/AppleSoloRows.svelte';
   import type { AppleStore } from '$lib/desktop/cloud/shell';
   import SettingRow from '$lib/settings/SettingRow.svelte';
@@ -81,6 +82,10 @@
       <a class="row-link" href={ACCOUNT_PAGE} target="_blank" rel="noopener noreferrer">Open account<Icon name="carbon:arrow-right" size="sm" /></a>
     {/if}
   </SettingRow>
+  <!-- Not in the iPhone and iPad app (App Store rules), and not where another pays. -->
+  {#if usage.card !== null && store === null && !usage.throughApple && !usage.paidByAnother}
+    <PaymentCardRow card={usage.card} {now} onreturn={() => (reads += 1)} />
+  {/if}
   {#if store !== null}<AppleSoloRows {store} onchange={() => (reads += 1)} />{/if}
   <p class="time">{figuresTime(usage.at, now())}</p>
 {:else}

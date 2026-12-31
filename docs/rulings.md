@@ -11057,3 +11057,13 @@ It decides, under CON-001:
    older Anima.ing the threads below continue, and the answer names them.
 
 It does not decide: a push of the code to GitHub or a merge into `dev`, WK10, WK11 or a release. WK9 has its own security read (THR-285).
+## R-995 — The application shows the payment card and leads to the page that changes it
+
+Operator, 2026-12-30, in chat: "build it if it isn't already in the app to add in a credit card". The words were relayed to the session that
+built it, not first-hand.
+
+It decides: task HM-T71 of [hosted-mode.md](proposals/hosted-mode.md) can be built (PLN-007). Plan and billing shows the card on file and a
+link to the page of the account where a card is added or changed. The card number is typed only on the page of the payment processor: the
+application, `anima billing` and the MCP tool never take card data.
+
+It does not decide: a different layout of the account panel, the history of charges, or a release.

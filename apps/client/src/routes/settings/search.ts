@@ -3,7 +3,7 @@ import type { IndexEntry } from '$lib/page/contents/PageIndex.svelte';
 const TERMS: Readonly<Record<string, string>> = {
   'settings-logs': 'events errors warnings audit history',
   'settings-account': 'sign in sign out login logout account command line approval sessions',
-  'settings-billing': 'plan price pricing billing invoice usage hours amount month subscription',
+  'settings-billing': 'plan price pricing billing invoice usage hours amount month subscription payment card',
   'settings-hub': 'address connection server sign out change hub link',
   'settings-link-devices': 'invite device revoke key expiry connection computers enrollment enrolment unenroll daemon runner nodes remote access',
   'settings-remote-access': 'remote desktop rdp vnc screen sharing terminal ssh permissions credentials provider sign-in remote access',
