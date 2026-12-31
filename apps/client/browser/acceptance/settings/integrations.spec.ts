@@ -9,7 +9,7 @@ test.use({ signedIn: true });
 
 const AT = '2026-12-20T09:14:00Z';
 const TOKEN = { key: 'token', label: 'API token', secret: true, file: false, required: true, help: 'Make a token with Read & Write.', link: 'https://example.com/', choices: [] };
-const NAMES = { hetzner: 'Hetzner Cloud', digitalocean: 'DigitalOcean', vultr: 'Vultr', aws: 'Amazon Web Services', azure: 'Microsoft Azure', google: 'Google Cloud', ovh: 'OVHcloud', proxmox: 'Proxmox VE' };
+const NAMES = { hetzner: 'Hetzner Cloud', digitalocean: 'DigitalOcean', vultr: 'Vultr', aws: 'Amazon Web Services', azure: 'Microsoft Azure', google: 'Google Cloud', ovhcloud: 'OVHcloud', proxmox: 'Proxmox VE' };
 const named = (key: keyof typeof NAMES) => ({ key, name: NAMES[key], sizedByHand: false });
 const source = (id: string, label: string, more: object = {}) => ({
   id, sourceKey: 'github', label, instanceKey: id, health: 'OK', pausedBy: null, lastSyncAt: AT, lastError: null, syncing: false, runs: [], ...more,

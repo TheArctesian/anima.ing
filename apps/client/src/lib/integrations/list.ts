@@ -35,11 +35,23 @@ export const GROUPS = ['Coding agents', 'Code', 'Clouds', 'Books and films', 'Lo
 type Group = (typeof GROUPS)[number];
 
 const SOURCE_GROUPS: Readonly<Record<string, Group>> = { github: 'Code', dawarich: 'Location' };
+/** By the key of the hub. Dawarich keeps its letter: no package has its mark, and its own is under the AGPL (UI-014). */
 const MARKS: Readonly<Record<string, BrandMark>> = {
   claude_code: { icon: 'simple-icons:claude' },
   codex: { icon: 'simple-icons:openai' },
   github: { icon: 'simple-icons:github' },
+  hetzner: { icon: 'simple-icons:hetzner' },
+  digitalocean: { icon: 'simple-icons:digitalocean' },
+  vultr: { icon: 'simple-icons:vultr' },
+  aws: { icon: 'simple-icons:amazonwebservices' },
+  azure: { icon: 'simple-icons:microsoftazure' },
+  google: { icon: 'simple-icons:googlecloud' },
+  ovhcloud: { icon: 'simple-icons:ovh' },
   proxmox: { icon: 'simple-icons:proxmox' },
+  Audible: { icon: 'simple-icons:audible' },
+  Goodreads: { icon: 'simple-icons:goodreads' },
+  Hardcover: { icon: 'upstream:hardcover' },
+  Letterboxd: { icon: 'simple-icons:letterboxd' },
 };
 
 const NOT_READ = 'Not read yet';
