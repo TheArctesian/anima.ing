@@ -1,12 +1,39 @@
+//! Grok, measured with Grok 1.0.92 (TH119).
+
 use crate::{
-    drive::{DriveEvent, Effort, EffortWords, Model, ModelChoice},
+    drive::{DriveEvent, Effort, EffortWords, Mode, Model, ModelChoice},
     held,
 };
-use serde_json::Value;
+use serde_json::{Value, json};
+
+use super::AcpAgent;
+
+pub static GROK: AcpAgent = AcpAgent {
+    name: "Grok",
+    key: "grok",
+    args: &["agent", "--no-leader", "stdio"],
+    mode,
+    model_option: "model",
+    effort_option: "reasoning_effort",
+    models,
+    fixed: "Start a new Grok thread to change permissions; choose Grok Fast as a model.",
+    compacts: "Grok compacts with /compact: send it as a prompt.",
+};
+
+/// Full access sets `yoloMode`; Ask clears it. Each clears `autoMode`, so a setting of the
+/// person never lets Grok decide.
+fn mode(mode: Mode) -> Option<Value> {
+    let yolo = match mode {
+        Mode::FullAccess => true,
+        Mode::Ask => false,
+        Mode::AcceptEdits | Mode::Plan => return None,
+    };
+    Some(json!({"yoloMode":yolo,"autoMode":false}))
+}
 
 /// Reads only model metadata; account and authentication fields never leave the adapter.
-#[must_use]
-pub fn models(state: &Value) -> Option<DriveEvent> {
+fn models(initialized: &Value) -> Option<DriveEvent> {
+    let state = &initialized["_meta"]["modelState"];
     let rows = state.get("availableModels")?.as_array()?;
     let models = rows
         .iter()

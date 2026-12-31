@@ -31,7 +31,7 @@ pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Co
     if new.managed_id.is_none()
         && new.side_chat.is_none()
         && new.provider_address.is_none()
-        && !(new.program == Program::Codex && new.mode == Mode::Plan)
+        && new.program.holds(new.mode)
     {
         thread.preview_root = super::super::calls::PreviewRoot::find(&thread.row.folder);
         thread.row.preview_files = thread.preview_root.is_some();
@@ -155,8 +155,8 @@ impl NewThread {
         }
     }
 
-    /// The new thread of a start call; `None` for a different call, and for a start that asks
-    /// Codex to plan first, which Codex cannot do (TH105).
+    /// The new thread of a start call; `None` for a different call, and for a mode that the
+    /// program cannot hold (THR-214), as Codex cannot plan first (TH105).
     pub(in crate::threads::runner) fn of(action: agent_threads::control::Action) -> Option<Self> {
         let (action, managed_id) = match action {
             agent_threads::control::Action::StartManaged { thread, start }
@@ -189,7 +189,7 @@ impl NewThread {
                 worktree,
                 base,
                 profile,
-            } if !(program == Program::Codex && mode == Mode::Plan) => {
+            } if program.holds(mode) => {
                 let (provider_address, model) =
                     Self::split_route(managed_id, provider_address, model);
                 Some(Self {
