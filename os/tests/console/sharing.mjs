@@ -213,10 +213,10 @@ async function checkFolder(tools) {
   await click('main [data-action=folder-rename]');
   await assert(`${text('[data-folder-cut]')}.includes('${CUT}')`, 'Another name for a folder that people open says that connections drop');
   await click('.dialog [data-action=close]');
-  await js(`fixture.failFolders = {'folder-rename': 'The change is saved, but the server could not make sure that sharing on the home network follows it. Restart the server, so that nobody keeps access.'}; fixture.sharing.calls = []`);
+  await js(`fixture.failFolders = {'folder-rename': 'The change is saved, but sharing on the home network does not follow it yet. The server tries again by itself, and you can try again too. Until then the list may show the folder as it was before. If this takes more than some minutes, restart the server, so that nobody keeps access.'}; fixture.sharing.calls = []`);
   await click('main [data-action=folder-rename]');
   await click('#folder-rename-form [type=submit]');
-  await assert(`${dialog}.includes('Restart the server, so that nobody keeps access.') && ${calls('sharing-list')}.length > 0`, 'When sharing could not follow, the page says so and reads again');
+  await assert(`${dialog}.includes('restart the server, so that nobody keeps access.') && ${calls('sharing-list')}.length > 0`, 'When sharing could not follow, the page says so and reads again');
   await click('.dialog [data-action=close]');
   await show('no_network', 0);
   await assert(`${access}.includes('Anna') && ${access}.includes('can change') && ${access}.includes('No home network is chosen. Nobody can connect now.')`, 'Rights that do nothing yet say so');

@@ -18,6 +18,7 @@ import {checkBringOver} from './bring-over.mjs';
 import {checkFolderEdges} from './folder-edges.mjs';
 import {checkBringEnd} from './bring-end.mjs';
 import {checkFolderAnswers} from './folder-answers.mjs';
+import {checkFolderState} from './folder-state.mjs';
 import {checkSharing} from './sharing.mjs';
 import {checkSharingFaults} from './sharing-faults.mjs';
 import {checkMachine} from './machine-check.mjs';
@@ -189,6 +190,7 @@ try{
  await checkFolderEdges({js,click,assert,cmd,shot,until});
  await checkBringEnd({js,click,assert,cmd,shot,until});
  await checkFolderAnswers({js,click,assert,cmd,shot,until});
+ await checkFolderState({js,click,assert,cmd,shot,until});
  await checkSharing({js,click,assert,cmd,shot,until,listen,consoleText});
  await checkSharingFaults({js,click,assert,cmd,shot,until});
  await checkMachine({js,click,assert,shot});
