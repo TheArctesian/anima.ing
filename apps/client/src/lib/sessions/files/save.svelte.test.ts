@@ -23,7 +23,7 @@ afterEach(async () => {
 function captureDownloads() {
   const blobs: Blob[] = [];
   const actions: string[] = [];
-  const clicks: { name: string; hidden: boolean; attached: boolean }[] = [];
+  const clicks: { name: string; hidden: HTMLAnchorElement['hidden']; attached: boolean }[] = [];
   vi.stubGlobal('URL', class extends URL {
     static override createObjectURL(blob: Blob): string {
       const url = 'blob:sample-' + String(blobs.push(blob));
