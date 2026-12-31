@@ -114,6 +114,7 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
     ("dnsAccounts", Permission::Dns),
     ("dnsDomains", Permission::Dns),
     ("dnsRecords", Permission::Dns),
+    ("dnsChanges", Permission::Dns),
     ("dnsChange", Permission::Dns),
     ("prepareDnsChange", Permission::Dns),
 ];

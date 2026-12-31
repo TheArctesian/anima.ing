@@ -30,7 +30,7 @@ fn content() -> Value {
 fn change(state: &str) -> Value {
     json!({ "id": CHANGE, "account": ACCOUNT, "domain": "zone-1", "domainName": "example.com",
             "action": "CREATE", "before": null, "after": content(), "digest": DIGEST,
-            "state": state, "fault": null, "expiresAt": "2026-12-31T09:30:00Z" })
+            "state": state, "fault": null, "byPerson": false, "expiresAt": "2026-12-31T09:30:00Z" })
 }
 
 fn answers(hub: &FakeHub) {
@@ -46,6 +46,7 @@ fn answers(hub: &FakeHub) {
         ("DnsRecords", "dnsRecords", json!([record])),
         ("DnsConnect", "connectDnsAccount", account()),
         ("DnsChangePrepare", "prepareDnsChange", change("WAITING")),
+        ("DnsChanges", "dnsChanges", json!([change("WAITING")])),
         ("DnsChange", "dnsChange", change("WAITING")),
         ("DnsChangeApprove", "approveDnsChange", change("DONE")),
     ] {
@@ -110,6 +111,11 @@ async fn host_076_a_domain_is_named_by_its_name_and_its_change_is_only_prepared(
         said.contains(&format!("anima domain change approve {CHANGE}")),
         "{said}"
     );
+    let waiting = operator.run("domain change list").await;
+    waiting.succeeds();
+    for part in ["203.0.113.20", "a program", CHANGE] {
+        assert!(waiting.stdout.contains(part), "{}", waiting.stdout);
+    }
     let missing = operator.run("domain records example.org").await;
     assert_ne!(missing.code, 0);
     assert!(!hub.operations().contains(&"DnsChangeApprove".to_owned()));
@@ -205,6 +211,7 @@ async fn host_076_an_agent_reads_and_prepares_and_has_no_tool_to_connect_or_appr
         "anima_dns_accounts",
         "anima_dns_change",
         "anima_dns_change_prepare",
+        "anima_dns_changes",
         "anima_dns_domains",
         "anima_dns_records",
     ];

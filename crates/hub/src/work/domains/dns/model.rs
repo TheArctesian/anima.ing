@@ -136,4 +136,6 @@ pub(super) struct Change {
     pub fault: Option<String>,
     pub expires_at: DateTime<Utc>,
     pub approved_at: Option<DateTime<Utc>>,
+    /// False for a proposal of an API key or a declared agent.
+    pub by_person: bool,
 }

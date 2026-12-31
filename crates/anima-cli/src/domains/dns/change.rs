@@ -6,7 +6,7 @@ use super::{
         DnsChange, DnsChangeApprove, DnsChangePrepare, dns_change, dns_change_approve,
         dns_change_prepare,
     },
-    text,
+    reading, text,
 };
 use crate::{
     failure::Failure,
@@ -24,6 +24,8 @@ pub enum ChangeCommand {
     Replace(ReplaceArgs),
     /// Prepare the removal of a record that Anima made.
     Remove(RemoveArgs),
+    /// List the changes that wait for your approval.
+    List,
     /// Show a prepared change and its state.
     Show {
         /// The ID of the change.
@@ -171,7 +173,7 @@ pub(crate) async fn show(hub: &Hub, id: String) -> Result<dns_change::DnsChangeP
 }
 
 /// One side of the change with each part that is written.
-fn content(change: &Value, side: &str) -> String {
+pub(super) fn content(change: &Value, side: &str) -> String {
     let side = &change[side];
     if side.is_null() {
         return "nothing".to_owned();
@@ -198,6 +200,9 @@ fn table(change: &impl Serialize) -> Table {
     table.pair("Now", content(&change, "before"));
     table.pair("After", content(&change, "after"));
     table.pair("State", text(change.get("state")));
+    if change["byPerson"] == false {
+        table.pair("Asked by", "a program");
+    }
     if change["fault"].is_string() {
         table.pair("Why", text(change.get("fault")));
     }
@@ -210,6 +215,7 @@ impl ChangeCommand {
     pub(in crate::domains) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         let wanted = match self {
+            Self::List => return reading::run_waiting(invocation, &hub).await,
             Self::Show { id } => {
                 return invocation.output.data(&show(&hub, id).await?, table);
             }

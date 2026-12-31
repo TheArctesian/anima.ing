@@ -147,11 +147,17 @@ impl DnsAccounts {
             fault: None,
             expires_at: now + LIFETIME,
             approved_at: None,
+            by_person,
         };
         change.digest = proposal::digest(&change);
-        store::propose(&mut tx, &change, (now, by_person)).await?;
+        store::propose(&mut tx, &change, now).await?;
         tx.commit().await?;
         Ok(change)
+    }
+
+    /// The changes that wait for the approval of a person. Asks no provider.
+    pub(super) async fn to_approve(&self) -> Result<Vec<Change>, Error> {
+        Ok(store::to_approve(&self.db, self.clock.now()).await?)
     }
 
     /// The change with its state now. A change whose result is open is looked up at the provider.

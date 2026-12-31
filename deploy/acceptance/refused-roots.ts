@@ -190,6 +190,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "dnsAccounts",
   "dnsDomains",
   "dnsRecords",
+  "dnsChanges",
   "dnsChange",
   "prepareDnsChange",
 ];
@@ -199,7 +200,7 @@ export const SUBSCRIPTION_ROOTS: readonly string[] = ["hubAgentSignIn"];
 
 export const QUERY_ROOTS: readonly string[] = [
   "cloudAccounts", "cloudAccountOptions", "cloudServers", "cloudFoundServers",
-  "dnsAccounts", "dnsDomains", "dnsRecords", "dnsChange",
+  "dnsAccounts", "dnsDomains", "dnsRecords", "dnsChanges", "dnsChange",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
   "libraryImportLinks", "libraryBooks", "libraryNotes",
   "deviceMap",
