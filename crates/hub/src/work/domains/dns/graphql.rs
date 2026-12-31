@@ -19,7 +19,7 @@ use super::{
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
     fleet::{
-        access::{Authenticated, Identity, Recheck, ask_new_code, operator_only},
+        access::{Authenticated, Identity, NewCode, ask_new_code, operator_only},
         events::{ActorKind, ClientAddr, Operator},
     },
     ids::{DnsAccountId, DnsChangeId},
@@ -46,6 +46,15 @@ fn person(ctx: &Context<'_>, root: &'static str) -> Result<Who> {
     ))
 }
 
+/// Whether a person asks, and not an API key or a declared agent. A key made for a person also
+/// acts as a user.
+fn by_person(ctx: &Context<'_>) -> Result<bool> {
+    Ok(
+        schema_dependency::<Operator>(ctx)?.actor.kind() == ActorKind::User
+            && schema_dependency::<Identity>(ctx)?.api_key().is_none(),
+    )
+}
+
 /// A program on the computer of the person can use the sign-in of the app or of the command, so
 /// there the second factor says that it is the person. A browser session needs no code.
 async fn is_there(ctx: &Context<'_>, code: Option<&str>) -> Result<()> {
@@ -53,18 +62,22 @@ async fn is_there(ctx: &Context<'_>, code: Option<&str>) -> Result<()> {
         return Ok(());
     }
     match ask_new_code(ctx, code).await? {
-        Recheck::Passed => Ok(()),
-        Recheck::CodeRequired => Err(invalid(&[FieldError::new(
+        NewCode::Passed => Ok(()),
+        NewCode::Required => Err(invalid(&[FieldError::new(
             "totpCode",
             "Give a new code of your authenticator app.",
         )])),
-        Recheck::NotEnrolled => Err(coded(
+        NewCode::NotEnrolled => Err(coded(
             "Approve the change in a browser, or add a second factor to this hub: anima-hub operator totp.",
             ErrorCode::Conflict,
         )),
-        Recheck::SignedOut => Err(coded(
+        NewCode::SignedOut => Err(coded(
             "Five wrong codes signed you out. Sign in again.",
             ErrorCode::Unauthenticated,
+        )),
+        NewCode::Closed => Err(coded(
+            "Five wrong codes were given. Approve the change in a browser, or try again in an hour.",
+            ErrorCode::Conflict,
         )),
     }
 }
@@ -170,7 +183,9 @@ impl Query {
     #[graphql(guard = "Authenticated")]
     async fn dns_domains(&self, ctx: &Context<'_>, account: ID) -> Result<Vec<DnsDomain>> {
         let dns = schema_dependency::<DnsAccounts>(ctx)?;
+        let by_person = by_person(ctx)?;
         let domains = async {
+            dns.paced(by_person)?;
             let account = dns.account(account_id(&account)?).await?;
             dns.domains(&account).await
         };
@@ -187,7 +202,9 @@ impl Query {
         domain: ID,
     ) -> Result<Vec<DnsRecord>> {
         let dns = schema_dependency::<DnsAccounts>(ctx)?;
+        let by_person = by_person(ctx)?;
         let records = async {
+            dns.paced(by_person)?;
             let account = dns.account(account_id(&account)?).await?;
             dns.records(&account, &domain).await
         };
@@ -257,10 +274,9 @@ impl Mutation {
         input: DnsChangeInput,
     ) -> Result<DnsChange> {
         let dns = schema_dependency::<DnsAccounts>(ctx)?;
-        // A key made for a person also acts as a user.
-        let by_person = who(ctx)?.0.actor.kind() == ActorKind::User
-            && schema_dependency::<Identity>(ctx)?.api_key().is_none();
+        let by_person = by_person(ctx)?;
         let change = async {
+            dns.paced(by_person)?;
             let account = account_id(&input.account)?;
             let domain = input.domain.to_string();
             dns.propose((account, &domain), input.asked()?, by_person)
@@ -279,12 +295,11 @@ impl Mutation {
         input: ApproveDnsChangeInput,
     ) -> Result<DnsChange> {
         let who = person(ctx, "approveDnsChange")?;
-        is_there(ctx, input.totp_code.as_deref()).await?;
         let dns = schema_dependency::<DnsAccounts>(ctx)?;
-        let change = async {
-            dns.approve((change_id(&input.id)?, input.digest), who)
-                .await
-        };
-        change.await.map(DnsChange).map_err(Error::into_graphql)
+        let id = change_id(&input.id).map_err(Error::into_graphql)?;
+        (dns.waits(id, &input.digest).await).map_err(Error::into_graphql)?;
+        is_there(ctx, input.totp_code.as_deref()).await?;
+        let change = dns.approve((id, input.digest), who).await;
+        change.map(DnsChange).map_err(Error::into_graphql)
     }
 }

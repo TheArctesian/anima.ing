@@ -143,8 +143,20 @@ pub(super) async fn delete_account(
     Ok(gone.rows_affected() == 1)
 }
 
+/// Lets one proposal of persons, or of programs, count and write at a time.
+pub(super) async fn one_proposal(
+    db: &mut PgConnection,
+    by_person: bool,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("select pg_advisory_xact_lock(1240, $1::int)")
+        .bind(i32::from(by_person))
+        .execute(db)
+        .await
+        .map(drop)
+}
+
 pub(super) async fn propose(
-    db: &PgPool,
+    db: &mut PgConnection,
     change: &Change,
     (now, by_person): (DateTime<Utc>, bool),
 ) -> Result<(), sqlx::Error> {
@@ -175,7 +187,7 @@ pub(super) async fn propose(
 /// Removes the proposals that nobody approved in time, and says how many of persons, or of
 /// programs, still wait.
 pub(super) async fn waiting(
-    db: &PgPool,
+    db: &mut PgConnection,
     before: DateTime<Utc>,
     by_person: bool,
 ) -> Result<i64, sqlx::Error> {
@@ -183,7 +195,7 @@ pub(super) async fn waiting(
         "delete from hosting_domains.dns_changes where state = 'waiting' and expires_at <= $1",
     )
     .bind(before)
-    .execute(db)
+    .execute(&mut *db)
     .await?;
     sqlx::query_scalar(
         "select count(*) from hosting_domains.dns_changes

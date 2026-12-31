@@ -202,13 +202,19 @@ pub(super) fn arrived(change: &Change, records: &[Record]) -> Option<String> {
             let gone = !records.iter().any(|one| Some(&*one.id) == target);
             target.filter(|_| gone).map(str::to_owned)
         }
-        // The note names this change. A person can have changed the rest of the record since.
-        (_, Some(_)) => {
+        // The note names this change. A person can have changed the value of the record since, and
+        // can have copied the note to a record of their own.
+        (_, Some(after)) => {
             let note = note(change.id);
-            (records.iter())
-                .find(|one| one.note == note)
-                .filter(|one| change.action == Action::Create || Some(&*one.id) == target)
-                .map(|one| one.id.clone())
+            let ours = |one: &&Record| match target {
+                Some(id) => one.id == id,
+                None => one.content.kind == after.kind && one.content.name == after.name,
+            };
+            let mut found = (records.iter()).filter(|one| one.note == note).filter(ours);
+            match (found.next(), found.next()) {
+                (Some(only), None) => Some(only.id.clone()),
+                _ => None,
+            }
         }
         (_, None) => None,
     }

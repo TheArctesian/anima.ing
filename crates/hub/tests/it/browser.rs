@@ -3,7 +3,6 @@
 
 mod catalogue;
 mod cookie;
-mod dns_changes;
 mod hosting;
 mod hosting_domains;
 mod rotation;

@@ -17,6 +17,27 @@ Task rows: H354 and H357 of [hosted-applications-plan.md](../../plans/hosted-app
 | An API key can fill the list of waiting changes | Low | Persons and programs have separate limits |
 | The token is removed from the words of the provider after they are cut | Low | It is removed first |
 
+## The third look (2027-01-01)
+
+The last corrections of the table had been checked by tests only. A different reviewer read them, and only them and the code that they
+touch: the new code, the turn of a write, the separate limits, what says that a write arrived, and the words of the provider. The
+reviewer ran no build and called no provider. The turn of a write, the separate limits and the words of the provider did what the table
+says. The new code did not stop guessing, and there were six small findings. Each one is corrected, with a test that fails without it or
+that proves the rule.
+
+| Finding | Weight | Correction |
+| --- | --- | --- |
+| One request with many guesses went on after the fifth wrong code had deleted the sign-in | High | A sign-in that is gone passes no code, right or wrong. The reveal of a sealed record used the same check and has the same correction |
+| A program with the sign-in of the app could make new sign-ins of the command, each with a new count | High | The wrong codes count for the person, of all sign-ins. The fifth takes no code for an hour and writes a warning. A browser session still approves |
+| A change that no approval can write cost the person a code | Low | The hub refuses it before it asks for the code |
+| A read that began before the write ended could say that the write did not arrive | Low | The time of the question counts, not the time of the answer |
+| Proposals at the same time could pass the limit of 50 | Low | They count one after the other |
+| A program could use up the requests of the token at the provider | Low | 60 reads in a minute for all programs together; a person has no such limit |
+| A copy of the note on a different record made that record one of Anima | Low | A new record must also have the kind and the name of the change, and be the only one |
+
+The corrections of this third look were read by the session that wrote them and checked by tests. The reviewer read them again: see the
+last paragraph of this section.
+
 What stays, and why:
 
 - A person with no second factor can approve only in a browser. The page for it is task H355, so until then such a person cannot approve.

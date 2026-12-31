@@ -200,8 +200,10 @@ impl DnsAccounts {
         account: &Account,
         domain: &str,
     ) -> Result<Vec<(Record, bool)>, Error> {
+        // A write can arrive while the provider lists the records.
+        let asked_at = self.clock.now();
         let records = self.opened(account).await?.records(domain).await?;
-        self.settle(account, domain, &records).await?;
+        self.settle(account, (domain, asked_at), &records).await?;
         let made = store::made(&self.db, (account.provider, domain)).await?;
         let with_maker = records.into_iter().map(|record| {
             let ours = made.contains(&record.id);

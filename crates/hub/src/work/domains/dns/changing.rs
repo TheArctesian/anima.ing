@@ -1,7 +1,7 @@
 //! One exact change: proposed, approved by a person one time, written one time, and followed when
 //! the answer of the provider was lost.
 
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -21,6 +21,7 @@ const LIFETIME: TimeDelta = TimeDelta::minutes(30);
 /// Of persons, and apart from them of programs, so that no program keeps a person from a proposal.
 const MOST_WAITING: i64 = 50;
 const NO_CHANGE: &str = "There is no DNS change with that ID.";
+const NOT_WAITING: &str = "This change does not wait for an approval any more. Prepare it again.";
 const NOT_OURS: &str =
     "Anima did not make this record, so it does not change it. Change it at the provider.";
 const NO_RECORD: &str = "The domain has no record with that ID.";
@@ -124,7 +125,9 @@ impl DnsAccounts {
             return Err(Error::Conflict(why));
         }
         let now = self.clock.now();
-        if store::waiting(&self.db, now, by_person).await? >= MOST_WAITING {
+        let mut tx = self.db.begin().await?;
+        store::one_proposal(&mut tx, by_person).await?;
+        if store::waiting(&mut tx, now, by_person).await? >= MOST_WAITING {
             return Err(Error::Conflict(
                 "Too many DNS changes wait for an approval.",
             ));
@@ -146,7 +149,8 @@ impl DnsAccounts {
             approved_at: None,
         };
         change.digest = proposal::digest(&change);
-        store::propose(&self.db, &change, (now, by_person)).await?;
+        store::propose(&mut tx, &change, (now, by_person)).await?;
+        tx.commit().await?;
         Ok(change)
     }
 
@@ -173,6 +177,17 @@ impl DnsAccounts {
 
     async fn stored(&self, id: DnsChangeId) -> Result<Change, Error> {
         (store::change(&self.db, id).await?).ok_or(Error::NotFound(NO_CHANGE))
+    }
+
+    /// Refuses a change that no approval can write, before the person spends a code on it.
+    pub(super) async fn waits(&self, id: DnsChangeId, digest: &str) -> Result<(), Error> {
+        let change = self.stored(id).await?;
+        let waits = change.state == ChangeState::Waiting && change.expires_at > self.clock.now();
+        if waits && change.digest == digest {
+            Ok(())
+        } else {
+            Err(Error::Conflict(NOT_WAITING))
+        }
     }
 
     /// Writes the change that the person saw, one time. The work goes on when the person closes
@@ -204,9 +219,7 @@ impl DnsAccounts {
         let mut tx = self.db.begin().await?;
         let Some(change) = store::claim(&mut tx, (id, digest), trail.now).await? else {
             self.stored(id).await?;
-            return Err(Error::Conflict(
-                "This change does not wait for an approval any more. Prepare it again.",
-            ));
+            return Err(Error::Conflict(NOT_WAITING));
         };
         let said = (Severity::Info, "Approved a DNS change");
         let approved = entry(AuditAction::Accept, &change, said);
@@ -283,16 +296,16 @@ impl DnsAccounts {
         Ok(tx.commit().await?)
     }
 
-    /// Keeps the result of each open change of the domain that its `records` now show.
+    /// Keeps the result of each open change of the domain that its `records` show. The hub asked
+    /// for them at `asked_at`.
     pub(super) async fn settle(
         &self,
         account: &Account,
-        domain: &str,
+        (domain, asked_at): (&str, DateTime<Utc>),
         records: &[Record],
     ) -> Result<(), Error> {
-        let now = self.clock.now();
         for change in store::open(&self.db, (account.id, domain)).await? {
-            if settles(&change, now) {
+            if settles(&change, asked_at) {
                 let end = arrived(&change, records)
                     .map_or_else(|| End::Failed(NEVER_ARRIVED.to_owned()), End::Done);
                 self.keep(account, &change, (end, &hub_itself())).await?;

@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::{
-    cloudflare::{Fault, record},
+    cloudflare::{Fault, TOKEN, record},
     yard::{Yard, paperless, text},
 };
 use crate::link::control::{code, written};
@@ -159,26 +159,55 @@ async fn host_076_a_token_that_only_reads_changes_nothing_and_stays_connected(po
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn host_076_a_sign_in_that_a_program_can_use_needs_a_new_code_for_each_change(pool: PgPool) {
+async fn host_076_a_lost_answer_of_a_replace_and_of_a_removal_is_looked_up_too(pool: PgPool) {
     let yard = Yard::new(&pool).await;
     let account = yard.account().await;
-    let first = yard.prepared(&account, paperless()).await;
-    let mut other = paperless();
-    other["name"] = json!("notes.example.com");
-    let second = yard.prepared(&account, other).await;
+    let ours = made(&yard, &account).await;
+    for asked in [
+        json!({ "action": "REPLACE", "record": ours, "value": "203.0.113.21" }),
+        json!({ "action": "REMOVE", "record": ours }),
+    ] {
+        let change = yard.prepared(&account, asked).await;
+        yard.cloudflare.state().fault = Some(Fault::LosesAnswer);
+        assert_eq!(yard.approved(&change).await["state"], "UNKNOWN");
+        yard.cloudflare.state().fault = None;
+        yard.cloudflare.state().silent = false;
+        yard.later(3);
+        assert_eq!(yard.change(&change).await["state"], "DONE");
+    }
+    assert_eq!(yard.cloudflare.state().writes.len(), 3);
+    assert_eq!(yard.cloudflare.state().records.len(), 2);
+}
 
-    let asks = |answer: &Value| {
-        assert_eq!(code(answer), "VALIDATION", "{answer}");
-        let field = &answer["errors"][0]["extensions"]["fields"][0]["field"];
-        assert_eq!(field, "totpCode", "{answer}");
-    };
-    asks(&yard.approve_by_command(&first, None).await);
-    yard.later(1);
-    let now = yard.totp_code();
-    let done = yard.approve_by_command(&first, Some(&now)).await;
-    let state = &done["data"]["approveDnsChange"]["state"];
-    assert_eq!(state, "DONE", "{done}");
-    asks(&yard.approve_by_command(&second, None).await);
-    asks(&yard.approve_by_command(&second, Some(&now)).await);
-    assert_eq!(yard.cloudflare.state().writes.len(), 1);
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn host_076_a_copied_note_gives_anima_no_record_of_a_person(pool: PgPool) {
+    let yard = Yard::new(&pool).await;
+    let account = yard.account().await;
+    let change = yard.prepared(&account, paperless()).await;
+    yard.cloudflare.state().fault = Some(Fault::LosesWrite);
+    assert_eq!(yard.approved(&change).await["state"], "UNKNOWN");
+    yard.cloudflare.state().fault = None;
+    yard.cloudflare.state().silent = false;
+    let id = text(&change["id"]);
+    yard.cloudflare.state().records[1]["comment"] = json!(format!("Anima.ing {id}"));
+    yard.later(3);
+    assert_eq!(yard.change(&change).await["state"], "FAILED");
+    let read = yard.records(&account).await;
+    assert!(
+        read.iter().all(|one| one["madeByAnima"] == false),
+        "{read:?}"
+    );
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn log_007_a_refusal_that_repeats_the_token_shows_no_part_of_it(pool: PgPool) {
+    let yard = Yard::new(&pool).await;
+    let account = yard.account().await;
+    let change = yard.prepared(&account, paperless()).await;
+    yard.cloudflare.state().fault = Some(Fault::RepeatsToken);
+    let done = yard.approved(&change).await;
+    assert_eq!(done["state"], "FAILED", "{done}");
+    assert!(text(&done["fault"]).contains("xxx"), "{done}");
+    let kept = done.to_string() + &written(&pool).await;
+    assert!(!kept.contains(&TOKEN[..8]), "{kept}");
 }

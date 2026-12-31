@@ -61,52 +61,6 @@ pub async fn recheck_totp(ctx: &Context<'_>, code: Option<&str>) -> async_graphq
     recheck(hub, identity, code, now).await.map_err(internal)
 }
 
-/// Asks for a new code for one decision. No code of the sign-in or of an earlier decision stands
-/// in for it, and it opens nothing else, so a program that shares the sign-in cannot wait for the
-/// person and then decide too.
-///
-/// # Errors
-///
-/// As [`recheck_totp`].
-pub async fn ask_new_code(ctx: &Context<'_>, code: Option<&str>) -> async_graphql::Result<Recheck> {
-    let hub = (
-        schema_dependency::<PgPool>(ctx)?,
-        schema_dependency::<Bus>(ctx)?,
-        schema_dependency::<Vault>(ctx)?,
-    );
-    let identity = schema_dependency::<Identity>(ctx)?;
-    let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
-    new_code(hub, identity, code, now).await.map_err(internal)
-}
-
-async fn new_code(
-    (db, bus, vault): (&PgPool, &Bus, &Vault),
-    identity: &Identity,
-    code: Option<&str>,
-    now: DateTime<Utc>,
-) -> Result<Recheck, Error> {
-    let Some(operator) = identity.operator() else {
-        return Ok(Recheck::CodeRequired);
-    };
-    let mut tx = db.begin().await?;
-    if !lock_factor_account(&mut tx, operator.id).await? {
-        return Ok(Recheck::CodeRequired);
-    }
-    let Some(code) = code else {
-        let account = store::account_by_id(&mut *tx, operator.id).await?;
-        let enrolled = account.is_some_and(|account| account.totp_secret_enc.is_some());
-        return Ok(if enrolled {
-            Recheck::CodeRequired
-        } else {
-            Recheck::NotEnrolled
-        });
-    };
-    store::lock_token_totp(&mut tx, identity.token()).await?;
-    let outcome = fresh_hosting_totp(&mut tx, (vault, bus), identity, (code, now)).await?;
-    tx.commit().await?;
-    Ok(outcome)
-}
-
 async fn recheck(
     (db, bus, vault): (&PgPool, &Bus, &Vault),
     identity: &Identity,
@@ -126,6 +80,9 @@ async fn recheck(
     };
     if account.totp_secret_enc.is_none() {
         return Ok(Recheck::NotEnrolled);
+    }
+    if !store::hold_token(&mut tx, token).await? {
+        return Ok(Recheck::SignedOut);
     }
     let passed_at = store::lock_token_totp(&mut tx, token).await?;
     if passed_at.is_some_and(|at| at <= now && now - at <= RECHECK_WINDOW) {
@@ -166,9 +123,10 @@ async fn recheck(
     Ok(outcome)
 }
 
-/// Counts a wrong code of the token; the fifth deletes the token.
+/// Counts a wrong code of the token; the fifth deletes the token. A token that is gone stays out.
 async fn wrong(conn: &mut PgConnection, token: Uuid) -> Result<Recheck, Error> {
-    if store::fail_token_totp(&mut *conn, token).await? < WRONG_CODES {
+    let count = store::fail_token_totp(&mut *conn, token).await?;
+    if count.is_some_and(|count| count < WRONG_CODES) {
         return Ok(Recheck::CodeRequired);
     }
     store::delete_token(conn, token).await?;
@@ -283,6 +241,9 @@ pub(super) async fn claim_step(
     store::pass_token_totp(conn, token, at).await?;
     Ok(true)
 }
+
+mod new_code;
+pub use new_code::{NewCode, ask_new_code};
 
 mod follow_session;
 pub(crate) use follow_session::current as current_follow_session;

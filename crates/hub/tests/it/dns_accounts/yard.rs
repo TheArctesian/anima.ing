@@ -6,7 +6,7 @@ use anima_hub::{
     router_at,
     schema::{Dependencies, build_schema},
 };
-use axum::Router;
+use axum::{Router, body::Body, http::Request};
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -91,6 +91,35 @@ impl Yard {
         text(&made["data"]["connectDnsAccount"]["id"])
     }
 
+    /// As a program that says so, with the sign-in of the person.
+    pub async fn ask_as_agent(&self, query: &str, variables: Value) -> Value {
+        let body = json!({ "query": query, "variables": variables }).to_string();
+        let declared = Request::post("/graphql")
+            .header("content-type", "application/json")
+            .header("authorization", format!("Bearer {}", self.token))
+            .header("anima-actor", "agent")
+            .body(Body::from(body))
+            .unwrap();
+        let (_, answer) = self.hub.send(declared).await;
+        serde_json::from_str(&answer).unwrap()
+    }
+
+    /// The secret of a new API key of the person.
+    pub async fn key(&self, permissions: &[&str]) -> String {
+        let query = "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
+        let input = json!({
+            "name": format!("agent-{}", permissions.len()), "scope": "WRITE", "madeFor": "USER",
+            "permissions": permissions, "expiresAt": start() + TimeDelta::days(30),
+        });
+        let made = self.ask(query, json!({ "input": input })).await;
+        text(&made["data"]["createApiKey"]["secret"])
+    }
+
+    pub async fn disconnect(&self, account: &str) -> Value {
+        let query = "mutation($id: ID!) { disconnectDnsAccount(id: $id) }";
+        self.ask(query, json!({ "id": account })).await
+    }
+
     pub async fn records(&self, account: &str) -> Vec<Value> {
         let query = "query($a: ID!, $d: ID!) { dnsRecords(account: $a, domain: $d) { \
             id madeByAnima content { kind name value ttl } } }";
@@ -122,6 +151,13 @@ impl Yard {
         crate::totp::code(&self.secret, self.hand.now())
     }
 
+    /// Every code that the hub can take now.
+    pub fn near_codes(&self) -> [String; 3] {
+        [-30, 0, 30].map(|seconds| {
+            crate::totp::code(&self.secret, self.hand.now() + TimeDelta::seconds(seconds))
+        })
+    }
+
     /// By a person in a browser.
     pub async fn approve(&self, change: &Value) -> Value {
         let (query, variables) = approval(change, None);
@@ -132,8 +168,12 @@ impl Yard {
 
     /// With the sign-in of the command, which a program can use too.
     pub async fn approve_by_command(&self, change: &Value, totp_code: Option<&str>) -> Value {
-        let (query, variables) = approval(change, totp_code);
-        self.ask(&query, variables).await
+        self.approve_with(&self.token, change, totp_code).await
+    }
+
+    pub async fn approve_with(&self, who: &str, change: &Value, code: Option<&str>) -> Value {
+        let (query, variables) = approval(change, code);
+        self.hub.post(Some(who), &query, variables).await
     }
 
     /// The state of the change after its approval.

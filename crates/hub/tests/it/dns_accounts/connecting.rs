@@ -1,6 +1,4 @@
 use anima_hub::fleet::events::process_log;
-use axum::{body::Body, http::Request};
-use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -9,23 +7,12 @@ use super::{
     yard::{Yard, paperless, text},
 };
 use crate::{
-    hub::start,
     link::control::{code, written},
     logs::Capture,
 };
 
 const DOMAINS: &str = "query($a: ID!) { dnsDomains(account: $a) { id name state owner } }";
 const ACCOUNTS: &str = "{ dnsAccounts { id label fault } }";
-
-async fn key(yard: &Yard, permissions: &[&str]) -> String {
-    let query = "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
-    let input = json!({
-        "name": format!("agent-{}", permissions.len()), "scope": "WRITE", "madeFor": "USER",
-        "permissions": permissions, "expiresAt": start() + TimeDelta::days(30),
-    });
-    let made = yard.ask(query, json!({ "input": input })).await;
-    text(&made["data"]["createApiKey"]["secret"])
-}
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn host_076_one_token_shows_every_domain_and_is_only_in_the_vault(pool: PgPool) {
@@ -133,14 +120,14 @@ async fn host_076_to_disconnect_forgets_the_token_and_no_record(pool: PgPool) {
 async fn d_23_a_key_reads_and_prepares_only_with_the_permission_and_never_decides(pool: PgPool) {
     let yard = Yard::new(&pool).await;
     let account = yard.account().await;
-    let plain = key(&yard, &[]).await;
+    let plain = yard.key(&[]).await;
     let ask = json!({ "a": account });
     let refused = yard.hub.post(Some(&plain), DOMAINS, ask.clone()).await;
     assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
     let refused = yard.prepare(&plain, &account, paperless()).await;
     assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
 
-    let agent = key(&yard, &["DNS"]).await;
+    let agent = yard.key(&["DNS"]).await;
     let read = yard.hub.post(Some(&agent), DOMAINS, ask).await;
     assert!(read["errors"].is_null(), "{read}");
     let made = yard.prepare(&agent, &account, paperless()).await;
@@ -157,31 +144,16 @@ async fn d_23_a_key_reads_and_prepares_only_with_the_permission_and_never_decide
     let refused = (yard.hub.post(Some(&agent), query, json!({ "id": account }))).await;
     assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
 
-    for (query, variables) in [(approve, exact), (query, json!({ "id": account }))] {
-        let body = json!({ "query": query, "variables": variables }).to_string();
-        let declared = Request::post("/graphql")
-            .header("content-type", "application/json")
-            .header("authorization", format!("Bearer {}", yard.token))
-            .header("anima-actor", "agent")
-            .body(Body::from(body))
-            .unwrap();
-        let (_, declared) = yard.hub.send(declared).await;
-        let declared: Value = serde_json::from_str(&declared).unwrap();
+    let connect = "mutation($i: ConnectDnsAccountInput!) { connectDnsAccount(input: $i) { id } }";
+    let input = json!({ "i": { "provider": "cloudflare", "token": SECOND_TOKEN } });
+    let decisions = [
+        (approve, exact),
+        (query, json!({ "id": account })),
+        (connect, input),
+    ];
+    for (query, variables) in decisions {
+        let declared = yard.ask_as_agent(query, variables).await;
         assert_eq!(code(&declared), "FORBIDDEN", "{declared}");
     }
     assert_eq!(yard.cloudflare.state().writes.len(), 0);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn host_076_a_key_with_too_many_proposals_does_not_stop_a_person(pool: PgPool) {
-    let yard = Yard::new(&pool).await;
-    let account = yard.account().await;
-    let key = key(&yard, &["DNS"]).await;
-    for _ in 0..50 {
-        let made = yard.prepare(&key, &account, paperless()).await;
-        assert!(made["errors"].is_null(), "{made}");
-    }
-    let refused = yard.prepare(&key, &account, paperless()).await;
-    assert_eq!(code(&refused), "CONFLICT", "{refused}");
-    yard.prepared(&account, paperless()).await;
 }

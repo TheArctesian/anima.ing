@@ -8,13 +8,14 @@ mod cloudflare;
 mod error;
 pub mod graphql;
 mod model;
+mod pace;
 mod proposal;
 mod provider;
 mod store;
 
 use std::{
     net::{IpAddr, Ipv4Addr},
-    sync::Arc,
+    sync::{Arc, PoisonError},
 };
 
 use sqlx::PgPool;
@@ -29,6 +30,7 @@ use crate::{
     },
 };
 use error::Error;
+use pace::Pace;
 
 /// Who asked, and from where.
 type Who = (Operator, ClientAddr);
@@ -49,6 +51,7 @@ pub struct DnsAccounts {
     /// One write at a time, so that nothing of this hub comes between the last look at a name and
     /// the write.
     turn: Arc<Mutex<()>>,
+    programs: Arc<std::sync::Mutex<Pace>>,
 }
 
 impl DnsAccounts {
@@ -66,6 +69,17 @@ impl DnsAccounts {
             vault,
             caller,
             turn: Arc::default(),
+            programs: Arc::default(),
+        }
+    }
+
+    /// Refuses a program that makes the hub ask the provider too often.
+    fn paced(&self, by_person: bool) -> Result<(), Error> {
+        let mut programs = (self.programs.lock()).unwrap_or_else(PoisonError::into_inner);
+        if by_person || programs.takes(self.clock.now()) {
+            Ok(())
+        } else {
+            Err(Error::Paced)
         }
     }
 

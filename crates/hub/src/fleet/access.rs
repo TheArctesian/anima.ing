@@ -59,7 +59,7 @@ pub use login::remote_sessions::{RemoteAuthPayload, sign_in_remote};
 pub use origin::{CLIENT_ORIGINS, PublicOrigin};
 pub use password::Password;
 pub use rebinding::loopback_names_layer;
-pub use recheck::{RECHECK_WINDOW, Recheck, ask_new_code, recheck_totp};
+pub use recheck::{NewCode, RECHECK_WINDOW, Recheck, ask_new_code, recheck_totp};
 pub(crate) use recheck::{current_follow_session, source_recovery_session};
 pub(crate) use recheck::{fresh_hosting_totp, lock_factor_account, lock_hosting_browser};
 pub use tokens::{Scope, TokenKind};

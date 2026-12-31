@@ -1,9 +1,16 @@
-use std::sync::{Mutex, MutexGuard};
+use std::{
+    sync::{
+        Mutex, MutexGuard,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::Duration,
+};
 
 use anima_hub::fleet::cloud_servers::providers::{Answer, Call, Caller, Method, Unreachable};
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
+use tokio::sync::{RwLock, RwLockWriteGuard};
 
 use crate::hub::start;
 
@@ -23,6 +30,8 @@ pub enum Fault {
     LosesWrite,
     /// The token may read and not write.
     ReadsOnly,
+    /// The refusal of a write repeats the token, across the end of what is kept of it.
+    RepeatsToken,
 }
 
 pub struct State {
@@ -37,19 +46,30 @@ pub struct State {
 }
 
 /// One account at Cloudflare with the domains `example.com` and `example.net`.
-pub struct FakeCloudflare(Mutex<State>);
+pub struct FakeCloudflare {
+    state: Mutex<State>,
+    /// Requests wait here while a test holds it.
+    gate: RwLock<()>,
+    /// How many requests came.
+    came: AtomicUsize,
+}
 
 impl Default for FakeCloudflare {
     fn default() -> Self {
         let mail = record(1, ("MX", "example.com", "mail.example.org"));
         let photos = record(2, ("A", "photos.example.com", "198.51.100.7"));
-        Self(Mutex::new(State {
+        let state = State {
             records: vec![mail, photos],
             writes: Vec::new(),
             fault: None,
             silent: false,
             more_domains: 0,
-        }))
+        };
+        Self {
+            state: Mutex::new(state),
+            gate: RwLock::default(),
+            came: AtomicUsize::default(),
+        }
     }
 }
 
@@ -90,7 +110,23 @@ fn page(rows: &[Value], query: &str) -> Answer {
 
 impl FakeCloudflare {
     pub fn state(&self) -> MutexGuard<'_, State> {
-        self.0.lock().unwrap()
+        self.state.lock().unwrap()
+    }
+
+    /// No request is answered while the guard is there.
+    pub async fn hold(&self) -> RwLockWriteGuard<'_, ()> {
+        self.gate.write().await
+    }
+
+    pub fn requests(&self) -> usize {
+        self.came.load(Ordering::SeqCst)
+    }
+
+    /// Waits for a request after the first `count`.
+    pub async fn asked_after(&self, count: usize) {
+        while self.requests() <= count {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
     }
 
     pub fn record_named(&self, name: &str) -> Option<Value> {
@@ -127,6 +163,10 @@ impl State {
         let sent: Value =
             (call.body.as_ref()).map_or(Value::Null, |body| serde_json::from_slice(body).unwrap());
         match self.fault {
+            Some(Fault::RepeatsToken) => {
+                let words = format!("{}{TOKEN}", "x".repeat(300 - TOKEN.len() / 2));
+                return Ok(refusal(400, &words));
+            }
             Some(Fault::ReadsOnly) => return Ok(refusal(403, "no permission")),
             Some(Fault::LosesWrite) => {
                 self.silent = true;
@@ -172,6 +212,8 @@ impl State {
 impl Caller for FakeCloudflare {
     async fn send(&self, call: Call) -> Result<Answer, Unreachable> {
         let path = call.url.strip_prefix(API).expect("only Cloudflare");
+        self.came.fetch_add(1, Ordering::SeqCst);
+        let _open = self.gate.read().await;
         let mut state = self.state();
         let bearers = [TOKEN, SECOND_TOKEN].map(|token| format!("Bearer {token}"));
         let signed = (call.headers.iter()).any(|(name, value)| {

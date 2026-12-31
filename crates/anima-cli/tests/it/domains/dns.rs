@@ -156,7 +156,13 @@ async fn host_076_only_an_answer_at_a_terminal_approves_a_change() {
 #[tokio::test]
 async fn host_076_the_command_asks_for_a_code_only_when_the_hub_does() {
     let hub = FakeHub::start().await;
-    hub.answer("DnsChange", data(json!({ "dnsChange": change("WAITING") })));
+    let mut replaced = change("WAITING");
+    replaced["action"] = json!("REPLACE");
+    replaced["before"] = content();
+    replaced["after"]["value"] = json!("203.0.113.21");
+    replaced["after"]["ttl"] = json!(300);
+    replaced["after"]["proxied"] = json!(true);
+    hub.answer("DnsChange", data(json!({ "dnsChange": replaced })));
     let field = json!([{ "field": "totpCode", "message": "Give a new code." }]);
     let asks = json!({ "errors": [{ "message": "Give a new code.",
                        "extensions": { "code": "VALIDATION", "fields": field } }] });
@@ -175,6 +181,12 @@ async fn host_076_the_command_asks_for_a_code_only_when_the_hub_does() {
     let (code, screen) = terminal.finish().await;
     assert_eq!(code, 0, "{screen}");
     assert!(!screen.contains("123456"), "{screen}");
+    for part in [
+        "203.0.113.20 (automatic TTL, visitors see this value)",
+        "203.0.113.21 (TTL 300 s, through the provider)",
+    ] {
+        assert!(screen.contains(part), "{screen}");
+    }
     let sent = hub.seen().pop().expect("a request").variables;
     assert_eq!(sent["input"]["totpCode"], "123456");
 }
