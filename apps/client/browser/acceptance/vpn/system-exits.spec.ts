@@ -21,30 +21,34 @@ function installExit({ origin, theme }: { origin: string; theme: string }) {
   Reflect.set(window, 'exitActions', actions);
   let regions = 0;
   let checks = 0;
+  function handleExit(input?: string) {
+    if (input === 'status') {
+      const stage = Number(sessionStorage.getItem('sample'));
+      if (!stage) return { action: 'stop', value: '' };
+      const traffic = { seconds: stage * 2, latency: 17, download: stage * 4096, upload: stage * 2048, address: '' };
+      return { action: 'connect', value: 'Workshop', traffic };
+    }
+    actions.push('exit:' + String(input));
+    if (input === 'diagnostics' && ++checks === 2) return { action: 'stop', value: 'Synthetic routes checked.' };
+    throw new Error('Routing service unavailable');
+  }
+
+  function handleProvider(input?: string) {
+    const request = JSON.parse(input ?? '{}') as { action: string; region?: string };
+    actions.push('provider:' + request.action);
+    if (request.action === 'regions' && ++regions === 2) return [{ city: 'Amsterdam', country: 'NL', id: 'ams' }];
+    if (request.action === 'quotes' && request.region === 'ams') return [{ id: 'sample', monthly_cost: 7 }];
+    throw new Error('Provider unavailable');
+  }
+
   shell.invoke = async (name, args) => {
     if (name === 'link_status') return { joined: true, state: 'up', publicKey: 'fixture-local', path: 'direct' };
-    if (name === 'link_exit') {
-      if (args?.action === 'status') {
-        const stage = Number(sessionStorage.getItem('sample'));
-        if (!stage) return { action: 'stop', value: '' };
-        const traffic = { seconds: stage * 2, latency: 17, download: stage * 4096, upload: stage * 2048, address: '' };
-        return { action: 'connect', value: 'Workshop', traffic };
-      }
-      actions.push('exit:' + String(args?.action));
-      if (args?.action === 'diagnostics' && ++checks === 2) return { action: 'stop', value: 'Synthetic routes checked.' };
-      throw new Error('Routing service unavailable');
-    }
+    if (name === 'link_exit') return handleExit(args?.action);
     if (name === 'cloud_hub_vpn') {
       actions.push('availability');
       return { version: 1, reason: 'inventory_unavailable' };
     }
-    if (name === 'exit_cloud') {
-      const request = JSON.parse(args?.request ?? '{}') as { action: string; region?: string };
-      actions.push('provider:' + request.action);
-      if (request.action === 'regions' && ++regions === 2) return [{ city: 'Amsterdam', country: 'NL', id: 'ams' }];
-      if (request.action === 'quotes' && request.region === 'ams') return [{ id: 'sample', monthly_cost: 7 }];
-      throw new Error('Provider unavailable');
-    }
+    if (name === 'exit_cloud') return handleProvider(args?.request);
     if (name === 'cloud_vpn_operation' || name === 'link_join') {
       actions.push(name);
       throw new Error('Unexpected operation');
