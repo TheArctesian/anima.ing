@@ -1,14 +1,11 @@
-//! A stop that ends each thread below the thread of the launch (WKS-058), through the real runner and
-//! holder: the child that runs ends, and the child whose start still waits never starts.
-
-use std::{
-    os::unix::fs::PermissionsExt as _,
-    path::{Path, PathBuf},
-};
+//! The stop of a launch with each thread below it (WKS-058), from the hub through the real runner and holder.
 
 use agent_threads::control::RunState;
 
-use super::super::side_chat::tree_messages::{START, answer, idle, rows, until};
+use super::super::{
+    runner::Client,
+    side_chat::tree_messages::{rows, until},
+};
 use super::*;
 
 pub(super) const STOP: &str = "stop-everything";
@@ -36,55 +33,26 @@ pub(super) async fn control(State(hub): State<Hub>, Json(body): Json<Value>) -> 
     StatusCode::NO_CONTENT
 }
 
-/// The agent whose credential is `credential` starts a child of `program`; the call waits for it.
-fn starts(
-    credential: PathBuf,
-    program: &'static str,
-    folder: &Path,
-) -> tokio::task::JoinHandle<Result<Value, String>> {
-    let brief =
-        json!({"brief": "child brief", "program": program, "place": "folder", "folder": folder});
-    tokio::task::spawn_blocking(move || answer(&credential, START, &brief))
-}
-
 #[tokio::test]
-async fn wks_058_a_stop_of_the_whole_tree_ends_the_children_and_calls_off_a_start() {
-    let (kit, _home, folder, hub, serving) = fixture(None).await;
+async fn wks_058_the_stop_of_the_whole_tree_goes_from_the_hub_to_the_agent_of_the_launch() {
+    let (kit, _home, _folder, hub, serving) = fixture(None).await;
     wait_for(&hub, |launch| launch.receipts == 2).await;
+    let launched = hub.0.lock().unwrap().runner.expect("the launched thread");
     let mut client = kit.client().await;
-    let credential = kit.credential();
-    let child = starts(credential.clone(), "claude_code", &folder);
-    let child = child.await.unwrap().expect("a child starts");
-    let child: Uuid = serde_json::from_value(child["thread"].clone()).unwrap();
-    idle(&mut client, child).await;
-    // The second child waits for the version of its program.
-    let (asked, released) = (
-        folder.join("version-asked"),
-        folder.join("version-released"),
-    );
-    let codex = kit.program("codex");
-    let script = format!(
-        "#!/bin/sh\ntouch '{}'\nwhile [ ! -e '{}' ]; do sleep 0.05; done\necho 'codex-cli 0.174.0'\n",
-        asked.display(),
-        released.display()
-    );
-    std::fs::write(&codex, script).unwrap();
-    std::fs::set_permissions(&codex, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let late = starts(credential, "codex", &folder);
-    until("the version is asked", async || asked.exists()).await;
+    let state = async |client: &mut Client| {
+        let rows = rows(client).await;
+        rows.iter()
+            .find(|row| row.id == launched)
+            .map(|row| row.state)
+    };
+    assert_eq!(state(&mut client).await, Some(RunState::Idle));
 
     hub.0.lock().unwrap().stop = Stop::Asked;
     wait_for(&hub, |launch| launch.stop == Stop::Recorded).await;
-    std::fs::write(released, "").unwrap();
 
-    assert!(late.await.unwrap().is_err(), "its parent ended");
-    until("each program ended", async || {
-        rows(&mut client)
-            .await
-            .iter()
-            .all(|row| row.state == RunState::Stopped)
+    until("the agent of the launch ended", async || {
+        state(&mut client).await == Some(RunState::Stopped)
     })
     .await;
-    assert_eq!(rows(&mut client).await.len(), 2, "no third thread");
     serving.abort();
 }

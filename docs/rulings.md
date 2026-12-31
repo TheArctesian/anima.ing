@@ -11057,6 +11057,7 @@ It decides, under CON-001:
    older Anima.ing the threads below continue, and the answer names them.
 
 It does not decide: a push of the code to GitHub or a merge into `dev`, WK10, WK11 or a release. WK9 has its own security read (THR-285).
+
 ## R-995 — The application shows the payment card and leads to the page that changes it
 
 Operator, 2026-12-30, in chat: "build it if it isn't already in the app to add in a credit card". The words were relayed to the session that

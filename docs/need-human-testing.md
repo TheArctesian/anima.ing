@@ -15445,8 +15445,9 @@ What the gates do not cover: a real agent program that ends in the middle of its
 5. Leave it disconnected for more than 20 minutes, then connect it. Expected: in one minute its agent program ends.
 6. Start a thread yourself at a computer, link it to a piece, let it work and run the command. Expected: "Stop it at its computer" names it,
    and it goes on.
-7. Ask an agent of a piece to start two agents of its own with its Anima.ing tools. While the three work, run the command. Expected: "Stop sent"
-   names the three. In one minute none of the three programs runs.
+
+Not in these steps: the end of the threads below an agent (WKS-058). An agent that the hub starts does not have the tools that start them yet,
+so there is nothing to see. The task that gives it these tools (TH193) adds that step.
 
 Result: Open.
 

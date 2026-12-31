@@ -67,33 +67,4 @@ async fn ended(mut frames: mpsc::Receiver<String>) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn wks_058_only_the_word_of_the_holder_says_that_a_thread_ended() {
-        for (outcome, said) in [
-            (Outcome::Stopped { all_ended: true }, true),
-            (Outcome::Stopped { all_ended: false }, false),
-            (
-                Outcome::Refused {
-                    why: Refusal::NotRunning,
-                },
-                true,
-            ),
-            (
-                Outcome::Refused {
-                    why: Refusal::Holder,
-                },
-                false,
-            ),
-        ] {
-            let (caller, frames) = socket::internal_caller();
-            caller.answer(outcome);
-            assert_eq!(ended(frames).await, said);
-        }
-        let (caller, frames) = socket::internal_caller();
-        drop(caller);
-        assert!(!ended(frames).await);
-    }
-}
+mod tests;

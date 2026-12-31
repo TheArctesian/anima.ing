@@ -61,3 +61,55 @@ pub(super) struct Asking {
     /// The thread that asked for it ended with its tree (WKS-058): it does not start.
     pub(super) called_off: bool,
 }
+
+#[cfg(test)]
+mod tests {
+    use agent_threads::control::Action;
+    use agent_threads::drive::{Mode, Program};
+
+    use super::*;
+    use crate::threads::runner::socket;
+
+    fn asking(parent: Option<Uuid>) -> Asking {
+        let mut new = NewThread::of(Action::Start {
+            provider_address: None,
+            program: Program::Codex,
+            folder: PathBuf::from("/w"),
+            mode: Mode::Ask,
+            model: None,
+            effort: None,
+            speed: None,
+            prompt: "go".to_owned(),
+            program_path: None,
+            draft: None,
+            attachments: Vec::new(),
+            worktree: false,
+            base: None,
+            profile: None,
+        })
+        .expect("a start");
+        new.tree.parent = parent;
+        Asking {
+            new,
+            back: socket::internal_caller().0,
+            path: PathBuf::from("/w/codex"),
+            copies: Vec::new(),
+            id: None,
+            called_off: false,
+        }
+    }
+
+    #[test]
+    fn wks_058_only_a_start_that_a_thread_of_the_tree_asked_for_is_called_off() {
+        let (ending, other) = (Uuid::from_u128(1), Uuid::from_u128(2));
+        let mut asks = Asks::default();
+        for (id, parent) in [(0, Some(ending)), (1, Some(other)), (2, None)] {
+            asks.open.insert(id, asking(parent));
+        }
+        asks.making.insert(Uuid::nil(), asking(Some(ending)));
+        asks.call_off(|parent| parent == ending);
+        let open: Vec<bool> = asks.open.values().map(|start| start.called_off).collect();
+        assert_eq!(open, [true, false, false]);
+        assert!(asks.making[&Uuid::nil()].called_off, "its worktree is made");
+    }
+}

@@ -39,22 +39,6 @@ impl RemoteKit {
     pub(super) async fn client(&self) -> Client {
         self.kit.client().await
     }
-
-    /// The credential of the tools of its tree of the one agent that runs.
-    pub(super) fn credential(&self) -> PathBuf {
-        let folder = std::fs::read_dir(self.kit.threads().join("tree-credentials")).unwrap();
-        let mut files = folder.map(|file| file.unwrap().path());
-        files
-            .find(|file| {
-                let name = file.file_name().unwrap().to_string_lossy();
-                name.starts_with("root-")
-            })
-            .expect("a credential")
-    }
-
-    pub(super) fn program(&self, name: &str) -> PathBuf {
-        self.kit.path("bin").join(name)
-    }
 }
 
 type Fixture = (RemoteKit, Home, PathBuf, Hub, tokio::task::JoinHandle<()>);
