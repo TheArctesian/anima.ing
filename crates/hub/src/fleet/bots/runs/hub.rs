@@ -106,6 +106,10 @@ async fn prepare(running: &Running, bot: &Bot) -> Result<Option<Ready>, Error> {
     let Some(picked) = given::pick(running, bot).await? else {
         return Ok(None);
     };
+    // A bot on any computer whose oldest trigger changed since the pick of the machine (WKS-049).
+    if picked.lead.is_some() {
+        return Ok(None);
+    }
     let run = Uuid::now_v7();
     let Some(random) = (running.random)() else {
         return Ok(None);

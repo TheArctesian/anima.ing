@@ -44,9 +44,13 @@ use sqlx::PgPool;
 use tokio::{task::JoinHandle, time::MissedTickBehavior};
 use uuid::Uuid;
 
+pub use self::anywhere::{
+    Launched, PieceStarts, Queued, Spot, System, launched, piece_prompt_fits,
+};
 pub use self::by_hand::{ByHand, run_by_hand};
 pub use self::compose::HUB_PROMPT_MOST;
 pub use self::forge::{Forge, Live, Posted, PushToken, Repository, Unreached, Wanted};
+pub use self::given::{LeadCause, Leads, LeadsFailed, Led};
 use super::{
     Error,
     model::{Bot, Place, Program, Reason, RunReason, TriggerOutcome},
@@ -80,6 +84,8 @@ pub struct Running {
     pub forge: Arc<dyn Forge>,
     /// The facts of the nodes, which the wiring reads from their domains.
     pub nodes: Arc<dyn Nodes>,
+    /// The workstreams that a bot leads, which the wiring reads from their domain.
+    pub leads: Arc<dyn Leads>,
     pub clock: Arc<dyn Clock>,
     /// 16 random bytes from the random source of the OS, for each mark of a fence; `None` when
     /// the source fails, and then no run starts.
@@ -107,6 +113,22 @@ pub struct Starter {
 
 /// When the hub last asked the runner to install each program.
 type Installs = Mutex<HashMap<anima_runner_channel::message::Program, DateTime<Utc>>>;
+
+/// Whether the account that `device` uses for `program` is Limited at `now`; `None` when its limits
+/// cannot be read.
+async fn limited_on(
+    nodes: &dyn Nodes,
+    (device, program): (DeviceId, Program),
+    now: DateTime<Utc>,
+) -> Option<bool> {
+    match nodes.windows(device, program).await {
+        Ok(windows) => Some(choice::limited(&windows, now).is_some()),
+        Err(error) => {
+            tracing::warn!(job = "bot_runs", %error, "the limits of an account were not read");
+            None
+        }
+    }
+}
 
 impl Starter {
     #[must_use]
@@ -226,13 +248,7 @@ impl Starter {
         let Some(device) = device else {
             return Ok(Some(false));
         };
-        match self.running.nodes.windows(device, program).await {
-            Ok(windows) => Ok(Some(choice::limited(&windows, now).is_some())),
-            Err(error) => {
-                tracing::warn!(job = "bot_runs", %error, "the limits of an account were not read");
-                Ok(None)
-            }
-        }
+        Ok(limited_on(self.running.nodes.as_ref(), (device, program), now).await)
     }
 
     /// Settles the run of `bot` when it ended: a run on the hub that no task follows (the hub

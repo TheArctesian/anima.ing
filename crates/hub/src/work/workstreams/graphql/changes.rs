@@ -29,7 +29,7 @@ use crate::{
     work::{
         projects,
         workstreams::{
-            self, Error, definition, facts,
+            self, Error, definition, facts, lead,
             model::{self, Course, Definition},
             trail,
         },
@@ -291,5 +291,31 @@ impl Mutation {
         let (workstream, decision) = decided.map_err(to_graphql)?;
         finish(ctx, tx, trail::question_decided(workstream.id, &decision)).await?;
         Ok(decision.into())
+    }
+
+    /// Writes to the lead, which its next run gets (WKS-048).
+    #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the K1 root takes these arguments"
+    )]
+    async fn tell_workstream_lead(
+        &self,
+        ctx: &Context<'_>,
+        workstream: ID,
+        request: ID,
+        text: String,
+    ) -> Result<Workstream> {
+        let now = person(ctx)?;
+        let of = workstream_id("workstream", &workstream)?;
+        let request: Uuid = request.parse().map_err(|_| bad_id("request"))?;
+        let mut tx = begin(ctx).await?;
+        let told = lead::telling::tell(&mut tx, (of, request), &text, now).await;
+        let (workstream, added) = told.map_err(to_graphql)?;
+        let answer = shown(&mut tx, workstream).await?;
+        if added {
+            finish(ctx, tx, trail::lead_told(of, request)).await?;
+        }
+        Ok(answer)
     }
 }

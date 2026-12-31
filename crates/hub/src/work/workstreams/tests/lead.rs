@@ -1,7 +1,9 @@
 //! Which calls of the lead a workstream permits (WKS-014, WKS-015, WKS-017).
 
 mod calls;
+mod news;
 mod reading;
+mod starting;
 
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
@@ -135,6 +137,10 @@ fn each_call(piece: u128) -> Vec<(&'static str, Value)> {
             "anima_workstream_summary_write",
             json!({ "text": "Two pieces are done." }),
         ),
+        (
+            "anima_workstream_start_piece",
+            json!({ "key": "start-1", "piece": piece, "needs": "linux" }),
+        ),
     ]
 }
 
@@ -207,7 +213,7 @@ fn wks_014_a_piece_that_ended_cannot_be_proposed_for_a_drop() {
 #[test]
 fn wks_014_a_lead_that_repeats_itself_cannot_fill_the_workstream() {
     let mut own = workstream(Level::FullAuto, Course::Active);
-    let [_, propose, _, _, ask, _] = <[_; 6]>::try_from(each_call(1)).unwrap().map(read);
+    let [_, propose, _, _, ask, _, _] = <[_; 7]>::try_from(each_call(1)).unwrap().map(read);
     own.pieces = vec![piece(1, Standing::Accepted)];
     own.pieces
         .extend((2..=PROPOSED_MAX as u128).map(|id| piece(id, Standing::Proposed)));

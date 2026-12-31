@@ -21,6 +21,7 @@ const MOVE: &str = "anima_workstream_piece_move";
 const PROPOSE_DROP: &str = "anima_workstream_piece_propose_drop";
 const ASK: &str = "anima_workstream_question_ask";
 const SUMMARISE: &str = "anima_workstream_summary_write";
+const START: &str = "anima_workstream_start_piece";
 
 const KEY_MAX: usize = 64;
 /// The most characters of `serves`, a reason, a question and a recommendation.
@@ -51,6 +52,24 @@ pub enum Call {
     Summarise {
         text: String,
     },
+    Start(Start),
+}
+
+/// The start of an agent for an accepted piece (WKS-051). The hub picks the computer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Start {
+    /// As [`Proposal::key`].
+    pub key: String,
+    pub piece: WorkstreamPieceId,
+    pub needs: Option<Needs>,
+}
+
+/// What a piece needs of its computer (WKS-052): a fixed list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Needs {
+    Macos,
+    Linux,
 }
 
 /// A piece that the lead proposes. The person accepts it (WKS-010).
@@ -131,6 +150,14 @@ struct AskInput {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct StartInput {
+    key: String,
+    piece: String,
+    needs: Option<Needs>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct SummaryInput {
     text: String,
 }
@@ -148,6 +175,7 @@ pub fn parse(name: &str, arguments: Option<Value>) -> Result<Call, BadCall> {
         PROPOSE_DROP => propose_drop(input(arguments)?),
         ASK => ask(input(arguments)?),
         SUMMARISE => summarise(input(arguments)?),
+        START => start(input(arguments)?),
         _ => Err(BadCall::Tool),
     }
 }
@@ -234,6 +262,18 @@ fn ask(input: AskInput) -> Result<Call, BadCall> {
     }))
 }
 
+fn start(input: StartInput) -> Result<Call, BadCall> {
+    let mut refusals = Refusals::default();
+    refusals.note("key", line_refusal(&input.key, KEY_MAX));
+    let piece = refusals.id("piece", &input.piece);
+    let piece = refusals.into_result(piece).map_err(BadCall::Fields)?;
+    Ok(Call::Start(Start {
+        key: input.key,
+        piece: piece.ok_or(BadCall::Arguments)?,
+        needs: input.needs,
+    }))
+}
+
 fn summarise(input: SummaryInput) -> Result<Call, BadCall> {
     let mut refusals = Refusals::default();
     refusals.note("text", written(&input.text, SUMMARY_MAX));
@@ -284,6 +324,11 @@ pub fn list() -> Value {
         tool(SUMMARISE, "Replace the summary of the workstream: what was finished, what waits for the person and what is next.", &json!({
             "text": { "type": "string", "maxLength": SUMMARY_MAX },
         }), &["text"]),
+        tool(START, "Start an agent on a piece that the person accepted. Anima selects the computer and gives the agent the brief, the piece and its decisions. You are started again when the agent stops.", &json!({
+            "key": key,
+            "piece": piece,
+            "needs": { "type": "string", "enum": ["macos", "linux"], "description": "The system that the work needs. Leave it out when each computer can do it." },
+        }), &["key", "piece"]),
     ]})
 }
 

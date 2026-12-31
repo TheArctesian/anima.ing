@@ -190,6 +190,7 @@ impl Linked {
     pub(super) fn fact(&self) -> Option<pieces::PullRequest> {
         self.seen.as_ref().map(|seen| match seen {
             Seen::Open { ready } => pieces::PullRequest::Open { ready: *ready },
+            Seen::Failed => pieces::PullRequest::Open { ready: false },
             Seen::Closed => pieces::PullRequest::Closed,
             Seen::Merged(_) if self.finishes => pieces::PullRequest::Merged,
             Seen::Merged(_) => pieces::PullRequest::MergedElsewhere,
@@ -223,6 +224,8 @@ pub enum Seen {
         /// GitHub says CLEAN: no conflict, and the checks passed.
         ready: bool,
     },
+    /// Open: its checks ended, and one of them failed.
+    Failed,
     Closed,
     Merged(Merged),
 }
@@ -233,6 +236,7 @@ impl Seen {
         match self {
             Self::Open { ready: false } => "open",
             Self::Open { ready: true } => "ready",
+            Self::Failed => "failed",
             Self::Closed => "closed",
             Self::Merged(_) => "merged",
         }
@@ -242,6 +246,7 @@ impl Seen {
         match (word, merged) {
             ("open", None) => Some(Self::Open { ready: false }),
             ("ready", None) => Some(Self::Open { ready: true }),
+            ("failed", None) => Some(Self::Failed),
             ("closed", None) => Some(Self::Closed),
             ("merged", Some(merged)) => Some(Self::Merged(merged)),
             _ => None,

@@ -97,3 +97,17 @@ pub(in crate::fleet) async fn approve(
         .bind(owner.device).bind(owner.account).bind(digest).execute(db).await?;
     Ok(result.rows_affected() == 1)
 }
+
+/// Whether the last offer of `device` says that it can give a run the tools of a lead (WKS-049).
+pub(in crate::fleet) async fn gives_lead_tools(
+    db: &PgPool,
+    device: uuid::Uuid,
+) -> Result<bool, sqlx::Error> {
+    let given: Option<bool> = sqlx::query_scalar(
+        "SELECT enabled AND lead_tools FROM agent_threads.start_offers WHERE device_id = $1",
+    )
+    .bind(device)
+    .fetch_optional(db)
+    .await?;
+    Ok(given.unwrap_or(false))
+}

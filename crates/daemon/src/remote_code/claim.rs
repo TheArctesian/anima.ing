@@ -157,6 +157,8 @@ impl<'a> Advertised<'a> {
             #[serde(skip_serializing_if = "<[String]>::is_empty")]
             missing_tools: &'a [String],
             native_profile: u8,
+            /// It can give a run the tools of the lead of a workstream (WKS-049).
+            lead_tools: bool,
         }
         let wire = ClaimWire {
             device: self.base.device,
@@ -180,6 +182,7 @@ impl<'a> Advertised<'a> {
             } else {
                 u8::from(cfg!(target_os = "macos"))
             },
+            lead_tools: self.threads == Switch::On && cfg!(unix),
         };
         let bytes = zeroize::Zeroizing::new(serde_json::to_vec(&wire).ok()?);
         (bytes.len() <= LIMIT).then_some(bytes)
@@ -235,6 +238,10 @@ mod tests {
         let mut advert = Advertised::new(&base, Switch::Off, Switch::On, &targets);
         let before: Value = serde_json::from_slice(&advert.encode().unwrap()).unwrap();
         assert!(before.get("threadModels").is_none());
+        assert_eq!(before["leadTools"], true, "WKS-049");
+        let off = Advertised::new(&base, Switch::Off, Switch::Off, &targets);
+        let off: Value = serde_json::from_slice(&off.encode().unwrap()).unwrap();
+        assert_eq!(off["leadTools"], false);
         advert.pack_models(&[
             json!({"id":"@ollama/test", "path":"/secret"}),
             json!({"id":"@ollama/test"}),

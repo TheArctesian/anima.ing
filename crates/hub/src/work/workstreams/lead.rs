@@ -4,17 +4,25 @@
 //! transaction, and [`reading`] is the text that the lead reads. The rest is pure.
 //!
 //! No tool answers a question, accepts, drops or finishes a piece, or changes the level: these are
-//! the word of the person. No tool starts or merges a piece yet (WK5, WK10).
+//! the word of the person. [`starting`] starts the agent of a piece. No tool merges a piece yet (WK10).
 
 pub mod calls;
 mod doing;
 mod fitted;
+pub mod news;
 mod pace;
+pub mod pulls;
 pub(super) mod reading;
 mod room;
 pub mod runs;
+pub(super) mod starting;
+pub mod telling;
+pub mod waking;
 
-use self::{calls::Call, reading::ended};
+use self::{
+    calls::{Call, Start},
+    reading::ended,
+};
 use super::model::{Course, Piece, Standing, Workstream};
 use crate::ids::WorkstreamPieceId;
 
@@ -69,7 +77,8 @@ pub fn refusal(workstream: &Workstream, call: &Call) -> Option<Refused> {
                 .filter(|one| one.answer.is_none());
             (open.count() >= QUESTIONS_MAX).then_some(Refused::ManyQuestions)
         }
-        Call::Read | Call::Move { .. } | Call::Summarise { .. } => None,
+        // `starting` has the rules of a start: they need what the threads do.
+        Call::Read | Call::Move { .. } | Call::Summarise { .. } | Call::Start(_) => None,
     }
 }
 
@@ -79,7 +88,7 @@ fn names(call: &Call) -> Vec<WorkstreamPieceId> {
         Call::Read | Call::Summarise { .. } => Vec::new(),
         Call::Propose(proposal) => proposal.outline.waits_for.clone(),
         Call::Move { piece, after } => std::iter::once(*piece).chain(*after).collect(),
-        Call::ProposeDrop { piece, .. } => vec![*piece],
+        Call::ProposeDrop { piece, .. } | Call::Start(Start { piece, .. }) => vec![*piece],
         Call::Ask(question) => question.pieces.clone(),
     }
 }
