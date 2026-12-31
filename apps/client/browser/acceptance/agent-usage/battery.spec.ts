@@ -87,6 +87,17 @@ for (const width of [390, 800, 1280]) {
         await expect(header).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         await readings(hub, header);
+        if (phone) {
+          await tab.press('Tab');
+          await header.getByRole('button').focus();
+          const panel = page.getByRole('status', { name: 'Sessions of mac-mini' });
+          await expect(panel).toBeVisible();
+          await expect.poll(() => panel.evaluate(element => {
+            const bounds = element.getBoundingClientRect();
+            return bounds.left >= 0 && bounds.right <= innerWidth && element.scrollWidth <= element.clientWidth;
+          })).toBe(true);
+          await page.screenshot({ path: test.info().outputPath('phone-sessions.png'), animations: 'disabled', scale: 'css' });
+        }
         const other = table.getByRole('rowheader').filter({ hasText: 'gpu-box' });
         await expect(other).toBeVisible();
         await expect(other.getByRole('meter')).toHaveCount(0);
