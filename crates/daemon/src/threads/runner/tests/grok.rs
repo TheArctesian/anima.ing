@@ -133,3 +133,25 @@ fn th119_permissions_of_a_different_session_are_never_presented() {
     assert!(steps.contains(&Step::EndProgram));
     assert_eq!(super::asked(&steps), Vec::<uuid::Uuid>::new());
 }
+
+#[test]
+fn th119_a_record_of_before_the_shared_driver_restores_its_grok_session() {
+    let mut record = serde_json::to_value(ready().saved()).expect("record");
+    assert_eq!(
+        record["grok"],
+        json!({"session":"session-1","turn":"grok-turn-1","last":1,"ready":true,"setup":null,"text":""}),
+        "an older runner reads this field"
+    );
+    record["grok"]["last"] = json!(8);
+    record["grok"]["turn"] = json!("grok-turn-8");
+    let mut restored = Thread::restore(serde_json::from_value(record).expect("old record"), None);
+    assert_eq!(restored.recovered(), Vec::<Step>::new());
+    assert_eq!(restored.row.state, RunState::Working);
+    let steps = reply(
+        &mut restored,
+        "grok-turn-8",
+        &json!({"stopReason":"end_turn"}),
+    );
+    assert_eq!(writes(&steps), Vec::<Value>::new());
+    assert_eq!(restored.row.state, RunState::Idle);
+}

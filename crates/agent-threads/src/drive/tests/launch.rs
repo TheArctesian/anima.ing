@@ -122,3 +122,18 @@ fn thr_069_a_claude_thread_gets_only_the_file_of_its_tree_server() {
     codex.mcp_config = Some(file);
     assert_eq!(codex.invocation().expect("absolute").args, ["app-server"]);
 }
+
+#[test]
+fn thr_214_the_record_names_only_the_modes_that_a_start_takes() {
+    let modes = |program: Program| program.capabilities().modes;
+    assert_eq!(
+        modes(Program::ClaudeCode),
+        [Mode::Ask, Mode::AcceptEdits, Mode::Plan, Mode::FullAccess]
+    );
+    assert_eq!(
+        modes(Program::Codex),
+        [Mode::Ask, Mode::AcceptEdits, Mode::FullAccess],
+        "TH105"
+    );
+    assert_eq!(modes(Program::Grok), [Mode::Ask, Mode::FullAccess]);
+}

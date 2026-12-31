@@ -1,4 +1,4 @@
-//! The protocols by which the thread runner drives Claude Code and Codex (THR-020, THR-021 of
+//! The protocols by which the thread runner drives Claude Code, Codex and the programs that speak ACP (THR-020, THR-021 of
 //! `docs/proposals/agent-threads.md`; measured in TH10 and TH18).
 //!
 //! Pure: this module builds the command line of a program, writes the lines that go to its
@@ -13,11 +13,11 @@
 //!   stops the turn when it could wait for an answer (THR-046).
 
 mod account;
+pub mod acp;
 mod claude_in;
 mod claude_out;
 mod codex_in;
 mod codex_out;
-pub mod grok;
 mod launch;
 mod lists;
 mod prompt;
@@ -34,7 +34,10 @@ pub use claude_in::ClaudeInput;
 pub use claude_out::{ClaudeDecoder, ClaudeUsageScope};
 pub use codex_in::{CodexInput, CodexMethod, CodexPlace, CodexTurn, KeptFolder, TurnSettings};
 pub use codex_out::CodexDecoder;
-pub use launch::{Effort, Invocation, Launch, Mode, Model, Program, SessionStart};
+pub use launch::{
+    Capabilities, Control, Effort, Held, Invocation, Launch, Mode, Model, Program, Protocol,
+    SessionStart,
+};
 pub use lists::commands::{
     CommandLists, CommandRow, MOST_ROWS, Run, SkillRow, claude_commands, claude_file, codex_skills,
 };

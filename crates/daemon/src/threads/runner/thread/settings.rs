@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use agent_threads::control::{Refusal, RunState};
+use agent_threads::drive::acp::Setting;
 use agent_threads::drive::{ClaudeInput, DriveEvent, Effort, Mode, Model, ProgramRequestId};
 use serde::{Deserialize, Serialize};
 
@@ -90,7 +91,7 @@ impl Thread {
             return Err(Refusal::NotRunning);
         }
         match &self.driver {
-            Driver::Grok(_) => self.grok_changes(&changes),
+            Driver::Acp(_) => self.acp_changes(&changes),
             Driver::Codex(_) if changes.mode == Some(Mode::Plan) => Err(cannot(
                 "Codex has no plan mode that the runner can set: choose a different mode.",
             )),
@@ -109,54 +110,43 @@ impl Thread {
         }
     }
 
-    fn grok_changes(&mut self, changes: &Changes) -> Result<Vec<Step>, Refusal> {
-        let Driver::Grok(grok) = &self.driver else {
+    fn acp_changes(&mut self, changes: &Changes) -> Result<Vec<Step>, Refusal> {
+        let Driver::Acp(acp) = &self.driver else {
             unreachable!()
         };
         if changes.mode.is_some() || changes.speed.is_some() {
-            return Err(cannot(
-                "Start a new Grok thread to change permissions; choose Grok Fast as a model.",
-            ));
+            return Err(cannot(acp.agent().fixed));
         }
-        if !grok.saved.ready || grok.saved.turn.is_some() || !self.asked.claude.is_empty() {
-            return Err(cannot(
-                "Wait for Grok to finish before changing its model or effort.",
-            ));
+        let agent = acp.agent();
+        if acp.busy() || !self.asked.claude.is_empty() {
+            return Err(cannot(&format!(
+                "Wait for {} to finish before changing its model or effort.",
+                agent.name
+            )));
         }
-        let Some(session) = grok.saved.session.clone() else {
+        let Some(session) = acp.saved.session.clone() else {
             return Err(Refusal::NotRunning);
         };
         let mut steps = Vec::new();
-        let parts = [
-            (
-                "model",
-                changes
-                    .model
-                    .as_ref()
-                    .map(|model| model.as_str().to_owned()),
-                Changes {
-                    model: changes.model.clone(),
-                    ..Changes::default()
-                },
-            ),
-            (
-                "reasoning_effort",
-                changes.effort.map(|effort| effort.as_str().to_owned()),
-                Changes {
-                    effort: changes.effort,
-                    ..Changes::default()
-                },
-            ),
-        ];
-        for (key, value, part) in parts {
-            if let Some(value) = value {
-                self.asked.last += 1;
-                let id = format!("grok-change-{}", self.asked.last);
-                steps.push(Step::Write(agent_threads::drive::grok::configure(
-                    &id, &session, key, &value,
-                )));
-                self.asked.claude.insert(id, part);
-            }
+        let model = changes.model.as_ref().map(|model| {
+            let part = Changes {
+                model: Some(model.clone()),
+                ..Changes::default()
+            };
+            (Setting::Model(model.as_str()), part)
+        });
+        let effort = changes.effort.map(|effort| {
+            let part = Changes {
+                effort: Some(effort),
+                ..Changes::default()
+            };
+            (Setting::Effort(effort), part)
+        });
+        for (setting, part) in model.into_iter().chain(effort) {
+            self.asked.last += 1;
+            let id = agent.change_id(self.asked.last);
+            steps.push(Step::Write(agent.configure(&id, &session, setting)));
+            self.asked.claude.insert(id, part);
         }
         Ok(steps)
     }
