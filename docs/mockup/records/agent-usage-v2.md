@@ -33,3 +33,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). Frame 4 shows Agent usage with Refresh and Close. By source, AgentUsageModal uses Modal directly. The new keyboard cue belongs to ConfirmModal, defaults off and applies to marked buttons only. The Web Settings captures at `3715459b4b` show Cancel outlined on the opaque Delete Dashboard dialog. They do not show the Agent usage dialog or verify its charts.
 
 - Compared: `cac82a030d021d0394538c9c29a4a4dfeedf7bd5` (2026-12-31, AU-14). By source, Frame 3 keeps the upper gutter below the frameless window strip. Modal reserves the strip height before applying its safe insets and gutters. Frames 1 and 2 have no strip. Frame 4 still fills the phone screen. Rendered checks remain pending.
+
+- Compared: `393090d3ab1553cd7e1e269cfdd1463fd16621ff` (2026-12-31, AU-14). Measured the dialog in WebKit at 390 and 320 px. Below 768 px the target of Close is 44 px. It keeps 8 px from Refresh and sits 6 px higher than Refresh. Wider windows do not change. All 13 Agent usage checks passed in WebKit.
