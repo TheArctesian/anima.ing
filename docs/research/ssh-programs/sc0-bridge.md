@@ -1,6 +1,6 @@
 # SC0: a prototype of the bridge for SSH programs
 
-Version 0.3, 2026-12-31. Task SC0 of [cli-mcp-plan.md](../../plans/cli-mcp-plan.md) Section 19. This record adds no
+Version 0.4, 2026-12-31. Task SC0 of [cli-mcp-plan.md](../../plans/cli-mcp-plan.md) Section 19. This record adds no
 requirement (PLN-010). It is not complete: no graphical program is tested.
 
 ## 1. The test
@@ -46,7 +46,7 @@ direction, the same bytes, 9.4 s).
 | Program | Result |
 | --- | --- |
 | Herdr 0.9.5 | Passed. `herdr --remote <name>` found the name, recognised the Mac, installed its server and opened its window. A command typed in it ran on the Mac, and its result came back in 0.46 s. The first connection needed 87 s, of which 35 s sent the server. The next one needed 25 s, for 7 commands one after the other. It gives its own `-F` file that includes the configuration of the person, and it uses `ControlMaster` and `/bin/sh -s` |
-| Codex 0.180.0 | The part on the device passed. `codex app-server` started on the Mac through `ssh` and answered in 4.2 s, then in 0.6 s for each request. On the PC, which had Codex 0.117.0 and a sign-in, the server answered in 2.0 s, but a task ended with an error of the vendor: the model of its configuration is not available. The cause can be the old version. That is not tested. The graphical program was not run. Its code runs `codex app-server proxy` on the device, waits for a `ProxyCommand` that needs the `PATH` of the shell, and turns off `ControlMaster` for a new connection. For its desktop tools it also opens a forward with `-R`, which the bridge refuses. A function with the name `connectWithDesktopMcpFallback` suggests that it continues without them. That is not tested |
+| Codex 0.180.0 | The part on the device passed. `codex app-server` started on the Mac through `ssh` and answered in 4.2 s, then in 0.6 s for each request. On the PC, which had Codex 0.117.0 and a sign-in, the server answered in 2.0 s, but a task ended with an error of the vendor: the model of its configuration is not available. With 0.180.0 and the same configuration, a task ran a command on the PC and gave the correct answer in 10 s. It needed `codex-code-mode-host` in the folder of `codex`: without that file the model answered, but no command ran. `codex app-server proxy`, which the graphical program uses, reached a server of Codex that ran on the PC, in 2.1 s. The graphical program was not run. Its code runs `codex app-server proxy` on the device, waits for a `ProxyCommand` that needs the `PATH` of the shell, and turns off `ControlMaster` for a new connection. For its desktop tools it also opens a forward with `-R`, which the bridge refuses. A function with the name `connectWithDesktopMcpFallback` suggests that it continues without them. That is not tested |
 | Claude Code | `claude` 2.1.346 started on the PC through `ssh`, but its sign-in had ended, so no task ran. The graphical program was not run. The code of its desktop application reads `ProxyCommand` and has two ways to connect: the `ssh` of the computer and its own SSH library |
 | T3 Code | Not run. Its source (`packages/ssh`, read on 2026-12-31) reads `~/.ssh/config` with `Include`, runs the `ssh` of the computer, sends its script to `sh -s`, and connects to a server on a loopback port of the device. The bridge carries each of these |
 
@@ -63,3 +63,5 @@ direction, the same bytes, 9.4 s).
    ended. `anima ssh-config check` can say which of these it is.
 7. End with a clear line when the keyring of the computer is locked. Here `anima` waited for the keyring with no message and
    no limit, and each `ssh` waited with it. CMD-051 says that the bridge must never wait for input.
+8. Install a tool as the complete package of its vendor (CMD-059). The single file `codex` of the release starts and signs in,
+   but it cannot run a command.

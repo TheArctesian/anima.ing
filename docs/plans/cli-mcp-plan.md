@@ -1982,7 +1982,7 @@ review of CMD-056 to CMD-059 is necessary before SC5 or SC6 merges.
 
 | Task | Work | State | Evidence |
 | --- | --- | --- | --- |
-| SC0 | A test with a real device and a prototype of the bridge that does not merge: Codex, Claude Code, Herdr and T3 Code. Record which channels each uses, how many connections it opens, if it accepts `ProxyCommand` and `Include`, and the time to the first answer against plain `ssh`. | In progress | [sc0-bridge.md](../research/ssh-programs/sc0-bridge.md): the bridge works with no change of the hub, Herdr works completely, and the server of Codex answers (2026-12-31). The graphical programs of Codex, Claude Code and T3 Code are not run |
+| SC0 | A test with a real device and a prototype of the bridge that does not merge: Codex, Claude Code, Herdr and T3 Code. Record which channels each uses, how many connections it opens, if it accepts `ProxyCommand` and `Include`, and the time to the first answer against plain `ssh`. | In progress | [sc0-bridge.md](../research/ssh-programs/sc0-bridge.md): the bridge works with no change of the hub, Herdr works completely, and Codex completed a task (2026-12-31). The graphical programs of Codex, Claude Code and T3 Code are not run |
 | SC1 | The hub and K4: many channels, SFTP and the loopback forward in one session (CMD-050, CON-001) | Not started | Waits for SC0 and the approval of 19.2 |
 | SC2 | The bridge in `anima` (CMD-049 to CMD-051, CMD-065), with the security review of 19.4 | Not started | Waits for SC1. The direct path of CMD-065 waits for DRS-T7 of [direct-sessions-plan.md](direct-sessions-plan.md) |
 | SC3 | The files, the names, the default and the commands (CMD-046 to CMD-048, CMD-052 to CMD-054) | Not started | Waits for SC2 and OD-CMD13 |
