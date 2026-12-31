@@ -15,7 +15,7 @@ const GIB = 1024 ** 3;
 const source = path => readFileSync(resolve(import.meta.dir, '../../..', path), 'utf8');
 const pause = ms => new Promise(done => setTimeout(done, ms));
 
-export const folderStates = [checkNames, checkQuiet, checkRunning, checkLatePoint, checkSaved, checkReadStops, checkDaily, checkRoom, checkLooks];
+export const folderStates = [checkNames, checkQuiet, checkRunning, checkLatePoint, checkSaved, checkReadStops, checkDaily, checkRoom, checkThresholds, checkLooks];
 export async function checkFolderState(tools) {
   for (const check of folderStates) await check(tools);
   await tools.js('fixture.useFolders()');
@@ -176,6 +176,28 @@ async function checkRoom(tools) {
     await visit(tools, 'few', at(state, 12));
     await assert(`${room}.includes('12.0 GiB is free. Erase files that you do not need')`, `${state}: little space is told also before the server looked`);
   }
+}
+
+async function checkThresholds(tools) {
+  const {assert} = tools;
+  const live = `document.querySelector('[data-folders-changing] [role=status]')`;
+  await visit(tools, 'few', 'fixture.folders.changeSeconds = 599');
+  await assert(`${live} && !${live}.classList.contains('warning') && !${changing}.includes('restart')`, 'Before ten minutes the live notice gives no restart advice');
+  await visit(tools, 'few', 'fixture.folders.changeSeconds = 600');
+  await assert(`${live}?.classList.contains('warning') && ${changing}.includes('If this notice stays, restart the server.')`, 'At ten minutes the live notice warns and gives a next step');
+
+  const low = 50 * GIB;
+  const enough = 62.5 * GIB;
+  const drive = (state, free) => visit(tools, 'few', `Object.assign(fixture.folders.room, {state: '${state}', freeBytes: ${free}, lowBelowBytes: ${low}, enoughAboveBytes: ${enough}})`);
+  const quiet = `document.querySelectorAll('.folder-row').length === 3 && !document.querySelector('[data-folders-room]')`;
+  await drive('enough', low);
+  await assert(quiet, 'At the lower limit there is no new warning');
+  await drive('enough', low - 1);
+  await assert(`!!document.querySelector('[data-folders-room=low] .warning')`, 'One byte below the lower limit needs a warning even before the server looks');
+  await drive('removing', enough - 1);
+  await assert(`${room}.includes('The server removes its oldest daily restore points') && !document.querySelector('[data-folders-room] .warning')`, 'While the server still makes room, the person need not erase anything');
+  await drive('removing', enough);
+  await assert(quiet, 'At the upper limit the old cleanup notice disappears');
 }
 
 async function checkLooks(tools) {
