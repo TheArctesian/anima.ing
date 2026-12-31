@@ -81,7 +81,7 @@ async function checkUnknownFolder(tools) {
 async function checkLeft(tools) {
   const {js, assert, until} = tools;
   for (const [action, leave] of [['sharing-person-new', 'nav [data-page=Overview]'], ['sharing-password', 'main [data-action=folder-home]']]) {
-    await open(tools, 'on', `fixture.sharingDelays = {'sharing-suggest-password': 400}`);
+    await open(tools, 'on', `fixture.sharingDelays = {'sharing-suggest-password': 800}`);
     await press(tools, `main [data-action=${action}]`);
     await assert(waits('sharing-suggest-password'), 'The suggestion is on its way');
     await press(tools, leave);
@@ -102,7 +102,7 @@ async function checkLookAgain(tools) {
     await press(tools, '.dialog [data-action=sharing-networks-again]');
     await assert(waits('sharing-list'), 'The networks are on their way');
   };
-  for (const [list, set, order] of [[300, 700, 'before'], [700, 100, 'after']]) {
+  for (const [list, set, order] of [[800, 1600, 'before'], [1200, 100, 'after']]) {
     await start(`fixture.sharing.networks[0].router = 'aa:bb:cc:00:00:77'; fixture.sharingDelays = {'sharing-list': ${list}, 'sharing-network-set': ${set}}`);
     await press(tools, `${form} [type=submit]`);
     await until(`${calls('sharing-network-set')}.length === 1 && fixture.pending === 0`);
@@ -113,7 +113,7 @@ async function checkLookAgain(tools) {
   // Only while an update is on its way the console takes a click during a change.
   const updates = async code => { await js(code); await click('nav [data-page=Overview]'); await click('nav [data-page=Settings]'); await click('main [data-page=Updates]'); await until('fixture.pending === 0'); };
   await updates(`fixture.updateState = {phase: 'idle', operation: {phase: 'downloading', bytes: 1, totalBytes: 9}}`);
-  await open(tools, 'no_network', `fixture.sharingDelays = {'sharing-network-set': 500}`);
+  await open(tools, 'no_network', `fixture.sharingDelays = {'sharing-network-set': 1000}`);
   await click('main [data-action=sharing-network-choose]');
   await js(`document.querySelector('.dialog [name=network]').click(); fixture.sharing.networks[0].router = 'aa:bb:cc:00:00:77'`);
   await press(tools, `${form} [type=submit]`);
@@ -121,7 +121,7 @@ async function checkLookAgain(tools) {
   await assert(`fixture.pending === 0 && ${dialog}.includes('The server is not on this network any more.')`, 'A new look during the change does not hide its answer');
   await click('.dialog [data-action=close]');
   await updates('delete fixture.updateState');
-  await start(`fixture.sharingDelays = {'sharing-list': 100}; fixture.failSharing = {'sharing-list': '${SILENT}'}`);
+  await start(`fixture.sharingDelays = {'sharing-list': 800}; fixture.failSharing = {'sharing-list': '${SILENT}'}`);
   await assert(`${dialog}.includes('The networks could not be read, so these are the ones from before. ${SILENT}') && !!document.querySelector('${form}')`, 'Networks that could not be read again are told as old');
   await click('.dialog [data-action=close]');
 }

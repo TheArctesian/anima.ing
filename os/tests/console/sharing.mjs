@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {keyboard} from './backups.mjs';
-import {text, relock, visit} from './folders.mjs';
+import {text, relock, unlock, visit} from './folders.mjs';
 import {FITS, looks} from './looks.mjs';
 
 /** Sharing on the home network, who can open one folder, and the people in a copy of the server. */
@@ -320,10 +320,32 @@ async function checkSecrets(tools) {
   const {js, click, cmd, listen, consoleText, until} = tools;
   const [suggested, typed] = ['p4xe-7nkd-w9gs-c2vh', 'nine green doors by the lake'];
   const clean = (where, content) => { for (const secret of [suggested, typed]) if (content.includes(secret)) throw Error(`The password is still in the ${where}`); };
+  const gone = async moment => {
+    // The answer that brought the password is over then, also for the timers of the fixture.
+    await until('fixture.pending === 0');
+    await Bun.sleep(60);
+    clean(`page after ${moment}`, await js(`[document.documentElement.outerHTML, ...[...document.querySelectorAll('input')].map(input => input.value), JSON.stringify([{...localStorage}, {...sessionStorage}, fixture.sharing, fixture.calls]), location.href].join('\\n')`));
+    const memory = [];
+    listen('HeapProfiler.addHeapSnapshotChunk', ({chunk}) => memory.push(chunk));
+    await cmd('HeapProfiler.collectGarbage');
+    await cmd('HeapProfiler.takeHeapSnapshot', {reportProgress: false});
+    if (memory.join('').length < 100_000) throw Error('The memory of the page was not read');
+    clean(`console after ${moment}`, consoleText.join('\n'));
+    clean(`memory after ${moment}`, memory.join(''));
+  };
+  const leave = (end, selector) => async () => { await end(selector); await until(closed); };
+  /** The dialog is open, so the button of the header takes no click. What is gone must be gone while the console is locked. */
+  const locks = lock => async () => {
+    if (await js(closed)) throw Error('The console must lock over an open dialog');
+    await lock();
+    await tools.assert(`!!document.querySelector('.lock-screen #unlock-form') && !document.querySelector('main').firstElementChild`, 'The console is locked');
+  };
   const ends = {
-    'it is sent': async () => { await click('#sharing-add-form [type=submit]'); },
-    'a cancel': async () => { await click('.dialog [data-action=close]'); },
-    'a lock': async () => { await relock(tools); await click('main [data-action=sharing-open]'); },
+    'it is sent': leave(click, '#sharing-add-form [type=submit]'),
+    'a cancel': leave(click, '.dialog [data-action=close]'),
+    'a lock with the keyboard': locks(() => cmd('Input.dispatchKeyEvent', {type: 'keyDown', key: 'l', code: 'KeyL', modifiers: 3})),
+    // The same call as after ten minutes without input, or when a remote viewer leaves (bridge.lock in app.py).
+    'a lock by itself': locks(() => js('consoleBridge.lock()')),
   };
   for (const own of [false, true]) for (const [name, end] of Object.entries(ends)) {
     await open(tools, 'on', plant(suggested));
@@ -333,17 +355,10 @@ async function checkSecrets(tools) {
     const there = await js(`{ const shown = [...(document.querySelector('.dialog [name=password]:enabled')?.value ?? document.querySelector('.sharing-secret').textContent)]; shown.map(letter => letter.charCodeAt(0)).join() === fixture.sharing.passwordCodes.join(); }`);
     if (!there) throw Error('The password was not in the dialog');
     await end();
-    await until(`${closed} && fixture.pending === 0`);
     if (name === 'it is sent' && !await js('fixture.sharing.matched.at(-1) === true')) throw Error('The password was not sent');
-    clean(`page after ${name}`, await js(`[document.documentElement.outerHTML, ...[...document.querySelectorAll('input')].map(input => input.value), JSON.stringify([{...localStorage}, {...sessionStorage}, fixture.sharing, fixture.calls]), location.href].join('\\n')`));
+    await gone(name);
+    if (!await js(closed)) await unlock(tools);
   }
-  const memory = [];
-  listen('HeapProfiler.addHeapSnapshotChunk', ({chunk}) => memory.push(chunk));
-  await cmd('HeapProfiler.collectGarbage');
-  await cmd('HeapProfiler.takeHeapSnapshot', {reportProgress: false});
-  if (memory.join('').length < 100_000) throw Error('The memory of the page was not read');
-  clean('console', consoleText.join('\n'));
-  clean('memory', memory.join(''));
 }
 
 export const sharingChecks = [checkWords, checkStates, checkPeople, checkAdd, checkRights, checkNetwork, checkFolder, checkRestore, checkKeys, checkSecrets];

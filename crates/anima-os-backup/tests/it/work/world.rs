@@ -14,7 +14,7 @@ use anima_os_backup::{
     answer::{Copies, Health, Runs},
     work::{Answered, Backup, FoundDrive, Paths, RunAsk, Shared as _, SharedFolder},
 };
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, NaiveTime, TimeDelta, Utc};
 use serde_json::Value;
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -25,6 +25,8 @@ mod outside;
 
 pub const BLUE: &str = "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43";
 pub const GIB: u64 = 1024 * 1024 * 1024;
+/// Far from the nightly turn at 03:00.
+const NOON: NaiveTime = NaiveTime::from_hms_opt(12, 0, 0).unwrap();
 /// Why a call of the program ended without a result.
 pub const POWER_LOST: &str = "the power is lost";
 
@@ -97,7 +99,8 @@ impl World {
         let world = Self {
             engine: Engine::with_mounts(program, paths.cache(), mounts),
             paths,
-            now: Mutex::new(Utc::now()),
+            // The nightly turn is at 03:00, so a test must not depend on the hour when it runs.
+            now: Mutex::new(Utc::now().date_naive().and_time(NOON).and_utc()),
             free: AtomicU64::new(100 * GIB),
             drives: Mutex::default(),
             mounts: AtomicUsize::new(0),

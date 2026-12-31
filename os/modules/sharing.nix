@@ -18,6 +18,9 @@ let
     inherit description;
     bindsTo = [ on ];
     after = [ on ];
+    # A change of the people can start them again at once, and several changes come in a few seconds.
+    # The program tries again while the server is at home, however often a start failed.
+    unitConfig.StartLimitIntervalSec = 0;
   };
   #
   # A fault in one of them must not become the whole server. /run holds the sockets of systemd, of
@@ -113,7 +116,6 @@ in {
     wants = [ "anima-sharing-apple.service" "anima-sharing-windows.service" ];
     unitConfig = {
       RequiresMountsFor = "/persist/folders";
-      # The program tries again while the server is at home, however often it failed.
       StartLimitIntervalSec = 0;
     };
     serviceConfig = confine {
@@ -138,6 +140,10 @@ in {
       BindReadOnlyPaths = [ "/run/anima-sharing/samba" "/run/systemd/notify" ];
       StateDirectory = "anima-samba";
       StateDirectoryMode = "0700";
+      # Samba makes a directory for memory dumps in this one, whose path is fixed in the program. The
+      # directory stays empty, because LimitCORE is 0.
+      LogsDirectory = "samba";
+      LogsDirectoryMode = "0700";
       RuntimeDirectory = "anima-samba";
       RuntimeDirectoryMode = "0755";
       # The folders in a shared folder have the set-group-ID bit.
@@ -189,8 +195,9 @@ in {
     } // atHome // {
       User = "avahi";
       Group = "avahi";
-      # It is never root, so it cannot and need not give that up or close itself in a directory.
-      ExecStart = "${pkgs.avahi}/sbin/avahi-daemon --no-drop-root --no-chroot --file=/run/avahi.conf";
+      # It is never root, so it cannot and need not give that up. The avahi of nixpkgs cannot close
+      # itself in a directory: atHome does that.
+      ExecStart = "${pkgs.avahi}/sbin/avahi-daemon --no-drop-root --file=/run/avahi.conf";
       RuntimeDirectory = "avahi-daemon";
       BindPaths = "/run/avahi-daemon";
       # The directory of the file is only for root. Its text is new only when Samba starts again, and

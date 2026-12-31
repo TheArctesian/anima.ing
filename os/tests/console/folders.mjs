@@ -33,8 +33,12 @@ export async function visit({js, click, until}, name = 'few', code = '') {
   await click('nav [data-page=Folders]');
   await until('fixture.pending === 0');
 }
-export async function relock({js, click, assert}) {
-  await click('header [data-action=lock]');
+/** With the button of the header, which takes no click while a dialog is open. */
+export async function relock(tools) {
+  await tools.click('header [data-action=lock]');
+  await unlock(tools);
+}
+export async function unlock({js, assert}) {
   await js(`document.querySelector('[name=password]').value = 'synthetic'; document.querySelector('#unlock-form').requestSubmit()`);
   await assert(`${closed} && fixture.pending === 0`, 'The console opens again');
 }
