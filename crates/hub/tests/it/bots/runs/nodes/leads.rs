@@ -239,7 +239,7 @@ async fn wks_049_a_lead_that_names_an_account_of_the_hub_is_refused_with_its_rea
     definition["anyDevice"] = json!(true);
     definition["account"] = json!(add_account(&pool, "Work", b"{}").await);
     let bots = &led.scene.bots;
-    let asked = json!({ "id": led.bot, "revision": 1, "input": definition });
+    let asked = json!({ "id": led.bot, "revision": 2, "input": definition });
     let changed = bots.post(&change_query(), asked).await;
     assert!(changed["errors"].is_null(), "{changed}");
     led.wakes(1).await;
