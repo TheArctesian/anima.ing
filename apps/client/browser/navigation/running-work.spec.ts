@@ -46,7 +46,8 @@ async function openWork(page: Page, theme: string) {
   await expect(links.last().locator('.dot')).toHaveCount(0);
   const dots = list.locator('.dot');
   await expect(dots).toHaveCount(4);
-  expect(await dots.evaluateAll(nodes => nodes.every(node => node.getAnimations().length === 0))).toBe(true);
+  const animations = await list.evaluate(node => Array.from(node.querySelectorAll('.dot'), dot => dot.getAnimations().length));
+  expect(animations).toEqual([0, 0, 0, 0]);
   return links;
 }
 
