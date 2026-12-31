@@ -227,6 +227,15 @@ pub fn model_server_escaped(error: &std::io::Error) {
     tracing::warn!(%error, "a model server is not contained");
 }
 
+/// Before a probe: the server did not prove that it owns its port, so it does not get the key.
+pub fn model_server_refused(runtime: &str, port: u16) {
+    tracing::warn!(
+        runtime,
+        port,
+        "a model server did not prove that it owns its port; sent it nothing"
+    );
+}
+
 pub fn model_server_unread(runtime: &str) {
     tracing::warn!(
         runtime,

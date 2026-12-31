@@ -295,8 +295,16 @@ impl Servers {
         let port = *port;
         let (verdict, listens) = match inspect(running, port).await {
             Ok(answer) => answer,
-            Err(_) => verdict_of(running, port).await,
+            Err(silent) => {
+                if let Silent::Unread(error) = silent {
+                    crate::report::model_sockets_unread(server.runtime, &error);
+                }
+                verdict_of(running, port).await
+            }
         };
+        if verdict != Verdict::Loopback || !listens {
+            crate::report::model_server_refused(server.runtime, port);
+        }
         if let Some(publication) = &self.publication {
             publication.server(id, address_server(id, server));
         }
