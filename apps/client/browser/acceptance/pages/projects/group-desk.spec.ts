@@ -32,7 +32,12 @@ async function browse(page: Page, theme: string) {
   await sort.selectOption('LAST_COMMIT');
   await expect(show).toHaveCount(0);
   const results = page.getByRole('region', { name: 'All projects', exact: true });
-  await expect(results.getByRole('link', { name: 'site', exact: true })).toBeVisible();
+  const site = page.getByRole('link', { name: 'site', exact: true });
+  await expect(results.locator(site)).toBeVisible();
+  const card = results.locator('.tile').filter({ has: site });
+  await expect(card.getByRole('img', { name: /^\d{4}-\d{2}-\d{2} ·/ })).toHaveAccessibleDescription('No commits recorded');
+  await expect(card).toContainText('28 days UTC · Today so far');
+  await expect(results).not.toContainText('Loading Git activity…');
   await capture(page, 'metadata-order');
   await sort.selectOption('NAME');
   await expect(anima).toBeVisible();
