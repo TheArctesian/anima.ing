@@ -6,13 +6,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use super::request::{ProgramRequestId, Question, Request, RequestKind};
-use super::{DriveEvent, MAX_LINE, ProgramState, TurnOutcome, text_of};
+use super::{DriveEvent, MAX_LINE, ProgramState, text_of};
 use super::{account, turn_facts};
 use crate::{MAX_OUTPUT, MAX_TEXT, held};
 
 mod receipt;
 mod side_chat;
 mod tool_output;
+mod turn_end;
 
 use receipt::reply;
 
@@ -33,12 +34,19 @@ const QUIET: [&str; 6] = [
 pub struct CodexDecoder {
     open: BTreeSet<String>,
     changes: BTreeMap<String, String>,
+    refused_sign_in: bool,
 }
 
 impl CodexDecoder {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Whether the last turn failed because the vendor refused the sign-in of the program.
+    #[must_use]
+    pub const fn refused_sign_in(&self) -> bool {
+        self.refused_sign_in
     }
 
     /// The events of one line. A server request of a kind this decoder does not know, or a line
@@ -171,24 +179,9 @@ impl CodexDecoder {
             })
             .collect();
         self.changes.clear();
-        let outcome = match turn["status"].as_str() {
-            Some("completed") => TurnOutcome::Completed,
-            Some("interrupted") => TurnOutcome::Interrupted,
-            _ => TurnOutcome::Failed,
-        };
-        let detail = turn["error"]["message"]
-            .as_str()
-            .map(|text| held(text, MAX_TEXT));
-        let source_turn = (outcome == TurnOutcome::Completed)
-            .then(|| turn["id"].as_str().filter(|id| side_chat::turn_id(id)))
-            .flatten()
-            .map(str::to_owned);
-        events.push(DriveEvent::TurnEnded {
-            outcome,
-            source_turn,
-            detail,
-            refused: 0,
-        });
+        let (end, refused_sign_in) = turn_end::read(turn);
+        self.refused_sign_in = refused_sign_in;
+        events.push(end);
         events
     }
 

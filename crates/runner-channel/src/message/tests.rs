@@ -4,14 +4,14 @@ use serde_json::{Value, json};
 use super::{FromHub, FromRunner, Malformed, decode_from_hub, decode_from_runner};
 
 const ACCOUNT: &str = "0190a000-0000-7000-8000-00000000acc0";
-const RUN: &str = "0193d1d8-0000-7000-8000-000000000001";
+pub(super) const RUN: &str = "0193d1d8-0000-7000-8000-000000000001";
 const SIGN_IN: &[u8] = br#"{"tokens":{"refresh":"very-secret-refresh"}}"#;
 
-fn bytes(value: &Value) -> Vec<u8> {
+pub(super) fn bytes(value: &Value) -> Vec<u8> {
     serde_json::to_vec(value).expect("json")
 }
 
-fn start() -> Value {
+pub(super) fn start() -> Value {
     json!({
         "type": "start", "run": RUN, "program": "codex", "kind": "bot_run", "parent": null,
         "access": "full", "prompt": "the instructions of the bot",
@@ -33,7 +33,7 @@ fn ready() -> Value {
     })
 }
 
-fn with(mut value: Value, member: &str, new: Value) -> Value {
+pub(super) fn with(mut value: Value, member: &str, new: Value) -> Value {
     value[member] = new;
     value
 }

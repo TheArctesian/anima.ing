@@ -359,7 +359,8 @@ sends `ready` again when a value changes by more than 10 percent, at most each 6
 }
 ```
 
-- `kind`: `bot_run`, `worker` (then `parent` is the run that started it, THR-272) or `session` (OD-THR151).
+- `kind`: `bot_run`, `worker` (then `parent` is the run that started it, THR-272), `session` (OD-THR151) or `check`
+  (Section 7.7).
 - `access`: the mode of THR-033. A run of a bot is `full` (THR-275).
 - `prompt`: at most 256 KiB. The hub composes it (THR-263, THR-269). The runner gives it to the program as the first
   prompt and does not read it.
@@ -493,12 +494,39 @@ At each end, in this order:
 ```
 
 `outcome` and `cause` are those of K10 Section 7, and the causes of this text: `slots_full`, `egress_open`,
-`too_small`, `sign_in_removed`, `buffer_full`, `lost`, `timed_out`, `orphan`, `update`, `expired`, and the other
+`too_small`, `sign_in_removed`, `sign_in_refused` (Section 7.7), `buffer_full`, `lost`, `timed_out`, `orphan`, `update`, `expired`, and the other
 reasons of `stop`. Each member of `cleanup` is `deleted` or `failed`. The branch of the run was pushed by the run;
 the clean-up does not push.
 
 At each start of the runner, the supervisor deletes each folder of `work/` and of `/runs`, also the home of a sign-in, (empty after a restart,
 because it is a memory file system) before it sends `ready`.
+
+### 7.7 The state of an account and its test (THR-345 to THR-347, TH256)
+
+`sign_in_refused` comes with the outcome `failed`: the last turn failed and the program said that the vendor refused its sign-in.
+Claude Code says it with the error `authentication_failed`, and Codex with `codexErrorInfo` `unauthorized` or the HTTP status 401.
+The runner reads only these fields, never the words of a message. A run, a session and a test end with it: a run keeps the sign-in
+that it started with.
+
+A test is a `start` of the kind `check`: a fixed prompt ("Reply with OK."), the access `ask`, no `workspace`, no `git` and at most 90
+seconds. The runner refuses a `check` with more. It refuses each request of the program, sends no `events` and no `offer`, and gives
+the slot back as for each run. Only a caller of `testHubAgentAccount` starts one; the hub never does, because it uses the account.
+
+| What the hub sees | State of the account |
+| --- | --- |
+| A turn of a run, a session or a test completed | WORKING, `last_worked_at` |
+| `ended` with `sign_in_refused` | NEEDS_SIGN_IN with REFUSED, `last_failed_at` |
+| The computer of a copy reports `signed_out`, is deleted, or its token is revoked | The value is deleted: NEEDS_SIGN_IN with COMPUTER_SIGNED_OUT. The account stays, so its bots keep it. |
+| A new sign-in, copy or key | NOT_USED |
+| Each other end: a stop, a time-out, a limit, a fault of the network or of the project | No change |
+
+The hub writes a result only when the run held the current revision of the account, or an older one with no new value from the person
+after it (`signed_in_at`). So a late failure of an old sign-in does not mark a new one. The change to NEEDS_SIGN_IN and its one
+notification (`agent_account`) are in the transaction that ends the run. A second refusal in the same state sends nothing. No run starts
+with an account that needs a sign-in, but a test of an account with REFUSED can: when it works, its bots go on.
+
+The audit has `agent.account.test` for the start of a test and `agent.account.refused` for the change to NEEDS_SIGN_IN. Each names the
+program, the account identifier, the kind and the revision; none names a value, a path or the label.
 
 ## 8. The copy of the sign-in on the hub (design finding 5)
 

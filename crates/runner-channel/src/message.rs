@@ -247,4 +247,6 @@ impl fmt::Debug for FromRunner {
 mod tests;
 
 #[cfg(test)]
+mod check_tests;
+#[cfg(test)]
 mod command_tests;
