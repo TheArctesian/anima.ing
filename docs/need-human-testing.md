@@ -8572,12 +8572,15 @@ use synthetic frames. Local checks on Linux (2026-11-23, agent, c07e8fe11): the 
 app lists Grok models, a prompt and follow-up show replies, and navigation away from Code
 and back keeps the thread current. An isolated runner continued after a daemon restart.
 These checks do not close the operator check or prove macOS behavior.
+Since 2026-12-31 Grok runs on the shared driver of the agent programs that speak ACP. That driver was tested with
+recorded lines only, not with a real account.
 
 1. Open Code on a machine signed in with `grok`. Select Grok: its installed model list and
    reasoning levels appear, without Max or Ultra unless Grok reports them.
 2. Start a harmless prompt in a disposable folder in Ask. The reply streams and remains after
    the turn ends. Request a file change: any approval Grok asks for is shown with its input;
    Deny does not run it, and Allow grants only that request.
+   Then request that it deletes one file: the request says that it wants to delete, and which file.
 3. Queue a second prompt during a turn: it goes only after the first turn succeeds. Stop a
    running turn: no queued prompt goes automatically after the interruption.
 4. Between turns, change the model or effort: the row changes only after Grok accepts it.

@@ -296,13 +296,13 @@ impl Runner {
 }
 
 impl Runner {
-    /// Save the recovery identity of a Grok prompt and a Codex profile departure before
+    /// Save the recovery identity of an ACP prompt and a Codex profile departure before
     /// dispatch. If the record fails, the prompt stays here (THR-041).
     pub(super) fn held_back(&mut self, id: Uuid, line: &str) -> bool {
         let must_save = self
             .threads
             .get(&id)
-            .is_some_and(|thread| thread.leaves_with(line) || thread.grok_prompt(line));
+            .is_some_and(|thread| thread.leaves_with(line) || thread.acp_prompt(line).is_some());
         if !must_save || self.written() {
             return false;
         }

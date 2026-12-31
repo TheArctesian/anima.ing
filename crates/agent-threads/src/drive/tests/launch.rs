@@ -122,3 +122,29 @@ fn thr_069_a_claude_thread_gets_only_the_file_of_its_tree_server() {
     codex.mcp_config = Some(file);
     assert_eq!(codex.invocation().expect("absolute").args, ["app-server"]);
 }
+
+#[test]
+fn thr_214_the_record_names_only_the_modes_that_a_start_takes() {
+    let modes = |program: Program| program.capabilities().modes;
+    assert_eq!(
+        modes(Program::ClaudeCode),
+        [Mode::Ask, Mode::AcceptEdits, Mode::Plan, Mode::FullAccess]
+    );
+    assert_eq!(
+        modes(Program::Codex),
+        [Mode::Ask, Mode::AcceptEdits, Mode::FullAccess],
+        "TH105"
+    );
+    assert_eq!(modes(Program::Grok), [Mode::Ask, Mode::FullAccess]);
+}
+
+#[test]
+fn thr_214_a_control_of_a_newer_runner_does_not_hide_the_others() {
+    let read: Capabilities = serde_json::from_value(serde_json::json!({
+        "modes": ["ask"],
+        "controls": [{"control": "made_up_later"}, {"control": "images", "seen_at": "1.0"}],
+    }))
+    .expect("a record with an unknown control");
+    let controls: Vec<Control> = read.controls.iter().map(|held| held.control).collect();
+    assert_eq!(controls, [Control::Unknown, Control::Images]);
+}
