@@ -26,25 +26,25 @@ it('NAV-005: only hidden ends get pointer controls, leaving tab navigation to th
   let edges = $state(NO_HIDDEN_EDGES);
   stop = stripEdges(next => { edges = next; })(strip);
   app = mount(StripArrows, { target: document.body, props: { strip, get edges() { return edges; } } });
-  const move = (left: number) => {
+  const checkAt = (left: number, titles: string[]) => {
     strip.scrollLeft = left;
     strip.dispatchEvent(new Event('scroll'));
     flushSync();
-    return arrows().map(button => button.title);
+    expect(arrows().map(button => button.title)).toEqual(titles);
   };
   expect(arrows()).toHaveLength(0);
   width = 200;
-  expect(move(0)).toEqual(['More tabs']);
-  expect(move(110)).toEqual(['Earlier tabs', 'More tabs']);
+  checkAt(0, ['More tabs']);
+  checkAt(110, ['Earlier tabs', 'More tabs']);
   for (const button of arrows()) {
     expect(button.type).toBe('button');
     expect(button.tabIndex).toBe(-1);
     expect(button.getAttribute('aria-hidden')).toBe('true');
     expect(button.querySelector('svg')?.getAttribute('focusable')).toBe('false');
   }
-  expect(move(220)).toEqual(['Earlier tabs']);
+  checkAt(220, ['Earlier tabs']);
   width = 420;
-  expect(move(0)).toEqual([]);
+  checkAt(0, []);
 });
 
 it('NAV-005: both directions use the live strip width and respect reduced motion on the next press', () => {
