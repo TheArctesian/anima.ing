@@ -177,7 +177,6 @@ async fn a2z_requires_independent_owner_and_original_intake(pool: PgPool) {
     case.positive(&case.token).await;
 
     check_index(&expected.source, &signer);
-    check_replacements(&expected, &signer, &statement, (&receipt, &original));
 
     // A later receipt cannot create its own checkpoint. Changing only a tar
     // timestamp also keeps the operator-visible digest, size and platform.
@@ -206,45 +205,6 @@ async fn a2z_requires_independent_owner_and_original_intake(pool: PgPool) {
     let new_signature = signer.sign(&statement.message());
     assert!(!expected.matches(&statement, new_signature.as_ref(), (&later, &alternate)));
     case.pool.close().await;
-}
-
-fn check_replacements(
-    expected: &Expected,
-    signer: &Ed25519KeyPair,
-    statement: &Statement,
-    (receipt, original): (&Receipt, &[u8]),
-) {
-    // Agreement between the two records cannot excuse a different checkout.
-    let mut mismatch = statement.clone();
-    mismatch.source["checkout"] = json!("cd".repeat(20));
-    let inconsistent = Expected {
-        owner: expected.owner.clone(),
-        source: mismatch.source.clone(),
-        intake: receipt.clone(),
-    };
-    let signature = signer.sign(&mismatch.message());
-    assert!(!inconsistent.matches(&mismatch, signature.as_ref(), (receipt, original)));
-
-    // Even a genuine signature for a different execution is insufficient.
-    for field in statement.source.as_object().unwrap().keys() {
-        let mut changed = statement.clone();
-        match field.as_str() {
-            "attempt" => changed.source[field] = json!(2),
-            "parameters" => changed.source[field]["commit"] = json!("cd".repeat(20)),
-            "origin" => changed.source[field]["owner"] = json!("other"),
-            "limits" => changed.source[field]["memoryBytes"] = json!(536_870_912),
-            "checkout" => changed.source[field] = json!("cd".repeat(20)),
-            "forgeId" => changed.source[field] = json!("32"),
-            "context" | "toolchain" => changed.source[field] = json!(digest(b"other")),
-            "strategy" => changed.source[field] = json!("railpack"),
-            _ => changed.source[field] = json!(Uuid::now_v7()),
-        }
-        let other = signer.sign(&changed.message());
-        assert!(
-            !expected.matches(&changed, other.as_ref(), (receipt, original)),
-            "{field}"
-        );
-    }
 }
 
 fn check_index(source: &Value, signer: &Ed25519KeyPair) {

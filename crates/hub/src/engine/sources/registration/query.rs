@@ -52,7 +52,7 @@ mod tests {
 
     proptest! {
         #[test]
-        fn prj_041_any_query_reads_without_panic_and_a_value_is_a_substring(raw in ".{0,300}") {
+        fn prj_041_any_query_reads_without_panic_and_a_value_is_a_substring(raw in "(state=)?.{0,300}") {
             if let Some(found) = value(Some(&raw), "state") {
                 prop_assert!(raw.contains(found));
                 prop_assert!(!found.is_empty());

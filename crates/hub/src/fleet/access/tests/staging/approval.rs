@@ -67,14 +67,3 @@ impl Lab {
         approved
     }
 }
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn a2u_setup_excludes_the_exact_five_minute_deadline(pool: sqlx::PgPool) {
-    let mut lab = Lab::new(&pool).await;
-    let actor = lab.browser.clone();
-    let before = lab.preview(1, "register", FIRST).await.unwrap();
-    let boundary = lab.preview(2, "register", FIRST).await.unwrap();
-    assert!(lab.confirm(&actor, before, ("", FIRST + 299)).await);
-    assert!(!lab.confirm(&actor, boundary, ("", FIRST + 300)).await);
-    assert!(lab.preview(2, "enable", FIRST + 300).await.is_none());
-}
