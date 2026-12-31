@@ -152,7 +152,8 @@ in pkgs.testers.runNixOSTest {
     remote_state = json.loads(machine.succeed(remote + "status'"))["value"]
     assert remote_state["phase"] == "staged"
     assert remote_state["system"] == "${candidate}"
-    machine.wait_until_fails("systemctl is-active --quiet anima-update-remote-download.service")
+    # `is-active` also fails while the service still works.
+    machine.wait_until_succeeds("test $(systemctl show -P ActiveState anima-update-remote-download.service) = inactive", timeout=60)
     machine.succeed("rm /persist/anima-updates/state.json /boot/loader/entries/anima-candidate+2.conf")
     partial = "import json,pathlib; r=json.loads(pathlib.Path('/run/payload.json').read_text()); pathlib.Path('/persist/anima-updates/download-'+r['target']['sha256']+'.nar.xz').write_bytes(pathlib.Path('" + artifact + "').read_bytes()[:1000])"
     machine.succeed("umask 077; python3 -c " + shlex.quote(partial))
