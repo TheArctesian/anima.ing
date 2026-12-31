@@ -1,3 +1,4 @@
+import { impact } from '../../../src/coverage/impact.ts';
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { componentTargets } from '../../../src/coverage/component/targets.ts';
@@ -54,4 +55,46 @@ test('screen spies cannot hide behind type assertions, aliases or unknown keys',
     "vi['mock' as const]('../../screen.fixture');",
   ]) expect(eligible(source + mount)).toEqual([[]]);
   expect(eligible("const key = 'reset' as const; vi.spyOn(runtime, key);" + mount)).toEqual([[view]]);
+});
+
+function withSetup(setup: string, helper = '', specifier = '$lib/code/screen.fixture') {
+  const code = `import { it, vi } from 'vitest';
+    import { useScreen } from '${specifier}';
+    import * as runtime from '$lib/code/screen.fixture';
+    import Bots from './Bots.svelte';
+    import './setup';
+    ${setup}
+    const show = useScreen();
+    ${mount}`;
+  const base = lib + 'code/mobile/bots/';
+  const blobs = new Map([[path, code], [view, 'component'], [wrapper, actual],
+    [base + 'screen.fixture.ts', 'export const useScreen = () => () => {};'],
+    [base + 'setup.ts', "import './helper';"], [base + 'helper.ts', helper]]);
+  const tree = { blobs, sha: 'demo', read: (p: string) => blobs.get(p) ?? '' };
+  const catalogue = namedScenarios([path], tree.read);
+  const targets = componentTargets(tree, catalogue, impact(tree).graph);
+  return catalogue.map(row => [...(targets.get(row.id) ?? [])]);
+}
+
+test('assignment destructuring cannot hide a spy or mock', () => {
+  for (const source of [
+    'let swap; ({spyOn:swap}=vi);', 'let swap; ({["spyOn"]:swap}=vi);',
+    'let spyOn; ({spyOn}=vi); const swap=spyOn;', 'let swap; ({[method]:swap}=vi);',
+  ]) expect(withSetup(source + "swap(runtime,'useScreen').mockReturnValue(()=>{});")).toEqual([[]]);
+  expect(withSetup("let swap; ({mock:swap}=vi); swap('$lib/code/screen.fixture');")).toEqual([[]]);
+  expect(withSetup('let n; ({count:n}=options);')).toEqual([[view]]);
+});
+
+test('the same-name import must resolve to the actual wrapper and resist namespace writes', () => {
+  expect(withSetup('', '', './screen.fixture')).toEqual([[]]);
+  expect(withSetup('runtime.useScreen=()=>()=>{};')).toEqual([[]]);
+  expect(withSetup("Object.defineProperty(runtime,'useScreen',{value:()=>()=>{}});")).toEqual([[]]);
+});
+
+test('transitive setup mocks invalidate a factory without poisoning unrelated setup', () => {
+  const imports = "import {vi} from 'vitest'; import * as runtime from '$lib/code/screen.fixture';";
+  expect(withSetup('', imports + "vi.spyOn(runtime,'useScreen').mockReturnValue(()=>{});")).toEqual([[]]);
+  expect(withSetup('', imports + "vi.mock('../../screen.fixture');")).toEqual([[]]);
+  expect(withSetup('', imports + "vi.spyOn(console,'warn');")).toEqual([[view]]);
+  expect(withSetup('', imports + "vi.mock('motion');")).toEqual([[view]]);
 });
