@@ -123,7 +123,7 @@ fn th261_a_model_answer_that_does_not_confirm_the_mode_sends_no_prompt() {
     row.model = Some("fake-model".into());
     let mut thread = Thread::new(row, None, None);
     thread.begin("hello");
-    let mut says_id = |thread: &mut Thread, id: &str, result: &Value| {
+    let says_id = |thread: &mut Thread, id: &str, result: &Value| {
         let line = json!({"jsonrpc":"2.0","id":id,"result":result}).to_string();
         thread.line(&line, &mut counter())
     };
