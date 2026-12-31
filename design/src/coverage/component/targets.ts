@@ -10,7 +10,7 @@ import { componentDeclarations } from './vitest.ts';
 function views(tree: Snapshot, path: string, graph: Map<string, string[]>) {
   const file = ts.createSourceFile(path, tree.read(path), ts.ScriptTarget.Latest, true);
   const resolve = lexicalBindings(file);
-  const blocked = mocked(file, tree, graph);
+  const blocked = mocked(file, tree, graph, resolve);
   const screens = screenBindings(file, tree, resolve, { blocked, links: graph.get(path) ?? [] });
   const byTitle = new Map<string, { line: number; paths: Set<string> }>();
   const rows = componentDeclarations(file, (title, call, body) => {

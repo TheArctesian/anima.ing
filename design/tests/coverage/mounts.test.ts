@@ -103,7 +103,9 @@ test('mount spies reject unresolved keys and indirect mock methods', () => {
     "const { mock: swap } = vi; swap('./A.svelte');",
     "vi[method]('./A.svelte');",
     "import { vi as tools } from 'vitest'; tools[method]('./A.svelte');",
+    "import { vi as tools } from 'vitest'; const via = tools; const swap = via[key]; swap('svelte');",
     "const replace = vi.mock.bind(vi); replace('svelte');",
   ]) expect(eligible(source + mount)).toEqual([[]]);
+  expect(eligible("expect(fn.mock.calls).toEqual([]);" + mount)).toEqual([[a]]);
   expect(eligible("vi.spyOn(console, 'warn' as const);" + mount)).toEqual([[a]]);
 });
