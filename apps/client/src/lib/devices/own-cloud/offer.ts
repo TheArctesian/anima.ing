@@ -39,12 +39,20 @@ export function priceOf(size: Size, currency: string): string | null {
   return parts.length === 0 ? null : parts.join(', ');
 }
 
+/** The most servers in one order (CVM-034). */
+export const MOST_AT_ONCE = 10;
+
+/** The price of all servers of an order; null for one server, or when the provider does not say it. */
+export function totalOf(size: Size, currency: string, count: number): string | null {
+  return count < 2 || size.monthly === null ? null : `${currency} ${(size.monthly * count).toFixed(2)} a month for all ${String(count)}`;
+}
+
 /** The rule of the hub, so a wrong name is said before anything is sent. */
 export function nameProblem(name: string): string | null {
   return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(name) ? null : 'Use 1 to 63 small letters, digits and hyphens.';
 }
 
-export function stateOf(server: Server): string {
+export function stateOf(server: Pick<Server, 'state' | 'fault' | 'takesInstall' | 'device'>): string {
   switch (server.state) {
     case 'CREATING': return 'The provider is making it';
     case 'JOINING': return server.takesInstall ? 'Waiting for the install command on the server' : 'Installing Anima and joining this hub';
@@ -62,7 +70,7 @@ export function powerOf(server: FoundServer): string {
   }
 }
 
-export const isPending = (server: Server): boolean => server.state === 'CREATING' || server.state === 'JOINING';
+export const isPending = (server: Pick<Server, 'state'>): boolean => server.state === 'CREATING' || server.state === 'JOINING';
 
 /** What the servers of the account cost and may cost; with no prices, only how many it may have. */
 export function spendingOf(account: Account): string {

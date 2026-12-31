@@ -238,7 +238,8 @@ type Documents = {
     "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n": typeof types.KeepAwakeSettingDocument,
     "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n": typeof types.SetDeviceKeepAwakeDocument,
     "\n  query DeviceMachineCheck($id: ID!) {\n    device(id: $id) {\n      machineCheck {\n        checkedAt\n        outOfDate\n        checks {\n          id\n          title\n          state\n          help\n        }\n      }\n    }\n  }\n": typeof types.DeviceMachineCheckDocument,
-    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n": typeof types.CloudProvidersDocument,
+    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required pasted help link choices { value label } }\n      setups { choice page steps rights command }\n    }\n  }\n": typeof types.CloudProvidersDocument,
+    "\n  query CloudProvidersBefore {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n": typeof types.CloudProvidersBeforeDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": typeof types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": typeof types.CloudAccountOptionsDocument,
     "\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault takesInstall deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": typeof types.CloudServersDocument,
@@ -250,6 +251,10 @@ type Documents = {
     "\n  mutation SetCloudAccountLimits($id: ID!, $input: CloudAccountLimitsInput!) {\n    setCloudAccountLimits(id: $id, input: $input) { id }\n  }\n": typeof types.SetCloudAccountLimitsDocument,
     "\n  mutation SetCloudServerEnd($id: ID!, $input: CloudServerEndInput!) {\n    setCloudServerEnd(id: $id, input: $input) { id }\n  }\n": typeof types.SetCloudServerEndDocument,
     "\n  mutation CreateCloudServer($input: CreateCloudServerInput!) {\n    createCloudServer(input: $input) { id }\n  }\n": typeof types.CreateCloudServerDocument,
+    "\n  query CloudServersPlan($input: CloudServersPlanInput!) {\n    cloudServersPlan(input: $input) { order names monthlyEach monthly refusal account { currency monthlyLimit } }\n  }\n": typeof types.CloudServersPlanDocument,
+    "\n  query CloudServersOrder($id: ID!) {\n    cloudServersOrder(id: $id) { id lines { name state fault server { id state fault takesInstall device { id } } } }\n  }\n": typeof types.CloudServersOrderDocument,
+    "\n  mutation CreateCloudServers($input: CreateCloudServersInput!) {\n    createCloudServers(input: $input) { id }\n  }\n": typeof types.CreateCloudServersDocument,
+    "\n  mutation RetryCloudServers($order: ID!) {\n    retryCloudServers(order: $order) { id }\n  }\n": typeof types.RetryCloudServersDocument,
     "\n  mutation DeleteCloudServer($id: ID!, $confirm: String!) {\n    deleteCloudServer(id: $id, confirm: $confirm)\n  }\n": typeof types.DeleteCloudServerDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.DeviceBeatsDocument,
     "\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.PhoneRequestsDocument,
@@ -753,7 +758,8 @@ const documents: Documents = {
     "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n": types.KeepAwakeSettingDocument,
     "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n": types.SetDeviceKeepAwakeDocument,
     "\n  query DeviceMachineCheck($id: ID!) {\n    device(id: $id) {\n      machineCheck {\n        checkedAt\n        outOfDate\n        checks {\n          id\n          title\n          state\n          help\n        }\n      }\n    }\n  }\n": types.DeviceMachineCheckDocument,
-    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n": types.CloudProvidersDocument,
+    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required pasted help link choices { value label } }\n      setups { choice page steps rights command }\n    }\n  }\n": types.CloudProvidersDocument,
+    "\n  query CloudProvidersBefore {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n": types.CloudProvidersBeforeDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": types.CloudAccountOptionsDocument,
     "\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault takesInstall deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": types.CloudServersDocument,
@@ -765,6 +771,10 @@ const documents: Documents = {
     "\n  mutation SetCloudAccountLimits($id: ID!, $input: CloudAccountLimitsInput!) {\n    setCloudAccountLimits(id: $id, input: $input) { id }\n  }\n": types.SetCloudAccountLimitsDocument,
     "\n  mutation SetCloudServerEnd($id: ID!, $input: CloudServerEndInput!) {\n    setCloudServerEnd(id: $id, input: $input) { id }\n  }\n": types.SetCloudServerEndDocument,
     "\n  mutation CreateCloudServer($input: CreateCloudServerInput!) {\n    createCloudServer(input: $input) { id }\n  }\n": types.CreateCloudServerDocument,
+    "\n  query CloudServersPlan($input: CloudServersPlanInput!) {\n    cloudServersPlan(input: $input) { order names monthlyEach monthly refusal account { currency monthlyLimit } }\n  }\n": types.CloudServersPlanDocument,
+    "\n  query CloudServersOrder($id: ID!) {\n    cloudServersOrder(id: $id) { id lines { name state fault server { id state fault takesInstall device { id } } } }\n  }\n": types.CloudServersOrderDocument,
+    "\n  mutation CreateCloudServers($input: CreateCloudServersInput!) {\n    createCloudServers(input: $input) { id }\n  }\n": types.CreateCloudServersDocument,
+    "\n  mutation RetryCloudServers($order: ID!) {\n    retryCloudServers(order: $order) { id }\n  }\n": types.RetryCloudServersDocument,
     "\n  mutation DeleteCloudServer($id: ID!, $confirm: String!) {\n    deleteCloudServer(id: $id, confirm: $confirm)\n  }\n": types.DeleteCloudServerDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": types.DeviceBeatsDocument,
     "\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.PhoneRequestsDocument,
@@ -1957,7 +1967,11 @@ export function graphql(source: "\n  query DeviceMachineCheck($id: ID!) {\n    d
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n"): (typeof documents)["\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n"];
+export function graphql(source: "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required pasted help link choices { value label } }\n      setups { choice page steps rights command }\n    }\n  }\n"): (typeof documents)["\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required pasted help link choices { value label } }\n      setups { choice page steps rights command }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CloudProvidersBefore {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n"): (typeof documents)["\n  query CloudProvidersBefore {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -2002,6 +2016,22 @@ export function graphql(source: "\n  mutation SetCloudServerEnd($id: ID!, $input
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CreateCloudServer($input: CreateCloudServerInput!) {\n    createCloudServer(input: $input) { id }\n  }\n"): (typeof documents)["\n  mutation CreateCloudServer($input: CreateCloudServerInput!) {\n    createCloudServer(input: $input) { id }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CloudServersPlan($input: CloudServersPlanInput!) {\n    cloudServersPlan(input: $input) { order names monthlyEach monthly refusal account { currency monthlyLimit } }\n  }\n"): (typeof documents)["\n  query CloudServersPlan($input: CloudServersPlanInput!) {\n    cloudServersPlan(input: $input) { order names monthlyEach monthly refusal account { currency monthlyLimit } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CloudServersOrder($id: ID!) {\n    cloudServersOrder(id: $id) { id lines { name state fault server { id state fault takesInstall device { id } } } }\n  }\n"): (typeof documents)["\n  query CloudServersOrder($id: ID!) {\n    cloudServersOrder(id: $id) { id lines { name state fault server { id state fault takesInstall device { id } } } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateCloudServers($input: CreateCloudServersInput!) {\n    createCloudServers(input: $input) { id }\n  }\n"): (typeof documents)["\n  mutation CreateCloudServers($input: CreateCloudServersInput!) {\n    createCloudServers(input: $input) { id }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RetryCloudServers($order: ID!) {\n    retryCloudServers(order: $order) { id }\n  }\n"): (typeof documents)["\n  mutation RetryCloudServers($order: ID!) {\n    retryCloudServers(order: $order) { id }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

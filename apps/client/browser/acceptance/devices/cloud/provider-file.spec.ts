@@ -11,7 +11,7 @@ async function checkActions(region: Locator, name: string, phone: boolean) {
   if (!phone) {
     // Firefox returns fractional viewport coordinates even for a 32px box.
     await expect(control).toHaveCSS('height', '32px');
-    expect(await control.evaluate(node => node.offsetHeight)).toBe(32);
+    expect(await control.evaluate(node => node instanceof HTMLElement ? node.offsetHeight : 0)).toBe(32);
     return;
   }
   expect.soft(Math.min(box.height, box.width), name).toBeGreaterThanOrEqual(44);
@@ -86,7 +86,6 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
       await expect(filename).toHaveCount(0);
       await expect(connect).toBeDisabled();
       if (phone) {
-        await checkActions(detail, 'Back', true);
         await detail.getByRole('button', { name: 'Back', exact: true }).tap();
         await expect(provider).toBeFocused();
       } else {

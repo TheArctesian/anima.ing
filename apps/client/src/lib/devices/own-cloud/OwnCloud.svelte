@@ -7,6 +7,7 @@
   import type { Account, Provider } from './api';
   import ConnectAccount from './accounts/ConnectAccount.svelte';
   import ImportServer from './import/ImportServer.svelte';
+  import { MOST_AT_ONCE } from './offer';
   import type { OwnCloudState } from './own-cloud.svelte';
   import ServerOrder from './ServerOrder.svelte';
   import ServerRow from './ServerRow.svelte';
@@ -30,6 +31,8 @@
   let view = $state<'list' | 'connect' | 'order' | 'import'>('list');
   /** The account that gets new credentials; null for a new account. */
   let renewed = $state.raw<Account | null>(null);
+  /** The account that "New server" starts with. */
+  let first = $state<string>();
   const api = $derived(cloud.api);
   const accounts = $derived(cloud.accounts?.filter((account) => provider === undefined || account.provider.key === provider.key) ?? null);
   const servers = $derived(provider === undefined ? cloud.servers : cloud.servers.filter((server) => accounts?.some((account) => account.id === server.account.id)));
@@ -52,6 +55,14 @@
     void load();
   }
 
+  /** A new account goes straight to its first server (CVM-035); new credentials go back to the list. */
+  async function connected(account: string): Promise<void> {
+    const renewing = renewed !== null;
+    await load();
+    first = account;
+    show(!renewing && accounts?.some((one) => one.id === account) === true ? 'order' : 'list');
+  }
+
   $effect(() => { void load(); });
   $effect(() => {
     if (!active || !cloud.pending) return undefined;
@@ -60,10 +71,23 @@
   });
 </script>
 
+{#snippet able(start: string)}
+  <div class="able">
+    <p>{start}</p>
+    <ul>
+      <li>Make one server, or up to {MOST_AT_ONCE} at once. Each joins this hub by itself.</li>
+      <li>See the price before you order, and set a limit for a month.</li>
+      <li>Let Anima delete a server after a time, or when it is idle.</li>
+      <li>Add the servers that the account has already.</li>
+    </ul>
+    <p>Your provider bills you.</p>
+  </div>
+{/snippet}
+
 {#if view === 'connect' && provider !== undefined}
-  <ConnectAccount {api} {provider} {also} replaces={renewed} ondone={finished} oncancel={() => { show('list'); }} />
+  <ConnectAccount {api} {provider} {also} replaces={renewed} ondone={(account) => void connected(account)} oncancel={() => { show('list'); }} />
 {:else if view === 'order' && accounts !== null}
-  <ServerOrder {api} {accounts} ondone={finished} oncancel={() => { show('list'); }} />
+  <ServerOrder {api} {accounts} {first} {pollMs} onlimited={() => void load()} ondone={finished} oncancel={() => { show('list'); }} />
 {:else if view === 'import' && accounts !== null}
   <ImportServer {api} {accounts} ondone={finished} oncancel={() => { show('list'); }} />
 {:else}
@@ -75,10 +99,10 @@
       <p role="status">Reading your cloud accounts…</p>
     {/if}
     {#if accounts?.length === 0 && provider !== undefined}
-      <p>Anima makes servers in this account that join this hub, and can add the servers that it has already. Your provider bills you.</p>
-      <ConnectAccount {api} {provider} {also} replaces={null} ondone={finished} />
+      {@render able(`Connect your account at ${provider.name}, and you can:`)}
+      <ConnectAccount {api} {provider} {also} replaces={null} ondone={(account) => void connected(account)} />
     {:else if accounts?.length === 0}
-      <p>Connect your own account at Hetzner, DigitalOcean, Vultr, AWS, Azure, Google Cloud, OVHcloud or Proxmox. Anima then makes servers in it that join this hub, and can add the servers that it has already. Your provider bills you.</p>
+      {@render able('Connect your own account at Hetzner, DigitalOcean, Vultr, AWS, Azure, Google Cloud, OVHcloud or Proxmox, and you can:')}
     {/if}
     {#if accounts !== null && accounts.length > 0 && provider !== undefined}
       <h3>{accounts.length === 1 ? 'Account' : 'Accounts'}</h3>
@@ -121,6 +145,19 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .able {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .able ul {
+    gap: var(--space-1);
+    padding-inline-start: var(--space-4);
+    list-style: disc;
   }
 
   h3,

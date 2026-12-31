@@ -5,6 +5,8 @@
   import Select from '$lib/forms/input/Select.svelte';
   import type { HubError } from '$lib/hub/hub';
   import type { Account, CloudApi, Provider } from '../api';
+  import PastedKeys from './PastedKeys.svelte';
+  import SetupSteps from './SetupSteps.svelte';
 
   /** A second place on this computer that can take the same credentials, when the person asks for it. */
   interface Also {
@@ -17,7 +19,8 @@
     provider: Provider;
     replaces: Account | null;
     also?: Also | undefined;
-    ondone: () => void;
+    /** Gets the ID of the account that the hub connected. */
+    ondone: (account: string) => void;
     /** Without it the form is the first thing of its page, and there is nothing to go back to. */
     oncancel?: () => void;
   }
@@ -29,8 +32,18 @@
   let busy = $state(false);
   let files = $state<Record<string, File | undefined>>({});
   let wanted = $state(false);
-  const valueOf = (field: Provider['fields'][number]) => values[field.key] ?? field.choices[0]?.value ?? '';
-  const complete = $derived(provider.fields.every((field) => !field.required || valueOf(field).trim() !== ''));
+  type FormField = Provider['fields'][number];
+  const valueOf = (field: FormField) => values[field.key] ?? field.choices[0]?.value ?? '';
+  const chosen = $derived(provider.fields.filter((field) => field.choices.length > 0).map(valueOf));
+  const setup = $derived(provider.setups?.find((one) => one.choice == null || chosen.includes(one.choice)));
+  /** One paste gives several values, or the output of a command (CVM-036); one token has its own field. */
+  const pastes = $derived(setup !== undefined && (setup.command != null || provider.fields.filter((field) => field.pasted === true && field.required).length > 1));
+  let byHand = $state(false);
+  /** The text that the provider showed. It holds secrets (LOG-007). */
+  let pasted = $state<string | null>(null);
+  const pasting = $derived(pastes && !byHand);
+  const fields = $derived(pasting ? provider.fields.filter((field) => field.pasted !== true) : provider.fields);
+  const complete = $derived((!pasting || pasted !== null) && fields.every((field) => !field.required || valueOf(field).trim() !== ''));
 
   async function read(key: string, file: File | undefined): Promise<void> {
     problem = null;
@@ -45,19 +58,32 @@
     }
   }
 
-  async function connect(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
+  /** Tests what was pasted at once, when nothing else is missing. */
+  function take(text: string): void {
+    pasted = text;
+    void connect();
+  }
+
+  /** A pasted token is complete, so it is tested at once. The other place asks first, so it waits for the button. */
+  function pastedInto(field: FormField): void {
+    if (setup === undefined || !field.secret || also !== undefined) return;
+    setTimeout(() => void connect(), 0);
+  }
+
+  async function connect(event?: SubmitEvent): Promise<void> {
+    event?.preventDefault();
     if (busy || !complete) return;
     busy = true;
     problem = null;
-    const credentials = provider.fields.map((field) => ({ key: field.key, value: valueOf(field).trim() })).filter((one) => one.value !== '');
-    const answer = await api.connect({ provider: provider.key, label: label.trim(), credentials, replaces: replaces?.id ?? null });
+    const credentials = fields.map((field) => ({ key: field.key, value: valueOf(field).trim() })).filter((one) => one.value !== '');
+    const answer = await api.connect({ provider: provider.key, label: label.trim(), credentials, replaces: replaces?.id ?? null, ...(pasting ? { pasted } : {}) });
     if (answer.ok && wanted) await also?.save(Object.fromEntries(credentials.map((one) => [one.key, one.value])));
     busy = false;
     if (answer.ok) {
       values = {};
       files = {};
-      ondone();
+      pasted = null;
+      ondone(answer.value);
     } else problem = answer.error;
   }
 </script>
@@ -66,7 +92,11 @@
   {#if replaces !== null}
     <p>New credentials for {replaces.label}. The old ones are forgotten when {provider.name} takes these.</p>
   {/if}
-  {#each provider.fields as field (field.key)}
+  <Field label="Name (optional)">
+    {#snippet children(link)}<Input {...link} maxlength={100} placeholder={provider.name} bind:value={label} />{/snippet}
+  </Field>
+  {#if setup !== undefined && !pasting}<SetupSteps {provider} {setup} />{/if}
+  {#each fields as field (field.key)}
     <div class="field">
       <Field label={field.required ? field.label : `${field.label} (optional)`}>
         {#snippet children(link)}
@@ -81,18 +111,21 @@
             </div>
             {#if files[field.key]}<span class="filename">{files[field.key]?.name}</span>{/if}
           {:else}
-            <Input {...link} type={field.secret ? 'password' : 'text'} autocomplete="off" autocapitalize="off" spellcheck="false" value={valueOf(field)} oninput={(event) => { values[field.key] = event.currentTarget.value; }} />
+            <Input {...link} type={field.secret ? 'password' : 'text'} autocomplete="off" autocapitalize="off" spellcheck="false" value={valueOf(field)} oninput={(event) => { values[field.key] = event.currentTarget.value; }} onpaste={() => { pastedInto(field); }} />
           {/if}
         {/snippet}
       </Field>
-      <p>{field.help}</p>
+      {#if setup === undefined || field.pasted !== true || pastes}<p>{field.help}</p>{/if}
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a page of the provider, not a route of this app -->
-      {#if field.link != null}<a href={field.link} target="_blank" rel="noopener noreferrer">Open the page of {provider.name}</a>{/if}
+      {#if field.link != null && setup === undefined}<a href={field.link} target="_blank" rel="noopener noreferrer">Open the page of {provider.name}</a>{/if}
     </div>
   {/each}
-  <Field label="Name (optional)">
-    {#snippet children(link)}<Input {...link} maxlength={100} placeholder={provider.name} bind:value={label} />{/snippet}
-  </Field>
+  {#if pasting && setup !== undefined}
+    <SetupSteps {provider} {setup} />
+    <PastedKeys label="What {provider.name} shows" constraint={setup.command == null ? 'Copy all the keys together. The hub finds each one and tests them at once.' : 'Copy all that the command prints. The hub finds the values and tests them at once.'} onpasted={take} />
+  {/if}
+  {#if pastes}<div class="actions"><FormButton size="sm" onclick={() => { byHand = !byHand; pasted = null; }}>{byHand ? 'Use one paste' : 'Give each value by hand'}</FormButton></div>{/if}
+  {#if busy}<p role="status">Testing it with {provider.name}…</p>{/if}
   {#if also !== undefined}<label><input type="checkbox" bind:checked={wanted} /> {also.label}</label>{/if}
   <p>This hub keeps the credentials encrypted and never shows them again.</p>
   {#if problem !== null}<p role="alert">{problem.message}</p>{/if}

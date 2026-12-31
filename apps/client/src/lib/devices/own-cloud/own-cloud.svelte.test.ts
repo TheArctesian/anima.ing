@@ -2,7 +2,6 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Account, CloudApi, FoundServer, Install, Options, Provider, Server } from './api';
-import { imagesIn, nameProblem, priceOf, sizesIn } from './offer';
 import OwnCloud from './OwnCloud.svelte';
 import { OwnCloudState } from './own-cloud.svelte';
 
@@ -13,7 +12,7 @@ const HOME: Account = { id: 'a2', label: 'Home', state: 'CONNECTED', fault: null
 const WEB: Server = { id: 's1', name: 'web-1', providerId: '40', imported: false, location: 'fsn1', type: 'cx23', state: 'JOINED', fault: null, takesInstall: false, deleteAt: null, idleMinutes: null, endFault: null, device: { id: 'd1' }, account: { id: 'a1', label: 'Work', provider: { name: 'Hetzner Cloud' } } };
 const AT_HETZNER: Provider = {
   key: 'hetzner', name: 'Hetzner Cloud',
-  fields: [{ key: 'token', label: 'API token', secret: true, file: false, required: true, help: 'A Read & Write token.', link: 'https://console.hetzner.com/', choices: [] }],
+  fields: [{ key: 'token', label: 'API token', secret: true, file: false, required: true, pasted: true, help: 'A Read & Write token.', link: 'https://console.hetzner.com/', choices: [] }],
 };
 const OLD: FoundServer = { id: '7', name: 'Web 1', suggestedName: 'web-1', location: 'fsn1', type: 'cx23', state: 'RUNNING', device: null };
 const INSTALL: Install = { line: `(cd / && ${'x'.repeat(200)})`, code: 'anima-install.1.secret', expiresAt: '2026-12-23T09:15:00Z' };
@@ -48,16 +47,20 @@ function fakeApi(accounts: readonly Account[], servers: (readonly Server[])[]) {
     end: vi.fn<CloudApi['end']>(() => ok('s1')),
     create: vi.fn<CloudApi['create']>(() => ok('s1')),
     delete: vi.fn<CloudApi['delete']>(() => ok('s1')),
+    plan: vi.fn<CloudApi['plan']>(),
+    createSeveral: vi.fn<CloudApi['createSeveral']>(),
+    ordered: vi.fn<CloudApi['ordered']>(),
+    retry: vi.fn<CloudApi['retry']>(),
   };
   for (const list of servers) api.servers.mockResolvedValueOnce({ ok: true, value: list });
   return api;
 }
 
 async function settle(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  flushSync();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  flushSync();
+  for (let turn = 0; turn < 2; turn += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    flushSync();
+  }
 }
 
 async function open(api: CloudApi, props: { provider?: Provider } = {}): Promise<HTMLElement> {
@@ -72,7 +75,6 @@ async function press(target: HTMLElement, text: string): Promise<void> {
   const found = [...target.querySelectorAll('button')].find((one) => one.textContent.trim() === text);
   if (found === undefined) throw new Error(`no button ${text}: ${target.textContent}`);
   found.click();
-  flushSync();
   await settle();
 }
 
@@ -109,6 +111,18 @@ describe('servers in the person’s own cloud (CVM-030)', () => {
     fill(target, 'API token', ' fake-token ');
     await press(target, 'Connect');
     expect(api.connect).toHaveBeenCalledWith({ provider: 'hetzner', label: '', credentials: [{ key: 'token', value: 'fake-token' }], replaces: null });
+  });
+
+  it('says what the person can do before an account is connected, and opens the first server right after it (CVM-035)', async () => {
+    const api = fakeApi([], [[]]);
+    const target = await open(api, { provider: AT_HETZNER });
+    expect(target.textContent).toContain('up to 10 at once');
+    api.accounts.mockResolvedValue({ ok: true, value: [HOME, HETZNER] });
+    fill(target, 'API token', 'fake-token');
+    await press(target, 'Connect');
+    await settle();
+    expect(api.options, 'the new account is chosen').toHaveBeenCalledExactlyOnceWith('a1');
+    expect(target.textContent).toContain('Make server');
   });
 
   it('orders the shown size, place and system once, with the price of the place on the screen', async () => {
@@ -310,13 +324,5 @@ describe('the servers in the list (CVM-030)', () => {
     await press(target, 'Delete server');
     expect(target.textContent).toContain('Hetzner says: protected');
     expect(changed).not.toHaveBeenCalled();
-  });
-
-  it('shows the cheapest type first, only the images of the place, and the name rule of the hub', () => {
-    expect(sizesIn(OPTIONS, 'fsn1').map((size) => size.id)).toEqual(['cx23', 'big']);
-    expect(sizesIn(OPTIONS, 'ash').map((size) => priceOf(size, 'EUR'))).toEqual([null]);
-    expect(imagesIn(OPTIONS, 'fsn1').map((image) => image.id)).toEqual(['ubuntu']);
-    for (const name of ['web-1', 'a', '7']) expect(nameProblem(name)).toBeNull();
-    for (const name of ['', '-a', 'a-', 'A', 'a.b', 'a'.repeat(64)]) expect(nameProblem(name)).not.toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { expect, it, vi } from 'vitest';
-import type { CloudApi, Provider } from '../api';
+import type { CloudApi, Provider, Setup } from '../api';
 import ConnectAccount from './ConnectAccount.svelte';
 
 const GOOGLE: Provider = {
@@ -52,4 +52,56 @@ it('reads the key file that a provider gives, and a file that is taken away agai
   await submit();
   expect(connect).toHaveBeenCalledWith({ provider: 'google', label: '', credentials: [{ key: 'key', value: text }], replaces: null });
   void unmount(app);
+});
+
+const field = (key: string, more: Partial<Provider['fields'][number]> = {}): Provider['fields'][number] => ({ key, label: key, secret: true, file: false, required: true, pasted: true, help: '', link: null, choices: [], ...more });
+const way = (more: Partial<Setup> = {}): Setup => ({ choice: null, page: 'https://example.com/keys', steps: ['Copy all.'], rights: ['read'], command: null, ...more });
+
+function show(provider: Provider) {
+  const connect = vi.fn<CloudApi['connect']>(() => Promise.resolve({ ok: true, value: 'a1' }));
+  const ondone = vi.fn();
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(ConnectAccount, { target, props: { api: { connect }, provider, replaces: null, ondone } });
+  flushSync();
+  const paste = async (text: string): Promise<void> => {
+    const event = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
+    target.querySelector('input[type="password"]')?.dispatchEvent(event);
+    await settle();
+    await settle();
+  };
+  return { connect, ondone, target, paste, close: () => void unmount(app) };
+}
+
+it('tests a whole paste at once, sends it with its lines and never shows it (CVM-036)', async () => {
+  const keys = { key: 'ovhcloud', name: 'OVHcloud', fields: [field('endpoint', { secret: false, pasted: false, choices: [{ value: 'eu', label: 'Europe' }, { value: 'us', label: 'United States' }] }), field('one'), field('two')], setups: [way({ choice: 'eu' }), way({ choice: 'us', page: 'https://example.com/us' })] };
+  const { connect, ondone, target, paste, close } = show(keys);
+  const region = target.querySelector('select');
+  if (region === null) throw new Error('no region');
+  region.value = 'us';
+  region.dispatchEvent(new Event('change', { bubbles: true }));
+  flushSync();
+  expect(target.querySelector('a')?.href, 'the page of the region').toBe('https://example.com/us');
+  await paste('one\nsecret-1\ntwo\nsecret-2');
+  expect(connect).toHaveBeenCalledExactlyOnceWith({ provider: 'ovhcloud', label: '', credentials: [{ key: 'endpoint', value: 'us' }], replaces: null, pasted: 'one\nsecret-1\ntwo\nsecret-2' });
+  expect(target.innerHTML).not.toContain('secret-1');
+  expect(ondone).toHaveBeenCalledWith('a1');
+  close();
+});
+
+it('waits for the address that the paste does not give (CVM-036)', async () => {
+  const { connect, target, paste, close } = show({ key: 'proxmox', name: 'Proxmox VE', fields: [field('url', { secret: false, pasted: false }), field('token')], setups: [way({ page: null, command: 'pveum user add' })] });
+  expect(target.textContent).toContain('pveum user add');
+  await paste('{"value":"x"}');
+  expect(connect).not.toHaveBeenCalled();
+  const url = target.querySelector<HTMLInputElement>('input[type="text"]:not([maxlength])');
+  if (url === null) throw new Error('no address');
+  url.value = 'https://pve:8006';
+  url.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  target.querySelector('form')?.dispatchEvent(new SubmitEvent('submit', { cancelable: true }));
+  await settle();
+  expect(connect).toHaveBeenCalledWith(expect.objectContaining({ pasted: '{"value":"x"}', credentials: [{ key: 'url', value: 'https://pve:8006' }] }));
+  close();
 });
