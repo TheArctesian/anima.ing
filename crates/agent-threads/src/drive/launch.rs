@@ -8,6 +8,9 @@ use uuid::Uuid;
 
 use super::DriveError;
 
+mod capabilities;
+pub use capabilities::{Capabilities, Control, Held, Protocol};
+
 /// The agent program of a thread.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -181,24 +184,26 @@ impl Launch {
     /// The command line. Claude Code gets only the flags of the closed list of the TH18 record,
     /// and `--mcp-config` with the file of the one server of the runner (THR-069, WKS-014); never
     /// `--settings`, `--setting-sources`, `--allowedTools`, `--add-dir` or a different MCP flag.
-    /// Codex gets `app-server` and nothing else: its mode goes on `thread/start`.
+    /// Codex gets `app-server` and nothing else: its mode goes on `thread/start`. A program that
+    /// speaks ACP gets its closed list, and its mode goes on `session/new`.
     ///
     /// # Errors
-    /// [`DriveError::RelativeProgram`] when the path of the program is not absolute.
+    /// [`DriveError::RelativeProgram`] when the path of the program is not absolute, and
+    /// [`DriveError::Refused`] for a mode that an ACP program cannot hold.
     pub fn invocation(&self) -> Result<Invocation, DriveError> {
         if !Path::new(&self.path).is_absolute() {
             return Err(DriveError::RelativeProgram);
         }
-        let args = match self.program {
-            Program::Codex => vec!["app-server".to_owned()],
-            Program::ClaudeCode => self.claude_args(),
-            Program::Grok => {
-                if !matches!(self.mode, Mode::FullAccess | Mode::Ask) {
-                    return Err(DriveError::Refused {
-                        what: "Grok permission mode",
-                    });
-                }
-                vec!["agent".into(), "--no-leader".into(), "stdio".into()]
+        let args = match self.program.protocol() {
+            Protocol::AppServer => vec!["app-server".to_owned()],
+            Protocol::StreamJson => self.claude_args(),
+            Protocol::Acp(agent) if agent.holds(self.mode) => {
+                agent.args.iter().map(|&arg| arg.to_owned()).collect()
+            }
+            Protocol::Acp(_) => {
+                return Err(DriveError::Refused {
+                    what: "permission mode",
+                });
             }
         };
         Ok(Invocation {

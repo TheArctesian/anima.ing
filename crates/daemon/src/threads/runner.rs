@@ -8,13 +8,13 @@
 //! [`socket`], [`login`], [`record`] and [`log`].
 
 mod accounts;
+mod acp;
 mod attachments;
 mod calls;
 pub mod codex;
 mod completed;
 mod git;
 mod git_reads;
-mod grok;
 mod holder_events;
 pub mod launcher;
 mod listings;
@@ -40,7 +40,6 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use agent_threads::control::{Change, Limits};
-use agent_threads::drive::Program;
 use uuid::Uuid;
 
 use super::link::{self, HolderLink, LinkError};
@@ -281,7 +280,7 @@ impl Runner {
     /// [`NotSent::Held`] when a line was held back.
     async fn apply(&mut self, id: Uuid, steps: Vec<Step>) -> Result<Option<u64>, NotSent> {
         let key = id.to_string();
-        let grok = self.threads.get(&id).map(Thread::program) == Some(Program::Grok);
+        let acp = self.threads.get(&id).is_some_and(Thread::speaks_acp);
         let mut last_write = None;
         let (mut held, mut put_back) = (false, false);
         let mut queue_save_failed = false;
@@ -309,7 +308,7 @@ impl Runner {
                 continue;
             }
             // A refused dispatch has already published the corrected state.
-            if (put_back || (held && grok)) && matches!(step, Step::Change(Change::State { .. })) {
+            if (put_back || (held && acp)) && matches!(step, Step::Change(Change::State { .. })) {
                 continue;
             }
             if let Step::Write(line) = &mut step

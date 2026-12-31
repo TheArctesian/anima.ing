@@ -726,6 +726,14 @@ API key cannot do it (D-23). `anima_cloud_server_create` takes `deleteAfterHours
 `anima cloud server forget` have none: the import gives an install code, which is a secret (MCP-004), and it gives the hub power over a server
 that a person made, so an API key cannot do it (D-23). For the same reason `anima_cloud_server_delete` is refused for an imported server.
 
+`anima domain list`, `anima domain records`, `anima domain account list` and `anima domain change create|replace|remove|show`
+(HOST-076, tasks H354 and H357 of [hosted-applications-plan.md](hosted-applications-plan.md)) have the tools `anima_dns_domains`,
+`anima_dns_records`, `anima_dns_accounts`, `anima_dns_change_prepare` and `anima_dns_change` in the tool set `web`. An API key needs
+the permission `DNS`. `anima domain account connect` and `disconnect` have no tool: a token never passes through one (MCP-004), and
+an API key cannot do it (D-23). `anima domain change approve` has none: it changes live DNS, which is a decision of a person
+(MCP-005). The command asks at a terminal, and `--yes` does not answer it. The hub then asks for a new code of the
+second factor for each approval, because a program on the same computer can use that sign-in.
+
 `anima_adopted_apply_status` (read, tool set `devices`) gives the state, reason and health of a start, stop, restart or update of a Compose project adopted at the machine (task H16, R-823). `Mutation.queueAdoptedApply` has no MCP tool (R-823): the hub accepts only a login, a browser token or the `anima` login token. The operator runs `anima containers adopted` and `anima containers adopted-status`.
 `Query.projectBuildPlacement` and `Mutation.setProjectBuildPin` require an
 operator login and have no MCP tool. A project pin authorizes the named

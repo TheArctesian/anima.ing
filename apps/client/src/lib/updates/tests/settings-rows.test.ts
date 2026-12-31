@@ -73,3 +73,53 @@ it('BLD-020: a client that builds releases shows the Builds row under the Update
   expect(document.querySelector('#settings-updates')).not.toBeNull();
   expect(document.querySelector('[data-log-row]')).toBeNull();
 });
+
+function selectSection(id: string) {
+  const link = document.querySelector<HTMLAnchorElement>(`nav a[href="#${id}"]`);
+  if (!link) throw new Error(`Missing Settings link for ${id}`);
+  link.click();
+  flushSync();
+  expect(link.getAttribute('aria-current')).toBe('page');
+}
+
+it('INS-006, LOG-008: opening App and tools puts the command line before the log and preserves both across panel switches', () => {
+  platform.answers = { ...BROWSER, commandLine: true, processLog: true };
+  const push = vi.spyOn(history, 'pushState').mockImplementation(() => undefined);
+  try {
+    app = mount(Page, { target: document.body });
+    flushSync();
+    const section = document.querySelector('[data-section="settings-updates"]');
+    if (!section) throw new Error('Missing App and tools section');
+    const rows = section.querySelectorAll('[data-stub]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.hasAttribute('data-log-row')).toBe(false);
+    expect(rows[1]?.hasAttribute('data-log-row')).toBe(true);
+    expect(section.closest('[hidden]')).not.toBeNull();
+    selectSection('settings-updates');
+    expect(section.closest('[hidden]')).toBeNull();
+    expect(push).toHaveBeenCalledWith(history.state, '', '#settings-updates');
+    selectSection('settings-account');
+    expect(section.closest('[hidden]')).not.toBeNull();
+    selectSection('settings-updates');
+    expect(document.querySelector('[data-section="settings-updates"]')).toBe(section);
+    expect(section.closest('[hidden]')).toBeNull();
+    const reopened = section.querySelectorAll('[data-stub]');
+    expect(reopened).toHaveLength(2);
+    expect(reopened[0]).toBe(rows[0]);
+    expect(reopened[1]).toBe(rows[1]);
+  } finally {
+    push.mockRestore();
+  }
+});
+
+it('LOG-008, BLD-020: a client with logs and builds alone keeps the log first and Sign out in Account', () => {
+  platform.answers = { ...BROWSER, processLog: true, builds: true };
+  app = mount(Page, { target: document.body });
+  flushSync();
+  const rows = document.querySelectorAll('[data-section="settings-updates"] [data-stub]');
+  expect(rows).toHaveLength(2);
+  expect(rows[0]?.hasAttribute('data-log-row')).toBe(true);
+  expect(rows[1]?.hasAttribute('data-log-row')).toBe(false);
+  expect(document.querySelectorAll('[data-section="settings-account"] [data-stub]')).toHaveLength(1);
+  expect(document.querySelector('[data-section="settings-account"] [data-log-row]')).toBeNull();
+});

@@ -228,8 +228,8 @@ impl Thread {
     pub fn not_sent(&mut self, counted: bool) {
         if counted {
             self.pending = self.pending.saturating_sub(1);
-            if let super::Driver::Grok(grok) = &mut self.driver {
-                grok.saved.turn = None;
+            if let super::Driver::Acp(acp) = &mut self.driver {
+                acp.saved.turn = None;
                 self.program = Some(ProgramState::Idle);
             }
         }

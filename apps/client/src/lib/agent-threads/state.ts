@@ -66,8 +66,6 @@ export const STATE_MARKS: Readonly<Record<ThreadState, { readonly words: string;
 
 export type GroupKey = 'needs' | 'pinned' | 'earlier' | 'working';
 
-export const EARLIER_KEY = 'group:earlier';
-
 const GROUP_TITLES: Readonly<Record<GroupKey, string>> = { needs: 'Needs you', pinned: 'Pinned', earlier: 'Earlier', working: 'Working' };
 
 function groupOf(state: ThreadState, pinned: boolean): GroupKey {
@@ -91,13 +89,8 @@ function urgency(state: ThreadState): number {
   return state === 'may_wait' ? 1 : 0;
 }
 
-export interface Fold {
-  readonly earlierOpen: boolean;
-  readonly chosen: string | null;
-}
-
 /** The list in its order (THR-056); an empty group is left out. */
-export function orderedThreads(rows: readonly ThreadRow[], now: Date, seen: Seen, fold: Fold = { earlierOpen: true, chosen: null }): readonly ThreadEntry[] {
+export function orderedThreads(rows: readonly ThreadRow[], now: Date, seen: Seen): readonly ThreadEntry[] {
   const stated = rows.map((row) => ({ row, state: threadState(row, now, seen), pinned: 'pinned' in row && row.pinned === true }));
   const entries: ThreadEntry[] = [];
   for (const group of ['needs', 'pinned', 'earlier', 'working'] as const) {
@@ -105,9 +98,7 @@ export function orderedThreads(rows: readonly ThreadRow[], now: Date, seen: Seen
     if (group === 'needs') members.sort((a, b) => urgency(b.state) - urgency(a.state));
     if (members.length === 0) continue;
     entries.push({ kind: 'group', key: `group:${group}`, title: GROUP_TITLES[group], count: members.length });
-    // The thread that is open stays in the list when its group is folded, so that it does not go from under the person.
-    const shown = group === 'earlier' && !fold.earlierOpen ? members.filter((member) => member.row.id === fold.chosen) : members;
-    for (const member of shown) entries.push({ kind: 'device', key: member.row.id, device: member });
+    for (const member of members) entries.push({ kind: 'device', key: member.row.id, device: member });
   }
   return entries;
 }
