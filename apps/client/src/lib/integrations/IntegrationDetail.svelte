@@ -41,7 +41,7 @@
 
 <section aria-labelledby="{id}-name">
   <header>
-    <span class="back"><FormButton tone="ghost" icon="carbon:arrow-left" onclick={onback}>Back</FormButton></span>
+    <span class="back"><FormButton reflow tone="ghost" icon="carbon:arrow-left" onclick={onback}>Back</FormButton></span>
     <BrandMark mark={row.mark} size="sm" />
     <h3 id="{id}-name" tabindex="-1">{row.name}</h3>
     <StandingMark standing={row.standing} />
@@ -88,6 +88,8 @@
 
   .part {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: var(--space-3);
     padding: var(--space-4) var(--space-5);
     border-block-start: var(--border-thin) solid var(--border-subtle);

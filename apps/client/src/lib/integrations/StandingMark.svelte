@@ -16,12 +16,14 @@
     gap: var(--space-2);
     color: var(--text-secondary);
     font-size: var(--text-sm);
-    white-space: nowrap;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
   }
 
   .connected::before,
   .attention::before {
     content: '';
+    flex: none;
     inline-size: var(--space-2);
     block-size: var(--space-2);
     border-radius: var(--radius-pill);

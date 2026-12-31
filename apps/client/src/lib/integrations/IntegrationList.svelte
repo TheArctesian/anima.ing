@@ -95,7 +95,34 @@
     line-height: var(--leading-tight);
   }
 
+  @container integrations (max-inline-size: 24rem) {
+    button {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      row-gap: var(--space-1);
+    }
+
+    .words { grid-column: 2; }
+    button > :global(:first-child) { grid-row: 1 / span 2; }
+  }
+
+  @container integrations (max-inline-size: 12rem) {
+    ul { padding-inline: 0; }
+    h3 { padding-inline: var(--space-2); }
+
+    button {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      padding: var(--space-2);
+    }
+
+    .words { max-inline-size: 100%; }
+    button .line { white-space: normal; overflow-wrap: anywhere; }
+  }
+
   .name {
+    overflow-wrap: anywhere;
     font-size: var(--text-md);
   }
 

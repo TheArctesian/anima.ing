@@ -1,3 +1,4 @@
+import { IPHONE, expectPhoneFrame } from '../../gallery/code-phone/phone-frame';
 import type { Page } from '@playwright/test';
 import { onOperations, openSettings, section } from '../../gallery/steps';
 import { HUB_ORIGIN } from '../../synthetic/access';
@@ -180,4 +181,39 @@ test('IT-3: a coding agent with no sign-in on the hub offers Sign in first, and 
   await expect(detail(page, 'Codex').getByRole('button', { name: 'Sign in again' })).toBeVisible();
   await expect(detail(page, 'Codex').getByRole('button', { name: 'Remove the copy' })).toBeVisible();
   await picture(page, 'phone-agent-again');
+});
+
+test.describe('Integrations at 320px', () => {
+  test.use({ userAgent: IPHONE, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 320, height: 640 } });
+
+  test('return to the filtered account at double text size', async ({ page, watch }, info) => {
+    await open(page);
+    await page.addStyleTag({ content: ':root { font-size: 200% !important; }' });
+    await page.evaluate(() => document.fonts.ready);
+    await expectPhoneFrame(page);
+    const filter = page.getByRole('radio', { name: /Needs attention/ });
+    await filter.scrollIntoViewIfNeeded();
+    const capture = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await capture('filters');
+    await expect(filter).toBeInViewport({ ratio: 1 });
+    await filter.tap();
+    const account = row(page, 'DigitalOcean');
+    await expect(list(page).getByRole('listitem')).toHaveCount(1);
+    await account.press('Enter');
+    const heading = detail(page, 'DigitalOcean').getByRole('heading', { name: 'DigitalOcean' });
+    await expect(heading).toBeFocused();
+    await capture('account');
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Back', exact: true }).tap();
+    await expect(account).toBeFocused();
+    await capture('return');
+    await expect(account).toBeInViewport({ ratio: 1 });
+    const bar = page.getByRole('navigation', { name: 'Main', exact: true });
+    const bottom = await account.evaluate(element => element.getBoundingClientRect().bottom);
+    expect(bottom).toBeLessThanOrEqual(await bar.evaluate(element => element.getBoundingClientRect().top));
+    await expect(filter).toHaveAttribute('aria-checked', 'true');
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    expect(watch.pageErrors).toEqual([]);
+  });
 });

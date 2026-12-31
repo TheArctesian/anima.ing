@@ -74,7 +74,11 @@
   async function focusOn(selector: string): Promise<void> {
     await tick();
     const button = panes?.querySelector<HTMLElement>('.list button');
-    if (button?.offsetParent === null || selector.startsWith('[')) panes?.querySelector<HTMLElement>(selector)?.focus();
+    if (button?.offsetParent === null || selector.startsWith('[')) {
+      const target = panes?.querySelector<HTMLElement>(selector);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    }
   }
 
   function choose(id: string): void {
@@ -98,7 +102,7 @@
 
 <div class="integrations" class:opened={chosen !== null && open?.id === chosen}>
   <div class="tools">
-    <Segmented label="Show" options={filters} bind:value={filter} />
+    <Segmented reflow label="Show" options={filters} bind:value={filter} />
     <div class="search"><Input type="search" aria-label="Search integrations" placeholder="Search integrations" bind:value={query} /></div>
   </div>
   {#if integrations.unread.length > 0 && !integrations.loading}
@@ -188,7 +192,7 @@
 
   @container integrations (max-inline-size: 44rem) {
     .integration-columns { grid-template-columns: minmax(0, 1fr); }
-    .search { flex: 1 1 100%; }
+    .search { flex: 1 1 100%; min-inline-size: 0; }
     .detail { position: static; }
 
     .integrations:not(.opened) .detail,
