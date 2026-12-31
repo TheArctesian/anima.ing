@@ -1558,6 +1558,8 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H351 | Read the state of a container for its Docker check through the fixed inventory command on Anima OS, and through the Docker Desktop paths on a Mac. Name a restricted socket in the result of the check (CHK-012, HOST-008). | H348 | Built, live check open (HT-032) | `7f618ee30` |
 | H352 | Keep the Docker check of a container Up after the container finished its work with exit code 0, when a different service of the same Compose project waits for it with `service_completed_successfully`. Each other stopped container stays Down (HOST-008, CHK-012). | H351 | Built, live check open (HT-032) | `9ef725afd` |
 | H353 | The design of the Routes page around the domains of a person: the mockup in dark, light and phone width, with each control of the present pages, and the question for the operator about a connection to Cloudflare that only reads. No code. | H21, H115 | In progress | — |
+| H354 | The connection to a DNS provider: one provider interface that lists the domains and the records of an account, Cloudflare first, with the token sealed in the vault, a fake provider in the tests, then `anima domain`, the MCP reads and the client. No tool or log takes or returns a token. The operator approved it in chat on 2026-12-31. | H353, a security review | In progress | — |
+| H357 | DNS changes through the connection of H354: only the exact records that a person approved, a check for drift before each write and a record of what Anima made. The operator approved it in chat on 2026-12-31. | H354, a security review | In progress | — |
 
 
 ## Draft of K1 for HOST-025: lists of recipes at an address (task H7)
