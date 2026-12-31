@@ -363,7 +363,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (519)
+## 4. Checks that only the operator can do (520)
 
 | Check | What |
 | --- | --- |
@@ -841,6 +841,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-538 | An agent builds, installs and browses in a managed workspace (OS3-R29) |
 | HT-542 | Drive health on real drives (OS3-R32) |
 | HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) |
+| HT-550 | Sharing on the home network with real computers (OS3-R38) |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) |

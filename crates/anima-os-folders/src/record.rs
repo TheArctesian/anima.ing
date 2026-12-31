@@ -22,7 +22,7 @@ const MAX_ACCESS: usize = 64;
 pub struct Record {
     schema: u32,
     pub folders: Vec<Folder>,
-    /// The household accounts. Sharing on the home network fills it; until then it is empty.
+    /// Always empty: `anima-os-sharing` keeps the people and their folders in a record of its own.
     pub people: Vec<Person>,
 }
 

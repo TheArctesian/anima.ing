@@ -33,8 +33,12 @@ export async function visit({js, click, until}, name = 'few', code = '') {
   await click('nav [data-page=Folders]');
   await until('fixture.pending === 0');
 }
-export async function relock({js, click, assert}) {
-  await click('header [data-action=lock]');
+/** With the button of the header, which takes no click while a dialog is open. */
+export async function relock(tools) {
+  await tools.click('header [data-action=lock]');
+  await unlock(tools);
+}
+export async function unlock({js, assert}) {
   await js(`document.querySelector('[name=password]').value = 'synthetic'; document.querySelector('#unlock-form').requestSubmit()`);
   await assert(`${closed} && fixture.pending === 0`, 'The console opens again');
 }
@@ -82,7 +86,7 @@ async function checkList(tools) {
   await assert(`!document.querySelector('[data-untrusted-name]') && ${main}.includes(${JSON.stringify(HOSTILE)})`, 'The name of a folder is text');
   await assert(`${text('[data-removed-folders]')}.includes('Old scans') && ${text('[data-removed-folders]')}.includes('Uses 14.2 GiB') && ${text('[data-removed-folders]')}.includes('Files in Removed still use space')`, 'Removed is apart and says that it uses space');
   await assert(`!/30 days|every day|daily|every night/i.test(${main}) && !/undefined|null|NaN|Invalid/.test(${main})`, 'The page promises no run that is switched off, and has no empty value');
-  await assert(`!/\\b(access|people|share with)\\b/i.test(${main})`, 'The page offers no access that nothing uses yet');
+  await assert(`${text('main [data-action=sharing-open]')}.includes('Nobody can open a folder yet')`, 'The way to Sharing says that nobody can open a folder yet');
   await assert(`!!document.querySelector('[data-bring-jobs] progress') && ${text('[data-bring-jobs]')}.includes('42%')`, 'A copy that runs is on the page');
   await js(`fixture.folders.all[3].name = 'Music'`);
   await visit(tools, 'busy');

@@ -10,12 +10,14 @@ mod words;
 
 use super::{
     Error, Result,
-    owner::{Ask, Limit, Nothing, Owner, input, listed, member_or_null, or_null, parsed},
+    owner::{
+        Ask, Limit, Nothing, Owner, input, listed, member_or_null, or_null, parsed, secret::Wiped,
+    },
 };
 use request::{Browse, OneJob, Probe, Start};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
-use zeroize::{Zeroize as _, Zeroizing};
+use zeroize::Zeroizing;
 
 const MOST_ROWS: usize = 1_000;
 const INVALID: &str = "Invalid bring-over request.";
@@ -111,22 +113,4 @@ fn start(args: &Value) -> Result<Zeroizing<Vec<u8>>> {
         return Err(Error::Refused(words::refusal("too_many")));
     }
     input(&asked)
-}
-
-/// A request that can hold a password. All its text is cleared at the end, also after a refusal.
-struct Wiped(Value);
-
-impl Drop for Wiped {
-    fn drop(&mut self) {
-        wipe(&mut self.0);
-    }
-}
-
-fn wipe(value: &mut Value) {
-    match value {
-        Value::String(text) => text.zeroize(),
-        Value::Array(values) => values.iter_mut().for_each(wipe),
-        Value::Object(members) => members.values_mut().for_each(wipe),
-        Value::Null | Value::Bool(_) | Value::Number(_) => {}
-    }
 }

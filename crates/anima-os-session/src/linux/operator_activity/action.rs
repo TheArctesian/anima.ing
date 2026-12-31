@@ -50,6 +50,13 @@ pub enum Action {
     ResumeBringOver,
     CancelBringOver,
     DismissBringOver,
+    AddPerson,
+    SetPersonPassword,
+    SetPersonFolders,
+    RemovePerson,
+    SetHomeNetwork,
+    EndSharing,
+    RestorePeople,
 }
 
 impl Action {
@@ -101,6 +108,13 @@ impl Action {
             "bring-resume" => Self::ResumeBringOver,
             "bring-cancel" => Self::CancelBringOver,
             "bring-dismiss" => Self::DismissBringOver,
+            "sharing-person-add" => Self::AddPerson,
+            "sharing-password-set" => Self::SetPersonPassword,
+            "sharing-folders-set" => Self::SetPersonFolders,
+            "sharing-person-remove" => Self::RemovePerson,
+            "sharing-network-set" => Self::SetHomeNetwork,
+            "sharing-network-clear" => Self::EndSharing,
+            "backup-people-restore" => Self::RestorePeople,
             _ => return None,
         })
     }
@@ -153,6 +167,13 @@ impl Action {
             Self::ResumeBringOver => "Go on with bringing files over",
             Self::CancelBringOver => "Cancel bringing files over",
             Self::DismissBringOver => "Clear finished bring-over work",
+            Self::AddPerson => "Add a person to sharing",
+            Self::SetPersonPassword => "Change a sharing password",
+            Self::SetPersonFolders => "Change the folders of a person",
+            Self::RemovePerson => "Remove a person from sharing",
+            Self::SetHomeNetwork => "Choose the home network",
+            Self::EndSharing => "End sharing on the home network",
+            Self::RestorePeople => "Bring people back from a backup",
         }
     }
 }

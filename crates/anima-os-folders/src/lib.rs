@@ -7,10 +7,12 @@ mod btrfs;
 mod budget;
 pub mod command;
 mod folders;
+pub mod known;
 mod record;
 mod request;
 mod reserve;
 mod retention;
+pub mod socket;
 mod volumes;
 
 pub use request::Request;
@@ -50,6 +52,10 @@ pub enum Error {
     InUse(&'static str),
     #[error("The typed name is not the right one.")]
     NotConfirmed,
+    #[error(
+        "The change is done, but the server could not end the access over the network. Restart the server."
+    )]
+    StillShared,
     #[error("The server is busy with maintenance or another change. Try again soon.")]
     Busy,
     #[error("{0}")]
@@ -82,6 +88,7 @@ impl Error {
             Self::NotRunning => "not_running",
             Self::InUse(_) => "in_use",
             Self::NotConfirmed => "not_confirmed",
+            Self::StillShared => "still_shared",
             Self::Busy => "busy",
             Self::BadRequest(_) | Self::Json(_) => "bad_request",
             Self::Clock => "clock_not_set",

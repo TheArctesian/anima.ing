@@ -237,6 +237,7 @@ async fn a_refusal_has_our_words_and_never_those_of_the_program() {
         "erase_began",
         "too_many",
         "limit_below_use",
+        "still_shared",
         "not_running",
     ] {
         let fake = Fake::refuses(code);
@@ -274,6 +275,13 @@ async fn a_program_that_hangs_ends_at_its_limit() {
         ("folder-files", of(json!({"path":""})), 15),
         // The program itself stops an erase after a minute, and its answer must arrive.
         ("folder-file-remove", of(erase), 120),
+        // The word to sharing comes after the change and can take more than a minute.
+        ("folder-rename", of(json!({"name":"a"})), 90),
+        (
+            "folder-purge",
+            of(json!({"confirm":"a","confirmed":true})),
+            150,
+        ),
     ] {
         // The clock of the test jumps to the end of the limit while the program still sleeps.
         let start = tokio::time::Instant::now();

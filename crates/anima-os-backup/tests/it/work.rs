@@ -8,6 +8,7 @@ mod interrupted;
 mod locks;
 mod looking;
 mod months;
+mod people;
 mod restoring;
 mod upkeep;
 mod world;

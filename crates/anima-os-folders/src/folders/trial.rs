@@ -32,7 +32,8 @@ pub struct State {
     pub counts_right: Cell<bool>,
     pub free: Cell<u64>,
     pub open: RefCell<HashMap<PathBuf, bool>>,
-    pub shared: RefCell<Vec<PathBuf>>,
+    /// Each shared directory, and whether it is the top of a folder.
+    pub shared: RefCell<Vec<(PathBuf, bool)>>,
     pub writable: RefCell<HashMap<PathBuf, bool>>,
     /// The inodes of the volumes that someone made inside a folder.
     tops: RefCell<HashSet<u64>>,
@@ -233,9 +234,10 @@ impl Volumes for Trial {
         Ok(self.counts_right.get())
     }
 
-    fn share(&self, directory: &Path) -> Result<()> {
+    fn share(&self, directory: &Path, top: bool) -> Result<()> {
         self.step("share")?;
-        self.shared.borrow_mut().push(fs::canonicalize(directory)?);
+        let directory = fs::canonicalize(directory)?;
+        self.shared.borrow_mut().push((directory, top));
         Ok(())
     }
 

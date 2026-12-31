@@ -18,6 +18,8 @@ import {checkBringOver} from './bring-over.mjs';
 import {checkFolderEdges} from './folder-edges.mjs';
 import {checkBringEnd} from './bring-end.mjs';
 import {checkFolderAnswers} from './folder-answers.mjs';
+import {checkSharing} from './sharing.mjs';
+import {checkSharingFaults} from './sharing-faults.mjs';
 import {checkMachine} from './machine-check.mjs';
 import {checkUpdateProgress,checkUpdateWindow} from './updates.mjs';
 import {checkApplicationTerminal,checkBuildProgress,checkWorkAdmission,checkWorkloadRefresh,checkWorkloadViews} from './workloads.mjs';
@@ -31,7 +33,7 @@ copyFileSync(resolve(import.meta.dir,'../../branding/wordmark.svg'),join(folder,
 copyFileSync(resolve(import.meta.dir,'../../branding/hero.png'),join(folder,'hero.png'));
 copyFileSync(join(import.meta.dir,'fixture.js'),join(folder,'fixture.js'));
 // The session publishes the kinds of its operations at unlock; the fixture answers with the same list.
-appendFileSync(join(folder,'fixture.js'),'\nfixture.backupSamples='+samplesOf('anima-os-backup')+';\nfixture.sessionSamples='+samplesOf('anima-os-session')+';\n'+readFileSync(join(import.meta.dir,'backups-fixture.js'),'utf8')+readFileSync(join(import.meta.dir,'folders-fixture.js'),'utf8'));
+appendFileSync(join(folder,'fixture.js'),'\nfixture.backupSamples='+samplesOf('anima-os-backup')+';\nfixture.sessionSamples='+samplesOf('anima-os-session')+';\n'+readFileSync(join(import.meta.dir,'backups-fixture.js'),'utf8')+readFileSync(join(import.meta.dir,'folders-fixture.js'),'utf8')+readFileSync(join(import.meta.dir,'sharing-fixture.js'),'utf8'));
 appendFileSync(join(folder,'fixture.js'),'\nfixture.operations='+readFileSync(join(import.meta.dir,'operations.json'),'utf8')+';\n');
 const fontDirectory=process.env.ANIMA_TEST_FONT_DIRECTORY;
 if(fontDirectory)for(const [weight,name] of [[300,'Light'],[400,'Regular'],[500,'Medium']]){
@@ -206,6 +208,8 @@ try{
  await checkFolderEdges({js,click,assert,cmd,shot,until});
  await checkBringEnd({js,click,assert,cmd,shot,until});
  await checkFolderAnswers({js,click,assert,cmd,shot,until});
+ await checkSharing({js,click,assert,cmd,shot,until,listen,consoleText});
+ await checkSharingFaults({js,click,assert,cmd,shot,until});
  await checkMachine({js,click,assert,shot});
  await checkMigration({js,click,assert,shot});
  await checkComponents({js,assert});
