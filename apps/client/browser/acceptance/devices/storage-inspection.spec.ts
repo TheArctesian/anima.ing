@@ -96,8 +96,12 @@ async function inspectVolumes(page: Page, activate: (control: Locator) => Promis
   const spare = page.locator('summary').filter({ hasText: 'spare · 1 GB' });
   await activate(data);
   await activate(spare);
-  await expect(page.getByText(/local · postgres/)).toBeVisible();
-  await expect(page.getByText(/local · No consumers reported/)).toBeVisible();
+  const dataVolume = page.locator('details').filter({ has: data });
+  const spareVolume = page.locator('details').filter({ has: spare });
+  await expect(dataVolume).toHaveJSProperty('open', true);
+  await expect(spareVolume).toHaveJSProperty('open', true);
+  await expect(dataVolume).toHaveText(/^\s*data · 3 GB\s*local · postgres\s*$/);
+  await expect(spareVolume).toHaveText(/^\s*spare · 1 GB\s*local · No consumers reported\s*$/);
   await capture(spare, 'docker-volumes');
   await activate(page.getByRole('button', { name: 'Close Docker' }));
   await expect(page.getByRole('button', { name: 'Refresh Docker' })).toHaveCount(0);
