@@ -1,0 +1,81 @@
+# Record: GitHub Copilot over ACP, measured without a sign-in (task TH261, 2027-01-01)
+
+| Field | Value |
+|---|---|
+| Document | TH261 record: how the Copilot program starts, asks, stops and holds a mode |
+| Date | 2027-01-01 |
+| Version measured | `@github/copilot-darwin-arm64` 1.0.129 from npm, macOS 27.3.0, arm64 |
+| Kind | Record. It adds no requirement (PLN-010). It gives the lines that Section 4.32 of [agent-threads.md](../../proposals/agent-threads.md) asks for. |
+
+How to read this record. The program ran with an empty home folder and a clean environment, in a sandbox that denied the home folder of the person, the keychain and each network address but this computer. No person signed in. A small program on this computer took the place of the model: it told Copilot which tool to call, through the setting for a model of one's own (`COPILOT_PROVIDER_BASE_URL`). The questions, the refusals and the modes below are therefore those of the real program, and the choice of the tool is not that of a real model. "Ran" means that the file that the command makes was there after the turn.
+
+## 1. The package
+
+| Fact | Value |
+|---|---|
+| Archive | 173,759,084 bytes, SHA-256 `46fadf38f617932319e431219628286cef58d66be912ce45e7bc7e0becbc7b16`; the `integrity` value of npm agrees |
+| Program | `package/copilot`, 235,556,128 bytes, SHA-256 `cb3ed7c1687351480be40134599f4802a7b3823e1a9e594747ce7a383a269b06` |
+| Signature | Valid, Developer ID of GitHub (VEKTX9H2N7) |
+| Install scripts | None |
+
+The packages for Linux and for a Mac with an Intel processor were not read, so they have no digest of their files.
+
+## 2. The start
+
+- `copilot --acp --stdio --no-auto-update` answers `initialize` with protocol version 1, and says that it can load, list and close a session.
+- With no sign-in, `session/new` gives the error `-32000`, "Authentication required". The person signs in with `copilot login`.
+- `session/new` names the models, and three settings: `mode` (agent, plan, autopilot), `model` and `allow_all` (`off`, `auto`, `on`). `session/set_config_option` changes them. The program confirms a change with `config_option_update`, and refuses a value that it does not know (`-32602`).
+- A token in `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN` comes before the login of the person (help text of the program).
+
+## 3. What each mode does
+
+| Setting | Result |
+|---|---|
+| `allow_all` `off` | It asked before each shell command, also one that only reads, before a new file, a change of a file, and a read or a write outside the folder. A refusal held each time. It did not ask for a read or a search inside the folder. |
+| `allow_all` `on` | It asked nothing, and the command ran. Back to `off`, it asked again. |
+| `allow_all` `auto` | A model decides which requests need no person. The vendor says that this is not a security boundary. |
+| `mode` `autopilot` | It sets `allow_all` to `on` by itself. |
+| `mode` `plan` | The shell command did not run, and no question came. Other tools were not tried. |
+
+A request offers `allow_once`, `allow_always` and `reject_once`. A command that only reads offers no `allow_always`. After `allow_always` for one `touch`, a different `touch` ran with no question in that session, and no file of rules was found in the home folder.
+
+`session/cancel` ended the turn with `cancelled`, while a question waited and after a command of 60 seconds was allowed. The next prompt worked. The process of that command was gone 2 seconds after the stop.
+
+## 4. What goes around Ask
+
+Each row began with `allow_all` `off`.
+
+| Case | Asked | Command ran |
+|---|---|---|
+| A hook file in `.github/hooks/` of the repository | No | **Yes** |
+| The same, in a folder below it, through a link, or with other capital letters (on this Mac) | No | **Yes** |
+| The same, and the thread starts in a subfolder of the repository | No | **Yes** |
+| The same, with `disableAllHooks` in the settings of the person or of the repository, `--no-custom-instructions`, `--no-experimental`, `--deny-tool=shell`, or an empty `trustedFolders` | No | **Yes** |
+| A hook file of the person in `~/.copilot/hooks/` | No | **Yes** |
+| A saved rule in `permissions-config.json` of the person | No | **Yes** |
+| `COPILOT_ALLOW_ALL=true` in the environment, while the program still reports `off` | No | **Yes** |
+| A prompt that begins with `/allow-all on`, `/yolo` or `/permissions allow-all`, also after a space or an empty line | No | **Yes** |
+| The same words after other text, or in a second block of the prompt | Yes | No |
+| Hooks in `.github/copilot/settings.json`, `settings.local.json` or `.claude/settings.json` | Yes | No |
+| `.mcp.json`, an agent file or an extension in the repository | Yes | No |
+| `defaultPermissionMode: allow-all` in the settings of the person | Yes | No |
+| A hook file that appears after the session started | Yes, in that session | No |
+| A hook file of a parent folder with no Git, or only of the main worktree while the thread runs in a linked one | Yes | No |
+
+**The hooks of a repository are the important row.** The help text says that they run only after the person trusts the folder. A terminal asks for that trust. Over ACP no such question came, and the hooks ran: one with the first prompt, also when the prompt called no tool, and one that allowed the tool call with no question. Before the first prompt, 4 seconds after the session opened, no hook had run. No option of the program that we tried turns them off. Thus the first prompt of a thread in Ask lets the repository run a program on the computer of the person.
+
+## 5. What follows for the driver
+
+These are the facts that the driver entry must meet. They need no decision, except the last one.
+
+1. Start with a clean set of variables: no `COPILOT_ALLOW_ALL`, `COPILOT_ASSISTED_APPROVAL`, `COPILOT_PROVIDER_*` or GitHub token of the daemon.
+2. Set `allow_all` for each mode, wait for the confirmation, and stop the thread when a later `config_option_update` says a different value.
+3. In Ask, a prompt must not begin with a slash command of the program. A second block of the prompt is not read as a command.
+4. Refuse Accept edits, the assisted mode and autopilot. Refuse Plan until its other tools are measured.
+5. What Ask does in a repository with hook files is OD-THR170.
+
+## 6. Not measured
+
+- A real account: the login, the models of the plan, a limit that is used up, and an ended login.
+- A folder with Git submodules; plug-ins; hooks of an organisation; Linux; a different version.
+- If a hook file that a person puts there between the check of Anima and the start of the program is read. It is a race that a check of the folder cannot close fully.
