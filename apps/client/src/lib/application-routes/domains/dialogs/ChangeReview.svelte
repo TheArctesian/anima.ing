@@ -29,9 +29,11 @@
   let sending = $state(false);
   /** Nobody said what became of the approval. */
   let lost = $state(false);
-  const provider = $derived(dns.accounts.find((each) => each.id === change.account)?.provider.name ?? 'the provider');
+  const account = $derived(dns.accounts.find((each) => each.id === change.account));
+  const provider = $derived(account?.provider.name ?? 'the provider');
   /** Which of two accounts or two equal domains gets the record is known only after they are read. */
-  const reading = $derived(dns.status === 'idle' || dns.status === 'loading');
+  const reading = $derived(dns.reading || dns.status === 'idle');
+  const nowhere = $derived(!reading && account === undefined);
   const here = $derived(dns.preparedHere(change.id));
   const parts = $derived(changedParts(change));
   /** With each other refusal the write can be done or on its way. */
@@ -72,14 +74,17 @@
     }
     const now = await dns.look(change.id);
     if (now.ok) settle(now.value);
-    lost = !now.ok;
-    if (!now.ok) say('The hub did not answer. The change can be done: look again.');
-    else if (now.value.state === 'WAITING') say(`${error.message} ${outcome(now.value)}`);
+    const waits = now.ok && now.value.state === 'WAITING';
+    if (waits && error.code === 'CONFLICT') say(error.message);
+    else if (waits || !now.ok) {
+      lost = true;
+      say('The hub did not answer. Your approval can still arrive: look again.');
+    }
   }
 
   async function approve(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (sending || reading || !open) return;
+    if (sending || reading || nowhere || !open) return;
     if (asksCode && !/^\d{6}$/u.test(code)) {
       problem = 'Type the 6 digits of your authenticator app.';
       return;
@@ -127,6 +132,7 @@
   {:else if !lost}
     <p role="status">{outcome(change)}</p>
   {/if}
+  {#if open && nowhere}<p class="problem" role="alert">The page cannot read the account of this change, so nobody can approve it here now.</p>{/if}
   {#if asksCode && open && !elsewhere}
     <Field label="Authenticator code" error={problem}>
       {#snippet children(link)}<Input {...link} mono inputmode="numeric" autocomplete="one-time-code" maxlength={6} bind:value={code} disabled={sending} />{/snippet}
@@ -140,7 +146,8 @@
   {/if}
   <div class="ends">
     <FormButton onclick={onclose} disabled={sending}>{open ? 'Cancel' : 'Close'}</FormButton>
-    {#if open}<FormButton type="submit" tone={change.action === 'REMOVE' ? 'danger' : 'primary'} busy={sending || reading}>{GO[change.action]}</FormButton>
+    {#if open && nowhere}<FormButton tone="primary" onclick={() => void dns.load()}>Read again</FormButton>
+    {:else if open}<FormButton type="submit" tone={change.action === 'REMOVE' ? 'danger' : 'primary'} busy={sending || reading}>{GO[change.action]}</FormButton>
     {:else if unsure}<FormButton tone="primary" busy={sending} onclick={() => void look()}>Look again</FormButton>{/if}
   </div>
 </form>

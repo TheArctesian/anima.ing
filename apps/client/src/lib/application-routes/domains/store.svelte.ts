@@ -21,6 +21,8 @@ export type DnsDialog =
 export class DomainsStore {
   status = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
   problem = $state('');
+  /** The accounts or their domains are on their way, also after a new connection. */
+  reading = $state(false);
   /** This hub is older than the page: it knows no DNS account. */
   olderHub = $state(false);
   providers = $state.raw<readonly DnsProvider[]>([]);
@@ -61,6 +63,7 @@ export class DomainsStore {
 
   async load(): Promise<void> {
     const turn = ++this.turn;
+    this.reading = true;
     if (this.status !== 'ready') this.status = 'loading';
     const [accounts, changes] = await Promise.all([this.calls.accounts(), this.calls.changes()]);
     if (turn !== this.turn) return;
@@ -80,6 +83,7 @@ export class DomainsStore {
     this.records = {};
     this.problem = '';
     this.status = 'ready';
+    this.reading = false;
   }
 
   /** A provider does not answer for an account, so its domains are not here. */
@@ -164,6 +168,7 @@ export class DomainsStore {
     this.olderHub = needsNewerHub(error);
     this.problem = error.message;
     this.status = 'failed';
+    this.reading = false;
   }
 
   recordsOf(domain: Domain): readonly DnsRecord[] | undefined {

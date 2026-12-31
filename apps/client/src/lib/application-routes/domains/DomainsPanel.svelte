@@ -66,6 +66,8 @@
       </div>
     {:else if dns.domains.length > 0}
       <DomainTable {dns} {routes} {onadd} />
+    {:else if dns.reading}
+      <div class="blank"><LoadingState label="Loading the domains" /></div>
     {:else if stopped.length === 0}
       <div class="blank"><EmptyState title="No domains" line="The account has no domain that this token can read." /></div>
     {/if}

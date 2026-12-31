@@ -213,6 +213,7 @@ fn table(change: &impl Serialize) -> Table {
     let change = to_value(change).unwrap_or_default();
     let mut table = Table::record();
     table.pair("Domain", text(change.get("domainName")));
+    table.pair("Account", text(change.get("account")));
     table.pair("Now", content(&change, "before"));
     table.pair("After", content(&change, "after"));
     table.pair("State", text(change.get("state")));
@@ -289,10 +290,15 @@ async fn approve(invocation: &Invocation, hub: &Hub, id: String) -> Result<(), F
     }
     let change = show(hub, id).await?;
     let shown = to_value(&change).unwrap_or_default();
+    // Two accounts can have a domain of one name.
+    let accounts = super::accounts(hub).await?;
+    let account = (accounts.iter().find(|one| one.id == change.account))
+        .map_or(&*change.account, |one| &*one.label);
     invocation.before_question(&format!(
-        "{} on the live DNS of {}\n  now:   {}\n  after: {}\n  asked by {}",
+        "{} on the live DNS of {}, in the account {}\n  now:   {}\n  after: {}\n  asked by {}",
         text(shown.get("action")),
         change.domain_name,
+        account,
         content(&shown, "before"),
         content(&shown, "after"),
         asked_by(&shown)

@@ -142,7 +142,7 @@ it('HOST-076: after a lost answer the page asks what became of the change', asyn
   await open('hosts');
   await press('Review');
   await press('Add this record');
-  expect(dialog()?.textContent).toContain('The change can be done: look again.');
+  expect(dialog()?.textContent).toContain('Your approval can still arrive: look again.');
   expect(button('Add this record', dialog() ?? undefined)).toBeUndefined();
   delete provider.fails.change;
   provider.change = () => Promise.resolve({ ok: true, value: { ...CHANGE, state: 'DONE' } });
@@ -232,4 +232,31 @@ it('HOST-076: nobody approves before the page knows which account a link writes 
   await settle();
   expect(provider.sent).toEqual([]);
   arrive();
+});
+
+it('HOST-076: after a lost answer a change that waits is not called waiting, and can be approved again only after a look', async () => {
+  provider.fails.approve = { code: 'unreachable', message: 'The hub did not answer.' };
+  await open('hosts');
+  await press('Review');
+  await press('Add this record');
+  expect(dialog()?.textContent).toContain('Your approval can still arrive: look again.');
+  expect(button('Add this record', dialog() ?? undefined)).toBeUndefined();
+  await press('Look again');
+  expect(dialog()?.textContent).not.toContain('look again');
+  expect(button('Add this record', dialog() ?? undefined)).toBeDefined();
+});
+
+it('HOST-076: nobody approves a change of an account that the page could not read', async () => {
+  provider.fails.accounts = { code: 'UNAVAILABLE', message: 'The hub is busy.' };
+  const { dns } = await open('hosts');
+  await dns.openChange(CHANGE.id);
+  flushSync();
+  expect(button('Add this record', dialog() ?? undefined)).toBeUndefined();
+  dialog()?.querySelector('form')?.requestSubmit();
+  await settle();
+  expect(provider.sent).toEqual([]);
+  delete provider.fails.accounts;
+  await press('Read again', dialog() ?? undefined);
+  await press('Add this record');
+  expect(provider.sent).toEqual([{ id: CHANGE.id, totpCode: null }]);
 });
