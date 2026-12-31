@@ -66,7 +66,7 @@ function eligible(review: Review, inventory: Coverage, surface: Signature): bool
   return Boolean(check && check.sha === inventory.sha && check.reviewer.trim() && check.evidence.trim());
 }
 
-function missingCases(review: Review, known: Map<string, string>): string[] {
+function boundPairs(review: Review, known: Map<string, string>) {
   const covered = new Set<string>();
   for (const item of review.cases) {
     const binding = review.bindings.find(link => link.scenario === item.scenario);
@@ -75,9 +75,23 @@ function missingCases(review: Review, known: Map<string, string>): string[] {
     if (!binding || !binding.steps.trim() || !binding.blob || known.get(item.scenario) !== binding.blob) continue;
     if (item.expected.trim()) covered.add(JSON.stringify([item.state, item.configuration]));
   }
-  return review.states.flatMap(state => review.configurations
-    .filter(configuration => !covered.has(JSON.stringify([state, configuration])))
-    .map(configuration => state + ' / ' + configuration));
+  return covered;
+}
+
+function missingCases(history: Review[], review: Review | undefined, inventory: Coverage): string[] {
+  const covered = review && boundPairs(review, inventory.scenarios);
+  // Carry forward each observed matrix independently. Combining unrelated configurations
+  // and states across revisions would invent requirements that were never recorded.
+  const missing = new Map<string, string>();
+  for (const record of history) {
+    for (const state of record.states) {
+      for (const configuration of record.configurations) {
+        const key = JSON.stringify([state, configuration]);
+        if (!covered?.has(key)) missing.set(key, state + ' / ' + configuration);
+      }
+    }
+  }
+  return [...missing.values()];
 }
 
 function reachable(record: Review): boolean {
@@ -92,11 +106,12 @@ function hasCases(record: Review, gaps: string[]): boolean {
 
 /** Each stage needs independent evidence. Never infer approval from a filename or a passing run. */
 export function assess(surface: Signature, inventory: Coverage) {
-  const matches = inventory.records.filter(row => eligible(row, inventory, surface));
+  const history = inventory.records.filter(row => row.path === surface.path);
+  const matches = history.filter(row => eligible(row, inventory, surface));
   if (matches.length > 1) throw new Error('Conflicting coverage records for ' + surface.path);
   const review = matches.at(0);
   const discovery = Boolean(review && reachable(review));
-  const gaps = review ? missingCases(review, inventory.scenarios) : [];
+  const gaps = missingCases(history, review, inventory);
   const cases = review?.cases ?? [];
   const scenarios = Boolean(discovery && review && hasCases(review, gaps));
   const read = inventory.artifacts;

@@ -37,3 +37,47 @@ test('explicit revalidation never overrides a changed dependency', () => {
   expect(assess(surface, next).discovery).toBe(true);
   expect(assess({ ...surface, fingerprint: 'changed' }, next).discovery).toBe(false);
 });
+
+test('a current component fixture cannot replace earlier native requirements', () => {
+  const scenario = 'component:nav.test.ts:expand';
+  const configuration = 'Vitest component fixture';
+  const native = {
+    ...record, commit: 'prior', fingerprint: 'previous', platform: 'ios', configurations: ['iOS native'],
+    cases: record.states.map(state => ({ ...record.cases[0], state, configuration: 'iOS native' })),
+  };
+  const fixture = {
+    ...record, states: ['expanded'], configurations: [configuration],
+    bindings: [{ ...record.bindings[0], scenario }], cases: [{ ...record.cases[0], configuration, scenario }],
+  };
+  const input = {
+    ...inventory, scenarios: new Map([...inventory.scenarios, [scenario, 'v1'] as const]), records: [native, fixture],
+  };
+  const row = assess(surface, input);
+  expect(row).toMatchObject({
+    discovery: true, scenarios: false, design: false, regression: false,
+    gaps: ['expanded / iOS native', 'collapsed / iOS native'],
+  });
+  expect(backlog([{ ...surface, ...row, phase: 'DS-03' }])[0]).toEqual({
+    path: surface.path, phase: 'DS-03', measure: 'scenarios', missingStates: row.gaps,
+  });
+});
+
+test('stale matrices retain distinct pairs without inventing combinations or mixing surfaces', () => {
+  const records = [
+    record, { ...record, commit: 'prior' },
+    { ...record, commit: 'older', states: ['offline'], configurations: ['mobile'] },
+    { ...record, path: 'other.svelte', states: ['unrelated'] },
+  ];
+  const input = { ...inventory, sha: 'next', records };
+  const gaps = ['expanded / dark', 'collapsed / dark', 'offline / mobile'];
+  expect(assess(surface, input)).toMatchObject({ scenarios: false, gaps });
+  expect(assess({ ...surface, fingerprint: 'changed' }, { ...inventory, records }).gaps).toEqual(gaps);
+});
+
+test('complete current bindings resolve historical requirements without inheriting approvals', () => {
+  const current = { ...record, cases: [...record.cases, { ...record.cases[0], state: 'collapsed' }] };
+  const records = [{ ...record, commit: 'past' }, current];
+  expect(assess(surface, { ...inventory, records })).toMatchObject({
+    discovery: true, scenarios: true, design: false, regression: false, gaps: [],
+  });
+});
