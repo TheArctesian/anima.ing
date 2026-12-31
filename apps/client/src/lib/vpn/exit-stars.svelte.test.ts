@@ -59,13 +59,13 @@ async function show() {
   Object.defineProperty(canvas, 'getContext', { value: getContext });
   canvas.style.setProperty('--accent', '#123456');
   canvas.style.setProperty('--text', '#abcdef');
-  function resize(width: number, height: number) {
+  const resize = (width: number, height: number) => {
     Object.defineProperties(canvas, {
       clientWidth: { configurable: true, value: width },
       clientHeight: { configurable: true, value: height },
     });
     observers.get(canvas)?.();
-  }
+  };
   return { canvas, context, getContext, resize, props, observers };
 }
 
