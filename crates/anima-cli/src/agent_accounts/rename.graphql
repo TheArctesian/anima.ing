@@ -1,0 +1,19 @@
+# `anima code account rename`. Person only.
+mutation AgentAccountRename($id: ID!, $label: String!) {
+  renameHubAgentAccount(id: $id, label: $label) {
+    id
+    program
+    label
+    kind
+    deviceId
+    isDefault
+    state
+    failure
+    lastWorkedAt
+    lastFailedAt
+    testing
+    addedAt
+    signedInAt
+    bots
+  }
+}

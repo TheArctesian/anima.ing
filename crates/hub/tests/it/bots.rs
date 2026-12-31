@@ -3,6 +3,7 @@
 //! leaves it.
 
 mod access;
+mod accounts;
 mod events;
 mod forgetting;
 mod github;
@@ -26,7 +27,12 @@ use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use anima_hub::fleet::bots::{model::Program, runner::SignIn, sign_ins::keep};
+use anima_hub::fleet::bots::{
+    accounts::{Target, destination},
+    model::Program,
+    runner::SignIn,
+    sign_ins::keep,
+};
 
 use crate::hub::{Hub, set_operator, start, test_vault};
 
@@ -84,20 +90,18 @@ pub fn input(name: &str, instructions: &str) -> Value {
     })
 }
 
-/// Seals `bytes` as the copy of the sign-in of `program` from `device` with the test key, as the
-/// hub keeps it after `copyAgentSignInToHub` (TH204).
+/// Seals `bytes` as the sign-in of the default account of `program`, copied from `device`, with the
+/// test key, as the hub keeps it after `copyAgentSignInToHub` (TH204).
 pub async fn plant(pool: &PgPool, program: Program, device: &str, bytes: &[u8]) {
     let sign_in = SignIn::new(bytes.to_vec()).unwrap();
     let mut conn = pool.acquire().await.unwrap();
     let device = Some(device.parse().unwrap());
-    keep(
-        &mut conn,
-        (&test_vault(), &sign_in),
-        (program, device),
-        start(),
-    )
-    .await
-    .unwrap();
+    let to = destination(&mut conn, program, Target::Default)
+        .await
+        .unwrap();
+    keep(&mut conn, (&test_vault(), &sign_in), (&to, device), start())
+        .await
+        .unwrap();
 }
 
 /// A signed-in hub with two projects, each with one repository, and a copy of the sign-in of
@@ -202,4 +206,17 @@ pub fn code(response: &Value) -> &str {
     response["errors"][0]["extensions"]["code"]
         .as_str()
         .unwrap_or_else(|| panic!("no error code: {response}"))
+}
+
+/// Adds an account of Codex with `label`, as `hubAgentSignIn` does (TH255), and gives its ID.
+pub async fn add_account(pool: &PgPool, label: &str, bytes: &[u8]) -> String {
+    let sign_in = SignIn::new(bytes.to_vec()).unwrap();
+    let mut conn = pool.acquire().await.unwrap();
+    let to = destination(&mut conn, Program::Codex, Target::New(label))
+        .await
+        .unwrap();
+    keep(&mut conn, (&test_vault(), &sign_in), (&to, None), start())
+        .await
+        .unwrap();
+    to.id.to_string()
 }

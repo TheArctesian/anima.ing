@@ -11,7 +11,7 @@ pub use self::leads::{LeadCause, Leads, LeadsFailed, Led};
 use super::super::{
     Error,
     events::{Header, Mark, may_ask},
-    model::{Bot, Place, Reason, TriggerKind, TriggerOutcome},
+    model::{Bot, Reason, TriggerKind, TriggerOutcome},
     store::{
         self,
         runs::{self as stored, Waiting},
@@ -114,7 +114,7 @@ async fn own(running: &Running, bot: &Bot, trigger: &Waiting) -> Own {
         Ok(Led::Gone | Led::NothingNew) => {
             Own::Closed(TriggerOutcome::Skipped, Reason::NothingChanged)
         }
-        Ok(Led::Leads { .. }) if bot.definition.place == Place::Hub => {
+        Ok(Led::Leads { .. }) if bot.on_hub_only() => {
             Own::Closed(TriggerOutcome::Refused, Reason::LeadNeedsComputer)
         }
         Ok(Led::Leads { .. }) => Own::Run(Some(cause)),

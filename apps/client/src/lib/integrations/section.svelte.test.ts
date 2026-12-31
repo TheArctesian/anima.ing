@@ -243,3 +243,11 @@ it('ITG-009: Add shows the kinds, and its search looks through all of them', asy
   flushSync();
   expect([...(dialog()?.querySelectorAll('[data-service]') ?? [])].map((each) => each.getAttribute('data-service'))).toEqual(['source-dawarich']);
 });
+
+it('IT-10: until the hub has accounts, the page keeps one sign-in for each agent and asks for no account', async () => {
+  const sent = await open({}, { CodeHubSignIns: { hubAgentSignIns: [{ program: 'codex', deviceId: null, copiedAt: '2026-12-31T10:00:00Z' }] } });
+  await choose('Codex');
+  expect(detail().textContent).toContain('Signed in on the hub');
+  expect(detail().textContent).not.toMatch(/Test|Add account|API key/);
+  expect(sent.filter(({ operation }) => /account/i.test(operation) && operation.startsWith('CodeHub'))).toEqual([]);
+});

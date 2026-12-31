@@ -1,0 +1,20 @@
+# `anima code account list` and `anima_code_accounts` (THR-341, TH255). Any token. The hub gives
+# deviceId to a person only. No field holds a value, a path or the name of an account at the vendor.
+query AgentAccountList($program: String) {
+  hubAgentAccounts(program: $program) {
+    id
+    program
+    label
+    kind
+    deviceId
+    isDefault
+    state
+    failure
+    lastWorkedAt
+    lastFailedAt
+    testing
+    addedAt
+    signedInAt
+    bots
+  }
+}

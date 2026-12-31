@@ -14,7 +14,7 @@ use crate::fleet::{
     },
 };
 
-const MIGRATION: &str = include_str!("../../../../../migrations/1111_bots_pauses.sql");
+const MIGRATION: &str = include_str!("../../../../../migrations/1114_bots_sign_in_refused.sql");
 
 fn runner(outcome: &str, cause: Option<&str>) -> RunReason {
     reason(Facts::RunnerEnded { outcome, cause })
@@ -50,6 +50,7 @@ fn thr_296_the_end_of_the_runner_gives_the_result() {
         ("failed", Some("secret_failed"), SecretFailed, Failed),
         ("failed", Some("workspace_failed"), WorkspaceFailed, Failed),
         ("failed", Some("program_mismatch"), ProgramMismatch, Failed),
+        ("failed", Some("sign_in_refused"), SignInRefused, Failed),
         ("failed", Some("bot_stopped"), OtherFailure, Failed),
         ("failed", Some("a_new_cause"), OtherFailure, Failed),
         ("failed", None, OtherFailure, Failed),

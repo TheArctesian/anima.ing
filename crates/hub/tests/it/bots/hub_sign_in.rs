@@ -27,10 +27,14 @@ fn done(session: &str, file: &str) -> Value {
 }
 
 async fn held(pool: &PgPool) -> Vec<(String, Option<uuid::Uuid>)> {
-    sqlx::query_as("SELECT program, device_id FROM bots.hub_sign_ins ORDER BY program")
-        .fetch_all(pool)
-        .await
-        .expect("read")
+    sqlx::query_as(
+        "SELECT account.program, account.device_id FROM bots.agent_accounts AS account \
+         JOIN bots.agent_account_values AS value ON value.account_id = account.id \
+         ORDER BY account.program",
+    )
+    .fetch_all(pool)
+    .await
+    .expect("read")
 }
 
 #[sqlx::test(
@@ -61,20 +65,21 @@ async fn it_3_a_codex_sign_in_replaces_the_copy_and_stays_when_the_computer_goes
     assert_eq!(step(&mut socket).await["state"], "SUCCEEDED");
 
     assert_eq!(held(&pool).await, [("codex".to_owned(), None)]);
-    let kept = start_sign_in(&pool, &test_vault(), Program::Codex)
+    let kept = start_sign_in(&pool, &test_vault(), (Program::Codex, None))
         .await
         .expect("it opens as a sign-in of the hub");
     assert_eq!(kept.bytes.expose(), b"{\"own\":1}");
     let entry: (Value, String) = sqlx::query_as(
         "SELECT change, actor_kind FROM events.audit_log \
-         WHERE change->>'action' = 'agent.sign_in.create'",
+         WHERE change->>'action' = 'agent.account.sign_in'",
     )
     .fetch_one(&pool)
     .await
     .expect("one entry");
     assert_eq!(
         entry.0,
-        json!({ "action": "agent.sign_in.create", "program": "codex", "revision": kept.copy })
+        json!({ "action": "agent.account.sign_in", "program": "codex", "kind": "hub_sign_in",
+            "accountId": kept.account.to_string(), "deviceId": null, "revision": kept.copy })
     );
     assert_eq!(entry.1, "user", "the person, not the hub");
 
@@ -183,6 +188,55 @@ async fn it_3_a_failed_sign_in_and_a_false_page_leave_the_copy(pool: PgPool) {
         );
     }
     assert_eq!(held(&pool).await, before);
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn thr_341_a_sign_in_with_a_label_adds_an_account_and_one_with_its_id_renews_it(
+    pool: PgPool,
+) {
+    let mut stage = Stage::new(&pool).await;
+    let own = stage.bots.token.clone();
+    let work = json!({ "program": "codex", "label": " Work " });
+    let (mut socket, session) = stage.opened_with(work.clone()).await;
+    stage.says(done(&session, "{\"work\":1}")).await;
+    assert_eq!(step(&mut socket).await["state"], "SUCCEEDED");
+    drop(socket);
+    assert_eq!(
+        stage.hears().await["type"],
+        "loginCancel",
+        "its client went"
+    );
+    let list = "{ hubAgentAccounts(program: \"codex\") { id label kind isDefault } }";
+    let listed = stage.bots.post(list, json!({})).await;
+    let accounts = &listed["data"]["hubAgentAccounts"];
+    assert_eq!(accounts[0]["label"], "Account 1", "{listed}");
+    assert_eq!(accounts[0]["isDefault"], true, "the first one stays it");
+    assert_eq!(
+        (&accounts[1]["label"], &accounts[1]["kind"]),
+        (&json!("Work"), &json!("HUB_SIGN_IN")),
+        "{listed}"
+    );
+
+    let taken = stage.subscribe_with(&own, work).await;
+    assert_eq!(refusal(taken).await, "VALIDATION", "the label is taken");
+    let id = accounts[1]["id"].clone();
+    let both = json!({ "program": "codex", "account": id, "label": "Other" });
+    let both = stage.subscribe_with(&own, both).await;
+    assert_eq!(refusal(both).await, "VALIDATION");
+    let other_program = json!({ "program": "claude_code", "account": id });
+    let other_program = stage.subscribe_with(&own, other_program).await;
+    assert_eq!(refusal(other_program).await, "VALIDATION");
+
+    let again = json!({ "program": "codex", "account": id });
+    let (mut socket, session) = stage.opened_with(again).await;
+    stage.says(done(&session, "{\"work\":2}")).await;
+    assert_eq!(step(&mut socket).await["state"], "SUCCEEDED");
+    let named = id.as_str().and_then(|id| id.parse().ok());
+    let kept = start_sign_in(&pool, &test_vault(), (Program::Codex, named))
+        .await
+        .expect("it opens for its account");
+    assert_eq!(kept.bytes.expose(), b"{\"work\":2}");
+    assert_eq!(held(&pool).await.len(), 2, "no third account");
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

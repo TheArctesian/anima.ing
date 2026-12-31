@@ -46,7 +46,7 @@ use crate::{
         targets::AddressPolicy,
         vpn,
     },
-    work::{projects, workstreams},
+    work::{domains, projects, workstreams},
 };
 
 #[derive(MergedSubscription, Default)]
@@ -152,6 +152,16 @@ impl Dependencies {
             claims: self.computer_claims.clone(),
         }
     }
+
+    /// The DNS accounts of the person (HOST-076).
+    fn dns_accounts(&self) -> domains::dns::DnsAccounts {
+        domains::dns::DnsAccounts::new(
+            (self.pool.clone(), self.bus.clone()),
+            self.clock.clone(),
+            self.vault.clone(),
+            self.cloud_caller.clone(),
+        )
+    }
 }
 
 /// Put each dependency into the schema data, with the devices loaders (WP-06 H-2);
@@ -194,6 +204,7 @@ fn guarded_roots() -> Builder {
 
 fn schema_builder(dependencies: Dependencies) -> Builder {
     let cloud_servers = dependencies.cloud_servers();
+    let dns_accounts = dependencies.dns_accounts();
     let Dependencies {
         config,
         clock,
@@ -247,6 +258,7 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         .data(sources)
         .data(projects::KeyChanges::default())
         .data(cloud_servers)
+        .data(dns_accounts)
         .data(computer_claims)
         .data(workstream_forge);
     with_shared_records(builder, files, reminders)

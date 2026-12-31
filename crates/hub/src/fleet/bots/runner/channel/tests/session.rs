@@ -49,7 +49,7 @@ async fn k12_4_4_the_hub_pings_after_15_seconds_and_ends_a_silent_channel_at_45(
 async fn k12_4_3_a_second_hello_or_an_unknown_type_ends_the_channel() {
     let mut peer = Peer::admitted().await;
     peer.send(
-        &json!({"type": "hello", "proof": "", "nonce": "", "protocol": 2, "runnerVersion": "1"}),
+        &json!({"type": "hello", "proof": "", "nonce": "", "protocol": 3, "runnerVersion": "1"}),
     )
     .await;
     assert_eq!(peer.ended().await, Ending::Malformed);

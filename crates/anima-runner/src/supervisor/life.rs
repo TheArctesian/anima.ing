@@ -12,7 +12,7 @@ use std::{
 
 use agent_threads::drive::Mode;
 use anima_runner_channel::message::{
-    Code, Program, RunState,
+    Code, Program, RunKind, RunState,
     from_hub::{Git, SignInCopy, Start, Workspace},
     from_runner::{Ended, FromRunner, RunResult, State},
 };
@@ -62,6 +62,9 @@ pub struct Prepared {
     pub repository: Option<Workspace>,
     /// The mode of THR-033 that the start named: Full access for a run of a bot (THR-275).
     pub mode: Mode,
+    /// A test of an account (THR-347): the run refuses each request of the program, and nothing that
+    /// the program says leaves the runner.
+    pub check: bool,
     /// The commands of a person to a session (K12 Section 7.4), which the drive takes once;
     /// `None` for a run of a bot. No lock of it is held across an `await`.
     pub commands: Mutex<Option<mpsc::Receiver<Commanded>>>,
@@ -224,6 +227,7 @@ async fn place_of(
     let Start {
         run,
         program,
+        kind,
         access,
         prompt,
         workspace,
@@ -246,6 +250,7 @@ async fn place_of(
         )
         .await;
     drop((sign_in, git));
+    let check = kind == RunKind::Check;
     let placed = names.map(|names| {
         let prepared = Prepared {
             run,
@@ -255,6 +260,7 @@ async fn place_of(
             workspace: life.work_folder.join(&names.workspace),
             repository: workspace,
             mode,
+            check,
             commands: Mutex::new(commands),
         };
         (names, prepared)

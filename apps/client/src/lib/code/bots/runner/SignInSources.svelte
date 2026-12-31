@@ -4,6 +4,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import type { AgentThreadLaunchProgram, SignInSource } from '../api';
+  import type { HubResult } from '$lib/hub/hub';
   import type { BotsState } from '../bots.svelte';
   import { refusalWords } from '../bots.svelte';
   import { type SourceChoice, sourceChoices } from './sources';
@@ -14,9 +15,11 @@
     name: string;
     /** After a copy: the owner reads the copies of the hub again. */
     onCopied: () => Promise<void>;
+    /** Makes an account of the copy (IT-10). Without it, the copy is the one sign-in of the program. */
+    copy?: ((source: SourceChoice) => Promise<HubResult<unknown>>) | undefined;
   }
 
-  const { bots, program, name, onCopied }: Props = $props();
+  const { bots, program, name, onCopied, copy }: Props = $props();
   let sources = $state.raw<readonly SignInSource[] | null>(null);
   let problem = $state<string | null>(null);
   let chosen = $state<SourceChoice | null>(null);
@@ -70,11 +73,12 @@
 <ConfirmModal
   open={chosen !== null}
   title="Copy the sign-in to the hub"
-  body={`The hub asks ${chosen?.node ?? 'the node'} for its ${name} sign-in and keeps a sealed copy. Each bot on the hub with ${name} uses it. The hub waits at most 20 seconds.`}
+  body={`The hub asks ${chosen?.node ?? 'the node'} for its ${name} sign-in and keeps a sealed copy.${copy === undefined ? ` Each bot on the hub with ${name} uses it.` : ''} The hub waits at most 20 seconds.`}
   confirmLabel="Copy"
   onCancel={() => (chosen = null)}
   onConfirm={async () => {
-    const result = await bots.api.copySignIn(program, chosen?.device ?? '');
+    if (chosen === null) return { ok: true, value: null };
+    const result = await (copy?.(chosen) ?? bots.api.copySignIn(program, chosen.device));
     if (result.ok) {
       chosen = null;
       await Promise.all([onCopied(), bots.load()]);

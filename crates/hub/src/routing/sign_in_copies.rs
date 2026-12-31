@@ -14,7 +14,7 @@ use tokio::time::Instant;
 use crate::{
     fleet::{
         bots::{
-            runner::{channel::Link, on_channel},
+            runner::channel::Link,
             sign_ins::{
                 requests::{CopyRequests, Delivery},
                 sources,
@@ -82,7 +82,7 @@ impl SignInCopies for BotSignIns {
         let removed = reported.removed;
         let after: AfterCommit = Box::new(move || {
             for copy in &removed {
-                runner.forget_sign_in(on_channel(copy.program), copy.copy);
+                runner.forget_sign_in(copy.account, copy.copy);
             }
         });
         Ok((reported.receipt, after))

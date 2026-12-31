@@ -37,6 +37,8 @@ pub struct Draft {
     pub repository: String,
     /// The device and the folder; `None` for the hub, or for any device.
     pub place: Option<(String, String)>,
+    /// The account of the hub (THR-342); `None` for the default of the program.
+    pub account: Option<String>,
     /// Any device (THR-291): the hub picks the machine of each run. With `place`, refused.
     pub any_device: bool,
     pub instructions: String,
@@ -105,6 +107,8 @@ pub fn check(draft: Draft) -> Result<Definition, Vec<Refusal>> {
     );
     let place = place(draft.place.as_ref(), draft.any_device);
     note(place.as_ref().err().copied());
+    let account = draft.account.as_deref().map(str::parse).transpose();
+    note((account.is_err()).then_some(refusal("account", "Not a valid ID.")));
     note(local_refusal(&draft));
     note(instructions_refusal(&draft.instructions).map(|m| refusal("instructions", m)));
     let schedule = draft.schedule.as_ref().map(schedule).transpose();
@@ -131,6 +135,7 @@ pub fn check(draft: Draft) -> Result<Definition, Vec<Refusal>> {
                 project,
                 repository,
                 place,
+                account: account.unwrap_or_default(),
                 instructions: draft.instructions,
                 schedule,
                 events,

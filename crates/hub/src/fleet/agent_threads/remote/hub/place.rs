@@ -48,6 +48,9 @@ pub(in crate::fleet) enum HubRefusal {
     ProgramNotInstalled,
     #[error("the hub holds no copy of the sign-in of the program")]
     SignInMissing,
+    /// The hub has no such account of the program.
+    #[error("the hub has no such account of the program")]
+    Account,
     #[error("the warning about the load of a small hub was not confirmed")]
     HubLoad,
     #[error("the hub cannot clone the repository of the project")]
@@ -83,8 +86,8 @@ pub(in crate::fleet) trait OnHub: Send + Sync {
     fn offer(&self, thread: Uuid) -> Option<Offer>;
 
     /// The count of active runs on the runner when it can take a session of `program` now: it is
-    /// READY with the program and a free slot, and the hub holds a copy of the sign-in of the
-    /// program. `None` when it cannot: "any device" then does not pick the hub (THR-291).
+    /// READY with the program and a free slot, and the hub holds the sign-in of
+    /// `account`, or of the default account of the program. `None` when it cannot: "any device" then does not pick the hub (THR-291).
     async fn load(&self, program: Program) -> Option<u32>;
 }
 

@@ -282,16 +282,16 @@ and each `nonce` is new. The token, the challenge, the nonce and both proofs go 
 
 | `type` | Members | Limit | What the runner does |
 | --- | --- | --- | --- |
-| `hello` | `protocol` (2), `challenge` (base64 of 32 bytes) | 1 KiB | Section 4.2. |
+| `hello` | `protocol` (3), `challenge` (base64 of 32 bytes) | 1 KiB | Section 4.2. |
 | `welcome` | `proof`, `hubVersion` | 1 KiB | Section 4.2. |
 | `install` | `request` (UUID), `program` (`claude_code` or `codex`) | 1 KiB | Installs the version of its own catalogue (Section 6). |
 | `start` | Section 5.4 | 512 KiB | Starts a run (Section 7). |
 | `command` | `run`, and the members of K10 Section 6.5 D `Delivered` without `account` and `device`: `id`, `payload` | 128 KiB | Gives the prompt, the answer or the stop to the run, as the daemon does. |
 | `stop` | `run`, `reason` (`operator`, `bot_stopped`, `sign_in_removed`, `update`, `expired`; `expired` also for a run of `ready` that the hub does not know, Section 4.4) | 1 KiB | Ends the run (Section 7.5), with the reason as its cause. |
-| `forgetSignIn` | `program`, `copy` (the revision that ends) | 1 KiB | Stops each run of that program that holds that revision or an older one, with the reason `sign_in_removed` (OD-THR157), and refuses a refresh of it. |
+| `forgetSignIn` | `account` (UUID), `copy` (the revision that ends) | 1 KiB | Stops each run of that account that holds that revision or an older one, with the reason `sign_in_removed` (OD-THR157), and refuses a refresh of it. |
 | `ack` | `run`, `sequence` | 1 KiB | Drops the events of that run up to `sequence` from its buffer. |
 | `refreshAck` | `run`, `outcome` (`kept`, `stale`, `refused`), `copy` (the new revision, with `kept` only) | 1 KiB | Section 8.2: after `kept` the run holds `copy`. |
-| `login` | `login` (UUID), `program` | 1 KiB | Starts a sign-in of the hub itself (Section 8.4). |
+| `login` | `login` (UUID), `program`, `account` (UUID: the account that the hub will write) | 1 KiB | Starts a sign-in of the hub itself (Section 8.4). |
 | `loginReply` | `login`, `code` (1 to 1,024 characters of `A–Z a–z 0–9 _ . ~ # -`) | 2 KiB | Gives the pasted code to the program. |
 | `loginCancel` | `login` | 1 KiB | Ends that sign-in. |
 | `ping`, `pong` | — | 64 B | — |
@@ -321,7 +321,7 @@ runner, and counts it. Ten such frames in one minute end the channel with the ca
 ```json
 {
   "type": "ready",
-  "protocol": 2,
+  "protocol": 3,
   "runnerVersion": "0.9.3",
   "catalogue": [ { "program": "claude_code", "version": "2.3.1" }, { "program": "codex", "version": "0.71.0" } ],
   "installed": [ { "program": "codex", "version": "0.71.0" } ],
@@ -354,12 +354,13 @@ sends `ready` again when a value changes by more than 10 percent, at most each 6
   "prompt": "…the instructions of the bot, the header line and the fence of THR-269, the trigger…",
   "workspace": { "repository": "https://github.com/o/r.git", "base": "main", "branch": "bot/triage/1d8e…" },
   "git": { "token": "ghs_…", "expiresAt": "2026-12-08T13:00:00Z" },
-  "signIn": { "copy": 7, "bytes": "<standard base64>" },
+  "signIn": { "account": "7c1f…", "copy": 7, "bytes": "<standard base64>" },
   "limits": { "seconds": 14400 }
 }
 ```
 
-- `kind`: `bot_run`, `worker` (then `parent` is the run that started it, THR-272) or `session` (OD-THR151).
+- `kind`: `bot_run`, `worker` (then `parent` is the run that started it, THR-272), `session` (OD-THR151) or `check`
+  (Section 7.7).
 - `access`: the mode of THR-033. A run of a bot is `full` (THR-275).
 - `prompt`: at most 256 KiB. The hub composes it (THR-263, THR-269). The runner gives it to the program as the first
   prompt and does not read it.
@@ -374,8 +375,8 @@ sends `ready` again when a value changes by more than 10 percent, at most each 6
   `contents: write` and `metadata: read` only, and the time at which GitHub ends it (at most 1 hour). The hub sends a
   new one in a `command` of the kind `git` 10 minutes before the end, while the run lives. Absent when the project has
   no GitHub repository.
-- `signIn`: the plain login file of the program, which the hub opened from its sealed copy for this run only, and
-  `copy`, the revision of that copy (Section 8). OD-THR153: the hub unseals; the runner never holds the hub key.
+- `signIn`: the plain login file of the program, which the hub opened from its sealed copy for this run only,
+  `account`, the account of the hub that it belongs to (THR-341), and `copy`, the revision of its value (Section 8). OD-THR153: the hub unseals; the runner never holds the hub key.
 - `limits.seconds`: the longest time of the run, from 1 to 86,400 (one day); a `start` out of that range closes the
   channel with the cause `malformed`. The default of the hub is 4 hours (14,400). At the end of that time the run ends
   with the outcome `stopped` and the cause `timed_out`.
@@ -493,20 +494,47 @@ At each end, in this order:
 ```
 
 `outcome` and `cause` are those of K10 Section 7, and the causes of this text: `slots_full`, `egress_open`,
-`too_small`, `sign_in_removed`, `buffer_full`, `lost`, `timed_out`, `orphan`, `update`, `expired`, and the other
+`too_small`, `sign_in_removed`, `sign_in_refused` (Section 7.7), `buffer_full`, `lost`, `timed_out`, `orphan`, `update`, `expired`, and the other
 reasons of `stop`. Each member of `cleanup` is `deleted` or `failed`. The branch of the run was pushed by the run;
 the clean-up does not push.
 
 At each start of the runner, the supervisor deletes each folder of `work/` and of `/runs`, also the home of a sign-in, (empty after a restart,
 because it is a memory file system) before it sends `ready`.
 
+### 7.7 The state of an account and its test (THR-345 to THR-347, TH256)
+
+`sign_in_refused` comes with the outcome `failed`: the last turn failed and the program said that the vendor refused its sign-in.
+Claude Code says it with the error `authentication_failed`, and Codex with `codexErrorInfo` `unauthorized` or the HTTP status 401.
+The runner reads only these fields, never the words of a message. A run, a session and a test end with it: a run keeps the sign-in
+that it started with.
+
+A test is a `start` of the kind `check`: a fixed prompt ("Reply with OK."), the access `ask`, no `workspace`, no `git` and at most 90
+seconds. The runner refuses a `check` with more. It refuses each request of the program, sends no `events` and no `offer`, and gives
+the slot back as for each run. Only a caller of `testHubAgentAccount` starts one; the hub never does, because it uses the account.
+
+| What the hub sees | State of the account |
+| --- | --- |
+| A turn of a run, a session or a test completed | WORKING, `last_worked_at` |
+| `ended` with `sign_in_refused` | NEEDS_SIGN_IN with REFUSED, `last_failed_at` |
+| The computer of a copy reports `signed_out`, is deleted, or its token is revoked | The value is deleted: NEEDS_SIGN_IN with COMPUTER_SIGNED_OUT. The account stays, so its bots keep it. |
+| A new sign-in, copy or key | NOT_USED |
+| Each other end: a stop, a time-out, a limit, a fault of the network or of the project | No change |
+
+The hub writes a result only when the run held the current revision of the account, or an older one with no new value from the person
+after it (`signed_in_at`). So a late failure of an old sign-in does not mark a new one. The change to NEEDS_SIGN_IN and its one
+notification (`agent_account`) are in the transaction that ends the run. A second refusal in the same state sends nothing. No run starts
+with an account that needs a sign-in, but a test of an account with REFUSED can: when it works, its bots go on.
+
+The audit has `agent.account.test` for the start of a test and `agent.account.refused` for the change to NEEDS_SIGN_IN. Each names the
+program, the account identifier, the kind and the revision; none names a value, a path or the label.
+
 ## 8. The copy of the sign-in on the hub (design finding 5)
 
 ### 8.1 The revision of the copy (CHANGED: K2)
 
-The table `bots.hub_sign_ins` (migration range 1100 to 1119 of K2) gets the column `copy bigint not null`, with the
-default the next value of the sequence `bots.hub_sign_in_copies`. A new copy from a node (K8 Section 14.5) and a refresh
-that the hub keeps each take the next value of that sequence. So a revision never repeats, also after a removal and a
+The hub holds one value for each account (THR-341, `bots.agent_account_values`, migration 1113 of K2), with the column
+`copy bigint not null` and the default the next value of the sequence `bots.hub_sign_in_copies`. A new copy from a node (K8
+Section 14.5), a sign-in of the hub itself and a refresh that the hub keeps each take the next value of that sequence. So a revision never repeats, also after a removal and a
 new copy, and a `forgetSignIn` of an old revision never matches a run of a newer copy.
 
 ### 8.2 A refresh
@@ -521,11 +549,11 @@ old, and when the vendor replaces the refresh token at each refresh, the next ru
   waits for its answer at a time (at most 30 seconds). The read at the end of the run first waits for the answer to
   the refresh before it, and its `refresh` has `last: true`.
 - The hub checks: the run is a run of this runner with this program; `copy` is the revision that the run holds (the
-  one of `start`, or of its last `kept` refresh); the copy still exists and came from the same node; at most one
+  one of `start`, or of its last `kept` refresh); the account of the run still holds a value; at most one
   `refresh` of a run each 4 minutes, except one `refresh` with `last: true`, which passes also within the 4 minutes;
   no `refresh` of the run passes after it. Then, in one transaction, when the current revision is `copy`, it seals the
-  new bytes with the same context (`bots.hub_sign_ins:<program>:<device>`), replaces the copy, gives it the next
-  revision (Section 8.1), writes the audit entry `agent.sign_in.refresh` (program, device, revision; never a byte),
+  new bytes for the account of the run (`bots.agent_account_values:<account>:<program>:<kind>`), replaces the copy, gives it the next
+  revision (Section 8.1), writes the audit entry `agent.sign_in.refresh` (program, account, device, revision; never a byte),
   and answers `refreshAck` `kept` with the new revision in `copy`. The run holds that revision from then on, so a
   vendor that replaces its refresh token at each refresh leaves the hub with the live token after each refresh of the
   run. When the current revision is greater, it keeps its copy and answers `stale`: a different run refreshed first
@@ -538,13 +566,14 @@ old, and when the vendor replaces the refresh token at each refresh, the next ru
 The rules of a node in this section are for a copy that came from that node. A sign-in of the hub itself (Section 8.4) ends only
 when the person removes it, or when the vendor ends it: a sign-out or a removal of a computer does not touch it.
 
-- The hub removes its copy when the person removes it (`removeHubAgentSignIn`), when the node reports `signed_out`
+- The hub deletes the account and its value when the person removes it (`removeHubAgentAccount`). It deletes the value only, and
+  the account stays with its label and its bots and needs a new sign-in (THR-348), when the node reports `signed_out`
   (K8 Section 14.2; TH205 builds this caller), when the device is deleted (cause `device_removed`) and, CHANGED in K8
   Section 14.2, when the person revokes the daemon token of the device (`revokeDaemonToken`, cause `device_revoked`).
   After a revoke the hub can no longer see a sign-out on that node.
-- In the same transaction it writes `agent.sign_in.remove`. After the commit it sends `forgetSignIn` with the revision
-  that ended. Each run of that program on the hub stops (OD-THR157), and the bots on the hub with that program are
-  Broken with `HUB_SIGN_IN_MISSING` (THR-264).
+- In the same transaction it writes `agent.account.remove` for the first, and `agent.sign_in.remove` for the others. After the
+  commit it sends `forgetSignIn` with the account and the revision that ended. Each run of that account on the hub stops
+  (OD-THR157), a run of a different account goes on, and the bots on the hub that use that account are Broken with `HUB_SIGN_IN_MISSING` (THR-264).
 - When the channel is down at the removal, the hub sends `forgetSignIn` first after the next `ready`, before any
   `start`.
 
@@ -561,7 +590,8 @@ The rules:
 3. The code of the vendor, the pasted code and the login file are in no log, event, audit entry, error, notification, backup or
    `Debug` output (LOG-007). The two codes are only in memory.
 4. The old sign-in stays until the new one works. A cancelled, failed or expired sign-in changes nothing.
-5. The hub holds one sign-in for each program. A new one replaces it, from a computer or from this flow.
+5. The hub holds one sign-in for each account (THR-341). A new one replaces it, from a computer or from this flow. A sign-in that
+   names no account is for the default account of the program.
 
 | Program | What the person does |
 | --- | --- |
@@ -576,9 +606,9 @@ The rules:
   goes nowhere. The hub checks the address again.
 - It ends after 10 minutes, at `loginCancel`, and when the channel ends. The hub sends `loginCancel` when the client ends the
   subscription. The runner ends each process of the user and deletes the home before it reports the end.
-- At `loginDone` the hub checks that the bytes are one JSON object. In one transaction it seals them with the context
-  `bots.hub_sign_ins:<program>:hub`, replaces the row (with no device) and gives it the next revision (Section 8.1). It writes the
-  audit entry `agent.sign_in.create` with the program, the person and the revision. `agent.sign_in.refresh` and
+- At `loginDone` the hub checks that the bytes are one JSON object. In one transaction it seals them for the account
+  (Section 8.2), makes the account when it is new, and gives the value the next revision (Section 8.1). It writes the audit entry
+  `agent.account.add` or `agent.account.sign_in` with the program, the account, the kind and the revision. `agent.sign_in.refresh` and
   `agent.sign_in.remove` stay as they are, with no device.
 - The client that opened the sign-in is the only one that can give the code. A second subscription for the same program gets
   CONFLICT. A runner that is not ready gives UNAVAILABLE; one with a different `protocol` says "Update the runner".
@@ -630,7 +660,7 @@ waits for the firewall step."; `TOO_SMALL` "This hub is too small for a run on t
 
 ## 11. Versions and an update
 
-- `protocol` is an integer. This text is protocol 2 (Section 8.4 added the messages of a sign-in). The hub accepts a runner with the same `protocol` only. On a
+- `protocol` is an integer. This text is protocol 3 (`account` in `signIn`, `forgetSignIn` and `login`, TH255; Section 8.4 made protocol 2). The hub accepts a runner with the same `protocol` only. On a
   different one it answers `welcome` with no proof and the member `refused: "protocol"`, ends the channel, writes
   the event `runner.refused` with both versions, and `hubRunner.state` is `VERSION_MISMATCH`. Each bot on the hub then
   waits with RUNNER_NOT_READY.
@@ -692,7 +722,7 @@ meaning; the Home names the cause from `hubRunner.state`.
 | --- | --- |
 | [deploy/compose.yaml](../deploy/compose.yaml), `deploy/runner/`, `bin/make-secrets`, `bin/preflight`, `deploy/headscale/vps/nftables.conf`, the README, the deploy procedure | Section 2 (TH214), with no profile; the install and upgrade path applies the firewall (Section 2.4). |
 | K1 [schema.graphql](schema.graphql) | Section 12 (TH215). |
-| K2 [database.md](database.md) | `bots.hub_sign_ins.copy` (Section 8.1), in the range of `bots`. Approved by R-772. |
+| K2 [database.md](database.md) | The column `copy` (Section 8.1), in the range of `bots`. Approved by R-772; since TH255 in `bots.agent_account_values` (R-1007). |
 | K7 [conventions.md](conventions.md) | The settings `ANIMA_RUNNER_SOCKET`, `ANIMA_RUNNER_UID` and `ANIMA_RUNNER_TOKEN_FILE` of the hub, and the settings that `anima-runner` reads (`ANIMA_RUNNER_HUB_SOCKET`, `ANIMA_RUNNER_TOKEN_FILE`, `ANIMA_RUNNER_SLOTS`, `ANIMA_RUNNER_RUN_DISK`, `ANIMA_RUNNER_PROBES`, `ANIMA_RUNNER_DATA`, `ANIMA_RUNNER_RUNS`, `ANIMA_LOG`); the runner token in the list of values that are never logged. |
 | K8 Section 14.2 ([agent-sign-in-copy.md](agent-sign-in-copy.md)) | The removal on `revokeDaemonToken`, cause `device_revoked` (Section 8.3). Approved by R-772. |
 | THR-264, THR-290 and BOT-031 | "The runner of the hub" is the service of this text. The program goes into the volume of the runner, as the install user of the runner, not into the data volume of the hub as the hub user. |

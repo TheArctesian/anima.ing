@@ -67,7 +67,9 @@ fn start() -> Value {
 }
 
 /// The frames of the run after `running`, up to `ended`: its events, and the outcome and cause.
-async fn until_ended(runner: &mut given::Runner) -> (Vec<Events>, String, Option<String>) {
+pub(crate) async fn until_ended(
+    runner: &mut given::Runner,
+) -> (Vec<Events>, String, Option<String>) {
     for state in [RunState::Preparing, RunState::Running] {
         let FromRunner::State(reported) = runner.next_frame().await else {
             panic!("a state")

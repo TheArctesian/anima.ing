@@ -48,6 +48,9 @@ pub(super) enum StartError {
     /// The source's text is fixed and holds no value (LOG-007).
     #[error("the builds that run cannot be counted ({0})")]
     CountBuilds(#[source] builds::Error),
+    /// The source's text is fixed and holds no value (LOG-007).
+    #[error("the sign-ins of the agent programs cannot be made accounts ({0})")]
+    AgentAccounts(#[source] anima_hub::fleet::bots::Error),
     #[error("hub failed to serve")]
     Serve(#[from] std::io::Error),
     /// Names the address or the certificate fault kind, never file content (SEC-001).

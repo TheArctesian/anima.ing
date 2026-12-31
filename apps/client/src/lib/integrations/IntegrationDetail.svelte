@@ -12,6 +12,7 @@
   import SourceAccounts from '$lib/sources/SourceAccounts.svelte';
   import ExitKeyPart from '$lib/vpn/exit-key/ExitKeyPart.svelte';
   import { usageDialog } from '$lib/agent-usage/modal/dialog.svelte';
+  import AccountsPart from './agents/AccountsPart.svelte';
   import ConnectStep from './add/ConnectStep.svelte';
   import { programOf } from './add/ways';
   import { onArrival } from './detail/arrival.svelte';
@@ -45,10 +46,11 @@
   const also = $derived(alsoFor(exitKey));
   const program = $derived(programOf(row));
   /** The clouds have this button beside their servers. */
-  const addable = $derived((row.kind === 'source' || row.kind === 'reading') && (integrations.accountsOf(row) ?? 0) > 0);
+  const addable = $derived(row.kind !== 'cloud' && (integrations.accountsOf(row) ?? 0) > 0);
   const provider = $derived(row.kind === 'cloud' ? integrations.providers.find((each) => each.key === row.key) : undefined);
   // The form of a first account leaves the page with the account that it made, so the detail tells of it.
   onArrival(() => integrations.accountsOf(row), () => { onconnected(); });
+  const keyed = $derived((integrations.accounts?.of(row.key) ?? []).toSorted((a, b) => b.addedAt.localeCompare(a.addedAt))[0]?.kind === 'API_KEY');
   const users = $derived(program === undefined ? [] : botsOnHub(integrations.bots.list, program));
 </script>
 
@@ -62,9 +64,13 @@
     </div>
     {#if addable}<FormButton icon="carbon:add" onclick={onadd}>Add account</FormButton>{/if}
   </header>
-  {#if fresh}<NextAction {row} />{/if}
+  {#if fresh}<NextAction {row} {keyed} />{/if}
   {#if program !== undefined}
-    <div class="part"><AgentSignIn bots={integrations.bots} signIns={integrations.signIns} {program} {opener} onsigned={onconnected} /></div>
+    {#if integrations.accounts !== undefined}
+      <div class="part"><AccountsPart accounts={integrations.accounts} bots={integrations.bots} {program} {now} {opener} /></div>
+    {:else}
+      <div class="part"><AgentSignIn bots={integrations.bots} signIns={integrations.signIns} {program} {opener} onsigned={onconnected} /></div>
+    {/if}
     <div class="part">
       <h4>Used by</h4>
       {#if users.length > 0}

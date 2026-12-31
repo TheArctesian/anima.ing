@@ -139,11 +139,19 @@ impl Runner {
             machine,
         )
         .map_err(|wider| Stop::Refused(format!("Refused: {wider}.")))?;
-        if program == Program::Codex && mode == Mode::Plan {
-            return Err(Stop::Refused(
-                "Refused: Codex has no plan mode; choose a different mode or Claude Code."
-                    .to_owned(),
-            ));
+        if !program.holds(mode) {
+            return Err(Stop::Refused(program.acp().map_or_else(
+                || {
+                    "Refused: Codex has no plan mode; choose a different mode or Claude Code."
+                        .to_owned()
+                },
+                |agent| {
+                    format!(
+                        "Refused: {} cannot hold this mode; choose a different mode.",
+                        agent.name
+                    )
+                },
+            )));
         }
         let depth = forest.depth(actor) + 1;
         if let Some(limit) =

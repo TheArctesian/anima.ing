@@ -76,6 +76,7 @@ fn cut_short(cause: Option<&str>) -> Option<RunReason> {
         "limit_disk" => RunReason::LimitDisk,
         "buffer_full" => RunReason::BufferFull,
         "sign_in_removed" => RunReason::SignInRemoved,
+        "sign_in_refused" => RunReason::SignInRefused,
         "orphan" => RunReason::Orphan,
         "update" => RunReason::Update,
         "lost" => RunReason::RunnerLost,

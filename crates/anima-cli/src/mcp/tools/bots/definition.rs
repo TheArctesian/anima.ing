@@ -6,6 +6,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
+use crate::bots::definition::outdated;
 use crate::bots::documents::{bot_change, bot_make};
 use crate::mcp::arguments::{k1_input, present};
 use crate::mcp::outcome::ToolError;
@@ -86,6 +87,9 @@ pub struct MakeInput {
     place: Option<PlaceInput>,
     /// True: the hub picks the machine of each run (THR-291). Not with `place`.
     any_device: Option<bool>,
+    /// The ID of an account of `anima_code_accounts` that a run on the hub uses. Leave it out for
+    /// the default of the program. Not with `place`.
+    account: Option<String>,
     /// When the bot starts a run by itself. Needs this or `events`.
     schedule: Option<ScheduleInput>,
     /// The events of GitHub that start a run.
@@ -120,6 +124,10 @@ pub struct ChangeInput {
     on_hub: Option<bool>,
     /// True: the hub picks the machine of each run (THR-291). Not with `place` or `onHub`.
     any_device: Option<bool>,
+    /// The ID of an account of `anima_code_accounts` that a run on the hub uses.
+    account: Option<String>,
+    /// True to use the default account of the program again.
+    default_account: Option<bool>,
     /// The new schedule; it replaces the old one.
     schedule: Option<ScheduleInput>,
     /// True to take the schedule away.
@@ -153,7 +161,7 @@ pub fn change_input(
     mut base: Map<String, Value>,
 ) -> Result<bot_change::BotInput, ToolError> {
     let mut over = present(input);
-    for key in ["bot", "onHub", "noSchedule", "anyDevice"] {
+    for key in ["bot", "onHub", "noSchedule", "anyDevice", "defaultAccount"] {
         over.remove(key);
     }
     over.remove("providerDefault");
@@ -166,7 +174,8 @@ pub fn change_input(
     let hub = input.on_hub == Some(true);
     let unscheduled = input.no_schedule == Some(true);
     let anywhere = input.any_device == Some(true);
-    if over.is_empty() && !hub && !unscheduled && !anywhere {
+    let by_default = input.default_account == Some(true);
+    if over.is_empty() && !hub && !unscheduled && !anywhere && !by_default {
         return Err(ToolError::Refused(
             "Nothing was changed: give at least one field besides `bot`.".to_owned(),
         ));
@@ -181,6 +190,11 @@ pub fn change_input(
             "Give `anyDevice`, `place` or `onHub`: one of them.".to_owned(),
         ));
     }
+    if by_default && over.contains_key("account") {
+        return Err(ToolError::Refused(
+            "Give `account` or `defaultAccount`, not both.".to_owned(),
+        ));
+    }
     if unscheduled && over.contains_key("schedule") {
         return Err(ToolError::Refused(
             "Give `schedule` or `noSchedule`, not both.".to_owned(),
@@ -189,9 +203,14 @@ pub fn change_input(
     if hub || anywhere || over.contains_key("place") {
         base.insert("anyDevice".to_owned(), json!(anywhere));
     }
+    let program = base.get("program").cloned().unwrap_or_default();
+    let named = over.contains_key("account");
     base.extend(over);
     if hub || anywhere {
         base.insert("place".to_owned(), Value::Null);
+    }
+    if by_default || (!named && outdated(&program, &base)) {
+        base.insert("account".to_owned(), Value::Null);
     }
     if unscheduled {
         base.insert("schedule".to_owned(), Value::Null);

@@ -106,9 +106,9 @@
     void focusOn('.detail h3');
   }
 
-  /** Inside the click: what starts at once must start here. The hub holds one sign-in of an agent, so a second click shows it. */
+  /** Inside the click: what starts at once must start here. A hub with no accounts holds one sign-in of an agent, so a second click shows it. */
   function pick(row: Integration): void {
-    if (programOf(row) !== undefined && row.standing === 'connected') {
+    if (programOf(row) !== undefined && row.standing === 'connected' && integrations.accounts === undefined) {
       adding = null;
       choose(row.id);
     } else {
