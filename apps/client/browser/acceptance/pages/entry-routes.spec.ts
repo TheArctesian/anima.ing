@@ -65,11 +65,14 @@ test('NAV-004: the root supports keyboard entry to a device and Back restores De
   await page.goto('/settings#settings-appearance');
   const appearance = page.getByRole('heading', { name: 'Appearance', exact: true });
   await expect(appearance).toBeVisible();
+  // The heading renders before Settings finishes its queries. Unloading then cancels them in WebKit.
+  await page.waitForLoadState('networkidle');
   await page.goto('/');
   await expect(page).toHaveURL(/\/devices$/);
   const device = page.getByRole('link', { name: 'mac-mini', exact: true });
   await device.press('Enter');
   await expect(page).toHaveURL(new RegExp('/devices/' + DEVICE_IDS.macMini));
+  await expect(page.getByRole('heading', { name: 'mac-mini', level: 1 })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/devices$/);
   await expect(device).toBeVisible();
