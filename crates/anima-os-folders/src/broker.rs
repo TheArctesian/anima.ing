@@ -52,12 +52,10 @@ pub fn serve() -> Result<()> {
     for difference in unsettled.iter().chain(&folders.differences()) {
         eprintln!("anima-os-folders: {difference:?}");
     }
-    // A stop can fall between a change and the word about it.
+    // A stop can fall between a change and the word about it, so the first question is due at once. No
+    // list waits for its answer.
     let shares = Shares::of_this_server();
-    let mut agreement = Agreement::new(move || shares.follow());
-    if let Err(error) = agreement.reach(folders.known()) {
-        eprintln!("anima-os-folders: {error}");
-    }
+    let agreement = Agreement::new(move |limit| shares.follow(limit), &folders.facts());
     let callers = iter::from_fn(move || Some(listener.accept().map(|(caller, _)| caller)));
     let door = Door {
         open: move || Btrfs::new(root),

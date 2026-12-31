@@ -99,6 +99,7 @@ struct MadePoint {
 }
 
 const UNREAD: Failure = Failure::internal("The shared folders could not be read.");
+const REFUSED: Failure = Failure::internal("The shared folders refused the change.");
 
 impl FoldersProgram {
     fn ask<T: DeserializeOwned>(&self, words: &[&str]) -> Result<T, Refused> {
@@ -110,15 +111,22 @@ impl FoldersProgram {
         read(&output.stdout)
     }
 
-    /// The name of the folder, or `None` when the folder is gone.
-    fn name(&self, folder: Uuid) -> Result<Option<SharedFolder>, Failure> {
-        Ok(self.list()?.into_iter().find(|known| known.id == folder))
+    /// The folder as it is now, or `None` when it is gone. A list can show an earlier name, until the
+    /// home network agrees to a new one.
+    fn show(&self, folder: Uuid) -> Result<Option<SharedFolder>, Failure> {
+        match self.ask(&["show", &folder.to_string()]) {
+            Ok(found) => Ok(Some(found)),
+            Err(Refused::Gone) => Ok(None),
+            Err(refused) => Err(refused.into()),
+        }
     }
 }
 
-/// `not_found` is an answer for a removal, and a failure for the rest.
+/// `not_found` and `still_shared` are answers for a removal, and failures for the rest.
 enum Refused {
     Gone,
+    /// The change is saved, and the home network does not agree yet.
+    StillShared,
     Failed(Failure),
 }
 
@@ -126,6 +134,7 @@ impl From<Refused> for Failure {
     fn from(refused: Refused) -> Self {
         match refused {
             Refused::Gone => Self::new(Reason::NeedsPerson, "The shared folder does not exist."),
+            Refused::StillShared => REFUSED,
             Refused::Failed(failure) => failure,
         }
     }
@@ -139,13 +148,14 @@ fn read<T: DeserializeOwned>(answer: &[u8]) -> Result<T, Refused> {
     let code = reply.error.map_or_else(String::new, |error| error.code);
     Err(match &*code {
         "not_found" => Refused::Gone,
+        "still_shared" => Refused::StillShared,
         "busy" => Refused::Failed(Reason::Busy.into()),
         "no_space" => Refused::Failed(Failure::new(
             Reason::NoSpace,
             "The server has too little free space for this shared folder.",
         )),
         "name_taken" => Refused::Failed(Failure::refused("A folder has this name already.")),
-        _ => Refused::Failed(Failure::internal("The shared folders refused the change.")),
+        _ => Refused::Failed(REFUSED),
     })
 }
 
@@ -161,7 +171,7 @@ impl Shared for FoldersProgram {
     }
 
     fn remove_point(&self, point: &Point) -> Result<(), Failure> {
-        let Some(folder) = self.name(point.folder)? else {
+        let Some(folder) = self.show(point.folder)? else {
             return Ok(());
         };
         let (id, made) = (point.folder.to_string(), point.point.to_string());
@@ -175,22 +185,22 @@ impl Shared for FoldersProgram {
         ];
         match self.ask::<Value>(&words) {
             Ok(_) | Err(Refused::Gone) => Ok(()),
-            Err(Refused::Failed(failure)) => Err(failure),
+            Err(refused) => Err(refused.into()),
         }
     }
 
     fn create(&self, name: &str, limit_bytes: u64) -> Result<SharedFolder, Failure> {
         let limit = limit_bytes.to_string();
         let made: Made = self.ask(&["create", "--name", name, "--limit", &limit])?;
-        self.name(made.id)?.ok_or(UNREAD)
+        self.show(made.id)?.ok_or(UNREAD)
     }
 
     fn erase(&self, folder: Uuid) -> Result<(), Failure> {
         let gone = |answer: Result<Value, Refused>| match answer {
-            Ok(_) | Err(Refused::Gone) => Ok(()),
-            Err(Refused::Failed(failure)) => Err(failure),
+            Ok(_) | Err(Refused::Gone | Refused::StillShared) => Ok(()),
+            Err(refused) => Err(refused.into()),
         };
-        let Some(found) = self.name(folder)? else {
+        let Some(found) = self.show(folder)? else {
             return Ok(());
         };
         let id = folder.to_string();

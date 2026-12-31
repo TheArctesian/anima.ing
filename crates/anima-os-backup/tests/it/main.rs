@@ -4,6 +4,7 @@ mod boundary;
 mod drives;
 mod engine;
 mod fake;
+mod folders;
 mod program;
 mod real;
 mod samples;

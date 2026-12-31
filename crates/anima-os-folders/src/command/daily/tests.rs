@@ -156,3 +156,16 @@ fn a_folder_that_was_erased_since_the_list_has_no_work_left() {
     let failed = run(ask, |_| panic!("an erased folder does not come back")).unwrap();
     assert_eq!((failed.len(), done), (0, vec![folders[1]]));
 }
+
+#[test]
+fn a_folder_that_is_erased_before_the_network_agrees_has_no_work_left() {
+    let folder = Uuid::now_v7();
+    let ask = |request: &Request| match request {
+        Request::List {} => Ok(listed(&[folder])),
+        Request::Daily { .. } => Ok(refused("still_shared")),
+        Request::MakeRoom {} => Ok(step("enough")),
+        _ => panic!("no folder missed its day"),
+    };
+    let failed = run(ask, |_| panic!("the broker itself asks again")).unwrap();
+    assert_eq!(failed, Vec::<Value>::new());
+}

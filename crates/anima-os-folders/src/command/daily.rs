@@ -36,6 +36,11 @@ pub fn run(
                     // The next folder removes nothing before the space of this one is back.
                     let _ = patient.make_room();
                 }
+                // The days of the folder in Removed are over, and it is erased. The broker itself asks
+                // the program that shares folders again.
+                Err(refusal) if refusal.code == "still_shared" => {
+                    let _ = patient.make_room();
+                }
                 // Someone erased the folder since the list, so there is no work left.
                 Err(refusal) if refusal.code == "not_found" => (),
                 Err(refusal) if refusal.passes => waiting.push((id, refusal)),

@@ -5,8 +5,9 @@
 //! whole change left them, and says for how long a later change is waiting or running. A change is in
 //! each list from before its caller hears that it is done.
 //!
-//! While the program that shares folders does not agree with the record, no list shows a newer state
-//! than the one that it agreed to: a folder that looks removed could still be open on the network.
+//! While the program that shares folders does not agree with the record, each list shows the name of a
+//! folder, and whether it is there, as that program agreed to it: a folder that looks removed could
+//! still be open on the network. All else in the list is new.
 #[cfg(test)]
 mod tests;
 
@@ -59,9 +60,9 @@ pub fn serve_all<V: Volumes, R: Volumes, A, F>(
 ) -> Result<()>
 where
     A: FnMut(&mut Folders<V>, Request, &UnixStream) -> Result<Value>,
-    F: FnMut() -> Result<()>,
+    F: FnMut(Duration) -> Result<()>,
 {
-    let desk = Arc::new(Desk::new(work.folders.facts(), work.agreement.holds()));
+    let desk = Arc::new(Desk::new(work.shown()));
     let (queue, turns) = sync_channel(TURNS);
     let front = Arc::clone(&desk);
     let front = thread::spawn(move || -> Result<()> {
@@ -91,7 +92,7 @@ where
 impl<V: Volumes, A, F> Work<V, A, F>
 where
     A: FnMut(&mut Folders<V>, Request, &UnixStream) -> Result<Value>,
-    F: FnMut() -> Result<()>,
+    F: FnMut(Duration) -> Result<()>,
 {
     /// Take one turn after the other until no more can come.
     fn go_on(&mut self, desk: &Desk, turns: &Receiver<Turn>) {
@@ -107,20 +108,29 @@ where
             }
             // Also between many requests, which would else leave no time without one.
             if self.agreement.rest() == Some(Duration::ZERO) && !desk.present().closed {
-                match self.agreement.reach(self.folders.known()) {
-                    Ok(()) => desk.present().agreed(self.folders.facts()),
-                    Err(error) => eprintln!("anima-os-folders: {error}"),
+                if let Err(error) = self.agreement.retry(self.folders.known()) {
+                    eprintln!("anima-os-folders: {error}");
                 }
+                let shown = self.shown();
+                desk.present().show(shown, None);
             }
         }
     }
 
     /// The answer, and what a list may show now.
-    fn make(&mut self, request: Request, caller: &UnixStream) -> (Result<Value>, Option<Facts>) {
+    fn make(&mut self, request: Request, caller: &UnixStream) -> (Result<Value>, Shown) {
+        let renames = matches!(request, Request::Rename { .. });
         let answer = (self.act)(&mut self.folders, request, caller);
-        let answer = self.agreement.after(self.folders.known(), answer);
-        let facts = self.agreement.holds().then(|| self.folders.facts());
-        (answer, facts)
+        let known = self.folders.known();
+        let answer = self.agreement.after(known, renames, answer);
+        (answer, self.shown())
+    }
+
+    fn shown(&mut self) -> Shown {
+        Shown {
+            facts: self.agreement.shown(self.folders.facts()),
+            agreed: self.agreement.holds(),
+        }
     }
 }
 
@@ -147,12 +157,18 @@ struct Turn {
 
 struct Desk(Mutex<Present>);
 
+struct Shown {
+    facts: Facts,
+    /// The program that shares folders agrees, so the facts are the whole record.
+    agreed: bool,
+}
+
 struct Present {
     facts: Arc<Facts>,
     /// Since when each change waits or runs that is not in the facts, in the order of the queue.
     changes: VecDeque<Instant>,
-    /// Since when the record holds a change that is not in the facts, because the program that shares
-    /// folders does not agree yet.
+    /// Since when the program that shares folders does not agree. The facts then leave out what it
+    /// must agree to.
     untold: Option<Instant>,
     /// No new caller can come in. Who waits is told that the server is busy, so that the broker ends
     /// soon and systemd starts it again.
@@ -160,20 +176,25 @@ struct Present {
 }
 
 impl Present {
-    fn agreed(&mut self, facts: Facts) {
-        self.facts = Arc::new(facts);
-        self.untold = None;
+    /// `began` is the time of the change that made the facts.
+    fn show(&mut self, shown: Shown, began: Option<Instant>) {
+        self.facts = Arc::new(shown.facts);
+        self.untold = if shown.agreed {
+            None
+        } else {
+            self.untold.or(began)
+        };
     }
 }
 
 impl Desk {
     /// At a start nobody knows an earlier state, so a list shows the record, and `changeSeconds` says
     /// when that is not agreed.
-    fn new(facts: Facts, agreed: bool) -> Self {
+    fn new(shown: Shown) -> Self {
         Self(Mutex::new(Present {
-            facts: Arc::new(facts),
+            facts: Arc::new(shown.facts),
             changes: VecDeque::new(),
-            untold: (!agreed).then(Instant::now),
+            untold: (!shown.agreed).then(Instant::now),
             closed: false,
         }))
     }
@@ -214,7 +235,7 @@ impl Desk {
     fn work(
         &self,
         turn: Turn,
-        act: impl FnOnce(Request, &UnixStream) -> (Result<Value>, Option<Facts>),
+        act: impl FnOnce(Request, &UnixStream) -> (Result<Value>, Shown),
     ) -> Result<()> {
         let Turn { caller, request } = turn;
         let changes = !request.only_reads();
@@ -231,13 +252,10 @@ impl Desk {
         } else {
             None
         };
-        let Some((answer, facts)) = done else {
+        let Some((answer, shown)) = done else {
             return Ok(());
         };
-        match facts {
-            Some(facts) => present.agreed(facts),
-            None => present.untold = present.untold.or(began),
-        }
+        present.show(shown, began);
         drop(present);
         send(&caller, answer)
     }

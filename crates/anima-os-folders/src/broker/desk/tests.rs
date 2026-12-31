@@ -49,11 +49,23 @@ struct Broker {
 
 impl Broker {
     fn start() -> Self {
-        Self::beside(AGAIN, || Ok(()))
+        let (asks, asked) = channel();
+        let broker = Self::beside(AGAIN, move |_| {
+            // Only the first question counts here.
+            let _ = asks.send(());
+            Ok(())
+        });
+        asked.recv_timeout(LONG).unwrap();
+        // Its turn comes when the start is agreed.
+        broker.ask(&json!({ "action": "check" }));
+        broker
     }
 
     /// With this program that shares folders.
-    fn beside(pause: Duration, follow: impl FnMut() -> Result<()> + Send + 'static) -> Self {
+    fn beside(
+        pause: Duration,
+        follow: impl FnMut(Duration) -> Result<()> + Send + 'static,
+    ) -> Self {
         let (callers, coming) = channel();
         let (began, snapshot_began) = channel();
         let (end_snapshot, ended) = channel();
@@ -73,9 +85,8 @@ impl Broker {
                 owner: rustix::process::geteuid().as_raw(),
             };
             let callers = coming.into_iter().map(Coming::accept);
-            let mut agreement = Agreement::new(follow);
+            let mut agreement = Agreement::new(follow, &folders.facts());
             agreement.pause = pause;
-            let _ = agreement.reach(folders.known());
             let act = |folders: &mut Folders<_>, request, _: &UnixStream| {
                 answer(folders, request, Some(1_800_000_000))
             };
