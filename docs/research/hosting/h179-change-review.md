@@ -10,7 +10,7 @@
 | Reviewed | Branch `hosted/h179-change-review` from `origin/hosted/h178-delivery-revalidation` at `8ea4e6c44`: the removal ([removal.rs](../../../crates/hub/src/work/containers/graphql/removal.rs), [hosting.rs](../../../crates/hub/src/work/jobs/hosting.rs)), the rollback ([back.rs](../../../crates/hub/src/work/containers/graphql/back.rs), [hosting/back.rs](../../../crates/hub/src/work/jobs/hosting/back.rs), [binding.rs](../../../crates/hub/src/work/jobs/store/history/binding.rs)), the adopted project ([adopted.rs](../../../crates/hub/src/work/containers/graphql/adopted.rs), [hosting/adopted.rs](../../../crates/hub/src/work/jobs/hosting/adopted.rs), [store/hosting/adopted.rs](../../../crates/hub/src/work/jobs/store/hosting/adopted.rs)), the H89 read ([configuration.rs](../../../crates/hub/src/work/jobs/store/configuration.rs)), the claim scan ([store/hosting.rs](../../../crates/hub/src/work/jobs/store/hosting.rs)), the end of a host item ([lifecycle.rs](../../../crates/hub/src/work/jobs/lifecycle.rs), [reporting.rs](../../../crates/hub/src/work/jobs/reporting.rs), [claiming.rs](../../../crates/hub/src/work/jobs/claiming.rs)), the CLI, the MCP tools and the client of each workflow (Section 3), K10 Sections 6.4.6 to 6.4.9, 6.4.12 and 7, [hosting-application-history.md](../../../contracts/hosting-application-history.md) (H82, H128) and [hosting-application-configuration.md](../../../contracts/hosting-application-configuration.md) (H89) |
 | Machine owner | Not read. This review changes nothing at the machine. Each proposal for the applications program (Sections 5.3 and 8.3) needs that review first. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Tests removed | 2026-12-30, by decision of the operator, before the real checks land: `h179_model_an_uncertain_adopted_update_admits_another_update_today`, `h179_model_an_uncertain_rollback_admits_a_second_rollback_today` and `h179_model_an_unclaimed_removal_that_ends_orphan_holds_no_rollback`. This record still cites them as the evidence of its review. Commit `ea201dfb4a` holds them. |
+| Tests removed | 2026-12-30, by decision of the operator, before the real checks land: `h179_model_an_uncertain_adopted_update_admits_another_update_today`, `h179_model_an_uncertain_rollback_admits_a_second_rollback_today` and `h179_model_an_unclaimed_removal_that_ends_orphan_holds_no_rollback`. This record still cites them as the evidence of its review. Commit `ea201dfb4a` holds them. On 2026-12-31, by decision of the operator: the rest of the model, its fixture `application_changes.sql` and `h179_model_an_adopted_approval_binds_the_previewed_adoption`. Commit `ef8180b846` holds them. The other tests with `model` in their name keep only their checks of production code, with new names: `h179_a_removal_goes_to_the_machine_that_now_has_the_installation`, `h179_a_rollback_goes_to_the_machine_that_now_has_the_installation` and `h179_an_uncertain_removal_keeps_the_installation_verified`. |
 
 The session that made this record approved nothing. It changed no contract, no migration, no
 product code and no screen. It used synthetic fixtures and disposable PostgreSQL databases only.
@@ -251,7 +251,7 @@ type ApplicationChangePreview {
   project, end time. A settled Apply or removal of the same subject, or a machine receipt, deletes
   it.
 - The candidate SQL is the disposable fixture
-  [application_changes.sql](../../../crates/hub/tests/fixtures/application_changes.sql). It is
+  `application_changes.sql`. It is
   not a migration. Section 10 gives where it differs from this proposal.
 
 ### 8.3 K10 (`contracts/work-route.md`)
@@ -331,9 +331,9 @@ The tests are in
 [changes.rs](../../../crates/hub/tests/it/jobs/application_apply/changes.rs) and its modules
 [removal.rs](../../../crates/hub/tests/it/jobs/application_apply/changes/removal.rs),
 [back.rs](../../../crates/hub/tests/it/jobs/application_apply/changes/back.rs),
-[adopted.rs](../../../crates/hub/tests/it/jobs/application_apply/changes/adopted.rs) and
+`adopted.rs` and
 [settings.rs](../../../crates/hub/tests/it/jobs/application_apply/changes/settings.rs), with the
-fixture [application_changes.sql](../../../crates/hub/tests/fixtures/application_changes.sql).
+fixture `application_changes.sql`.
 Each test runs the real GraphQL mutations and reads, and the real K10 claim and report routes.
 
 Each command ran in the worktree of the branch, with `DATABASE_URL` unset. Each test run got its

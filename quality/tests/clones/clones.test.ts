@@ -70,8 +70,8 @@ describe("the fingerprints do not depend on the process", () => {
     const text = rustFile(3);
     expect(fingerprints(text.replaceAll("a:", "z:").replaceAll("a ", "z "), ".rs")).toEqual(fingerprints(text, ".rs"));
     expect([...fingerprints("fn a(x: u8) { let y = x + 1; if y > 2 { return; } loop { break; } }", ".rs")].sort()).toEqual([
-      ...fingerprints("fn a(x: u8) { let y = x + 1; if y > 2 { return; } loop { break; } }", ".rs"),
-    ].sort());
+      224362533, 266525080, 405466832,
+    ]);
     expect(tokenize("let a = 'x'; // note\nlet b: &'a str = \"s\";", ".rs")).toEqual(
       ["let", "N", "=", "L", ";", "let", "N", ":", "&", "'", "N", "str", "=", "L", ";"],
     );

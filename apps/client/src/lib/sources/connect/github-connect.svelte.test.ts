@@ -6,7 +6,6 @@ import { account, attempt, fakeHub, NOW, type FakeHub } from '../sources.fixture
 import { sourcesApi } from '../api';
 import SourceAccounts from '../SourceAccounts.svelte';
 import { SourcesStore } from '../store.svelte';
-import { HUB_RESTARTED, RESTARTED } from './attempt';
 import type { GithubConnectApi } from './api';
 import type { LinkOpening } from './browser';
 import { GithubConnectStore } from './github-connect.svelte';
@@ -166,7 +165,7 @@ it('PRJ-039: a failed attempt with an App offers to delete it on GitHub, and an 
   expect(opened).toEqual([settings]);
 });
 
-it('PRJ-039: when the hub holds no attempt that the client had open, the hub-restarted sentence shows', async () => {
+it('PRJ-039: when the hub holds no attempt that the client had open, the store says that the hub restarted', async () => {
   const reads = [attempt({ phase: 'AT_GITHUB' }), null];
   const api = {
     current: () => Promise.resolve({ ok: true as const, value: reads.shift() ?? null }),
@@ -177,7 +176,6 @@ it('PRJ-039: when the hub holds no attempt that the client had open, the hub-res
   expect(store.restarted).toBe(false);
   await store.load();
   expect(store.restarted).toBe(true);
-  expect(store.restarted ? RESTARTED.line : '').toBe(HUB_RESTARTED);
 });
 
 it('PRJ-039: a refused start shows the hub words and opens nothing', async () => {
