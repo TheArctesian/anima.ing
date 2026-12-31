@@ -111,7 +111,7 @@ words!(
     TriggerKind as "BotTriggerKind" {
         Schedule = "schedule", Mention = "mention", Label = "label",
         FailedWorkflowRun = "failed_workflow_run", IssueOpened = "issue_opened",
-        PullRequestOpened = "pull_request_opened", Manual = "manual",
+        PullRequestOpened = "pull_request_opened", Manual = "manual", Workstream = "workstream",
     }
 );
 
@@ -125,7 +125,7 @@ impl TriggerKind {
         match self {
             Self::Mention | Self::Label | Self::IssueOpened | Self::PullRequestOpened => true,
             Self::FailedWorkflowRun => matches!(outcome, TriggerOutcome::Refused),
-            Self::Schedule | Self::Manual => false,
+            Self::Schedule | Self::Manual | Self::Workstream => false,
         }
     }
 }
@@ -150,7 +150,8 @@ words!(
         ThreadsOff = "threads_off", HubSignInMissing = "hub_sign_in_missing",
         InstallFailed = "install_failed", RepositoryGone = "repository_gone",
         RunnerNotReady = "runner_not_ready", Edited = "edited",
-        NotHandled = "not_handled",
+        NotHandled = "not_handled", NothingChanged = "nothing_changed",
+        LeadNeedsComputer = "lead_needs_computer", ComputerOutdated = "computer_outdated",
     }
 );
 

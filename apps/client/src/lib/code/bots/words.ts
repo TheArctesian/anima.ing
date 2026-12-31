@@ -21,6 +21,7 @@ export const KIND_WORDS: Readonly<Record<BotTriggerKind, string>> = {
   ISSUE_OPENED: 'Issue opened',
   PULL_REQUEST_OPENED: 'PR opened',
   MANUAL: 'Run by hand',
+  WORKSTREAM: 'A workstream changed',
 };
 
 export const OUTCOME_WORDS: Readonly<Record<BotTriggerOutcome, string>> = {
@@ -88,6 +89,9 @@ const REASONS: Readonly<Record<BotReason, (facts: ReasonFacts) => string>> = {
   INSTALL_FAILED: () => 'The hub could not install the program',
   REPOSITORY_GONE: () => 'The repository is gone or not connected',
   RUNNER_NOT_READY: ({ place }) => `Waits for the runner of ${place}`,
+  NOTHING_CHANGED: () => 'Skipped: nothing changed in its workstream',
+  LEAD_NEEDS_COMPUTER: () => 'Refused: a bot that leads a workstream must run on a computer, not on the hub',
+  COMPUTER_OUTDATED: () => 'Waits: the computer needs an update of Anima.ing',
   EDITED: () => 'Refused: the issue or comment changed after the check',
   NOT_HANDLED: () => 'Missed: the hub did not start it on time',
 };

@@ -11,13 +11,14 @@ use uuid::Uuid;
 
 use crate::{
     fleet::{
+        bots::runs::PieceStarts,
         events::ClientAddr,
-        metrics::{ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed},
+        metrics::{LaunchTools, ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed},
     },
     schema::Dependencies,
     work::workstreams::{
         Error,
-        lead::runs::{self, Answer, Asked, LeadTools, Run},
+        lead::runs::{self, Answer, Asked, LeadTools, Leading, Run},
     },
 };
 
@@ -26,8 +27,10 @@ const WORKSTREAM: &str = "workstream";
 
 /// Gives the routes of the nodes the tools of the leads of this hub.
 pub(super) fn layer(dependencies: &Dependencies) -> Extension<Arc<dyn ThreadTools>> {
+    let nodes = dependencies.bot_nodes.clone();
+    let starts = PieceStarts::new(dependencies.pool.clone(), nodes);
     Extension(Arc::new(LeadTools::new(
-        dependencies.pool.clone(),
+        (dependencies.pool.clone(), starts),
         dependencies.bus.clone(),
         dependencies.clock.clone(),
     )))
@@ -45,10 +48,13 @@ impl ThreadTools for LeadTools {
         &self,
         conn: &mut PgConnection,
         launch: Uuid,
-    ) -> Result<Option<&'static str>, ToolsFailed> {
-        let leads = runs::leads(conn, launch).await;
-        let leads = leads.map_err(|error| failed(&error))?;
-        Ok(leads.then_some(WORKSTREAM))
+    ) -> Result<LaunchTools, ToolsFailed> {
+        let leading = runs::leading(conn, launch).await;
+        Ok(match leading.map_err(|error| failed(&error))? {
+            Leading::None => LaunchTools::None,
+            Leading::Workstream => LaunchTools::Give(WORKSTREAM),
+            Leading::Gone => LaunchTools::Gone,
+        })
     }
 
     async fn answer(

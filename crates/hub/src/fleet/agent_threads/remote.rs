@@ -16,7 +16,8 @@ mod sweep;
 
 pub(in crate::fleet) use admission::{launch_receipt, offered, start, targets, threads_here};
 pub(in crate::fleet) use attempt::{
-    candidate, claim, dispatch, evidence, launch_of_runner, replace_targets, report,
+    candidate, claim, dispatch, evidence, launch_of_runner, never_dispatched, never_ran,
+    refuse_unclaimed, replace_targets, report,
 };
 pub(in crate::fleet) use audit::Actor;
 pub(in crate::fleet) use commands::{Payload, admit, command_receipt, poll, result, valid_prompt};

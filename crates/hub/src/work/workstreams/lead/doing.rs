@@ -9,6 +9,7 @@ use super::{
     calls::{Call, Proposal, Question},
     moved, reading, refusal,
     room::REPOSITORIES_MAX,
+    starting::NotNow,
 };
 use crate::{
     api_errors::FieldError,
@@ -27,7 +28,7 @@ use crate::{
     },
 };
 
-const KEY_TAKEN: &str =
+pub(super) const KEY_TAKEN: &str =
     "You used that key for a different kind of thing. Use a new key for each new thing.";
 
 /// The words of the answer to a call, and the entry of its change, if it changed something.
@@ -38,7 +39,7 @@ pub(super) struct Done {
 }
 
 impl Done {
-    fn said(content: impl Into<String>) -> Self {
+    pub(super) fn said(content: impl Into<String>) -> Self {
         Self {
             content: content.into(),
             refused: false,
@@ -46,7 +47,7 @@ impl Done {
         }
     }
 
-    fn changed(content: impl Into<String>, entry: TrailEntry) -> Self {
+    pub(super) fn changed(content: impl Into<String>, entry: TrailEntry) -> Self {
         Self {
             entry: Some(entry),
             ..Self::said(content)
@@ -78,7 +79,11 @@ pub(super) async fn apply(
     let key = match call {
         Call::Propose(proposal) => Some(&proposal.key),
         Call::Ask(question) => Some(&question.key),
-        Call::Read | Call::Move { .. } | Call::ProposeDrop { .. } | Call::Summarise { .. } => None,
+        Call::Read
+        | Call::Move { .. }
+        | Call::ProposeDrop { .. }
+        | Call::Summarise { .. }
+        | Call::Start(_) => None,
     };
     if let Some(key) = key
         && let Some(made) = store::thing_of_call(&mut *conn, (run, key)).await?
@@ -98,6 +103,8 @@ pub(super) async fn apply(
             propose_drop(conn, leading, (*piece, reason), now).await
         }
         Call::Summarise { text } => summarise(conn, leading, text, now).await,
+        // `runs` gives a start to `starting`, because its computer sees it only after the commit.
+        Call::Start(_) => Ok(Done::refused(NotNow::Busy.to_string())),
     }
 }
 

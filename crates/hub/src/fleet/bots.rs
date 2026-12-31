@@ -106,6 +106,15 @@ pub async fn get(db: &PgPool, id: BotId) -> Result<Option<Bot>, Error> {
     store::get(&mut *db.acquire().await?, id, false).await
 }
 
+/// Whether the bot is paused, or is gone.
+///
+/// # Errors
+/// `Database` or `Unreadable`.
+pub async fn is_paused(conn: &mut PgConnection, id: BotId) -> Result<bool, Error> {
+    let bot = store::get(conn, id, false).await?;
+    Ok(bot.is_none_or(|bot| bot.paused))
+}
+
 /// The bot, locked for the change of this transaction, when its revision is `revision` (any
 /// revision when `None`).
 async fn locked(conn: &mut PgConnection, id: BotId, revision: Option<i32>) -> Result<Bot, Error> {
