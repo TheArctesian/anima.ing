@@ -31,5 +31,5 @@ export default defineConfig({
     lib: { entry: path('entry.ts'), name: 'Profiles', formats: ['iife'], fileName: () => 'app.js', cssFileName: 'app' },
     emptyOutDir: false,
   },
-  test: { environment: 'jsdom', include: ['tests/mac-profiles/profiles.test.ts'], maxWorkers: 1 },
+  test: { environment: 'jsdom', include: ['tests/mac-profiles/*.test.ts'], maxWorkers: 1 },
 });
