@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { componentTargets } from '../../src/coverage/component/targets.ts';
-import { namedScenarios } from '../../src/coverage/scenarios.ts';
+import { componentTargets } from '../../../src/coverage/component/targets.ts';
+import { namedScenarios } from '../../../src/coverage/scenarios.ts';
 
 const lib = 'apps/client/src/lib/';
 const path = lib + 'code/mobile/bots/demo.test.ts';
 const view = lib + 'code/mobile/bots/Bots.svelte';
 const wrapper = lib + 'code/screen.fixture.ts';
-const actual = readFileSync(new URL('../../../' + wrapper, import.meta.url), 'utf8');
+const actual = readFileSync(new URL('../../../../' + wrapper, import.meta.url), 'utf8');
 
 function eligible(body: string, source = actual, specifier = '$lib/code/screen.fixture', collision = false) {
   const text = `import { it, vi } from 'vitest';
