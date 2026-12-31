@@ -45,6 +45,10 @@ async function readLineEnds(block: Locator, expected: string[]) {
     if (await block.evaluate(node => node.scrollWidth - node.clientWidth - node.scrollLeft <= 1)) break;
     await block.page().keyboard.press('ArrowRight');
   }
+  await expectLineEnds(block, expected);
+}
+
+async function expectLineEnds(block: Locator, expected: string[]) {
   const values = await block.evaluate(node => {
     const bounds = node.getBoundingClientRect();
     return Array.from(node.querySelectorAll('.removed, .added'), row => {
@@ -63,6 +67,33 @@ async function readLineEnds(block: Locator, expected: string[]) {
     });
   });
   expect(values).toEqual(expected);
+}
+
+async function returnFromHistory(blocks: Locator, draft: Locator) {
+  const page = blocks.page();
+  const offsets = () => blocks.evaluateAll(nodes => nodes.map(node => node.scrollLeft));
+  const before = await offsets();
+  expect(before).toHaveLength(2);
+  for (const offset of before) expect(offset).toBeGreaterThan(0);
+  const toolbar = page.getByRole('navigation', { name: 'Code thread' });
+  const history = toolbar.getByRole('button', { name: 'History', exact: true });
+  await history.tap();
+  const drawer = page.getByRole('dialog', { name: 'History', exact: true });
+  await expect(drawer.getByRole('link', { name: /Delivery times/ })).toBeVisible();
+  await expectPhoneFrame(page);
+  const close = drawer.getByRole('button', { name: 'Close', exact: true });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await close.tap();
+  await expect(drawer).toHaveCount(0);
+  await expectPhoneFrame(page);
+  await expect(page.getByRole('heading', { name: 'Delivery times', exact: true })).toBeVisible();
+  await expect(draft).toHaveValue('Keep change 2');
+  expect(await offsets()).toEqual(before);
+  // Check the signed values immediately, before any key or scroll can restore the columns.
+  await expectLineEnds(blocks.first(), ['-7', '+5']);
+  await expectLineEnds(blocks.last(), ['-3', '+2']);
+  await history.tap({ trial: true });
+  await draft.tap({ trial: true });
 }
 
 async function compareValues(blocks: Locator, tab: string, secondOffset: number | undefined) {
@@ -102,6 +133,10 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', A
         if (query.includes('MobileRemotePrompt')) {
           sends++;
           return route.abort();
+        }
+        if (query.includes('MobileThreadInbox')) {
+          const agentThreads = { nodes: [thread.summary], pageInfo: { hasNextPage: false, endCursor: null } };
+          return route.fulfill({ json: { data: { agentThreads } } });
         }
         if (!/MobileThreadSnapshot|MobileThreadSummaryRefresh/.test(query)) return route.fallback();
         return route.fulfill({ json: { data: { agentThread: thread } } });
@@ -145,6 +180,8 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', A
       await compareValues(blocks, tab, panned[1]);
       await expect(draft).toHaveValue('Keep change 2');
       await page.screenshot({ path: info.outputPath('values.png'), scale: 'css' });
+      await returnFromHistory(blocks, draft);
+      await page.screenshot({ path: info.outputPath('resumed-review.png'), scale: 'css', animations: 'disabled' });
       expect(sends).toBe(0);
       expect(watch.pageErrors).toEqual([]);
     });
