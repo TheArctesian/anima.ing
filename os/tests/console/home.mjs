@@ -41,6 +41,7 @@ export async function checkHome(tools) {
   await assert(`document.querySelectorAll('[data-jobs] progress').length === 1 && document.querySelector('[data-jobs] progress').value === 62`,
     'Only a measured job has a percentage');
   await assert(`${text('[data-jobs]')}.includes('<img data-untrusted-job>') && !document.querySelector('[data-untrusted-job]')`, 'The subject of a job stays text');
+  await shot('home-jobs-mixed', 'main');
   await assert(`document.querySelector('main .tile').dataset.app === 'project:workshop-web'`, 'An app with a problem is the first app');
   await assert(`${text('[data-home-drives]')}.includes('A failed drive loses what is on it')`, 'Home tells what the failure of a drive costs');
   await js(`Object.assign(fixture.home.jobs.value.active[0], {kind: 'bring-over', step: 'paused', subject: null})`);
@@ -105,12 +106,13 @@ async function checkOneTruth({js, click, assert}) {
 }
 
 async function checkEarlierSystem(tools) {
-  const {js, click, assert} = tools;
+  const {js, click, assert, shot} = tools;
   await js(`fixture.asked = fixture.calls.length; fixture.containers = [
     {id: 'a'.repeat(64), name: 'web', state: 'running', project: 'workshop'}, {id: 'b'.repeat(64), name: 'db', state: 'exited', project: 'workshop'}]`);
   await reopen(tools, false);
   await assert(`${main}.includes('workshop') && ${main}.includes('Partly running')`, 'An earlier system shows its apps from the workload inventory');
   await assert(`!fixture.calls.slice(fixture.asked).some(op => ${JSON.stringify(NEW_READS)}.includes(op))`, 'An operation that the session does not publish is not asked');
+  await shot('earlier-home-mixed', 'main [data-app]');
   await js('fixture.containers = []');
   await click('main [data-action=home-refresh]');
   await assert(`${text('main h1')} === 'anima-node-demo is on.' && ${text('[data-needs]')}.includes('not everything could be checked') &&
@@ -118,6 +120,7 @@ async function checkEarlierSystem(tools) {
   await js('fixture.failWorkloads = true');
   await click('main [data-action=home-refresh]');
   await assert(`${main}.includes('Apps could not be read.') && !${main}.includes('No apps yet')`, 'A failed inventory is not an empty one');
+  await shot('earlier-home-failed', 'main');
   await js('delete fixture.failWorkloads; delete fixture.containers');
   await js(`fixture.workloadDelay = 400; fixture.readsBefore = fixture.calls.filter(op => op === 'workloads').length;
     document.querySelector('main [data-action=home-refresh]').click();

@@ -17,6 +17,7 @@ export async function checkMachine({js,click,assert,shot}){
  await js(`fixture.machineReport=fixture.report;fixture.failMachineCheck=true`);
  await click('[data-action=machine-check]');
  await assert(`${shown}.textContent.includes('did not finish')&&!${shown}.querySelector('[data-check-state]')`,'AOS-048: a failed check replaces the earlier report');
+ await shot('machine-check-failed','main [data-machine-report]');
  await js(`delete fixture.failMachineCheck`);
  await click('[data-action=machine-check]');
  await shot('machine-check');
