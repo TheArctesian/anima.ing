@@ -526,14 +526,17 @@ version yet. So each control says the version at which a person saw it work, or 
 measured", and never that a replay proved it.
 
 Rules from the separate security review of the shared driver (2026-12-31; no High):
-- A permission request says what the program wants to do: its input, else its title, places and
-  text, and the changes of files as a diff. A request with nothing to show stops the turn.
-- When a program offers more than one one-time allow, Allow is refused, because the person does
-  not see the names of the options. Deny still goes.
+- A permission request shows all that the program said of it: the title, the input, the places, the
+  text, and the changes of files as a diff.
+- A request that the person cannot judge can only be denied, and says why: it says nothing, it
+  changes a file with no path, or it offers more than one one-time allow (the person does not see
+  the names of the options).
 - A permission request before the session has an ID ends the thread.
 - The name of a model that the program gives goes to the row only in the closed alphabet of THR-040.
 - Before a second program is added: its entry must name how the program confirms the mode, and the
   driver must check that answer. Grok gets its mode in `_meta`, which nothing confirms today.
+  Its recorded lines must also show whether its permission requests repeat the details of the tool
+  call; if they do not, the driver must first join them to the earlier `tool_call` by its ID.
 
 ### 4.5 How the client gets the stream
 

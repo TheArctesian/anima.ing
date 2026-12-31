@@ -14,7 +14,7 @@ impl AcpAgent {
         if options.len() > 32 {
             return None;
         }
-        let offered: Vec<Value> = options
+        let mut offered: Vec<Value> = options
             .iter()
             .filter(|option| {
                 matches!(
@@ -40,10 +40,16 @@ impl AcpAgent {
             _ => RequestKind::Tool,
         };
         let diff = diffs(&tool["content"]);
-        let subject = subject(tool);
-        // A request that shows the person nothing is not a request that they can allow.
-        if subject.is_empty() && diff.is_none() {
-            return None;
+        let mut said = said(tool);
+        // What the person cannot judge they can only deny: the allow is not kept, and the
+        // request says why.
+        if let Some(why) = unclear(tool, &said, &offered) {
+            offered.retain(|option| option["kind"] != "allow_once");
+            // First, so that a long text never cuts it off.
+            said.insert(
+                0,
+                format!("{} {why}, so it can only be denied here.", self.name),
+            );
         }
         // ACP's allow_always has provider-defined persistence, not necessarily session scope.
         // Only allow_once is exposed as Allow; never broaden it to a persistent grant.
@@ -51,7 +57,7 @@ impl AcpAgent {
             id,
             kind,
             tool: visible(&self.tool(&tool["title"])),
-            subject,
+            subject: held(&said.join("\n"), MAX_OUTPUT),
             diff,
             input: json!({"options":offered}),
             session_rules: Vec::new(),
@@ -74,19 +80,12 @@ impl AcpAgent {
                 ));
             }
         };
-        let mut options = request.input["options"]
+        let option = request.input["options"]
             .as_array()
             .into_iter()
             .flatten()
-            .filter(|option| option["kind"] == kind);
-        let option = options.next();
-        // The person never sees the names of the options, so of two they cannot mean one.
-        if *answer == Answer::Allow && options.next().is_some() {
-            return Err(DriveError::AnswerDoesNotFit(
-                "the program offered more than one one-time allow",
-            ));
-        }
-        let option = option.and_then(|option| option["optionId"].as_str());
+            .find(|option| option["kind"] == kind)
+            .and_then(|option| option["optionId"].as_str());
         let outcome = match (option, answer) {
             (Some(option), _) => json!({"outcome":"selected","optionId":option}),
             (None, Answer::Deny { .. }) => json!({"outcome":"cancelled"}),
@@ -103,43 +102,71 @@ impl AcpAgent {
     }
 }
 
-/// What the program wants to do, as text. ACP lets a program leave `rawInput` out and say it in
-/// the title, in the places or in the text of `content` instead.
-fn subject(tool: &Value) -> String {
+/// What the program said of what it wants to do: the title, the input, the places and the text.
+/// ACP lets a program leave out each of them, so the person reads all that came.
+fn said(tool: &Value) -> Vec<String> {
     let input = &tool["rawInput"];
-    let empty = match input {
-        Value::Null => true,
-        Value::String(text) => text.is_empty(),
-        Value::Array(list) => list.is_empty(),
-        Value::Object(fields) => fields.is_empty(),
-        Value::Bool(_) | Value::Number(_) => false,
-    };
-    if !empty {
-        return visible(&held(&input.to_string(), MAX_OUTPUT));
-    }
+    let input = says_something(input).then(|| input.to_string());
     let places = rows(&tool["locations"]).filter_map(|place| place["path"].as_str());
     let texts = rows(&tool["content"]).filter_map(|part| part["content"]["text"].as_str());
-    let lines: Vec<&str> = tool["title"]
+    tool["title"]
         .as_str()
         .into_iter()
+        .chain(input.as_deref())
         .chain(places)
         .chain(texts)
+        .map(visible)
         .filter(|line| !line.trim().is_empty())
-        .collect();
-    visible(&held(&lines.join("\n"), MAX_OUTPUT))
+        .collect()
+}
+
+/// Whether a value holds a word, a number or a yes or no at any depth.
+fn says_something(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::String(text) => !text.trim().is_empty(),
+        Value::Array(list) => list.iter().any(says_something),
+        Value::Object(fields) => fields.values().any(says_something),
+        Value::Bool(_) | Value::Number(_) => true,
+    }
+}
+
+/// Why the person cannot judge the request, for the end of a sentence about the program.
+fn unclear(tool: &Value, said: &[String], offered: &[Value]) -> Option<&'static str> {
+    let mut changes = rows(&tool["content"]).filter(|part| part["type"] == "diff");
+    let allows = offered
+        .iter()
+        .filter(|option| option["kind"] == "allow_once");
+    if changes.any(|change| path(change).is_none()) {
+        Some("did not say which file it wants to change")
+    } else if said.is_empty() && diffs(&tool["content"]).is_none() {
+        Some("did not say what it wants to do")
+    } else if allows.count() > 1 {
+        Some("offers more than one kind of permission for this")
+    } else {
+        None
+    }
 }
 
 /// The changes of files in `content`, as lines of `-` and `+` below the path of each file.
 fn diffs(content: &Value) -> Option<String> {
     let mut lines = Vec::new();
     for change in rows(content).filter(|part| part["type"] == "diff") {
-        lines.push(change["path"].as_str().unwrap_or_default().to_owned());
+        let Some(path) = path(change) else {
+            continue;
+        };
+        lines.push(path);
         for (mark, text) in [("-", &change["oldText"]), ("+", &change["newText"])] {
             let text = text.as_str().unwrap_or_default();
             lines.extend(text.lines().map(|line| format!("{mark} {line}")));
         }
     }
     (!lines.is_empty()).then(|| visible(&held(&lines.join("\n"), MAX_OUTPUT)))
+}
+
+fn path(change: &Value) -> Option<String> {
+    let path = visible(change["path"].as_str()?);
+    (!path.trim().is_empty()).then_some(path)
 }
 
 fn rows(list: &Value) -> impl Iterator<Item = &Value> {

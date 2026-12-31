@@ -163,45 +163,63 @@ fn asked(tool: &serde_json::Value, options: &serde_json::Value) -> Vec<DriveEven
     GROK.read(frame.to_string().as_bytes())
 }
 
-#[test]
-fn th119_a_request_says_what_it_does_when_the_program_leaves_the_input_out() {
-    let once = json!([{"optionId":"once","kind":"allow_once"}]);
-    let tool = json!({"kind":"delete","title":"Delete notes","locations":[{"path":"/work/notes"}],
-        "content":[{"type":"diff","path":"/work/a","oldText":"old\u{202e}","newText":"new"}]});
-    let events = asked(&tool, &once);
-    let [DriveEvent::Request(request)] = events.as_slice() else {
-        panic!("{events:?}")
+fn request(tool: &serde_json::Value, options: &serde_json::Value) -> crate::drive::Request {
+    let mut events = asked(tool, options);
+    let Some(DriveEvent::Request(request)) = events.pop() else {
+        panic!("a request")
     };
-    assert_eq!(request.subject, "Delete notes\n/work/notes");
-    assert_eq!(request.diff.as_deref(), Some("/work/a\n- old\n+ new"));
-    for nothing in [
-        json!({"kind":"delete"}),
-        json!({"kind":"delete","title":" ","rawInput":{}}),
-    ] {
-        assert!(matches!(
-            asked(&nothing, &once).as_slice(),
-            [DriveEvent::Unknown {
-                stops_turn: true,
-                ..
-            }]
-        ));
-    }
+    request
 }
 
 #[test]
-fn th119_of_two_one_time_allows_none_is_chosen_for_the_person() {
-    let options = json!([
+fn th119_a_request_says_all_that_the_program_said_of_it() {
+    let once = json!([{"optionId":"once","kind":"allow_once"}]);
+    let tool = json!({"kind":"delete","title":"Delete notes","rawInput":{"timeout":30},
+        "locations":[{"path":"/work/notes"}],
+        "content":[{"type":"diff","path":"/work/a","oldText":"old\u{202e}","newText":"new"},
+            {"type":"content","content":{"type":"text","text":"for good"}}]});
+    let request = request(&tool, &once);
+    assert_eq!(
+        request.subject,
+        "Delete notes\n{\"timeout\":30}\n/work/notes\nfor good"
+    );
+    assert_eq!(request.diff.as_deref(), Some("/work/a\n- old\n+ new"));
+    assert!(GROK.answer(&request, &Answer::Allow).is_ok());
+}
+
+#[test]
+fn th119_a_request_that_the_person_cannot_judge_can_only_be_denied() {
+    let once =
+        json!([{"optionId":"once","kind":"allow_once"},{"optionId":"no","kind":"reject_once"}]);
+    let two = json!([
         {"optionId":"all","kind":"allow_once","name":"Allow all edits"},
         {"optionId":"this","kind":"allow_once","name":"Allow this edit"},
         {"optionId":"no","kind":"reject_once"}
     ]);
-    let events = asked(&json!({"title":"Edit"}), &options);
-    let [DriveEvent::Request(request)] = events.as_slice() else {
-        panic!("{events:?}")
-    };
-    assert!(GROK.answer(request, &Answer::Allow).is_err());
-    let no = Answer::Deny {
+    let deny = Answer::Deny {
         message: String::new(),
     };
-    assert!(GROK.answer(request, &no).expect("deny").contains("\"no\""));
+    for (tool, options, why) in [
+        (json!({"toolCallId":"1"}), &once, "what it wants to do"),
+        (
+            json!({"title":"\u{200b} ","rawInput":{"a":[null," "]}}),
+            &once,
+            "what it wants to do",
+        ),
+        (
+            json!({"title":"Edit","content":[{"type":"diff","newText":"x"}]}),
+            &once,
+            "which file",
+        ),
+        (json!({"title":"Edit"}), &two, "more than one"),
+    ] {
+        let request = request(&tool, options);
+        assert!(request.subject.contains(why), "{}", request.subject);
+        assert!(GROK.answer(&request, &Answer::Allow).is_err());
+        assert!(
+            GROK.answer(&request, &deny)
+                .expect("deny")
+                .contains("\"no\"")
+        );
+    }
 }
