@@ -11,6 +11,7 @@ pub mod read;
 pub mod render;
 pub mod scope;
 pub mod state;
+pub mod tell;
 
 use crate::failure::Failure;
 use crate::invocation::Invocation;
@@ -42,6 +43,8 @@ pub enum StreamCommand {
     },
     /// Answer an open question, or change a decision.
     Decide(questions::DecideArgs),
+    /// Write to the lead: its next run gets the text.
+    Tell(tell::TellArgs),
 }
 
 impl StreamCommand {
@@ -61,6 +64,7 @@ impl StreamCommand {
             Self::Delete(args) => args.run(invocation).await,
             Self::Piece { command } => command.run(invocation).await,
             Self::Decide(args) => args.run(invocation).await,
+            Self::Tell(args) => args.run(invocation).await,
         }
     }
 }

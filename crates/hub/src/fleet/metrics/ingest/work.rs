@@ -11,7 +11,7 @@ mod artifact_upload;
 mod configuration;
 mod follow;
 mod remote_threads;
-pub use remote_threads::{ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed};
+pub use remote_threads::{LaunchTools, ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed};
 mod report;
 mod secret_response;
 mod secret_route;

@@ -6,7 +6,7 @@ use sqlx::{PgConnection, PgExecutor};
 
 use super::rows::{DecisionRow, Head, MergeRow, Parts, PieceRow};
 use crate::{
-    ids::{ProjectId, WorkstreamDecisionId, WorkstreamId, WorkstreamPieceId},
+    ids::{BotId, ProjectId, WorkstreamDecisionId, WorkstreamId, WorkstreamPieceId},
     work::workstreams::{Error, model::Workstream},
 };
 
@@ -53,6 +53,22 @@ pub(in crate::work::workstreams) async fn get(
         .fetch_all(&mut *conn)
         .await?;
     Ok(assemble(conn, heads).await?.pop())
+}
+
+/// The active workstreams that `bot` leads, the one with the oldest run first.
+pub(in crate::work::workstreams) async fn led_by(
+    conn: &mut PgConnection,
+    bot: BotId,
+) -> Result<Vec<Workstream>, Error> {
+    let heads = sqlx::query_as(&format!(
+        "{HEAD} AS one WHERE lead_bot_id = $1 AND state = 'active' ORDER BY \
+         (SELECT max(started_at) FROM workstreams.lead_runs WHERE workstream_id = one.id) \
+         NULLS FIRST, id"
+    ))
+    .bind(bot)
+    .fetch_all(&mut *conn)
+    .await?;
+    assemble(conn, heads).await
 }
 
 /// The workstream that holds the piece.

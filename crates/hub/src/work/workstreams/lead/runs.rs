@@ -7,26 +7,27 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use serde_json::Value;
-use sqlx::{PgConnection, PgExecutor, PgPool};
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
-    calls::{self, BadCall},
+    calls::{self, BadCall, Call},
     doing::{Done, apply},
     pace::Pace,
+    starting,
 };
 use crate::{
     clock::Clock,
     fleet::{
-        agent_threads, bots,
+        agent_threads,
+        bots::{self, runs::PieceStarts},
         events::{Bus, ClientAddr, Operator, Trail},
     },
     ids::{BotId, DeviceId, WorkstreamId},
     work::workstreams::{Error, model::Workstream, store},
 };
 
-/// Records that `run` leads the workstream `of`, in the transaction that starts the run. Nothing in
-/// production calls it yet: WK5 starts the lead.
+/// Records that `run` leads the workstream `of`.
 ///
 /// # Errors
 /// `Database`, also when there is no such workstream or the run has a record.
@@ -39,12 +40,29 @@ pub async fn record(
     store::add_lead_run(conn, run, of, now).await
 }
 
-/// Whether the hub started `run` to lead a workstream.
+/// What the hub started a run for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Leading {
+    /// It leads no workstream.
+    None,
+    Workstream,
+    /// It must not start: it would lead a workstream that is gone (WKS-050), or work on a piece that the
+    /// person took back (WKS-051).
+    Gone,
+}
+
+/// Says whether the hub started `run` to lead a workstream.
 ///
 /// # Errors
 /// `Database`.
-pub async fn leads(db: impl PgExecutor<'_>, run: Uuid) -> Result<bool, Error> {
-    Ok(store::workstream_of_run(db, run).await?.is_some())
+pub async fn leading(conn: &mut PgConnection, run: Uuid) -> Result<Leading, Error> {
+    Ok(match store::binding(&mut *conn, run).await? {
+        Some(Some(_)) => Leading::Workstream,
+        Some(None) => Leading::Gone,
+        // The person can take a piece back before the computer claims its agent.
+        None if store::may_start(&mut *conn, run).await? == Some(false) => Leading::Gone,
+        None => Leading::None,
+    })
 }
 
 /// A run, its thread (the reserved runner UUID) and the device whose daemon asks for it.
@@ -83,16 +101,18 @@ pub struct LeadTools {
     bus: Bus,
     clock: Arc<dyn Clock>,
     pace: Pace,
+    starts: PieceStarts,
 }
 
 impl LeadTools {
     #[must_use]
-    pub fn new(db: PgPool, bus: Bus, clock: Arc<dyn Clock>) -> Self {
+    pub fn new((db, starts): (PgPool, PieceStarts), bus: Bus, clock: Arc<dyn Clock>) -> Self {
         Self {
             db,
             bus,
             clock,
             pace: Pace::default(),
+            starts,
         }
     }
 
@@ -121,18 +141,31 @@ impl LeadTools {
         let Asked::Call { name, arguments } = asked else {
             return Ok(Answer::Tools(calls::list()));
         };
-        let done = match calls::parse(&name, arguments) {
+        let mut ready = None;
+        let mut done = match calls::parse(&name, arguments) {
+            Ok(Call::Start(start)) => {
+                let leading = (run.id, bot, &workstream);
+                let asked = (&start, &self.starts);
+                let (done, start) = starting::prepare(&mut tx, leading, asked, now).await?;
+                ready = start;
+                done
+            }
             Ok(call) => apply(&mut tx, (run.id, &workstream), &call, now).await?,
             Err(BadCall::Fields(fields)) => Done::invalid(&fields),
             Err(bad) => Done::refused(bad.to_string()),
         };
-        if let Some(entry) = done.entry {
+        if let Some(entry) = done.entry.take() {
             Trail::new(&self.bus, (Operator::bot(bot), client), now)
                 .write(&mut tx, entry)
                 .await
                 .map_err(Error::Audit)?;
         }
         tx.commit().await?;
+        if let Some(ready) = ready
+            && let Some(refused) = ready.queue(&self.db, &self.starts).await?
+        {
+            done = refused;
+        }
         Ok(Answer::Said {
             content: done.content,
             refused: done.refused,
