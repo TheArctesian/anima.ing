@@ -91,3 +91,19 @@ test('dynamic and imported module mocks cannot authorize synthetic mounts', () =
   expect(eligible("vi.spyOn(runtime, 'mount'); it('spy', () => show(A));")).toEqual([[]]);
   expect(eligible("vi.mock('motion'); it('real', () => show(A));")).toEqual([[a]]);
 });
+
+test('mount spies reject unresolved keys and indirect mock methods', () => {
+  const mount = "it('renders', () => show(A));";
+  for (const source of [
+    "vi.spyOn(runtime, ('mount' satisfies string));",
+    "const key = 'mount'; vi.spyOn(runtime, key);",
+    "vi.spyOn(runtime, getKey());",
+    "vi.spyOn(view, 'default');",
+    "const spy = vi['spyOn']; spy(runtime, 'mount');",
+    "const { mock: swap } = vi; swap('./A.svelte');",
+    "vi[method]('./A.svelte');",
+    "import { vi as tools } from 'vitest'; tools[method]('./A.svelte');",
+    "const replace = vi.mock.bind(vi); replace('svelte');",
+  ]) expect(eligible(source + mount)).toEqual([[]]);
+  expect(eligible("vi.spyOn(console, 'warn' as const);" + mount)).toEqual([[a]]);
+});

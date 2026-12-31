@@ -41,3 +41,17 @@ test('a shadow, fake source, alternate module or spy cannot claim a wrapper moun
   expect(eligible("vi.mock('svelte');" + mount)).toEqual([[]]);
   expect(eligible("vi.mock('./Bots.svelte');" + mount)).toEqual([[]]);
 });
+
+test('screen spies cannot hide behind type assertions, aliases or unknown keys', () => {
+  for (const source of [
+    "vi.spyOn(runtime, 'useScreen' as const);",
+    "const key = 'useScreen'; vi.spyOn(runtime, key);",
+    "vi.spyOn(runtime, keyFromSetup());",
+    "const intercept = vi.spyOn; intercept(runtime, 'useScreen');",
+    "const { spyOn: intercept } = vi; intercept(runtime, 'useScreen');",
+    "vi[operation](runtime, 'useScreen');",
+    "const substitute = vi.doMock; substitute('../../screen.fixture');",
+    "vi['mock' as const]('../../screen.fixture');",
+  ]) expect(eligible(source + mount)).toEqual([[]]);
+  expect(eligible("const key = 'reset' as const; vi.spyOn(runtime, key);" + mount)).toEqual([[view]]);
+});
