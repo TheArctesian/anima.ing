@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
-import ExitGlobe from './ExitGlobe.svelte';
+import ExitGlobe from './exits/ExitGlobe.svelte';
 
 const zoomBy = vi.hoisted(() => vi.fn());
 vi.mock('$lib/devices/atlas/map/globe', () => ({
