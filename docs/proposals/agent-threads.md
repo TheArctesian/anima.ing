@@ -3101,11 +3101,12 @@ No task of Sections 6.18 to 6.22 can start before a ruling names it (PLN-007). T
 | TH256 | Runner and hub: the cause `sign_in_refused`, the state of an account from the results of its runs, one notification, and a test that a person starts. The requirements are on the branch `int-agents-accounts`. | TH255 | A recorded refusal of each program gives one notification. A time-out changes nothing. A late failure of an old value does not mark a new one. | In progress |
 | TH257 | Hub, runner and command: an API key as an account. The person gives it in the command, and only the runs of that account get it. The requirements are on the branch `int-agents-accounts`. | TH255; TH256 | A test key is in no log, answer, argument, audit entry or backup. | In progress |
 
-### 6.24 Agent programs from the ACP registry (task TH260)
+### 6.24 Agent programs from the ACP registry (tasks TH260 and TH261)
 
 | Task | Does | Needs | Pass | State |
 | --- | --- | --- | --- | --- |
 | TH260 | A checked copy of the public ACP registry in the build, the script that writes it, and a check of its form. The requirements and the ruling of the operator (2027-01-01) are on the branch `int-agents-registry`. | The ruling | An entry with an unknown kind, an address that is not `https` or an identifier that is there twice fails the check. No other program reads the registry. | In progress |
+| TH261 | GitHub Copilot as an agent program: the terms row, recorded lines, the driver entry, the pin, and Install and Sign in on a computer. The requirements are on the branch `int-agents-registry`. | TH260; TH119 | Its own security review has no open High finding. A mode that the lines do not prove is refused. | In progress |
 
 ## 7. Requirements of the drive side (stages 1b to 4; not approved)
 
