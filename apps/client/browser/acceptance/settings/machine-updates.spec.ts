@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { onOperations, section } from '../../gallery/steps';
 import { expect, test } from '../../test-hub';
+import { expectUpdateDialog } from './update-dialog';
 
 function fleet(paused: boolean) {
   const startedAt = '2026-12-18T09:00:00Z';
@@ -60,6 +61,7 @@ async function cancelAction(panel: Locator, action: string, message: string, fil
   await expect(dialog).toHaveAccessibleDescription(message);
   const cancel = dialog.getByRole('button', { name: 'Cancel' });
   await expect(cancel).toBeFocused();
+  await expectUpdateDialog(dialog);
   await capture(cancel, file);
   await cancel.press('Enter');
   await expect(dialog).toBeHidden();
@@ -109,9 +111,15 @@ async function reviewOffer(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Update machines to 1.2.0' });
   await expect(dialog).toContainText('alpha updates first.');
   const first = dialog.getByRole('combobox', { name: 'First machine' });
+  await expect(dialog.getByRole('button', { name: 'Update machines' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(first).toBeFocused();
   await first.selectOption('bravo');
   await expect(dialog).toContainText('bravo updates first.');
   await expect(dialog.getByRole('list', { name: 'Remaining steps' })).toContainText('Step 2 alpha');
+  await expectUpdateDialog(dialog);
+  await expect(first).toBeFocused();
+  await expect(first).toHaveCSS('outline-style', 'solid');
   await capture(first, 'replanned');
   await dialog.getByRole('button', { name: 'Cancel' }).press('Enter');
   await expect(dialog).toBeHidden();

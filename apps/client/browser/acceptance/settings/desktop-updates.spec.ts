@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { section } from '../../gallery/steps';
 import { BEARER_TOKEN, HUB_ORIGIN } from '../../synthetic/access';
 import { expect, test } from '../../test-hub';
+import { expectUpdateDialog } from './update-dialog';
 
 // An in-memory main window. No native command is forwarded, including restart and browser handoff.
 async function desktop(page: Page, theme: string, nightly: boolean) {
@@ -80,6 +81,7 @@ async function channel(page: Page, app: Locator, nightly: boolean) {
   const download = dialog.getByRole('button', { name: 'Download ' + target });
   await download.press('Enter');
   await expect(dialog.getByRole('alert')).toHaveText('Could not open the download in your browser. Try again.');
+  await expectUpdateDialog(dialog);
   await capture(page, download, 'handoff-refused');
   await download.press('Enter');
   await expect(dialog.getByRole('alert')).toHaveCount(0);
