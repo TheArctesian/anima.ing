@@ -219,6 +219,8 @@ pub(super) struct Launch {
     pub device_removed_at: Option<DateTime<Utc>>,
     pub thread_id: Option<Uuid>,
     pub retired: bool,
+    /// The hub stops this launch for as long as it can have a thread (WKS-055).
+    pub stop_asked_at: Option<DateTime<Utc>>,
 }
 
 impl Launch {

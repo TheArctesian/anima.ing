@@ -18,6 +18,13 @@ use std::{
 /// The inode number of the top of each volume. No other directory has it.
 const VOLUME_TOP: u64 = 256;
 
+/// Without this default list, a file that a person puts here would be read-only for applications.
+const INSIDE: &str = "d:u::rwx,d:g::rwx,d:o::---";
+/// Samba closes a share as root, without the right to pass the modes of files (`sharing.nix`), and
+/// has to enter the folder for that. So root may enter it, but not list or change it. The default
+/// list does not have this, so nothing below gets it. The mask keeps the rights of the group.
+const TOP: &str = "u::rwx,u:0:--x,g::rwx,m::rwx,o::---,d:u::rwx,d:g::rwx,d:o::---";
+
 pub struct Btrfs<'a> {
     pub root: &'a Path,
 }
@@ -96,12 +103,10 @@ impl Volumes for Btrfs<'_> {
         Ok(!inconsistent(&output))
     }
 
-    fn share(&self, directory: &Path) -> Result<()> {
+    fn share(&self, directory: &Path, top: bool) -> Result<()> {
         chown(directory, Some(FILES_ID), Some(FILES_ID))?;
         std::fs::set_permissions(directory, Permissions::from_mode(0o2770))?;
-        // Without the default list, a file that a person puts here would be read-only for
-        // applications.
-        let words = ["--default", "--modify", "u::rwx,g::rwx,o::---"];
+        let words = ["--modify", if top { TOP } else { INSIDE }];
         let output = run("setfacl", words.map(OsStr::new).iter().copied(), directory)?;
         succeeded(&output, "setfacl")
     }

@@ -12,8 +12,8 @@ use crate::{
     thing::{CopyId, Thing},
 };
 pub use copies::{
-    Adopted, AdoptedThing, BroughtBack, Copies, Copy, File, Files, NewFolder, RestoreDone, Run,
-    Runs, ServerName, Unreachable,
+    Adopted, AdoptedThing, BroughtBack, Copies, Copy, EarlierFolder, EarlierPerson, File, Files,
+    NewFolder, PeopleBack, PeopleInCopy, RestoreDone, Run, Runs, ServerName, Unreachable,
 };
 pub use places::{
     Access, Candidate, Checked, Cleaned, Cleanup, CleanupState, HeldBy, HowTested, KeyState,

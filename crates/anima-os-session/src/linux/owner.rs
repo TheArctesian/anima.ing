@@ -1,7 +1,9 @@
 //! One request to a program that owns a part of this server: JSON on its standard input, and one
 //! versioned answer. What a person typed is in no argument, and no text of the program is shown.
+pub mod secret;
+
 use super::{Error, Result, command};
-use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
+use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned, de::Error as _};
 use serde_json::Value;
 use std::io;
 use zeroize::Zeroizing;
@@ -97,7 +99,7 @@ impl Owner<'_> {
 pub const UNKNOWN: Error =
     Error::Refused("This part of the server gave an answer that this console does not know.");
 
-const LATE: Error = Error::Refused(
+pub const LATE: Error = Error::Refused(
     "This takes longer than expected and may still finish. Look at the list before you try again.",
 );
 
@@ -135,6 +137,22 @@ pub fn input(request: &impl Serialize) -> Result<Zeroizing<Vec<u8>>> {
     let mut bytes = Zeroizing::new(Vec::with_capacity(MOST_INPUT));
     serde_json::to_writer(&mut *bytes, request)?;
     Ok(bytes)
+}
+
+/// `args` as a request with the name `action`.
+pub fn request_with<T: DeserializeOwned + Serialize>(
+    action: &'static str,
+    args: &Value,
+    invalid: &'static str,
+) -> Result<Zeroizing<Vec<u8>>> {
+    #[derive(Serialize)]
+    struct Request<T> {
+        action: &'static str,
+        #[serde(flatten)]
+        asked: T,
+    }
+    let asked: T = parsed(args, invalid)?;
+    input(&Request { action, asked })
 }
 
 /// `{}`, for a request without arguments.

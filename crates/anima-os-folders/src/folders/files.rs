@@ -69,7 +69,7 @@ impl<V: Volumes> Folders<V> {
         // The group can use it also when a stop falls before its access is set.
         mkdirat(&new.directory, &new.name, Mode::RWXU | Mode::RWXG).map_err(refused)?;
         let shared = enter(&new.directory, &new.name)
-            .and_then(|made| self.volumes.share(&path_of(made.as_fd())));
+            .and_then(|made| self.volumes.share(&path_of(made.as_fd()), false));
         if shared.is_err() {
             unlinkat(&new.directory, &new.name, AtFlags::REMOVEDIR).map_err(refused)?;
         }

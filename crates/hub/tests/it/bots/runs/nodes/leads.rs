@@ -2,6 +2,7 @@
 
 mod computers;
 mod messages;
+mod stops;
 
 use std::sync::Arc;
 

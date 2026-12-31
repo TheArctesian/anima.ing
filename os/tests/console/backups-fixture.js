@@ -16,7 +16,7 @@
     'backup-run-all': ['place'], 'backup-cancel': ['job'],
     'backup-restore': ['copy', 'thing', 'path'], 'backup-test': ['place'],
     'backup-adopt': ['fileSystem', 'name', 'recoveryKey'], 'backup-take-over': ['place', 'confirmed'],
-    'backup-cleanup-agree': ['place', 'confirmed'],
+    'backup-cleanup-agree': ['place', 'confirmed'], 'backup-people': ['copy'], 'backup-people-restore': ['copy'],
   };
 
   const now = () => Math.floor(Date.now() / 1000);
@@ -64,7 +64,7 @@
 
   fixture.useBackups = name => {
     const status = sample('status-' + name);
-    fixture.backups = {status, plan: sample('plan'), places: sample('place-list'), copies: {...sample('copies'), more: 0}, files: sample('files'),
+    fixture.backups = {status, plan: sample('plan'), places: sample('place-list'), copies: {...sample('copies'), more: 0}, files: sample('files'), people: sample('people'),
       jobs: [], calls: [], keyCodes: codes('ANMA-0000-SAMP-1E00-N0TA-REA1-KEY0-0000')};
     // The sample names places that no status has.
     const known = id => status.places.some(place => place.id === id);
@@ -207,6 +207,14 @@
       agreed(args);
       placeOf(args).cleanup.state = 'scheduled';
       return {job: '0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b'};
+    },
+    'backup-people': ({copy}) => fixture.backups.peopleProblem ? refuse(fixture.backups.peopleProblem) : {...fixture.backups.people, copy},
+    'backup-people-restore'() {
+      const {people} = fixture.backups;
+      if (people.present) refuse('This server has people already. Remove them first, or add the others by hand.');
+      people.present = people.people.length;
+      const state = fixture.sharing.network ? 'on' : 'no_network';
+      return {state, words: fixture.sharingWords[state]};
     },
     'backup-jobs': () => ({...sent, jobs: fixture.backups.jobs.filter(row => row.active || row.kind === 'backup-restore' && row.state === 'succeeded')}),
   };

@@ -159,6 +159,8 @@ impl<'a> Advertised<'a> {
             native_profile: u8,
             /// It can give a run the tools of the lead of a workstream (WKS-049).
             lead_tools: bool,
+            /// It can end a thread with each thread below it (WKS-058).
+            tree_stops: bool,
         }
         let wire = ClaimWire {
             device: self.base.device,
@@ -183,6 +185,7 @@ impl<'a> Advertised<'a> {
                 u8::from(cfg!(target_os = "macos"))
             },
             lead_tools: self.threads == Switch::On && cfg!(unix),
+            tree_stops: cfg!(unix),
         };
         let bytes = zeroize::Zeroizing::new(serde_json::to_vec(&wire).ok()?);
         (bytes.len() <= LIMIT).then_some(bytes)
@@ -242,6 +245,7 @@ mod tests {
         let off = Advertised::new(&base, Switch::Off, Switch::Off, &targets);
         let off: Value = serde_json::from_slice(&off.encode().unwrap()).unwrap();
         assert_eq!(off["leadTools"], false);
+        assert_eq!(off["treeStops"], true, "WKS-058: a stop needs no switch");
         advert.pack_models(&[
             json!({"id":"@ollama/test", "path":"/secret"}),
             json!({"id":"@ollama/test"}),

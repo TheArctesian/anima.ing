@@ -155,6 +155,13 @@ export class InboxView {
     return this.store.chosen === null ? this.#remote : null;
   }
 
+  /** Name the read-only transcript without exposing the editable local breadcrumb. */
+  get remoteTitle(): string | undefined {
+    const id = this.remoteOpen;
+    if (id === null) return undefined;
+    return this.nodes.summaries.find((summary) => summary.id === id)?.title?.trim() || 'Remote thread';
+  }
+
   toggleGrouping(): void {
     this.groupedByNode = !this.groupedByNode;
     try {

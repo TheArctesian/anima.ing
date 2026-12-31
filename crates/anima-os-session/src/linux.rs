@@ -15,6 +15,7 @@ mod operator_activity;
 mod owner;
 mod remote_access;
 mod session;
+mod sharing;
 mod storage;
 mod workloads;
 

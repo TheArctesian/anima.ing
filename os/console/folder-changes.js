@@ -1,6 +1,6 @@
 /* The changes of a whole folder: make it, name it, limit it, remove it, and its restore points. */
 window.AnimaFolderChanges = {
-  create({call, dialog, forms, size, space, folderOf, pointsOf, done}) {
+  create({call, dialog, forms, size, space, folderOf, pointsOf, isShared, done}) {
     const {html} = AnimaParts;
     const {at, visible} = AnimaFolderWords;
     const GIB = 1024 ** 3;
@@ -29,6 +29,12 @@ window.AnimaFolderChanges = {
       throw Error('Type a limit of at least 1 GiB.');
     }
 
+    /** The share of the folder changes with it, and that ends each connection for a moment (R-998). */
+    function cut(id) {
+      const shared = isShared(id);
+      return shared === false ? '' : html`<p data-folder-cut>${shared ? `People can open this folder from other computers. ${AnimaSharingWords.CUT}` : AnimaSharingWords.PERHAPS_CUT}</p>`;
+    }
+
     const requests = new WeakMap();
     /** Each try from one dialog is the same request, so a lost answer never makes a second folder. Another name or limit is another request. */
     function repeatable(form, wanted) {
@@ -47,12 +53,12 @@ window.AnimaFolderChanges = {
     const create = () => forms.open({id: 'folder-create-form', title: 'New folder', label: 'Make the folder',
       lead: html`<p>At first the folder is private: no app and no person can open it.</p>`, fields: html`${nameField()}${limitField()}`});
     const rename = id => forms.open({id: 'folder-rename-form', title: 'Rename this folder', label: 'Rename', data: {folder: id},
-      lead: named('It has this name now:', folderOf(id)), fields: nameField(folderOf(id).name)});
+      lead: html`${named('It has this name now:', folderOf(id))}${cut(id)}`, fields: nameField(folderOf(id).name)});
     const limit = id => forms.open({id: 'folder-limit-form', title: 'Change the size limit', label: 'Change the limit', data: {folder: id},
       lead: named('Folder:', folderOf(id)), fields: limitField(folderOf(id).limitBytes)});
     const typed = 'Type the name of the folder to go on';
     const remove = id => forms.open({id: 'folder-remove-form', title: 'Remove this folder?', label: 'Remove', tone: 'danger', data: {folder: id},
-      lead: html`${named('This moves the folder to Removed:', folderOf(id))}<p>Its files stay there and still use space. You can put it back, or erase it.</p>`, fields: forms.confirmField(typed)});
+      lead: html`${named('This moves the folder to Removed:', folderOf(id))}<p>Its files stay there and still use space. You can put it back, or erase it.</p>${cut(id)}`, fields: forms.confirmField(typed)});
     const purge = id => forms.open({id: 'folder-purge-form', title: 'Erase this folder now?', label: 'Erase now', tone: 'danger', data: {folder: id},
       lead: html`${named('This erases all its files and all its restore points:', folderOf(id))}<p>It cannot be undone. Only a backup on another drive can bring the files back.</p>`, fields: forms.confirmField(typed)});
 

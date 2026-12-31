@@ -1,0 +1,9 @@
+# `anima code stream stop`.
+mutation WorkstreamStop($id: ID!) {
+  stopWorkstream(id: $id) {
+    workstream { id revision name state }
+    stoppedThreadIds
+    waitingThreadIds
+    notStoppedThreadIds
+  }
+}

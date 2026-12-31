@@ -21,8 +21,8 @@ pub(super) use self::{
     },
     pull_requests::{finish_merged, link_pull_request, see},
     starts::{
-        PieceStart, add_message, add_start, end_start, failed_starts, may_start, remove_start,
-        starts, waiting_messages,
+        PieceStart, add_message, add_start, end_start, failed_starts, launches, may_start,
+        remove_start, starts, stop_starts, waiting_messages,
     },
 };
 

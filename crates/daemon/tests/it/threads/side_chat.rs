@@ -13,7 +13,7 @@ use super::runner::{CLAUDE, Client, Kit, change};
 mod refusals;
 mod scope;
 mod tree_limits;
-mod tree_messages;
+pub(super) mod tree_messages;
 mod tree_reports;
 mod tree_security;
 mod tree_tools;

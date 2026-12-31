@@ -13,7 +13,7 @@ use uuid::Uuid;
 use claim_reply::ThreadWork;
 pub(in crate::fleet) use evidence::{evidence, launch_of_runner, never_dispatched, never_ran};
 pub(in crate::fleet::agent_threads) use evidence::{may_run, published, reconcile};
-pub(in crate::fleet) use offer::replace_targets;
+pub(in crate::fleet) use offer::{Abilities, replace_targets};
 pub(in crate::fleet) use reports::report;
 
 use super::{
@@ -174,6 +174,10 @@ pub(in crate::fleet) async fn dispatch(
     if row.evidence.is_some() {
         return Ok(DispatchDecision::Reconcile(row.authorization));
     }
+    if row.authorization.is_some() && row.stop_asked_at.is_some() {
+        // The holder can have started it; a grant is not given a second time.
+        return Ok(DispatchDecision::Reconcile(row.authorization));
+    }
     if row.authorization.is_some() {
         return Ok(grant_reply(&row, at));
     }
@@ -227,6 +231,9 @@ async fn denial(
 ) -> Result<Option<&'static str>, Error> {
     if store::blocked(conn, owner.device, at).await? {
         return Ok(Some("WORK_OFF"));
+    }
+    if row.stop_asked_at.is_some() {
+        return Ok(Some("target_unavailable"));
     }
     let used: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT FROM agent_threads.summaries WHERE device_id = $1 AND runner_id = $2)
