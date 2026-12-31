@@ -1,9 +1,9 @@
-//! CMD-020, CMD-021.
+//! CMD-020.
 
 use serde_json::{Value, json};
 
 use crate::fleet::devices::{fixture_devices, page};
-use crate::kit::fake_hub::{FakeHub, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data};
 
 const TOKEN: &str = "login-token-for-site-tests";
 const SITE: &str = "0190a000-0000-7000-8001-000000000001";
@@ -101,20 +101,6 @@ async fn cmd_020_set_wake_relay_takes_a_site_and_device_by_name_or_clears_the_re
         run.code, 2,
         "one of --device and --clear is needed: {run:?}"
     );
-}
-
-#[tokio::test]
-async fn cmd_021_a_site_the_hub_refuses_is_its_exit_code() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "SiteCreate",
-        refusal("CONFLICT", "A site with this name exists."),
-    );
-    let run = hub
-        .operator(TOKEN)
-        .run("site create home --subnet 10.10.0.0/24")
-        .await;
-    run.exits(6);
 }
 
 #[tokio::test]

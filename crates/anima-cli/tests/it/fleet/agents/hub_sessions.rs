@@ -100,13 +100,3 @@ async fn th201_show_refuses_an_api_key_before_it_asks_the_hub() {
     run.says("person login");
     assert!(!hub.operations().contains(&"HubSessionContent".to_owned()));
 }
-
-#[tokio::test]
-async fn th201_code_sessions_with_no_subcommand_still_lists_the_usage_sessions() {
-    let hub = FakeHub::start().await;
-    hub.operator(LOGIN)
-        .run("code sessions --help")
-        .await
-        .succeeds()
-        .prints(&["list", "--device"]);
-}

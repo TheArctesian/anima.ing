@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ITEMS, atDefault, densityFor, fits, keepChoices, shows, storedChoices, toggled } from './shown';
+import { atDefault, densityFor, fits, keepChoices, storedChoices, toggled } from './shown';
 import { branchLabel, checksCount, ended, matchingRefs, offersNewRef, pullRequestAction, pullRequestName, refBadge, relatedTrail, runningHeading, scheduleLine, scriptLabel, serverLine, workspaceLabel } from './labels';
 import { contextTone, elapsed, limitTone, percent, shortTokens, untilReset } from './meters/format';
 
 describe('the items of the card', () => {
-  it('shows ten items by default and keeps the two meters off', () => {
-    expect(ITEMS.filter((item) => shows({}, item.id)).map((item) => item.id)).not.toContain('usage');
-    expect(shows({}, 'context')).toBe(false);
-    expect(shows({}, 'branch')).toBe(true);
-  });
-
   it('keeps only a choice that differs from the default', () => {
     const off = toggled({}, 'servers');
     expect(off).toEqual({ servers: false });

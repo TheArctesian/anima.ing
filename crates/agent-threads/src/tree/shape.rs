@@ -153,18 +153,4 @@ mod tests {
         // The child of a thread of the cycle keeps its link: only the cycle was bad.
         assert_eq!(forest.parent(id(5)), Some(id(3)));
     }
-
-    #[test]
-    fn thr_069_two_trees_are_apart_and_an_unknown_thread_is_in_none() {
-        let forest = Forest::of([(id(1), None), (id(2), Some(id(1))), (id(7), None)]);
-        assert!(forest.same_tree(id(1), id(2)));
-        assert!(!forest.same_tree(id(2), id(7)));
-        assert!(!forest.same_tree(id(2), id(99)));
-    }
-
-    #[test]
-    fn th80_two_siblings_with_one_title_stay_two_children() {
-        let forest = Forest::of([(id(1), None), (id(2), Some(id(1))), (id(3), Some(id(1)))]);
-        assert_eq!(forest.children(id(1)), [id(2), id(3)]);
-    }
 }

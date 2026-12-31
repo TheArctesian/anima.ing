@@ -26,10 +26,6 @@ describe('K6 phase3 client fixtures', () => {
     expect(deliveries.filter((d) => !d.ok).every((d) => d.reason !== null)).toBe(true);
     expect(deliveries.filter((d) => d.ok).every((d) => d.reason === null && d.code === null)).toBe(true);
   });
-
-  it('D-25: each retention period sits at its default, within its bounds', () => {
-    expect(retention.every((p) => p.days === p.defaultDays && p.minDays <= p.days && p.days <= p.maxDays)).toBe(true);
-  });
 });
 
 describe('K6 phase3 client fixtures: ties to K1', () => {

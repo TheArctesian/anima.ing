@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { applyReader, DEFAULT_READER, readerTokens, storedReader, storeReader } from './reader';
+import { applyReader, DEFAULT_READER, storedReader, storeReader } from './reader';
 import ReaderRows from './ReaderRows.svelte';
 
 const root = document.documentElement;
@@ -39,11 +39,6 @@ describe('the saved reader settings', () => {
 });
 
 describe('the tokens of the Code page', () => {
-  it('only grows text and only adds contrast, so 12 px and 4.5:1 hold at each value (R-354)', () => {
-    expect(readerTokens(DEFAULT_READER)).toEqual({ width: 'comfortable', contrast: '100', textScale: '1.0000' });
-    expect(readerTokens({ width: 'full', contrast: 200, fontSize: 20 })).toEqual({ width: 'full', contrast: '200', textScale: '1.4286' });
-  });
-
   it('marks the document root', () => {
     applyReader(root, { width: 'wide', contrast: 150, fontSize: 15 });
     expect(root.dataset['codeWidth']).toBe('wide');

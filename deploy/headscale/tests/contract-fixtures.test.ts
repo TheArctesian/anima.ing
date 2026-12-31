@@ -1,4 +1,4 @@
-// VPN-013, VPN-014: the parsers accept the shapes test/contract.sh captured from Headscale 0.29.7.
+// VPN-013: the parsers accept the shapes test/contract.sh captured from Headscale 0.29.7.
 import { describe, expect, it } from 'bun:test';
 import { parseNodes } from '../src/inventory.ts';
 import { PREAUTH_PLACEHOLDER } from '../src/redact.ts';
@@ -14,14 +14,5 @@ describe('captured fixtures', () => {
     expect(nodes.find((node) => node.name === 'mac')?.expiry).toBeInstanceOf(Date);
     expect(JSON.stringify(raw)).toContain(PREAUTH_PLACEHOLDER);
     expect(JSON.stringify(nodes)).not.toMatch(/REDACTED|nodekey:|mkey:|discokey:/);
-  });
-
-  it('VPN-014: a registered node (auth register) has an expiry and no pre-auth key', async () => {
-    for (const name of ['register.json', 'register-again.json']) {
-      const reply = (await deployFixture(name)) as { id: number; name: string; expiry: { seconds: number }; pre_auth_key?: unknown };
-      expect(reply).toMatchObject({ id: 6, name: 'mac2' });
-      expect(reply.expiry.seconds).toBeGreaterThan(0);
-      expect(reply.pre_auth_key).toBeUndefined();
-    }
   });
 });

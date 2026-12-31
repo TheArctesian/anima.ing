@@ -168,22 +168,10 @@ fn ins_002_hmd_052_the_bundle_names_the_seven_programs_the_tree_and_the_licence_
         carried::bundle_settings(Target::WindowsX86_64).to_string(),
         r#"{"externalBin":["binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-link"],"resources":{"../../../LICENSE":"licences/LICENSE","../../../crates/session-video/LICENSE-OpenH264":"licences/LICENSE-OpenH264","../../../crates/shortening/LICENSE-APACHE":"licences/LICENSE-APACHE","../../../crates/shortening/NOTICE":"licences/NOTICE","database":"database"}}"#
     );
-}
-
-#[test]
-fn h33_the_linux_and_the_mac_bundle_carry_the_programs_of_manage_applications() {
-    for target in [Target::LinuxX86_64, Target::DarwinUniversal] {
-        let carried: Vec<&str> = carried::programs(target).collect();
-        assert_eq!(
-            carried[6..],
-            ["anima-applications", "anima-hosting-settings", "anima-link"]
-        );
-        let settings = carried::bundle_settings(target);
-        assert_eq!(settings["externalBin"].as_array().map(Vec::len), Some(9));
-    }
-    assert!(
-        carried::programs(Target::WindowsX86_64)
-            .all(|name| !name.starts_with("anima-applications") && name != "anima-hosting-settings")
+    assert_eq!(
+        carried::bundle_settings(Target::DarwinUniversal),
+        carried::bundle_settings(Target::LinuxX86_64),
+        "the Mac bundle carries what the Linux bundle does (H33)"
     );
 }
 

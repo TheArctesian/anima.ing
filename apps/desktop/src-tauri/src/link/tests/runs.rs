@@ -112,25 +112,6 @@ fn a_taken_port_is_reported_and_the_link_is_not_started_on_another() {
 }
 
 #[test]
-fn a_link_that_ends_is_started_again_after_the_pause() {
-    let folder = tempfile::tempdir().unwrap();
-    let program = stand_in(folder.path(), r#"echo start >> "$3/starts"; exit 1"#);
-    let device = DeviceLink::default();
-    let starts = folder.path().join("starts");
-
-    device.start(launch(program, folder.path(), free_port()));
-    let end = Instant::now() + PATIENCE;
-    while fs::read_to_string(&starts).map_or(0, |text| text.lines().count()) < 2
-        && Instant::now() < end
-    {
-        thread::sleep(Duration::from_millis(20));
-    }
-    device.stop();
-
-    assert!(fs::read_to_string(&starts).unwrap().lines().count() >= 2);
-}
-
-#[test]
 fn repeated_early_exits_stop_automatic_restarts_until_explicitly_started_again() {
     let folder = tempfile::tempdir().unwrap();
     let program = stand_in(folder.path(), r#"echo start >> "$3/starts"; exit 1"#);

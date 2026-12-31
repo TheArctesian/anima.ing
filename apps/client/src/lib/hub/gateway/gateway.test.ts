@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askGateway, ENTER_AGAIN_MS, gatewayCode, gatewayError, hubDidNotAnswer, isGatewayAnswer, leaveGateway, mayEnterGatewayNow } from './gateway';
+import { askGateway, ENTER_AGAIN_MS, gatewayCode, isGatewayAnswer, leaveGateway, mayEnterGatewayNow } from './gateway';
 import { fakeGateway, hubAlone } from './gateway.fixture';
 
 const ORIGIN = 'https://hub.example.net';
@@ -11,20 +11,6 @@ describe('the answers of the gateway', () => {
     for (const body of [null, 'text', [], {}, { error: 'no' }, { error: { code: 'other' } }, { errors: [{ message: 'm' }] }, { data: {} }]) {
       expect(gatewayCode(body), JSON.stringify(body)).toBeNull();
     }
-  });
-
-  it('HMD-059: a browser with no session of the gateway is signed out, as a hub that refuses the cookie says it', () => {
-    expect(gatewayError('sign_in_needed').code).toBe('UNAUTHENTICATED');
-    expect(hubDidNotAnswer('sign_in_needed')).toBe(false);
-  });
-
-  it('HMD-063: a hub that starts or does not answer is not reached, in plain words', () => {
-    for (const code of ['hub_not_ready', 'hub_failed'] as const) {
-      expect(gatewayError(code).code).toBe('UNAVAILABLE');
-      expect(hubDidNotAnswer(code)).toBe(true);
-    }
-    expect(gatewayError('hub_not_ready').message).toBe('Your hub is starting. Try again in a few seconds.');
-    expect(gatewayError('too_many_requests').code).toBe('UNAVAILABLE');
   });
 
   it('only a gateway answers its unknown path with 404 and its code', () => {

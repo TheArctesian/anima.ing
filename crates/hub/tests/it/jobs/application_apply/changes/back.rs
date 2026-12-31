@@ -1,35 +1,22 @@
-//! H91 image rollback: model tests of the proposed preview check and outcome fence, and a
-//! production test of the per-key limit of container work.
+//! H91 image rollback: the machine of a rollback and the per-key limit of container work.
 use super::{
     super::{DOCKER_HOST, PVE_01},
-    BACK, PgPool, Value, Work, api_key, approve, back, back_preview, code, count, installed, json,
-    refused, replaced,
+    BACK, PgPool, Value, Work, api_key, back, code, count, installed, json, replaced,
 };
 
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",
-    fixtures(
-        path = "../../../../fixtures",
-        scripts("devices", "application_changes")
-    )
+    fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
-async fn h179_model_a_rollback_approval_binds_the_previewed_installation(pool: PgPool) {
+async fn h179_a_rollback_goes_to_the_machine_that_now_has_the_installation(pool: PgPool) {
     let work = Work::new(&pool).await;
     let daemon = installed(&work, PVE_01).await;
-    let reviewed = back_preview(&pool, PVE_01, work.now()).await;
     replaced(&work, (&daemon, PVE_01), DOCKER_HOST).await;
 
-    let answer = approve(&work, Some(reviewed), (BACK, back())).await;
-    refused(
-        &work,
-        &answer,
-        ("installation_changed", "application_back", 0),
-    )
-    .await;
-    let today = approve(&work, None, (BACK, back())).await;
+    let queued = work.daemons.operate(BACK, back()).await;
     assert_eq!(
-        today["data"]["queueApplicationBack"]["deviceId"], DOCKER_HOST,
-        "{today}"
+        queued["data"]["queueApplicationBack"]["deviceId"], DOCKER_HOST,
+        "{queued}"
     );
 }
 

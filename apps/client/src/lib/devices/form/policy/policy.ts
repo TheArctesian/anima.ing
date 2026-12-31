@@ -17,8 +17,6 @@ const MAX_SESSION_LIMIT = 100;
 /** The one sentence for an invalid limit (RA-036). */
 export const LIMIT_SENTENCE = 'Use a whole number from 1 to 100.';
 
-export const DEFAULT_POLICY: PolicyValues = { sessionLimit: '' };
-
 export function policyValues(stored: StoredPolicy): PolicyValues {
   return { sessionLimit: stored.sessionLimit === null ? '' : String(stored.sessionLimit) };
 }
@@ -30,18 +28,10 @@ function typedLimit(text: string): number | null | undefined {
   return /^\d{1,4}$/.test(typed) ? Number(typed) : undefined;
 }
 
-/** RA-036: a new device takes 1..100; an edit also takes 0, which clears the limit. */
-export function limitProblem(values: PolicyValues, creating: boolean): string | null {
+/** RA-036: 1..100, or 0 or nothing, which clear the limit. */
+export function limitProblem(values: PolicyValues): string | null {
   const limit = typedLimit(values.sessionLimit);
-  if (limit === null) return null;
-  if (limit === undefined || limit > MAX_SESSION_LIMIT) return LIMIT_SENTENCE;
-  return creating && limit === 0 ? LIMIT_SENTENCE : null;
-}
-
-/** RA-036: a new device sends only what differs from the hub's default (no limit). */
-export function createPolicyInput(values: PolicyValues): PolicyInput {
-  const limit = typedLimit(values.sessionLimit);
-  return limit === null || limit === undefined ? {} : { sessionLimit: limit };
+  return limit === undefined || (limit ?? 0) > MAX_SESSION_LIMIT ? LIMIT_SENTENCE : null;
 }
 
 /** RA-036: a limit emptied or set to 0 is sent as 0, which clears a stored limit. */

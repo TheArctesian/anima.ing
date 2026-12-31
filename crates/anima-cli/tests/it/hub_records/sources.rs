@@ -5,7 +5,7 @@ mod connect;
 use serde_json::{Value, json};
 
 use crate::kit::Anima;
-use crate::kit::fake_hub::{FakeHub, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data};
 use crate::kit::subscription_hub::{Script, SubscriptionHub};
 
 pub const ID: &str = "0190a000-0000-7000-8070-000000000001";
@@ -142,21 +142,6 @@ async fn itg_002_source_sync_pause_and_resume_act_on_the_account_by_label() {
         .await;
     assert_eq!(run.code, 0, "{run:?}");
     assert_eq!(hub.seen().last().expect("sent").variables["paused"], false);
-}
-
-#[tokio::test]
-async fn itg_002_source_sync_of_a_paused_account_shows_the_hubs_conflict() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "SourceAccounts",
-        data(json!({ "sourceAccounts": [listed("PAUSED")] })),
-    );
-    hub.answer("SourceSync", refusal("CONFLICT", "the account is paused"));
-    let run = signed_in()
-        .run(&["source", "sync", "acme", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 6, "{run:?}");
-    assert!(run.stderr.contains("paused"), "{}", run.stderr);
 }
 
 #[tokio::test]

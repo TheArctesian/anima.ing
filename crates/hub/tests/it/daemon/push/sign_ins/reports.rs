@@ -71,10 +71,21 @@ async fn thr_264_a_sign_out_on_the_node_deletes_only_the_copy_from_that_node(poo
         "a status command that failed is not a sign-out"
     );
 
-    let out = report(2, &[("codex", "signed_out", "permitted")]);
+    let different = report(2, &[("claude_code", "signed_out", "off")]);
+    assert_eq!(
+        reported(&daemons, &token, (PVE_01, now), different).await,
+        json!({ "revision": 2 })
+    );
+    assert_eq!(
+        copies(&pool).await,
+        1,
+        "a sign-out of a different program keeps it"
+    );
+
+    let out = report(3, &[("codex", "signed_out", "permitted")]);
     assert_eq!(
         reported(&daemons, &token, (PVE_01, now), out).await,
-        json!({ "revision": 2 })
+        json!({ "revision": 3 })
     );
     assert_eq!(copies(&pool).await, 0);
     let cause: String = sqlx::query_scalar(

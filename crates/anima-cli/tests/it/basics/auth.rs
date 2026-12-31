@@ -191,6 +191,10 @@ async fn sgn_adopt_takes_the_app_token_on_standard_input_and_makes_its_hub_curre
     let hub = FakeHub::start().await;
     hub.answer("Me", me()).answer("Me", me());
     let anima = Anima::new();
+    let added = anima
+        .run(&["context", "add", "home", "https://home.example"])
+        .await;
+    assert_eq!(added.code, 0, "{added:?}");
     let run = anima
         .run_with_input(
             &["auth", "adopt", "--hub", &hub.origin, "-"],
@@ -213,10 +217,25 @@ async fn sgn_adopt_takes_the_app_token_on_standard_input_and_makes_its_hub_curre
     let listed = anima.run(&["context", "list", "--json"]).await.json();
     assert_eq!(
         listed,
-        json!([{ "name": "app", "hub": hub.origin, "current": true }])
+        json!([
+            { "name": "app", "hub": hub.origin, "current": true },
+            { "name": "home", "hub": "https://home.example", "current": false }
+        ])
     );
     let run = anima.run(&["auth", "status"]).await;
     assert_eq!(run.code, 0, "the current context is the app's hub: {run:?}");
+
+    let moved = FakeHub::start().await;
+    moved.answer("Me", me());
+    let run = anima
+        .run_with_input(
+            &["auth", "adopt", "--hub", &moved.origin, "-"],
+            &format!("{LOGIN_TOKEN}\n"),
+        )
+        .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    let listed = anima.run(&["context", "list", "--json"]).await.json();
+    assert_eq!(listed[0]["hub"], moved.origin, "{listed}");
 }
 
 #[tokio::test]

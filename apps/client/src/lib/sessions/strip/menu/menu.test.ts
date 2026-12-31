@@ -150,6 +150,26 @@ it('Escape closes the menu wherever focus is and sends focus back to the tab', a
   expect(onreturn).toHaveBeenCalledOnce();
 });
 
+it('UI-015: moving focus past Pop out closes the menu without pulling focus back to the tab', async () => {
+  const control = show(true);
+  const next = document.createElement('button');
+  next.textContent = 'New session';
+  document.body.append(next);
+  control.click();
+  await settle();
+  expect(control.getAttribute('aria-expanded')).toBe('true');
+  expect(document.activeElement?.getAttribute('role')).toBe('menuitem');
+
+  // Move focus without a pointer event, as when tabbing to the next control.
+  next.focus();
+  await settle();
+  expect(control.getAttribute('aria-expanded')).toBe('false');
+  expect(document.querySelector('[role="menu"]')).toBeNull();
+  expect(document.activeElement).toBe(next);
+  expect(onreturn).not.toHaveBeenCalled();
+  expect(onpopout).not.toHaveBeenCalled();
+});
+
 it('a press outside, a scroll or a resize closes the menu', async () => {
   for (const close of [
     () => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })),

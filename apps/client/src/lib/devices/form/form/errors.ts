@@ -1,43 +1,8 @@
 import type { FieldError } from '$lib/hub/hub';
-import { FORM_FIELD } from '../field-errors';
 import type { TestOutcome } from '../connection-test';
-
-/** The fields that have an input, in the order they appear on screen. */
-const FIELD_ORDER = [
-  'name',
-  'host',
-  'site.name',
-  'site.subnet',
-  'siteId',
-  'macAddress',
-  'ssh.port',
-  'ssh.username',
-  'credential.privateKey.key',
-  'rdp.port',
-  'rdp.username',
-  'vnc.port',
-] as const;
-
-export function sectionOf(field: string): 'ssh' | 'rdp' | 'vnc' | undefined {
-  if (field.startsWith('ssh.') || field.startsWith('credential.')) return 'ssh';
-  if (field.startsWith('rdp.')) return 'rdp';
-  return field.startsWith('vnc.') ? 'vnc' : undefined;
-}
 
 export function errorFor(errors: readonly FieldError[], field: string): FieldError | undefined {
   return errors.find((error) => error.field === field);
-}
-
-export function replaceField(errors: readonly FieldError[], field: string, next: readonly FieldError[]): FieldError[] {
-  return [...errors.filter((error) => error.field !== field), ...next.filter((error) => error.field === field)];
-}
-
-export function formErrors(errors: readonly FieldError[]): FieldError[] {
-  return errors.filter((error) => error.field === FORM_FIELD || !FIELD_ORDER.some((field) => field === error.field));
-}
-
-export function firstInvalidField(errors: readonly FieldError[]): string | undefined {
-  return FIELD_ORDER.find((field) => errors.some((error) => error.field === field));
 }
 
 export function inputId(field: string): string {

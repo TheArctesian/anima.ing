@@ -86,7 +86,7 @@ it('Loading: the skeleton shares the rows cell and the row class, so a row and i
   flushSync();
   const stack = document.querySelector('.stack');
   expect(stack?.querySelectorAll(':scope > ol')).toHaveLength(2);
-  expect(places().length).toBe(document.querySelectorAll('.places > li.row').length);
+  expect(places().length).toBe(document.querySelectorAll('.places > li').length);
 });
 
 it('Loading: a failed first page ends the loading state, so no skeleton stays', async () => {

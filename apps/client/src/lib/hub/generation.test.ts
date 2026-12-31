@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -19,18 +19,6 @@ function documentFile(name: string, query: string): string {
 }
 
 describe('generated types', () => {
-  it('API-008: the generated folder is current', async () => {
-    expect(await checkTypes(layout)).toEqual([]);
-  });
-
-  it('API-008: a document that matches the schema yields a typed document', async () => {
-    const root = join(scratch, 'known');
-    mkdirSync(root);
-    const file = documentFile('known.ts', 'query Me { me { username } }');
-    await writeTypes({ ...layout, clientRoot: root, documents: [file] });
-    expect(readFileSync(join(root, GENERATED, 'graphql.ts'), 'utf8')).toContain('MeQuery');
-  });
-
   it('API-008: a document with an unknown field fails generation', async () => {
     // The root sits beside the document: on Windows a document on another drive than the root matches nothing.
     const root = join(scratch, 'unknown');

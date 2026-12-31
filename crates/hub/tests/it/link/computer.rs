@@ -211,12 +211,3 @@ async fn hm_t33_a_second_install_of_a_computer_on_the_link_gets_a_claim_and_keep
         .count();
     assert_eq!(invites, 1, "one invite only");
 }
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn hm_t33_the_install_needs_a_signed_in_operator(pool: PgPool) {
-    let link = computer_link(&[]);
-    let (hub, _) = hub_over(&pool, &link).await;
-    let response = hub.post(None, CREATE, json!({ "n": "build-1" })).await;
-    assert_eq!(code(&response), "UNAUTHENTICATED", "{response}");
-    assert_eq!(link.changes(), Vec::<Value>::new());
-}

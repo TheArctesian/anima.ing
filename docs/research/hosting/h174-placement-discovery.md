@@ -8,7 +8,7 @@
 | Status | Review complete. Disposable model tests only. No ruling, no contract change. Four open decisions wait for the operator. Version 2 corrects the model after the independent review: a reused revision must return the whole page, and the account binding is a gap (G10). |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Kind | Record. It adds no requirement (PLN-010). |
-| Tests removed | 2026-12-30, by decision of the operator, before the real checks land: the tests of `rules.rs`, `h174_an_ambiguous_or_unbound_machine_or_hub_is_never_chosen` and `h174_private_source_and_agent_keys_stop_before_any_comparison`. Two tests on the real placement read stay, with the comparison model. This record still cites them as the evidence of its review. Commit `ea201dfb4a` holds them. |
+| Tests removed | 2026-12-30, by decision of the operator, before the real checks land: the tests of `rules.rs`, `h174_an_ambiguous_or_unbound_machine_or_hub_is_never_chosen` and `h174_private_source_and_agent_keys_stop_before_any_comparison`. On 2026-12-31 the comparison model went too, by decision of the operator (commit `ef8180b846` holds it). The two tests on the real placement read stay without it: `h174_the_placement_lists_each_source_builder_by_name_with_no_pin` and `h174_the_placement_follows_each_move_of_the_pin`. This record still cites them as the evidence of its review. Commit `ea201dfb4a` holds them. |
 
 ## 1. Question
 
@@ -72,8 +72,8 @@ exclusions. It writes nothing. It does not pin, queue, order, schedule or keep a
 ### 5.1 The model and its assumptions
 
 The tests exercise a model of the design, not production code. The model is in
-[comparison.rs](../../../crates/hub/tests/it/projects/builds/discovery/comparison.rs) and
-[page.rs](../../../crates/hub/tests/it/projects/builds/discovery/page.rs). Nothing outside the
+`comparison.rs` and
+`page.rs`. Nothing outside the
 tests uses it. The placement read, the pin, the work machine change and the API key
 refusals in the tests are real Hub code. Delete the model and its tests when the tests of a real
 comparison land (follow-up T3).

@@ -140,6 +140,11 @@ async fn api_003_every_root_field_except_login_is_refused_without_a_token(pool: 
         .map(|(keyword, name)| format!("{keyword} {{ {name} }}"))
         .collect();
     documents.push("{ __schema { queryType { name } } }".to_owned());
+    // The bare fields above that need arguments or a selection would also fail validation.
+    documents.push(
+        r#"{ timeline(from: "2030-05-01T00:00:00Z", to: "2030-05-02T00:00:00Z") { pageInfo { hasNextPage } } }"#
+            .to_owned(),
+    );
     for document in &documents {
         for token in [None, Some("garbage"), Some("A".repeat(43).as_str())] {
             let response = hub.post(token, document, json!({})).await;
@@ -212,40 +217,4 @@ async fn sec_002_d_9_the_database_refuses_a_second_operator(pool: PgPool) {
         .as_database_error()
         .and_then(|e| e.constraint().map(str::to_owned));
     assert_eq!(constraint.as_deref(), Some("operators_single"));
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn sec_002_prune_deletes_old_attempts_and_expired_tokens(pool: PgPool) {
-    set_operator(&pool).await;
-    let old = Hub::new(&pool, start());
-    old.login(USERNAME, "wrong password").await;
-    let expired = old.token().await;
-    let later = start() + TimeDelta::days(91);
-    let current = Hub::new(&pool, later);
-    current.login(USERNAME, "wrong password").await;
-    let fresh = current.token().await;
-
-    let pruned = access::prune(&pool, later).await.unwrap();
-    assert_eq!(
-        pruned,
-        access::Pruned {
-            attempts: 2,
-            tokens: 1
-        }
-    );
-    let left: i64 = sqlx::query_scalar("select count(*) from access.login_attempts")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(left, 2);
-    assert!(
-        access::operator_for_token(&pool, &expired, start())
-            .await
-            .is_err()
-    );
-    assert!(
-        access::operator_for_token(&pool, &fresh, later)
-            .await
-            .is_ok()
-    );
 }

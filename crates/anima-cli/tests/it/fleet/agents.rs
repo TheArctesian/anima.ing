@@ -191,7 +191,9 @@ async fn ais_025_agents_sessions_lists_each_session_and_never_says_one_runs_now(
     hub.answer("AgentSessions", data(sessions()));
     let run = hub
         .operator(TOKEN)
-        .run("agents sessions --source codex --limit 20")
+        .run(&format!(
+            "agents sessions --device {MAC} --source codex --limit 20"
+        ))
         .await;
     run.succeeds().prints(&[
         "2 more sessions are not shown",
@@ -212,6 +214,7 @@ async fn ais_025_agents_sessions_lists_each_session_and_never_says_one_runs_now(
     assert!(!lines[2].contains("(recent)"), "{}", run.stdout);
     let sent = hub.sent("AgentSessions");
     assert_eq!(sent["first"], json!(20));
+    assert_eq!(sent["filter"]["deviceId"], json!(MAC));
     assert_eq!(sent["filter"]["source"], json!("CODEX"));
 }
 

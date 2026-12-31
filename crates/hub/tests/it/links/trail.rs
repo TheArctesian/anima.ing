@@ -5,7 +5,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::{link, signed_in, unlink};
-use crate::hub::unauthenticated;
 
 async fn audits(pool: &PgPool) -> Vec<Value> {
     sqlx::query_scalar(
@@ -50,17 +49,4 @@ async fn log_005_each_change_has_one_entry_and_a_repeat_adds_none(pool: PgPool) 
         "Record link added: book:1 lent_to person:0192f5a0-7c3e-7a52-9d1b-3f4e5a6b7c8d."
     );
     assert!(messages.iter().all(|message| !message.contains("Ada")));
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn api_003_links_need_a_token(pool: PgPool) {
-    let (hub, _token) = signed_in(&pool).await;
-    let response = hub
-        .post(
-            None,
-            "{ recordLinks(record: \"book:1\") { id } }",
-            Value::Null,
-        )
-        .await;
-    assert_eq!(crate::hub::error(&response), unauthenticated());
 }

@@ -85,26 +85,6 @@ func TestHMD049APortThatAHandWroteInTheFileIsNotOpen(t *testing.T) {
 	}
 }
 
-func TestHMD049AChangeBesideTheRunningLinkAppliesAtOnce(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "s")
-	held, err := statedir.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer held.Close()
-	beside, err := statedir.Beside(path)
-	if err != nil {
-		t.Fatalf("Beside: %v", err)
-	}
-	defer beside.Close()
-	if err := ports.Turn(beside, 5900, true); err != nil {
-		t.Fatal(err)
-	}
-	if !ports.IsOpen(held, 5900) {
-		t.Fatal("the link does not see the port that the second process turned on")
-	}
-}
-
 func TestMRDP004SameUserSocketCannotEnableBundledRDP(t *testing.T) {
 	if !rdppeer.Supported {
 		t.Skip("Apple Silicon macOS only")

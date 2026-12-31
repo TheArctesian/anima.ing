@@ -1,4 +1,4 @@
-//! Model library selection from the real CLI and MCP entry points (H93).
+//! Model library selection from the real CLI and MCP entry points (H93), and the fit of a model (H96, FIT-005).
 mod discovered;
 mod discovery;
 mod endpoint;
@@ -198,7 +198,11 @@ async fn h96_selected_model_fit_preserves_the_hub_evaluation_across_cli_and_mcp(
             Some("PARTIAL"),
             "Fits with part of the model in the system memory.",
         ),
-        ("FITS", Some("CPU"), "Fits in system memory on the CPU."),
+        (
+            "REDUCED_CONTEXT",
+            Some("GPU"),
+            "Fits only at 12288 tokens of context or fewer, not at 32768.",
+        ),
         (
             "TOO_LARGE",
             Some("CPU"),

@@ -46,6 +46,9 @@ async fn sa6_an_answer_on_its_way_stops_when_the_relay_is_dropped() {
         rest.is_err(),
         "an answer that was cut is a fault, not a whole body"
     );
+    let address = address_of(&base);
+    let connected = TcpStream::connect(&address).await;
+    assert!(connected.is_err(), "nothing listens at {address}");
     let provider_saw = tokio::time::timeout(WAIT, closed.notified()).await;
     provider_saw.expect("the connection to the provider is closed");
 }

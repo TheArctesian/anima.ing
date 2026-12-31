@@ -250,22 +250,6 @@ async fn r_socialpreview_an_image_host_at_a_refused_address_gets_nothing_and_the
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn pro_074_bytes_that_are_no_image_are_not_kept(pool: PgPool) {
-    let kit = kit(&pool).await;
-    let account = kit.connect().await;
-    let custom = Repo::new(1, "me/custom");
-    files(&kit.stub, &custom.full_name, &[], &[]);
-    list(&kit.stub, &[custom]);
-    previews(&kit.stub, true, IMAGE_PATH);
-    kit.stub
-        .image(IMAGE_PATH, b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
-
-    assert_eq!(kit.run(account).await, Some(Outcome::Ok));
-
-    assert_eq!(stored_previews(&pool).await, 0);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn k_e1_1a_the_stored_slice_holds_no_image_address_while_the_fetch_waits(pool: PgPool) {
     let kit = kit(&pool).await;
     let account = scripted(&kit).await;

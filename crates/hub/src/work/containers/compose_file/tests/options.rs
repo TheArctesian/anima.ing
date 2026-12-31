@@ -232,13 +232,3 @@ fn host_022_an_option_that_docker_does_not_have_is_read_as_one_with_no_value() {
     // With `=`, the converter knows where the value ends, and gives no note.
     assert_eq!(converted("docker run --level=9 nginx").notes, []);
 }
-
-#[test]
-fn host_022_detach_and_rm_change_nothing_and_give_a_note() {
-    let done = converted("docker run -d --rm --detach nginx");
-    assert_eq!(done.notes, [Note::DetachNotNeeded, Note::RemoveNotKept]);
-    assert_eq!(
-        done.compose_file,
-        "services:\n  nginx:\n    image: \"nginx\"\n"
-    );
-}

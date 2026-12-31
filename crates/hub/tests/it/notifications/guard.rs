@@ -82,6 +82,10 @@ async fn api_003_a_read_token_lists_channels_but_cannot_change_one(pool: PgPool)
     );
     assert_eq!(channels[0]["lastDelivery"], Value::Null);
     let id = channels[0]["id"].clone();
+    let log = "{ deliveries { edges { cursor } } }";
+    let deliveries = hub.post(Some(&reader), log, json!({})).await;
+    assert_eq!(deliveries["errors"], Value::Null, "{deliveries}");
+    assert_eq!(deliveries["data"]["deliveries"]["edges"], json!([]));
     for (query, variables) in [
         (create_query(), input),
         (

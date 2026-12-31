@@ -72,10 +72,6 @@ fn changes(attempts: &[Value]) -> Vec<Value> {
 
 async fn scripted(script: Script) -> (FakeHub, Socket) {
     let start = data(json!({ "startGithubConnect": attempt("WAITING_FOR_BROWSER") }));
-    scripted_start(script, start).await
-}
-
-async fn scripted_start(script: Script, start: Value) -> (FakeHub, Socket) {
     let (route, socket) = socket(script);
     let hub = FakeHub::start_with(route).await;
     hub.answer("GithubConnectStart", start);

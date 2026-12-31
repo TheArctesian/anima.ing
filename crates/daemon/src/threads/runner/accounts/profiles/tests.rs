@@ -114,6 +114,12 @@ fn au16_r784_the_default_is_one_profile_of_each_program_and_usual_takes_it_back(
         work.chosen(Program::Codex, Some(USUAL)).expect("usual"),
         None
     );
+    assert_eq!(
+        work.chosen(Program::Grok, Some("work")),
+        Err(Refusal::UnknownProfile),
+        "a program with no profiles"
+    );
+    assert_eq!(work.chosen(Program::Grok, None), Ok(None));
 
     let back = work.defaulted(Program::Codex, USUAL).expect("usual");
     assert_eq!(back.chosen(Program::Codex, None).expect("default"), None);
@@ -121,21 +127,6 @@ fn au16_r784_the_default_is_one_profile_of_each_program_and_usual_takes_it_back(
         profiles.defaulted(Program::Codex, "home"),
         Err(Refusal::UnknownProfile)
     );
-}
-
-#[test]
-fn au16_r784_an_unknown_handle_refuses_the_start_and_never_falls_back() {
-    let profiles = two().defaulted(Program::ClaudeCode, "work").expect("known");
-    assert_eq!(
-        profiles.chosen(Program::ClaudeCode, Some("home")),
-        Err(Refusal::UnknownProfile)
-    );
-    assert_eq!(
-        profiles.chosen(Program::Grok, Some("work")),
-        Err(Refusal::UnknownProfile),
-        "a program with no profiles"
-    );
-    assert_eq!(profiles.chosen(Program::Grok, None), Ok(None));
 }
 
 #[test]

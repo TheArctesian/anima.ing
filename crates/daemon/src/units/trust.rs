@@ -67,37 +67,20 @@ mod tests {
     };
 
     #[test]
-    fn met_019_an_acl_makes_group_write_untrusted_even_in_the_private_group() {
-        let with_acl = Stat {
-            acl: true,
-            ..stat(0o040_775, 1000, 1000)
-        };
-        assert!(
-            !folder_trusted(with_acl, ADA),
-            "setfacl -m u:nobody:rwx shows as 0775"
-        );
-        let binary = Stat {
-            acl: true,
-            ..stat(0o100_775, 1000, 1000)
-        };
-        assert!(!binary_trusted(binary, ADA));
-        let masked = Stat {
-            acl: true,
-            ..stat(0o040_755, 1000, 1000)
-        };
-        assert!(
-            folder_trusted(masked, ADA),
-            "a mask without write lets no one else write"
-        );
-    }
-
-    #[test]
     fn met_019_a_binary_from_umask_002_is_trusted_and_one_others_can_write_is_not() {
         assert!(
             binary_trusted(stat(0o100_775, 1000, 1000), ADA),
             "cargo under umask 002"
         );
         assert!(!binary_trusted(stat(0o100_775, 1000, 4), ADA), "group adm");
+        let with_acl = Stat {
+            acl: true,
+            ..stat(0o100_775, 1000, 1000)
+        };
+        assert!(
+            !binary_trusted(with_acl, ADA),
+            "an ACL's mask, even in the private group"
+        );
         assert!(binary_trusted(stat(0o100_755, 1000, 4), ADA));
         assert!(binary_trusted(stat(0o100_755, 0, 0), ADA));
         assert!(!binary_trusted(stat(0o100_777, 1000, 1000), ADA));
