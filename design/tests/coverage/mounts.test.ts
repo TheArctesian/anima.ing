@@ -84,3 +84,10 @@ test('mocking a view invalidates its mount but keeps independent real imports', 
     it('fake', () => show(A)); it('real', () => show(B));
   `)).toEqual([[], [b]]);
 });
+
+test('dynamic and imported module mocks cannot authorize synthetic mounts', () => {
+  expect(eligible("vi.doMock(import('./A.svelte')); it('mock', () => show(A));")).toEqual([[]]);
+  expect(eligible("vi['mock'](unknown); it('unknown', () => show(A));")).toEqual([[]]);
+  expect(eligible("vi.spyOn(runtime, 'mount'); it('spy', () => show(A));")).toEqual([[]]);
+  expect(eligible("vi.mock('motion'); it('real', () => show(A));")).toEqual([[a]]);
+});

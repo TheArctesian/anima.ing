@@ -15,11 +15,15 @@ export function lexicalBindings(file: ts.SourceFile) {
       const symbol = checker.getSymbolAtLocation(node);
       if (symbol) written.add(symbol);
     }
-    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+        node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
       collect(node.left, true);
       collect(node.right);
-    }
-    else node.forEachChild(child => collect(child, left));
+    } else if (ts.isForOfStatement(node) || ts.isForInStatement(node)) {
+      collect(node.initializer, true);
+      collect(node.expression);
+      collect(node.statement);
+    } else node.forEachChild(child => collect(child, left));
   }
   collect(file);
   return (id: ts.Identifier) => {

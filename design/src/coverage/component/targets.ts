@@ -3,11 +3,13 @@ import { closure, dependencies } from '../impact.ts';
 import type { Snapshot } from '../revision.ts';
 import type { Scenario } from '../scenarios.ts';
 import { imported, lexicalBindings, mounts } from './mounts.ts';
+import { mocked } from './mocks.ts';
 import { componentDeclarations } from './vitest.ts';
 
 function views(tree: Snapshot, path: string, graph: Map<string, string[]>) {
   const file = ts.createSourceFile(path, tree.read(path), ts.ScriptTarget.Latest, true);
   const resolve = lexicalBindings(file);
+  const blocked = mocked(file, tree, graph);
   const byTitle = new Map<string, { line: number; paths: Set<string> }>();
   const rows = componentDeclarations(file, (title, call, body) => {
     if (ts.isFunctionExpression(body.parent) && body.parent.asteriskToken) return;
@@ -16,7 +18,7 @@ function views(tree: Snapshot, path: string, graph: Map<string, string[]>) {
     if (!imported(call.expression, resolve, call.expression.getText(file), 'vitest')) return;
     for (const source of mounts(body, resolve)) {
       for (const start of dependencies(path, 'import ' + JSON.stringify(source), tree.blobs)) {
-        for (const target of closure(start, graph)) paths.add(target);
+        for (const target of closure(start, graph)) if (!blocked(target)) paths.add(target);
       }
     }
     byTitle.set(title, { line, paths });
