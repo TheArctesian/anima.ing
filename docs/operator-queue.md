@@ -366,8 +366,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (522)
-## 4. Checks that only the operator can do (526)
+## 4. Checks that only the operator can do (527)
 
 | Check | What |
 | --- | --- |
