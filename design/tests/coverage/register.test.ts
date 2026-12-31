@@ -50,7 +50,8 @@ test('a current component fixture cannot replace earlier native requirements', (
     bindings: [{ ...record.bindings[0], scenario }], cases: [{ ...record.cases[0], configuration, scenario }],
   };
   const input = {
-    ...inventory, scenarios: new Map([...inventory.scenarios, [scenario, 'v1'] as const]), records: [native, fixture],
+    ...inventory, componentTargets: new Map([[scenario, new Set([surface.path])]]),
+    scenarios: new Map([...inventory.scenarios, [scenario, 'v1'] as const]), records: [native, fixture],
   };
   const row = assess(surface, input);
   expect(row).toMatchObject({

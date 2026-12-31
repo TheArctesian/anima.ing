@@ -29,8 +29,10 @@ export function example(configuration = 'dark', id = 'sidebar') {
     ...source, commit, platform: 'web', owner: 'DS-03', trigger: binding.steps, capability: 'Signed in',
     configurations: [configuration], states: ['expanded'], bindings: [binding], cases: [item], exclusions: [],
   };
-  const inventory = { sha: commit, scenarios: new Map([[binding.scenario, binding.blob]]), records: [record] };
-  const artifacts = (id: string) => files.get(id);
+  const targets = new Map<string, Set<string>>();
+  const inventory = { componentTargets: targets, sha: commit, scenarios: new Map([[binding.scenario, binding.blob]]), records: [record] };
+  const pins = new Set<string>();
+  const artifacts = Object.assign((id: string) => files.get(id), { fixturePinned: (id: string) => pins.has(id) });
   const check = () => assess(source, { ...inventory, artifacts });
-  return { check, inventory, put, files, image, log, capture, report, item, record, before, after, decision, run };
+  return { check, targets, pins, inventory, put, files, image, log, capture, report, item, record, before, after, decision, run };
 }

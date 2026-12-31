@@ -48,6 +48,7 @@ test('evidence transfer requires a matching comparison linked to both revisions'
 test('component declarations cannot fill application cases or certify rendered output', () => {
   const { check, inventory, item, record } = example();
   const id = 'component:apps/client/src/lib/demo.test.ts:focus';
+  inventory.componentTargets.set(id, new Set([source.path]));
   inventory.scenarios.set(id, record.bindings[0].blob);
   record.bindings[0].scenario = id;
   item.scenario = id;

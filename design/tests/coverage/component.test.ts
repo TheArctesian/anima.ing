@@ -60,7 +60,7 @@ test('a current record cannot reuse a component binding after an imported fixtur
     cases: [{ scenario, configuration, state: 'ready', expected: 'content' }],
   };
   const check = (sha: string, data: string) => assess(surface, {
-    sha, records: [record], scenarios: new Map([[scenario, signature(data)(path)]]),
+    sha, records: [record], componentTargets: new Map([[scenario, new Set([view])]]), scenarios: new Map([[scenario, signature(data)(path)]]),
   });
   expect(check('current', 'original')).toMatchObject({ scenarios: true, design: false, regression: false });
   expect(check('new', 'original').scenarios).toBe(false);

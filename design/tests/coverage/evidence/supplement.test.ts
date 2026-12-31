@@ -13,13 +13,20 @@ const raw = {
   testResults: [suite],
 };
 
-function mixed(changes = {}, report = raw) {
+function mixed(changes = {}, report = raw, runner = {}, command = 'node_modules/.bin/vitest run src/lib/nav/nav.test.ts --reporter=json') {
   const result = example('dark', 'browser:demo.spec.ts:focus');
   const { record, inventory, put, item } = result;
   const binding = { scenario, blob: 'test-closure', steps: 'Mount menu' };
-  const command = 'vitest run --reporter=json';
   const target = { state: item.state, expected: item.expected, scenario, configuration };
+  const execution = put({
+    kind: 'vitest-execution', shaBefore: commit, shaAfter: commit, cleanBefore: true, cleanAfter: true,
+    command, cwd: '/work/apps/client', exitCode: 0, log: put(report), environment: 'jsdom',
+    ...binding, ...target, path: record.path, fingerprint: record.fingerprint, ...runner,
+  });
+  result.pins.add(execution);
+  result.targets.set(scenario, new Set([record.path]));
   const receipt = {
+    execution,
     ...target, ...binding, commit, path: record.path, fingerprint: record.fingerprint, platform: record.platform,
     kind: 'fixture', command, environment: 'jsdom', cwd: '/work/apps/client', result: 'pass', exitCode: 0, log: put(report),
   };
@@ -139,4 +146,25 @@ test('omitting an older fixture from a production-only record keeps the gap open
   record.cases = [item];
   record.bindings = record.bindings.filter(binding => binding.scenario === item.scenario);
   expect(check()).toMatchObject({ scenarios: false, design: false, regression: false, gaps: ['expanded / ' + configuration] });
+});
+
+test('a genuine unrelated assertion or missing reachability cannot satisfy the same labels', () => {
+  const { targets, check } = mixed();
+  targets.clear();
+  expect(check()).toMatchObject({ scenarios: false, design: false, regression: false });
+  targets.set(scenario, new Set(['apps/client/src/lib/charts/LineChart.svelte']));
+  expect(check()).toMatchObject({ scenarios: false, design: false, regression: false });
+});
+
+test('an editable wrapper cannot establish runner authority, revision, command or checkout', () => {
+  const { check, pins } = mixed();
+  pins.clear();
+  expect(check().regression).toBe(false);
+  for (const runner of [{ shaBefore: 'b'.repeat(40) }, { shaAfter: 'b'.repeat(40) }, { cleanBefore: false }, { cleanAfter: false },
+    { command: 'vitest run --reporter=json' }, { cwd: '/other/apps/client' }, { blob: 'old' }, { scenario: 'unrelated' },
+    { exitCode: 1 }, { log: 'stale' }, { path: 'different' }, { fingerprint: 'old' }, { state: 'other' }]) {
+    expect(mixed({}, raw, runner).check().regression).toBe(false);
+  }
+  const other = 'node_modules/.bin/vitest run never.test.ts --reporter=json';
+  expect(mixed({}, raw, {}, other).check().regression).toBe(false);
 });
