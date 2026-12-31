@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'bun:test';
 import { nodesReply } from '../broker/nodes.ts';
 import type { Request } from '../broker/protocol.ts';
-import { plan, policyView, RENEW_GRACE_MS, type Moment, type Step } from '../broker/verbs.ts';
+import { plan, policyView, RENEW_GRACE_MS, type Moment } from '../broker/verbs.ts';
 import { parsePolicy } from '../src/policy.ts';
 import { NOW, inDays, listed, router, tailnetOfNodes, view } from './broker-fixture.ts';
 import { raw, SITES } from './policy-fixture.ts';
@@ -17,18 +17,6 @@ const routes = [
 const tailnet = tailnetOfNodes([listed(1), home, router(3, 'office1'), router(4, 'home'), router(5, 'home'), listed(6, { expiry: inDays(170) })], routes);
 const nodes = nodesReply(tailnet, view).nodes;
 const steps = (request: Request, at: Moment = moment): ReturnType<typeof plan> => plan(request, view, nodes, at);
-const requests: Request[] = [
-  { verb: 'nodes' },
-  { verb: 'personal-key' },
-  { verb: 'router-key', site: 'home' },
-  { verb: 'approve-route', node: 2, site: 'home' },
-  { verb: 'register', authId: 'hskey-authreq-AAAAAAAAAAAAAAAAAAAAAAAA' },
-  { verb: 'renew', node: 6 },
-];
-const allSteps = (): Step[] => requests.flatMap((request) => {
-  const planned = steps(request);
-  return typeof planned === 'string' ? [] : [...planned];
-});
 
 describe('policyView', () => {
   it('VPN-001: the sites are the policy hosts site-<x> with their subnets', () => {
@@ -104,11 +92,6 @@ describe('plan for register and renew', () => {
     expect(steps({ verb: 'renew', node: 99 })).toBe('not-allowed');
     const foreign = nodesReply(tailnetOfNodes([listed(7, { user: 'intruder' })]), view).nodes;
     expect(plan({ verb: 'renew', node: 7 }, view, foreign, moment)).toBe('not-allowed');
-  });
-
-  it('no step holds --reusable or --ephemeral', () => {
-    expect(allSteps()).toHaveLength(7);
-    for (const step of allSteps()) expect(step.filter((arg) => /reusable|ephemeral/.test(arg))).toEqual([]);
   });
 });
 

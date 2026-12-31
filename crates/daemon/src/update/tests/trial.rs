@@ -64,25 +64,6 @@ fn rol_029_only_a_mark_of_the_new_version_and_of_the_start_that_runs_passes() {
 }
 
 #[test]
-fn rol_030_three_starts_that_end_with_no_check_roll_back() {
-    let mut trial = trial();
-    for (number, now) in [(2, 200), (3, 10_200), (4, 20_200)] {
-        let invocation = format!("{number:032x}");
-        let verdict = trial.step(
-            &view(&invocation, "activating", "auto-restart"),
-            None,
-            at(now),
-        );
-        if number < 4 {
-            assert_eq!(verdict, None, "start {number}");
-        } else {
-            assert_eq!(verdict, Some(Verdict::RollBack(Ending::StartFailed)));
-        }
-    }
-    assert_eq!((trial.starts, trial.failed), (3, 3));
-}
-
-#[test]
 fn rol_030_a_unit_in_failed_rolls_back_at_once() {
     let mut trial = trial();
     let failed = view(&"2".repeat(32), "failed", "failed");

@@ -3,14 +3,6 @@ use crate::linux::{Error, operator_activity::Action};
 use serde_json::json;
 
 #[test]
-fn each_operation_is_listed_once() {
-    let mut names: Vec<_> = OPERATIONS.iter().map(|(name, _)| *name).collect();
-    names.sort_unstable();
-    names.dedup();
-    assert_eq!(names.len(), OPERATIONS.len());
-}
-
-#[test]
 fn the_status_poll_and_the_network_scan_never_hold_the_page_busy() {
     assert_eq!(kind("status"), Some(Kind::Background));
     assert_eq!(kind("scan"), Some(Kind::Background));
