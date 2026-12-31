@@ -917,7 +917,7 @@ Added 2026-11-10.
 - S2: three copies of `isMissingContext`.
 - S4: HubRows and SignOutRow diverge.
 - S2b: `retry()` is copied in seven places.
-- Files near the 300-line limit: lib/checks/api.ts (296), lib/devices/api.ts (297), DeviceForm.svelte (298).
+- Files near the 300-line limit: lib/checks/api.ts (296), lib/devices/api.ts (297).
 - Domain-retries coulds:
   - Advanced opens for a hub `retries` error on a domain form;
   - no test covers a `retryIntervalSeconds` hub error;

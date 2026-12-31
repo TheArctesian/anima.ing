@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { RemoteDeviceFields } from './values';
-import { createInput, updateInput } from '../input';
+import { updateInput } from '../input';
 import { validateDevice } from '../validate';
 import { formValues, type DeviceFields, type DeviceFormValues } from '../values';
-import { createAdditions, rdpCredentialInput, vncCredentialInput } from './input';
+import { rdpCredentialInput, vncCredentialInput } from './input';
 import { isValidMac, normalizedMac } from './values';
 
 const PHASE_1: DeviceFields = {
@@ -74,29 +74,6 @@ describe('remote values', () => {
   });
 });
 
-describe('D-2 Phase 1 compatibility', () => {
-  const valid = edit(formValues(null), { name: 'nas', host: '10.0.0.5' });
-
-  it('RA-030: create sends rdp and vnc only when enabled, with the K1 additions that differ', () => {
-    const values = edit(valid, {
-      rdp: { ...valid.rdp, enabled: true, username: ' admin ', domain: '' },
-      vnc: { ...valid.vnc, enabled: true, username: 'me' },
-      metricsSource: 'SSH',
-    });
-    const input = createInput(values, 's1');
-    expect(input.rdp).toMatchObject({ enabled: true, port: 3389, username: 'admin', domain: null, security: 'NLA' });
-    expect(input.vnc).toEqual({ enabled: true, port: 5900, username: 'me' });
-    expect(input.metricsSource).toBe('SSH');
-    expect(input).not.toHaveProperty('transfer');
-    expect(input).not.toHaveProperty('macAddress');
-  });
-
-  it('RA-032, RA-033: create sends the transfer flags only when one is off', () => {
-    const off = edit(valid, { transfer: { upload: true, download: false, copy: true, paste: false } });
-    expect(createAdditions(off).transfer).toEqual({ upload: true, download: false, copy: true, paste: false });
-  });
-});
-
 describe('update diffs', () => {
   const before = formValues(SAVED);
 
@@ -139,9 +116,8 @@ describe('D-7: the form never resubmits the DAEMON source', () => {
     expect(updateInput(daemon, daemon)).toEqual({});
   });
 
-  it('D-7: DAEMON is not sent even when it differs from the saved source, nor on create', () => {
+  it('D-7: DAEMON is not sent even when it differs from the saved source', () => {
     expect(updateInput(saved, edit(saved, { metricsSource: 'DAEMON' }))).toEqual({});
-    expect(createAdditions(edit(saved, { metricsSource: 'DAEMON' }))).not.toHaveProperty('metricsSource');
   });
 
   it('D-7: the way off the daemon is a pick of SSH or NONE, and that is sent', () => {

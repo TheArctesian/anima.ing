@@ -166,3 +166,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. Compared the phone Add device entry and cloud order form. At 320 px dark and 390 px light, the full 40 GB capacity remains readable. A location without available sizes hides the size field and disables creation.
 
 - Compared: `79b9565ed79dfb6ef8bf8091a691edb8168ffb05` (2026-12-30, NAV-001), by source after merging dev. The only screen change since `4bcaaa787b78` is the icon rail in Nav.svelte. On a landscape touch display at least 768 px wide, the right gutter absorbs the divider so the rail keeps the full Settings target shown in the caption. The earlier 844 px comparison covers the same rail code. This source check adds no new browser or native evidence.
+
+- Compared: `9191676485394df0250c2884fbfdc5dbcfbb629e` (2026-12-31), by source. Nine layout files of the old device form are deleted; no screen opened that form. `RemoteLoginButton.svelte` lost the state "SSH is off", which only that form set; its use in the SSH connection of the device Settings is the same. This mockup draws neither, so it stays the same. No new picture was made.
+
+- Compared: `093b418cc5cde55434628d324cf10090d883bfbc` (2026-12-31), by source, after a merge of `dev`. The layout files that changed after the comparison of `dev` at `79b9565ed79d` are only those of the old device form, compared in the line above. No new picture was made.
