@@ -58,14 +58,14 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
       await expect(dialog).toBeHidden();
       const provider = page.getByRole('button', { name: /Google Cloud/ });
       await provider.click();
-      const detail = page.getByRole('region', { name: 'Google Cloud', exact: true });
+      const detail = page.getByRole('dialog', { name: 'Connect Google Cloud' });
       const file = page.getByLabel('Service account key');
       const connect = page.getByRole('button', { name: 'Connect', exact: true });
       await expect(file).toBeVisible();
       await expect(connect).toBeDisabled();
       if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
       if (width === 320) {
-        const selected = detail.getByRole('heading', { name: 'Google Cloud', exact: true }).filter({ visible: true });
+        const selected = detail.getByRole('heading', { name: 'Connect Google Cloud', exact: true }).filter({ visible: true });
         await expect(selected).toBeVisible();
         expect(await selected.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
       }
@@ -85,12 +85,9 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
       await file.setInputFiles([]);
       await expect(filename).toHaveCount(0);
       await expect(connect).toBeDisabled();
-      if (phone) {
-        await detail.getByRole('button', { name: 'Back', exact: true }).tap();
-        await expect(provider).toBeFocused();
-      } else {
-        await expect(provider).toBeVisible();
-      }
+      await detail.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(detail).toBeHidden();
+      await expect(provider).toBeVisible();
       expect(writes()).toBe(0);
       expect(watch.pageErrors).toEqual([]);
     });

@@ -4,7 +4,7 @@
   import ActionLink from './ActionLink.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import AccountRow from './accounts/AccountRow.svelte';
-  import { onMount, type ComponentProps } from 'svelte';
+  import { type ComponentProps, untrack } from 'svelte';
   import type { Account, Provider } from './api';
   import ConnectAccount from './accounts/ConnectAccount.svelte';
   import ImportServer from './import/ImportServer.svelte';
@@ -72,9 +72,15 @@
     show(accounts?.some((one) => one.id === account) === true ? 'order' : 'list');
   }
 
-  onMount(async () => {
+  /** Each account that comes in opens its first server, also when this page was open before it. */
+  async function start(account: string | undefined): Promise<void> {
     await load();
-    if (startWith !== undefined) open(startWith);
+    if (account !== undefined) open(account);
+  }
+
+  $effect(() => {
+    const account = startWith;
+    untrack(() => void start(account));
   });
   $effect(() => {
     if (!active || !cloud.pending) return undefined;

@@ -48,13 +48,15 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
       await page.goto('/settings#settings-integrations');
       await page.getByRole('button', { name: /Hetzner Cloud/ }).click();
       const detail = page.getByRole('region', { name: 'Hetzner Cloud', exact: true });
-      await expect(detail.getByRole('link', { name: 'Open Hetzner Cloud' })).toBeVisible();
+      const form = page.getByRole('dialog', { name: 'Connect Hetzner Cloud' });
+      await expect(form.getByRole('link', { name: 'Open Hetzner Cloud' })).toBeVisible();
       await page.screenshot({ path: info.outputPath('connect.png'), scale: 'css', animations: 'disabled' });
-      await detail.getByLabel('API token').evaluate((node: HTMLInputElement) => {
+      await form.getByLabel('API token').evaluate((node: HTMLInputElement) => {
         const clipboardData = new DataTransfer();
         clipboardData.setData('text/plain', 'sample-token');
         node.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
       });
+      await expect(form).toBeHidden();
       await expect(detail.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('server-2');
       await expect(detail.getByText('EUR 5.00 a month')).toBeVisible();
       const make = detail.getByRole('button', { name: 'Make server' });
