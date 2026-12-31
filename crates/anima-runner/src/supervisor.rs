@@ -5,6 +5,7 @@
 mod backoff;
 mod dial;
 pub mod life;
+pub mod login;
 pub mod runs;
 pub mod session;
 
@@ -35,6 +36,7 @@ pub use self::{
     backoff::{Backoff, Orphan},
     dial::{DialError, dial},
     life::{Drive, Life, Vendor},
+    login::Logins,
     runs::{Runs, Surroundings},
     session::Close,
 };
@@ -78,6 +80,8 @@ pub struct Context {
     pub installer: Arc<Installer>,
     /// The queue of [`install::serve`]: one install at a time.
     pub installs: mpsc::Sender<Install>,
+    /// The sign-ins of the hub itself (K12 Section 8.4).
+    pub logins: Arc<Logins>,
     pub version: Version,
     pub data: PathBuf,
 }

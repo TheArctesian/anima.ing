@@ -122,6 +122,8 @@ const fn kind_words(kind: NotificationKind) -> &'static str {
         NotificationKind::Test => "test",
         NotificationKind::Reminder => "reminder",
         NotificationKind::ApplicationFailed => "application failed",
+        NotificationKind::BotPaused => "bot paused",
+        NotificationKind::BotMissed => "bot missed",
     }
 }
 

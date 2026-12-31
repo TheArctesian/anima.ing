@@ -32,7 +32,7 @@ const fn spare(a: Area, b: Area) -> usize {
     pixels(over_both(a, b)).saturating_sub(pixels(a) + pixels(b))
 }
 
-const fn over_both(a: Area, b: Area) -> Area {
+pub(super) const fn over_both(a: Area, b: Area) -> Area {
     let x = min(a.x, b.x);
     let y = min(a.y, b.y);
     Area {

@@ -1,6 +1,8 @@
 //! The bearer token: a login token or an API key (CMD-010, CMD-011). It never prints, and its
 //! memory is wiped when it drops (CMD-014, LOG-007).
 
+pub mod renewal;
+
 use std::fmt;
 
 use zeroize::Zeroizing;
@@ -12,7 +14,8 @@ const API_KEY_PREFIX: &str = "anima_";
 const MAX_LENGTH: usize = 4096;
 
 /// A hub token. Only [`Token::expose`] reads it, for the `Authorization` header and the key
-/// store.
+/// store. A copy is wiped as the first is.
+#[derive(Clone)]
 pub struct Token(Zeroizing<String>);
 
 /// Which kind of token the hub gave (INT-003).

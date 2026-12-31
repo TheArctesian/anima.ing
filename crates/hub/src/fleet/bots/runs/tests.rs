@@ -1,6 +1,9 @@
 //! The pure rules of a run (task TH193): the prompt with the fence and its mark, the cut of a text
-//! that does not fit, the names that a workspace takes, the time of a new git token, when a run
-//! may start, and the end of a launch on a node.
+//! that does not fit, the names that a workspace takes, the time of a new git token, and when a run
+//! may start.
+
+mod ending;
+mod node;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use proptest::prelude::*;
@@ -14,7 +17,7 @@ use crate::fleet::bots::{
     events::{Header, Mark},
     model::{Place, TriggerKind},
     runner::channel::{RunnerProgram, RunnerState, RunnerView},
-    schedule::{Node, Window},
+    schedule::Window,
     tests::bot,
 };
 
@@ -221,32 +224,6 @@ fn thr_265_a_bot_starts_only_when_nothing_but_the_runner_holds_it() {
     for held in [paused, running, unconfirmed, no_sign_in] {
         assert!(!choice::may_start(&held), "{held:?}");
     }
-}
-
-#[test]
-fn k10_6_5_a_launch_on_a_node_ends_when_it_failed_or_its_thread_ended() {
-    assert!(!choice::ended_on_node("queued", "waiting"));
-    assert!(!choice::ended_on_node("started", "bound"));
-    for state in ["refused", "failed", "stopped", "expired", "retired"] {
-        assert!(choice::ended_on_node(state, "waiting"), "{state}");
-    }
-    assert!(choice::ended_on_node("started", "unavailable"));
-    let down = Node {
-        up: false,
-        takes_work: Some(true),
-        threads_here: Some(true),
-    };
-    let off = Node {
-        up: true,
-        takes_work: Some(false),
-        threads_here: Some(true),
-    };
-    let on = Node {
-        up: true,
-        takes_work: Some(true),
-        threads_here: Some(true),
-    };
-    assert!(!choice::node_takes(down) && !choice::node_takes(off) && choice::node_takes(on));
 }
 
 proptest! {

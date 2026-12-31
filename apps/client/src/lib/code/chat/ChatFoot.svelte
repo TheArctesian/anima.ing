@@ -239,4 +239,21 @@
     max-inline-size: var(--code-lane);
     margin-inline: auto;
   }
+
+  /* At double text size, leave the transcript and its return button room above the draft. */
+  @media (height < 54rem) {
+    @container code-workspace (width < 18rem) {
+      .lane {
+        padding: var(--return-gap) var(--space-1) calc(var(--return-gap) + env(safe-area-inset-bottom));
+        --code-composer-pad-start: var(--space-1);
+        --code-composer-pad-inline: var(--space-1);
+        --code-composer-pad-end: var(--return-gap);
+      }
+      .foot { grid-template-columns: minmax(0, 1fr); }
+      .foot :global(.code-editor-page) {
+        min-block-size: calc(1lh + 2 * var(--code-composer-editor-pad));
+        max-block-size: calc(2lh + 2 * var(--code-composer-editor-pad));
+      }
+    }
+  }
 </style>

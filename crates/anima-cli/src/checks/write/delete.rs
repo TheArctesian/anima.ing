@@ -4,7 +4,7 @@ use super::documents::{CheckDelete, check_delete};
 use crate::checks::resolve::CheckRef;
 use crate::failure::Failure;
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 
 #[derive(Debug, clap::Args)]
 pub struct DeleteArgs {
@@ -21,8 +21,10 @@ impl DeleteArgs {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         let id = self.check.resolve(&hub).await?;
-        let question = format!("Delete check {} and its heartbeats?", self.check.label());
-        invocation.prompter.confirm(&question)?;
+        let question = Phrase::from("Delete check ")
+            .strong(self.check.label())
+            .plain(" and its heartbeats?");
+        invocation.prompter.confirm(question)?;
         let answer = hub
             .run::<CheckDelete>(check_delete::Variables { id })
             .await?;

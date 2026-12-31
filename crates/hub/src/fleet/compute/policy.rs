@@ -6,6 +6,7 @@
 
 mod drain;
 mod rules;
+mod standing;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -19,6 +20,7 @@ pub use drain::{DRAIN_LIMIT, Drain};
 pub use rules::{
     DEFAULT_DISK_SHARE, DEFAULT_MEMORY_SHARE, DevicePolicy, PolicyError, QuietHours, quiet_hours,
 };
+pub use standing::standing;
 pub use store::StoreError;
 pub use verdict::{NodeState, Stop, WorkSwitch, takes_model_work};
 

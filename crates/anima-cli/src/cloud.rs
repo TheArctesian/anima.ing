@@ -1,6 +1,11 @@
-//! Operator account reads shared by the command line and explicitly selected MCP tools.
+//! Operator account reads shared by the command line and explicitly selected MCP tools, and the
+//! servers in the person's own cloud accounts (CVM-030).
+mod account;
 mod answer;
+mod documents;
 mod refusal;
+mod server;
+mod server_tools;
 mod tools;
 use crate::{
     billing::{
@@ -15,12 +20,29 @@ use crate::{
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+pub use server_tools::CloudServerTool;
 pub use tools::CloudTool;
 
 #[derive(Debug, clap::Args)]
 pub struct CloudArgs {
     #[command(subcommand)]
-    command: Read,
+    command: CloudCommand,
+}
+
+#[derive(Debug, clap::Subcommand)]
+enum CloudCommand {
+    #[command(flatten)]
+    Read(Read),
+    /// Your own cloud accounts, whose credentials your hub keeps.
+    Account {
+        #[command(subcommand)]
+        command: account::AccountCommand,
+    },
+    /// Servers that Anima makes in your own cloud accounts.
+    Server {
+        #[command(subcommand)]
+        command: server::ServerCommand,
+    },
 }
 
 #[derive(Debug, clap::Subcommand)]
@@ -150,8 +172,14 @@ pub(crate) async fn application_offers(
 
 impl CloudArgs {
     pub(crate) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let data = self.command.fetch(&billing::account_of(invocation)).await?;
-        invocation.output.data(&data, table)
+        match self.command {
+            CloudCommand::Read(read) => {
+                let data = read.fetch(&billing::account_of(invocation)).await?;
+                invocation.output.data(&data, table)
+            }
+            CloudCommand::Account { command } => command.run(invocation).await,
+            CloudCommand::Server { command } => command.run(invocation).await,
+        }
     }
 }
 

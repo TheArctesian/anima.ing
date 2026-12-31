@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use agent_threads::control::{Change, Refusal, RunState};
+use agent_threads::control::{Change, ProgramEnd, Refusal, RunState};
 use agent_threads::drive::{Answer, Mode, Program};
 use uuid::Uuid;
 
@@ -63,8 +63,9 @@ const CLAUDE_DELTA: &str = r#"{"type":"stream_event","event":{"type":"content_bl
 
 mod accounts;
 mod rows;
-use rows::row;
+pub(super) use rows::row;
 mod commands;
+mod ends;
 mod grok;
 mod kept;
 #[cfg(unix)]
@@ -304,6 +305,8 @@ fn th11_a_codex_server_that_refuses_its_thread_ends_and_says_why() {
             steps.contains(&Step::EndProgram),
             "the program ends: {refusal}"
         );
+        thread.exited(None, Some(15));
+        assert_eq!(thread.row.end, Some(ProgramEnd::Error));
     }
 }
 

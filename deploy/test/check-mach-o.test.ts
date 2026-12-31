@@ -52,7 +52,31 @@ describe("the programs that check-mach-o.sh expects (H33)", () => {
     const listed = /^PROGRAMS="([^"]*)"$/m.exec(script)?.[1]?.split(" ");
     expect(listed).toEqual(PROGRAMS);
     expect(script).toContain('has an entitlement"');
-    expect(script).toContain('[ "$count" -ge 10 ]');
+    expect(script).toContain('[ "$count" -ge 11 ]');
+  });
+
+  test("permit the microphone, and only that, to the one program outside Contents/MacOS (VOC-041)", () => {
+    const script = readFileSync(MACH_O_CHECK, "utf8");
+    expect(PROGRAMS).not.toContain("anima-microphone");
+    expect(script.match(/com\.apple\.security\.[a-z.-]+/g)).toEqual(["com.apple.security.device.audio-input"]);
+    expect(script).toContain("Identifier=ing.anima.microphone");
+  });
+});
+
+describe.skipIf(process.platform !== "darwin")("microphone-app.sh (VOC-041)", () => {
+  test("makes an application with its own name, the hardened runtime and exactly the microphone right", () => {
+    const { folder, app } = adHocApp(["anima-microphone"]);
+    try {
+      const script = join(MACH_O_CHECK, "..", "microphone-app.sh");
+      const made = Bun.spawnSync(["/bin/sh", script, join(app, "Contents", "MacOS", "anima-microphone"), folder, "0.1.0"], { stdout: "ignore", stderr: "pipe" });
+      expect(made.exitCode).toBe(0);
+      const shown = Bun.spawnSync(["/usr/bin/codesign", "-d", "--verbose=2", "--entitlements", "-", "--xml", join(folder, "AnimaMicrophone.app")], { stdout: "pipe", stderr: "pipe" });
+      expect(shown.stderr.toString()).toContain("Identifier=ing.anima.microphone\n");
+      expect(shown.stderr.toString()).toMatch(/flags=0x[0-9a-f]+\(adhoc,runtime\)/);
+      expect(shown.stdout.toString().match(/<key>[^<]*/g)).toEqual(["<key>com.apple.security.device.audio-input"]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
 

@@ -41,8 +41,8 @@ pub(in crate::mcp::tools::devices) fn definition() -> Definition {
     ).returns(&[
         ("applicationId", "string", "The requested managed application."),
         ("deviceId", "string", "The requested machine."),
-        ("history", "object", "The scoped page, or null when unavailable to this grant."),
     ])
+    .returns_nullable("history", "object", "The scoped page, or null when unavailable to this grant.")
 }
 
 pub(in crate::mcp::tools::devices) async fn call(

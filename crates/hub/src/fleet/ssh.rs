@@ -5,6 +5,7 @@
 //! connection then goes to a checked address, never to the name again. Nothing here logs, and no error holds a remote text, a
 //! host name or a secret (LOG-007).
 
+pub(crate) mod docker;
 mod link;
 mod observer;
 pub(crate) mod probe;

@@ -12,7 +12,13 @@ export const K7_FAMILIES: Readonly<Record<string, readonly string[]>> = {
   anima_check_certificate_days_left: CHECK_LABELS,
   anima_check_domain_days_left: CHECK_LABELS,
   anima_device_status: DEVICE_LABELS,
+  anima_link_device_path: DEVICE_LABELS,
+  anima_link_device_sent_bytes_total: DEVICE_LABELS,
+  anima_link_device_received_bytes_total: DEVICE_LABELS,
 };
+
+/** The K7 families that are counters: the byte totals of the link (LNK-019). Each other K7 family is a gauge. */
+export const K7_COUNTERS: ReadonlySet<string> = new Set(["anima_link_device_sent_bytes_total", "anima_link_device_received_bytes_total"]);
 
 /** The `window` values of `anima_check_uptime_ratio` (CHK-011). */
 export const WINDOWS: readonly string[] = ["1d", "7d", "30d"];
@@ -42,8 +48,9 @@ export function familiesVerdict(families: ReadonlyMap<string, Family>): string |
     if (family === undefined) {
       return `the family ${name} is missing`;
     }
-    if (family.type !== "gauge") {
-      return `the family ${name} is not a gauge`;
+    const type = K7_COUNTERS.has(name) ? "counter" : "gauge";
+    if (family.type !== type) {
+      return `the family ${name} is not a ${type}`;
     }
   }
   const extra = [...families.keys()].some((name) => !(name in K7_FAMILIES));

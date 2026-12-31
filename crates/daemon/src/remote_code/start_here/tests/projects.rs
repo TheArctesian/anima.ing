@@ -10,6 +10,7 @@ pub(super) fn verify(m: &super::Machine) {
         local_model: None,
         session: None,
         unattended: false,
+        tools: None,
         access: agent_threads::drive::Mode::Ask,
     };
     let project = targets[0].project;

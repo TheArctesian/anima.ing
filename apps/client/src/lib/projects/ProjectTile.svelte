@@ -109,19 +109,21 @@
 
   .top {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--space-3);
   }
 
   .name {
     display: flex;
-    flex: 1;
+    flex: 1 1 10em;
     flex-direction: column;
     gap: var(--space-1);
     min-inline-size: 0;
   }
 
   .name a {
+    overflow-wrap: anywhere;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
@@ -157,7 +159,7 @@
   .state {
     color: var(--text-secondary);
     font-size: var(--text-sm);
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .look .state {
@@ -165,6 +167,7 @@
   }
 
   .why {
+    overflow-wrap: anywhere;
     margin: 0;
     color: var(--text-secondary);
     font-size: var(--text-sm);

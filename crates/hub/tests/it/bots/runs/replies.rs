@@ -24,7 +24,7 @@ use crate::projects::forge::{
 };
 
 /// A waiting mention of `bot` on `reference`, older than the time of the schedule that waits.
-async fn mention(pool: &PgPool, bot: &str, reference: &str) {
+pub(super) async fn mention(pool: &PgPool, bot: &str, reference: &str) {
     sqlx::query(
         "INSERT INTO bots.triggers (id, bot_id, kind, reference, repository_id, author, at, \
          outcome, reason) VALUES (gen_random_uuid(), $1::uuid, 'mention', $2, $3::uuid, 501, $4, \

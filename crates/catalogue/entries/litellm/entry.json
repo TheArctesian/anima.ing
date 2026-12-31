@@ -10,18 +10,21 @@
   "documentation_url": "https://docs.litellm.ai/docs/proxy/docker_quick_start",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "litellm",
         "image": "ghcr.io/berriai/litellm@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3",
         "tag": "v1.114.2",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "db",
         "image": "postgres@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea",
         "tag": "16.16",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/386", "linux/amd64", "linux/arm/v5", "linux/arm/v7", "linux/arm64/v8", "linux/ppc64le", "linux/riscv64", "linux/s390x"]
       }
     ],
     "marks": [],
@@ -32,8 +35,10 @@
       { "volume": "postgres_data", "copy": "postgresql" }
     ],
     "generated": ["LITELLM_MASTER_KEY", "LITELLM_SALT_KEY", "POSTGRES_PASSWORD"],
+    "shown_once": { "LITELLM_MASTER_KEY": "Password of the user admin and the admin API key" },
     "needs": {"memory_mib": 4096, "gpu": "none"},
     "paid_hosting": {"license": "MIT", "allowed": true, "note": "The image also holds the enterprise/ folder, under the BerriAI Enterprise licence: its features need a paid LiteLLM licence.", "read": "2026-12-19"},
+    "sign_in": { "kind": "shown-once", "variable": "LITELLM_MASTER_KEY", "note": "Sign in at /ui as admin with this key. Apps send it too." },
     "test": {
       "service": "litellm",
       "port": 4000,

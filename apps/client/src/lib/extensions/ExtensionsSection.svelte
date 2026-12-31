@@ -4,6 +4,7 @@
   import Switch from '$lib/forms/switch/Switch.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { keepReading } from './list/reading';
   import { markOf, pictureOf } from './marks';
   import { alsoSetsSentence, countLine, extensionRows } from './switches';
   import { useExtensions } from './store.svelte';
@@ -46,7 +47,7 @@
   <!-- One extension in each row or tile: its mark, its name, one line, and its switch or why it has none. The list
        and the grid hold the same parts in the same order; only the layout differs (operator, 2026-11-19). -->
   {#if rows.length > 0}<p class="count">{desktop ? 'Hub extensions · ' : ''}{countLine(rows)}</p>{/if}
-  <ul class="rows" class:grid={view === 'grid'} aria-busy={store.status === 'loading'}>
+  <ul {@attach keepReading} class="rows" class:grid={view === 'grid'} aria-busy={store.status === 'loading'}>
     {#if desktop}
       <li class="extension">
         <span class="mark"><Icon name="carbon:vpn" size={view === 'grid' ? 'lg' : 'md'} /></span>
@@ -120,12 +121,13 @@
   }
 
   .rows {
+    container: extension-list / inline-size;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* The list: one tight line for each extension, with the line of words cut at the end; its full text is the tooltip. */
+  /* Keep a single line where there is room and a hover tooltip. */
   .extension {
     display: grid;
     grid-template-columns: var(--icon-md) calc(var(--space-16) * 2.5) minmax(0, 1fr) auto;
@@ -145,11 +147,10 @@
 
   .name {
     grid-area: name;
-    overflow: hidden;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
     color: var(--text);
     font-weight: var(--weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .hint {
@@ -167,6 +168,7 @@
     display: inline-flex;
     justify-content: end;
     min-inline-size: var(--space-8);
+    align-items: center;
   }
 
   .refusal {
@@ -189,13 +191,51 @@
   .tag {
     color: var(--text-tertiary);
     font-size: var(--text-sm);
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
+
+  @media (pointer: coarse), (max-width: 767.98px) {
+    .hint { white-space: normal; }
+    .control:has(> :global(button[role="switch"])) {
+      min-block-size: var(--target-min-touch);
+      min-inline-size: var(--target-min-touch);
+      justify-content: center;
+    }
+
+    .control > :global(button[role="switch"]::before) {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      translate: -50% -50%;
+      min-inline-size: max(100%, var(--target-min-touch));
+      min-block-size: max(100%, var(--target-min-touch));
+    }
+  }
+
+  @container extension-list (width < 54rem) {
+    .extension {
+      grid-template-columns: var(--icon-md) minmax(0, 1fr) auto;
+      grid-template-areas: 'mark name control' '. hint hint' '. refusal refusal';
+      padding-block: var(--space-3);
+      row-gap: var(--space-1);
+    }
+    .hint { white-space: normal; }
+  }
+
+  @container extension-list (width < 20rem) {
+    .rows:not(.grid) .extension.unbuilt {
+      grid-template-columns: var(--icon-md) minmax(0, 1fr);
+      grid-template-areas: 'mark name' '. control' 'hint hint' 'refusal refusal';
+    }
+    .unbuilt .control { justify-content: start; }
+  }
+
+  .hint, .refusal { overflow-wrap: anywhere; }
 
   /* The grid: the same parts as a tile, with the mark large on a plain field and the words in full. */
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-16) * 3.5), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
     gap: var(--space-3);
   }
 
@@ -209,6 +249,12 @@
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
   }
+
+  .grid .extension.unbuilt {
+    grid-template-areas: 'mark mark' 'name name' 'control control' 'hint hint' 'refusal refusal';
+  }
+
+  .grid .unbuilt .control { justify-content: start; }
 
   .grid .mark {
     place-content: center;

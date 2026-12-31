@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { usePage } from '$lib/page/workspace/context';
+  const panelPage = usePage();
   import { onMount, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { capabilities } from '$lib/platform/platform';
@@ -162,7 +164,7 @@
   onMount(() => {
     alive = true; void refresh();
     if (capabilities().webViewTabs) void desktopWebView.pinning().then((supported) => { if (alive) native = supported; });
-    const timer = setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
+    const timer = setInterval(() => { if (panelPage.active && !document.hidden) void refresh(); }, 5000);
     return () => { alive = false; clearInterval(timer); stopWindow?.(); };
   });
 </script>

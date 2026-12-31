@@ -1,8 +1,8 @@
 //! Transient provider login worker inside a managed container. Manual login and explicit managed sharing.
-mod challenge;
 mod shared;
 pub(crate) use shared::{bind, bound, expire};
 mod claude;
+use agent_threads::managed::provider_login::challenge;
 use rustix::process::{Pid, Signal, kill_process_group};
 use serde::Serialize;
 use std::{
@@ -138,7 +138,7 @@ async fn session() -> std::io::Result<()> {
                 if buffer.len() + count > 16384 { break Event::Failed; }
                 buffer.extend_from_slice(&chunk[..count]);
                 if !announced && let Some(code) = challenge::codex(&buffer) {
-                    emit(&Event::Challenge { verification_url: challenge::VERIFICATION, code: &code }).await?;
+                    emit(&Event::Challenge { verification_url: challenge::CODEX_PAGE, code: &code }).await?;
                     announced = true;
                 }
             }

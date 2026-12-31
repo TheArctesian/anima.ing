@@ -79,6 +79,12 @@ export function treeOf(value: Record<string, unknown>, id: string): { readonly p
   };
 }
 
+/** The newest prompt that the runner knows; absent from a runner that does not say it. */
+export function promptedOf(value: Readonly<Record<string, unknown>>): { readonly prompted?: Date } {
+  const prompted = typeof value.prompted === 'string' ? new Date(value.prompted) : null;
+  return prompted === null || Number.isNaN(prompted.getTime()) ? {} : { prompted };
+}
+
 export function rowCapabilities(value: Readonly<Record<string, unknown>>, root: boolean): { localModel?: true; previewFiles?: true; sideChatCapable: boolean; localTerminalCapable: boolean } {
   return {
     ...(isRecord(value.provider_address) && isRecord(value.provider_address.local) ? { localModel: true as const } : {}),

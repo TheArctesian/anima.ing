@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CodeIcon from '../../../icons/CodeIcon.svelte';
+  import '../../../mobile/disclosure/summary.css';
   import { useHub } from '$lib/hub/context';
   import { nodeCodeApi } from '../../api';
   import { discoverModels } from './discovery';
@@ -46,7 +48,7 @@
 </script>
 
 <details ontoggle={(event) => { if (event.currentTarget.open && target.project && !ids.length) void discover(); }}>
-  <summary>Model{model ? ' · ' + model : ''}</summary>
+  <summary class="code-phone-disclosure"><span>Model{model ? ' · ' + model : ''}</span><CodeIcon name="chevron-down" /></summary>
   {#if target.project}
     <button type="button" disabled={busy} onclick={discover}>{busy ? 'Checking…' : 'Check installed models'}</button>
     {#if note}<small role="status">{note}</small>{/if}
@@ -80,5 +82,4 @@
 
 <style>
   details { min-inline-size: 0; max-inline-size: 100%; }
-  summary { cursor: pointer; min-block-size: var(--target-min-touch); align-content: center; overflow-wrap: anywhere; }
 </style>

@@ -11,8 +11,8 @@ pub async fn run(
     input: Option<&[u8]>,
     seconds: u64,
 ) -> Result<String> {
-    let (success, text, errors) = capture(program, args, input, seconds).await?;
-    if !success {
+    let (status, text, errors) = capture(program, args, input, seconds).await?;
+    if status != Some(0) {
         return Err(failure(program, &errors));
     }
     Ok(text)
@@ -81,6 +81,26 @@ pub async fn json_reply(program: &str, args: &[&str], seconds: u64) -> Result<se
     Ok(serde_json::from_str(&text)?)
 }
 
+/// As `json_reply`, with an input. The error output is not kept, because it could quote the input.
+pub async fn json_answer(
+    program: &str,
+    args: &[&str],
+    input: Option<&[u8]>,
+    seconds: u64,
+) -> Result<serde_json::Value> {
+    let (_, text, _) = capture(program, args, input, seconds).await?;
+    Ok(serde_json::from_str(&text)?)
+}
+
+/// The exit status of a program, or `None` when it still ran after `limit` and was let go.
+pub async fn exit_status(program: &str, args: &[&str], limit: Duration) -> Result<Option<i32>> {
+    let ended = capture(program, args, None, limit.as_secs() + 1);
+    match tokio::time::timeout(limit, ended).await {
+        Ok(ended) => Ok(Some(ended?.0.unwrap_or(1))),
+        Err(_) => Ok(None),
+    }
+}
+
 pub(super) async fn partial_stdout(program: &str, args: &[&str], seconds: u64) -> Result<String> {
     let (_, text, _) = capture(program, args, None, seconds).await?;
     Ok(text)
@@ -91,7 +111,7 @@ async fn capture(
     args: &[&str],
     input: Option<&[u8]>,
     seconds: u64,
-) -> Result<(bool, String, String)> {
+) -> Result<(Option<i32>, String, String)> {
     let mut child = Command::new(program)
         .args(args)
         .stdin(Stdio::piped())
@@ -120,18 +140,16 @@ async fn capture(
             Ok::<_, std::io::Error>(())
         };
         let ((), bytes, errors) = tokio::try_join!(write, bounded(stdout), bounded(stderr))?;
-        let success = child.wait().await?.success();
+        let status = child.wait().await?.code();
         let text = String::from_utf8(bytes)
             .map_err(|_| Error::Refused("Operation returned invalid text."))?;
         let errors = String::from_utf8(errors)
             .map_err(|_| Error::Refused("Operation returned invalid text."))?;
-        Ok((success, text.trim().to_owned(), errors.trim().to_owned()))
+        Ok((status, text.trim().to_owned(), errors.trim().to_owned()))
     };
     let result = tokio::time::timeout(Duration::from_secs(seconds), request)
         .await
-        .unwrap_or(Err(Error::Refused(
-            "The operation timed out. Check its state before retrying.",
-        )));
+        .unwrap_or(Err(Error::TimedOut));
     if result.is_err() && child.try_wait()?.is_none() {
         child.kill().await?;
     }
@@ -151,14 +169,14 @@ async fn bounded(reader: impl tokio::io::AsyncRead + Unpin) -> std::io::Result<V
 }
 
 pub async fn streams(program: &str, args: &[&str], seconds: u64) -> Result<(String, String)> {
-    let (success, output, errors) = capture(program, args, None, seconds).await.map_err(|error| {
+    let (status, output, errors) = capture(program, args, None, seconds).await.map_err(|error| {
         if matches!(&error, Error::Io(cause) if cause.kind() == std::io::ErrorKind::FileTooLarge) {
             Error::Refused("This log selection is too large. Choose fewer lines.")
         } else {
             error
         }
     })?;
-    if !success {
+    if status != Some(0) {
         return Err(Error::Refused(
             "Container logs are unavailable. Refresh the inventory and retry.",
         ));

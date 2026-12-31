@@ -47,7 +47,9 @@ fn claim(device: Uuid) -> Claim {
         holds: vec![],
         unclean: false,
         public_ports: None,
+        graphics_processors: None,
         adopted: None,
+        model_formats: Vec::new(),
         build_recipes: None,
     }
 }
@@ -131,6 +133,7 @@ impl Runner {
             && !p.unattended
             && p.session.is_none()
             && p.local_model.is_none()
+            && p.tools.is_none()
             && self.credential.expires_at > Utc::now()
             && TokenStore::open(&self.home)
                 .load()

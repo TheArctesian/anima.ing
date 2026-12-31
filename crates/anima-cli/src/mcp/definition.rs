@@ -30,6 +30,8 @@ pub struct Definition {
     pub name: &'static str,
     pub access: Access,
     pub effect: Effect,
+    /// The call stops a running thing or loses data, whatever its effect (UI-033, MCP-025).
+    destroys: bool,
     /// For an agent that has never seen Anima.ing: what it returns, when to use it, what next.
     pub description: &'static str,
     pub input: Arc<JsonObject>,
@@ -52,19 +54,39 @@ impl Definition {
             name,
             access,
             effect,
+            destroys: false,
             description,
             input,
             output: Arc::new(JsonObject::new()),
         }
     }
 
+    /// The same definition for a tool that stops a running thing or can lose data without being
+    /// a removal, such as a restart or a merge.
+    #[must_use]
+    pub const fn destroys(mut self) -> Self {
+        self.destroys = true;
+        self
+    }
+
+    /// `destructiveHint` (MCP-009): the tiers `confirm` and `name` of UI-033.
+    #[must_use]
+    pub fn destructive(&self) -> bool {
+        self.destroys || self.effect == Effect::Removes
+    }
+
     /// The same definition with an output schema of these top-level fields (name, JSON type,
-    /// meaning).
+    /// meaning). `nextCursor` also allows null: the last page has no next one (TRL-001).
     #[must_use]
     pub fn returns(mut self, fields: &[(&str, &str, &str)]) -> Self {
-        let fields = fields
-            .iter()
-            .map(|&(name, kind, meaning)| (name, json!(kind), meaning));
+        let fields = fields.iter().map(|&(name, kind, meaning)| {
+            let kind = if name == PAGE_CURSOR {
+                json!([kind, "null"])
+            } else {
+                json!(kind)
+            };
+            (name, kind, meaning)
+        });
         self.output = Arc::new(output(fields));
         self
     }
@@ -90,7 +112,7 @@ impl Definition {
         let reads = self.effect == Effect::Reads;
         let annotations = ToolAnnotations::new()
             .read_only(reads)
-            .destructive(self.effect == Effect::Removes)
+            .destructive(self.destructive())
             .idempotent(matches!(
                 self.effect,
                 Effect::Reads | Effect::Sets | Effect::Removes
@@ -104,6 +126,9 @@ impl Definition {
 
 /// An object schema with these properties; every result may also say it was cut
 /// (`truncated`, `note`).
+/// The output field that a paged tool gives for its next page.
+const PAGE_CURSOR: &str = "nextCursor";
+
 fn output<'a>(fields: impl IntoIterator<Item = (&'a str, Value, &'a str)>) -> JsonObject {
     let mut properties = serde_json::Map::new();
     for (name, kind, meaning) in fields {
@@ -146,7 +171,10 @@ mod tests {
             Effect::Reads,
             "One device.",
         )
-        .returns(&[("device", "object", "The device.")])
+        .returns(&[
+            ("device", "object", "The device."),
+            ("nextCursor", "string", "Give as `after`."),
+        ])
         .returns_nullable("before", "object", "Optional earlier observation.")
         .tool();
         let shown = serde_json::to_value(&tool).unwrap_or_default();
@@ -163,6 +191,10 @@ mod tests {
         assert_eq!(
             shown["outputSchema"]["properties"]["before"]["type"],
             json!(["object", "null"])
+        );
+        assert_eq!(
+            shown["outputSchema"]["properties"]["nextCursor"]["type"],
+            json!(["string", "null"])
         );
         let hints = &shown["annotations"];
         assert_eq!(hints["readOnlyHint"], true);

@@ -4,15 +4,17 @@
   import OsIcon from '$lib/devices/os/OsIcon.svelte';
   import SaveMark from '$lib/forms/feedback/SaveMark.svelte';
   import Select from '$lib/forms/input/Select.svelte';
-  import type { OperatingSystem } from '$lib/hub/generated/graphql';
+  import type { MacAddressSource, OperatingSystem } from '$lib/hub/generated/graphql';
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import SettingsSection from '$lib/settings/SettingsSection.svelte';
   import type { SettingsDraft } from '../draft.svelte';
   import { SECTIONS } from '../sections';
+  import { macAbout } from './mac';
   import TagsControl from './TagsControl.svelte';
   import TextRow from './TextRow.svelte';
 
-  const { draft }: { draft: SettingsDraft } = $props();
+  /** `macSource` says where the saved MAC address came from (RA-075). */
+  const { draft, macSource = null }: { draft: SettingsDraft; macSource?: MacAddressSource | null } = $props();
 
   const SYSTEMS: readonly OperatingSystem[] = ['LINUX', 'MACOS', 'WINDOWS', 'IPADOS', 'ANDROID', 'OTHER'];
   const KINDS = ['server', 'router', 'switch', 'workstation', 'laptop', 'printer'] as const;
@@ -60,7 +62,7 @@
       onchange={() => void draft.commit('tags')}
     />
   </SettingRow>
-  <TextRow {draft} key="macAddress" label="MAC address" about="Optional. Used to wake the device." placeholder="aa:bb:cc:dd:ee:ff" mono />
+  <TextRow {draft} key="macAddress" label="MAC address" about={macAbout(macSource)} placeholder="aa:bb:cc:dd:ee:ff" mono />
 </SettingsSection>
 
 <style>

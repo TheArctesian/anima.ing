@@ -9,8 +9,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::{
-    BatchAgentUsage, BatchBattery, BatchInventory, BatchKeys, BatchOsUpdate, BatchUpdate,
-    ContainerUsageBatch, DaemonBuild, KeyVersion, SessionReferences, SignIns, ThreadSummaries,
+    BatchAgentUsage, BatchBattery, BatchInterface, BatchInventory, BatchKeys, BatchMachineCheck,
+    BatchOsUpdate, BatchUpdate, ContainerUsageBatch, DaemonBuild, KeyVersion, SessionReferences,
+    SignIns, ThreadSummaries,
 };
 use crate::hardware::Hardware;
 use crate::points::{Point, SeriesKey};
@@ -40,6 +41,14 @@ pub struct Batch {
     /// sends it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub batteries: Option<Vec<BatchBattery>>,
+    /// The network interfaces of the device, sent after start and when they change; absent
+    /// means unchanged (RA-075, TRL-004). A daemon older than R-911 never sends it.
+    #[serde(
+        rename = "networkInterfaces",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub network_interfaces: Option<Vec<BatchInterface>>,
     /// The device's tool inventory, sent after start and when a probe result changes; absent
     /// means unchanged (CAP-027, CAP-029). A daemon older than the inventory never sends it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -115,6 +124,23 @@ pub struct Batch {
     /// `anima_os` sends it; a hub older than R-905 ignores it.
     #[serde(rename = "osUpdate", default, skip_serializing_if = "Option::is_none")]
     pub os_update: Option<BatchOsUpdate>,
+    /// The newest "Check this machine" of Anima OS, as identifiers and states only (K8 Section 4,
+    /// AOS-048). Only a daemon whose updater is `anima_os` sends it; an older hub ignores it.
+    #[serde(
+        rename = "machineCheck",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub machine_check: Option<BatchMachineCheck>,
+    /// What the daemon does about the sleep of the computer, in each batch (K8 Section 15). A
+    /// daemon that does not take the setting never sends it.
+    #[serde(
+        rename = "keepAwake",
+        default,
+        deserialize_with = "super::keep_awake::read_or_none",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub keep_awake: Option<super::BatchKeepAwake>,
 }
 
 /// The lists a batch announces besides its points, each `None` when unchanged (K8 Section 4).
@@ -124,6 +150,7 @@ pub struct Announcements {
     pub gpus: Option<Vec<BatchGpu>>,
     pub drives: Option<Vec<BatchDrive>>,
     pub batteries: Option<Vec<BatchBattery>>,
+    pub network_interfaces: Option<Vec<BatchInterface>>,
     pub inventory: Option<BatchInventory>,
     pub distribution: Option<String>,
     pub hardware: Option<Hardware>,
@@ -255,6 +282,7 @@ impl Batch {
             gpus: announced.gpus,
             drives: announced.drives,
             batteries: announced.batteries,
+            network_interfaces: announced.network_interfaces,
             inventory: announced.inventory,
             distribution: announced.distribution,
             hardware: announced.hardware,
@@ -270,6 +298,8 @@ impl Batch {
             keys: None,
             update: None,
             os_update: None,
+            machine_check: None,
+            keep_awake: None,
         }
     }
 

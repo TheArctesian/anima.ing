@@ -1,6 +1,6 @@
 //! `anima-runner`: the supervisor (no argument), the health check of the container (`health`),
 //! and the helpers that the supervisor starts as a run user or the install user (`prepare`,
-//! `clean`, `read-sign-in`, `renew-token`, `stage`, and `credential` for git). Main wires; the rules are in the
+//! `clean`, `login-home`, `login-clean`, `read-sign-in`, `renew-token`, `stage`, and `credential` for git). Main wires; the rules are in the
 //! library.
 
 use std::{
@@ -18,7 +18,7 @@ use anima_runner::{
     install::{self, Installer},
     place::{self, Names},
     privilege::{self, Identity},
-    supervisor::{self, Context, Host, Hub, Life, Runs, Vendor},
+    supervisor::{self, Context, Host, Hub, Life, Logins, Runs, Vendor},
 };
 use anima_runner_channel::{
     admission::Need,
@@ -61,6 +61,22 @@ fn read_sign_in(program: Program, runs: &Path, home: &str) -> Option<ExitCode> {
 fn renew_token(runs: &Path, home: &str) -> Option<ExitCode> {
     place::renew_token(runs, home, &mut std::io::stdin()).ok()?;
     Some(ExitCode::SUCCESS)
+}
+
+/// The helpers of a sign-in of the hub (K12 Section 8.4): a home of its own, and its end.
+fn login_helper(word: &str, arguments: &[String]) -> Option<ExitCode> {
+    let argument = |at: usize| arguments.get(at).map(String::as_str);
+    match word {
+        "login-home" => {
+            let home = place::login_home(program(argument(2)?)?, Path::new(argument(3)?)).ok()?;
+            println!("{home}");
+            Some(ExitCode::SUCCESS)
+        }
+        "login-clean" => {
+            place::login_clean(Path::new(argument(2)?), argument(3)?).then_some(ExitCode::SUCCESS)
+        }
+        _ => None,
+    }
 }
 
 fn helper(arguments: &[String]) -> Option<ExitCode> {
@@ -111,7 +127,7 @@ fn helper(arguments: &[String]) -> Option<ExitCode> {
                 ExitCode::FAILURE
             })
         }
-        _ => None,
+        word => login_helper(word, arguments),
     }
 }
 
@@ -158,8 +174,15 @@ fn context(
         programs: config.data.join("programs"),
         http: install::client().ok()?,
         catalogue,
+        one: tokio::sync::Mutex::default(),
         proc: PathBuf::from("/proc"),
     });
+    let logins = Logins::new(
+        Arc::clone(&installer),
+        Identity(config.users.login),
+        config.runs.clone(),
+        outbound.clone(),
+    );
     Some(Context {
         life: Arc::new(life),
         survey: Arc::new(Host {
@@ -168,6 +191,7 @@ fn context(
         }),
         installs: supervisor::installing(&installer, outbound),
         installer,
+        logins: Arc::new(logins),
         version: Version::new(env!("CARGO_PKG_VERSION"))?,
         data: config.data.clone(),
     })

@@ -2,7 +2,7 @@
 use super::{
     Ended, Settings,
     hub::Hub,
-    opening::{Allowed, Opened, ask_for_missing, refuse},
+    opening::{Allowed, SignedIn, ask_for_missing, refuse},
     status,
 };
 use crate::{
@@ -20,7 +20,7 @@ pub(super) async fn open<S>(
     mut opening: Opening,
     device: TcpStream,
     settings: &Settings,
-) -> Result<Opened, Ended>
+) -> Result<SignedIn, Ended>
 where
     S: AsyncRead + AsyncWrite + Send + 'static,
 {
@@ -45,10 +45,11 @@ where
     )
     .await;
     match signed {
-        Ok(Ok(size)) => Ok(Opened {
+        Ok(Ok(())) => Ok(SignedIn {
             allowed: Allowed::from(&opening),
             device: Box::new(device),
-            size,
+            apple_server: false,
+            input: !opening.view_only,
         }),
         Ok(Err(vnc::SignInError::Refused)) => {
             Err(refuse(hub, status::CLIENT_UNAUTHORIZED, Ended::SignInRefused).await)

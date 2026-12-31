@@ -10,42 +10,49 @@
   "documentation_url": "https://docs.immich.app/install/docker-compose",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "immich-server",
         "image": "ghcr.io/immich-app/immich-server@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0",
         "tag": "v4.0.0",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "immich-machine-learning",
         "image": "ghcr.io/immich-app/immich-machine-learning@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87",
         "tag": "v4.0.0",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "immich-machine-learning",
         "image": "ghcr.io/immich-app/immich-machine-learning@sha256:32c589803e46cfbc8bab0994e4974a6d3266e79abf65c4ae7394d5efd58128d8",
         "tag": "v4.0.0-cuda",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64"]
       },
       {
         "service": "immich-machine-learning",
         "image": "ghcr.io/immich-app/immich-machine-learning@sha256:ac1d45101d1d1316a4c4a78f5eb01243b43354e2d71181eeabf3964f7bd523fa",
         "tag": "v4.0.0-rocm",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64"]
       },
       {
         "service": "redis",
         "image": "docker.io/valkey/valkey@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7",
         "tag": "9.1.3",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm/v7", "linux/arm64", "linux/ppc64le"]
       },
       {
         "service": "database",
         "image": "ghcr.io/immich-app/postgres@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3",
         "tag": "19-vectorchord1.5.0",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -61,6 +68,7 @@
     "generated": ["DB_PASSWORD"],
     "needs": {"memory_mib": 6144, "gpu": "optional"},
     "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-19"},
+    "sign_in": { "kind": "first-visit", "note": "The first account that signs up is the administrator." },
     "test": {
       "service": "immich-server",
       "port": 2283,

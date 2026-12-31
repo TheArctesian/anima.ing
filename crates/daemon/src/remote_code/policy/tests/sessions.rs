@@ -109,6 +109,24 @@ fn th209_a_listed_session_of_each_program_continues_in_its_own_folder() {
 }
 
 #[test]
+fn wks_015_a_lead_does_not_resume_a_session_of_codex() {
+    let machine = machine();
+    for (program, session, expected) in [
+        (Program::Codex, None, Ok(Mode::Ask)),
+        (
+            Program::Codex,
+            Some(CODEX),
+            Err(Refusal::ProgramNotPermitted),
+        ),
+        (Program::ClaudeCode, Some(CLAUDE), Ok(Mode::Ask)),
+    ] {
+        let mut lead = launch(program, &machine.app, session);
+        lead.tools = Some(crate::remote_code::wire::ThreadTools::Workstream);
+        assert_eq!(machine.check(&lead), expected, "{program:?} {session:?}");
+    }
+}
+
+#[test]
 fn th209_a_session_that_the_list_does_not_hold_here_is_session_unknown() {
     let machine = machine();
     let unknown = [

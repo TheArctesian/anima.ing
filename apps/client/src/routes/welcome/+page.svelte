@@ -67,7 +67,7 @@
     min-block-size: var(--control-lg);
     padding: 0 var(--space-4);
     border: var(--border-thin) solid transparent;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     color: var(--text);
     font-weight: var(--weight-medium);
     text-align: center;

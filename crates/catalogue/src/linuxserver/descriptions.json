@@ -1,0 +1,12 @@
+{
+  "calibre-web": "A web page for the e-books of a Calibre library: browse, read and download them, and edit their details. It needs a library that Calibre made, with its metadata.db file, in the books volume.",
+  "code-server": "The VS Code editor in your browser, with its terminal and extensions, running on this machine. Anyone who signs in can run commands in its container.",
+  "duplicati": "Backs up the files in its source volume on a schedule, encrypted before they leave the machine, to another disk, a server of your own or a cloud storage provider. Each run sends only what changed.",
+  "freshrss": "Follow news sites and blogs through their RSS and Atom feeds, read in one web page. Phone apps can sync with it once you turn on its API in the settings.",
+  "heimdall": "A start page with a tile for each web application and site that you use, and a search bar. Some tiles show live figures from their application.",
+  "jellyfin": "A media server for your films, series and music: it sorts them with artwork and streams them to its web page and its apps for phones and TVs. It converts a format on the fly when a player cannot play it.",
+  "nextcloud": "Your files, calendars and contacts on this machine, with sync apps for computers and phones and sharing by link. Its app store adds more, such as office documents and chat.",
+  "qbittorrent": "A BitTorrent client that you use from a web page: add torrents and magnet links, limit the speeds and follow each download.",
+  "radarr": "Keeps a list of the films that you want, finds their releases on Usenet and BitTorrent indexers, sends them to your download client and files the result in your library. You add the indexers and the download client, such as qBittorrent, in its settings.",
+  "sonarr": "Follows the TV series that you choose, finds each new episode on Usenet and BitTorrent indexers, sends it to your download client and files it in your library. You add the indexers and the download client, such as qBittorrent, in its settings."
+}

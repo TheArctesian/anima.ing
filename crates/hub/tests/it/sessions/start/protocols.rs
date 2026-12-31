@@ -41,6 +41,8 @@ async fn refusal(schema: &TestSchema, protocol: &str) -> (Value, Value) {
         .execute(protocol_start_request(PVE_01, protocol, &display()))
         .await;
     let error = error_json(&response);
+    // Only the session limit gives a reason: a client must not try these starts again by itself (RA-054).
+    assert_eq!(error["extensions"].get("reason"), None, "{error}");
     (
         error["extensions"]["code"].clone(),
         error["message"].clone(),

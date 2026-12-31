@@ -41,6 +41,6 @@
     <small><span class="dot" class:up={ready} aria-hidden="true"></span>SSH{#if openedAt !== undefined}&nbsp;{elapsedText(now - openedAt)}{/if}</small>
   </div>
   <!-- It does not take the focus from the terminal: the terminal lets it go, and the keyboard closes. -->
-  <button type="button" class="iconbtn" aria-label="Hide keyboard" onmousedown={(event) => event.preventDefault()} onclick={onhidekeyboard} {@attach press()}><Icon name="carbon:chevron-down" /></button>
+  <button type="button" class="iconbtn" aria-label="Hide keyboard" disabled={!ready} onmousedown={(event) => event.preventDefault()} onclick={onhidekeyboard} {@attach press()}><Icon name="carbon:chevron-down" /></button>
   {@render menu()}
 </div>

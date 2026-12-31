@@ -1096,6 +1096,19 @@ sudo tailscale set --accept-routes
 sudo systemctl enable --now tailscaled
 ```
 
+On a Windows client, turn on unattended mode (TRL-011). Without it, Tailscale stops when the user
+signs out, and the computer is not on the VPN at the sign-in screen, so a remote screen cannot reach
+it there:
+
+```powershell
+# Runs on: Windows client, in a terminal of an administrator
+tailscale set --unattended
+tailscale debug prefs
+```
+
+Expected output of the second command: a line `"ForceDaemon": true`. In the Tailscale app of the
+task bar, the same setting is "Run unattended" in the preferences.
+
 Check MagicDNS on the client:
 
 ```bash

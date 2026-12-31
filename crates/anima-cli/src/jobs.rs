@@ -65,6 +65,15 @@ pub enum JobCommand {
     },
     /// Stop queued work or ask its holder to stop it.
     Stop { id: String },
+    /// Read the current login's Mac test placement settings.
+    MacTestBuilders,
+    /// Enable automatic Mac test placement or include a single device. No release access.
+    SetMacTestBuilders {
+        #[arg(action = clap::ArgAction::Set, required = true)]
+        enabled: bool,
+        #[arg(long)]
+        device_id: Option<String>,
+    },
     /// Set whether the hub gives work to one device.
     DeviceWork {
         device_id: String,
@@ -107,6 +116,10 @@ impl JobCommand {
             Self::Stop { id } => {
                 let result = hub.run::<JobStop>(job_stop::Variables { id }).await?;
                 print(invocation, &result)
+            }
+            Self::MacTestBuilders => policy(invocation, &hub, None).await,
+            Self::SetMacTestBuilders { enabled, device_id } => {
+                policy(invocation, &hub, Some((enabled, device_id))).await
             }
             Self::DeviceWork { device_id, on } => {
                 let vars = job_device_work::Variables { device_id, on };
@@ -186,4 +199,24 @@ fn print(invocation: &Invocation, value: &impl Serialize) -> Result<(), Failure>
         reason: "Could not encode the work result.".to_owned(),
     })?;
     invocation.output.raw(&value)
+}
+
+async fn policy(
+    invocation: &Invocation,
+    hub: &crate::hub::Hub,
+    change: Option<(bool, Option<String>)>,
+) -> Result<(), Failure> {
+    if let Some((enabled, device_id)) = change {
+        let vars = documents::set_mac_test_policy::Variables { enabled, device_id };
+        print(
+            invocation,
+            &hub.run::<documents::SetMacTestPolicy>(vars).await?,
+        )
+    } else {
+        let vars = documents::mac_test_policy::Variables {};
+        print(
+            invocation,
+            &hub.run::<documents::MacTestPolicy>(vars).await?,
+        )
+    }
 }

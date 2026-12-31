@@ -19,7 +19,7 @@ async fn files(client: &mut Client, thread: Uuid, query: &str) -> Outcome {
 }
 
 /// A thread of the made Claude Code in `work`.
-async fn started(client: &mut Client, work: std::path::PathBuf) -> Uuid {
+pub(super) async fn started(client: &mut Client, work: std::path::PathBuf) -> Uuid {
     let start = client
         .call(Action::Start {
             provider_address: None,

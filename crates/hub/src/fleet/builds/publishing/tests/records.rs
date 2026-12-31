@@ -206,3 +206,29 @@ async fn u2_rol_010_a_different_key_a_changed_record_or_a_different_version_is_r
         Err("the release record is not the record of this version, target and program".to_owned())
     );
 }
+
+#[tokio::test]
+async fn the_folder_of_the_programs_that_host_applications_has_a_record_of_its_own() {
+    let (keys, folder) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let (env, _) = settings(keys.path());
+    for name in ["anima-applications", "anima-hosting-settings"] {
+        std::fs::write(folder.path().join(name), name).unwrap();
+    }
+    record(&env, folder.path()).await.unwrap();
+    assert_eq!(
+        check_record(&public_only(&env), "0.9.3", folder.path()).await,
+        Ok("Checked: the release record of linux-x86_64 0.9.3 and anima-applications, anima-hosting-settings, with the public key. Nothing is published.".to_owned())
+    );
+}
+
+#[tokio::test]
+async fn a_folder_with_the_daemon_and_a_program_that_hosts_applications_is_refused() {
+    let (keys, folder) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let (env, _) = settings(keys.path());
+    for name in ["anima-daemon", "anima-applications"] {
+        std::fs::write(folder.path().join(name), name).unwrap();
+    }
+    let refused = record(&env, folder.path()).await.unwrap_err();
+    assert!(refused.starts_with("the release record breaks a rule"));
+    assert!(!folder.path().join(RECORD_FILE).exists());
+}

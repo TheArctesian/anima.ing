@@ -20,6 +20,7 @@ use uuid::Uuid;
 
 use super::super::kit::folders;
 
+mod draft_head;
 mod kept_failure;
 mod listener;
 mod reservations;
@@ -29,6 +30,8 @@ struct Fake {
     /// The state of each copy: `loaded`, `unloaded`, or `failed` for a load that crashed.
     states: BTreeMap<String, &'static str>,
     crash_loads: bool,
+    /// How many of the next loads crash.
+    crash_next: u32,
     lose_load_reply: bool,
     refuse_unloads: bool,
     loads: u32,
@@ -67,7 +70,9 @@ async fn fake_router() -> (u16, Faked) {
                     fake.states.insert(model_of(&body), "loading");
                     return axum::http::StatusCode::BAD_GATEWAY;
                 }
-                let state = if fake.crash_loads { "failed" } else { "loaded" };
+                let crash = fake.crash_loads || fake.crash_next > 0;
+                fake.crash_next = fake.crash_next.saturating_sub(1);
+                let state = if crash { "failed" } else { "loaded" };
                 fake.states.insert(model_of(&body), state);
                 axum::http::StatusCode::OK
             }),

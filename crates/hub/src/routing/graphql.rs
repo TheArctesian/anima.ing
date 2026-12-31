@@ -162,6 +162,9 @@ async fn graphql(
     if let Some(service) = extensions.get::<crate::work::jobs::FollowRegistry>() {
         request = request.data(service.clone());
     }
+    if let Some(claims) = extensions.get::<crate::work::jobs::GraphicsClaims>() {
+        request = request.data(claims.clone());
+    }
     // For a sign-in, which has no identity yet to carry it (LOG-016).
     request = request.data(fleet::access::Declaration::of_headers(&headers));
     let from =

@@ -1,6 +1,12 @@
-export const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]';
+export const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, details > summary:first-of-type, [tabindex]';
 
 function reachable(element: HTMLElement): boolean {
+  // A closed disclosure exposes only its first summary, including inside another disclosure.
+  let closed = element.parentElement?.closest('details:not([open])');
+  while (closed) {
+    if (!closed.querySelector(':scope > summary')?.contains(element)) return false;
+    closed = closed.parentElement?.closest('details:not([open])');
+  }
   return (
     element.tabIndex >= 0 &&
     !element.matches(':disabled') &&
@@ -60,7 +66,15 @@ export function trapTab(event: KeyboardEvent, dialog: HTMLElement): boolean {
   event.preventDefault();
   const stops = focusableIn(dialog, document.activeElement, event.shiftKey);
   const tried = new Set<HTMLElement>();
-  let target = tabTarget(stops, document.activeElement, event.shiftKey);
+  const active = document.activeElement;
+  let target = tabTarget(stops, active, event.shiftKey);
+  // A status message can receive focus without being part of the Tab order.
+  // Resume beside it, wrapping only when there is no stop in that direction.
+  if (active instanceof HTMLElement && active !== dialog && dialog.contains(active) && active.tabIndex < 0) {
+    const direction = event.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+    const ordered = event.shiftKey ? [...stops].reverse() : stops;
+    target = ordered.find(stop => (active.compareDocumentPosition(stop) & direction) !== 0) ?? target;
+  }
   while (target !== null && !tried.has(target)) {
     tried.add(target);
     target.focus();

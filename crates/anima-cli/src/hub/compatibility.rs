@@ -1,4 +1,5 @@
 //! Negotiate older GraphQL schemas before reducing errors (THR-172, H128).
+mod device;
 mod history;
 
 use crate::capabilities::documents::{

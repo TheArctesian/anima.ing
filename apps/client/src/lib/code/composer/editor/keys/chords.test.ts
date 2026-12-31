@@ -13,6 +13,17 @@ function press(text: string, chord: Partial<Chord> & { key: string }, mode: Mode
 }
 
 describe('Enter, when the composer did not take it', () => {
+  it('breaks lines on Alt+Enter without consuming platform shortcuts', () => {
+    for (const mac of [true, false]) {
+      const key = { key: 'Enter', altKey: true, mac };
+      expect(press('one|two', key)).toBe('one\n|two');
+      expect(press('- one|', key)).toBe('- one\n- |');
+      expect(press('one|', { ...key, ctrlKey: true })).toBeNull();
+      expect(press('one|', { ...key, metaKey: true })).toBeNull();
+      expect(press('one|', { ...key, key: 'Tab' })).toBeNull();
+    }
+  });
+
   it('breaks the line', () => {
     expect(press('ab|cd', { key: 'Enter' })).toBe('ab\n|cd');
     expect(press('a[bc]d', { key: 'Enter', shiftKey: true })).toBe('a\n|d');

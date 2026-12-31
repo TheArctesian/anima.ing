@@ -2,7 +2,8 @@
 //! docs/proposals/agent-threads.md; K1 by R-768).
 //!
 //! Each 30 seconds the hub reads each bot with a schedule. When a time of it came, the hub writes
-//! one trigger of the kind SCHEDULE for the last time that came, however many it missed (THR-266):
+//! one trigger of the kind SCHEDULE for the last time that came, however many it missed (THR-266; each
+//! other one is MISSED, and one notification tells the missed times of a day, THR-298):
 //! SKIPPED while the bot is paused (counted for `resumeBot`, THR-279) or while a run is active;
 //! REFUSED with `PENDING_FULL` while a time already waits, or with the switch of the node that is off
 //! (OD-THR133); else WAITING, for the confirmation of the terms, the copy of the sign-in on the hub,
@@ -29,9 +30,15 @@ pub use self::node::{Node, NodeUnreadable, Nodes, Start, Window};
 use super::{
     Error,
     model::{Bot, Place},
-    store,
+    store::{self, pauses::MissedDay},
 };
-use crate::{clock::Clock, fleet::events::Bus};
+use crate::{
+    clock::Clock,
+    fleet::{
+        events::Bus,
+        notifications::{self, BotNotice},
+    },
+};
 
 /// How often the hub reads the schedules: a time is handled at most this late.
 pub const SCHEDULE_EVERY: Duration = Duration::from_secs(30);
@@ -48,6 +55,8 @@ pub struct Ticking {
     pub bus: Bus,
     /// The facts of the nodes, which the wiring reads from their domains.
     pub nodes: Arc<dyn Nodes>,
+    /// When this hub started: a daemon needs some time to report to it again.
+    pub started: DateTime<Utc>,
 }
 
 /// What one round did.
@@ -55,6 +64,8 @@ pub struct Ticking {
 pub struct Tick {
     /// The times that wrote a trigger.
     pub times: usize,
+    /// The times that start no run because the hub did not handle them in time (THR-298).
+    pub missed: usize,
     /// The waiting times that the round refused after 24 hours.
     pub refused: usize,
     /// The bots whose node could not be read: their time stays due for the next round.
@@ -64,6 +75,7 @@ pub struct Tick {
 impl std::ops::AddAssign for Tick {
     fn add_assign(&mut self, other: Self) {
         self.times += other.times;
+        self.missed += other.missed;
         self.refused += other.refused;
         self.unread += other.unread;
     }
@@ -115,15 +127,28 @@ impl Ticking {
             };
             tick += timing::time(self, (&bot, node), now).await?;
         }
+        self.tell_missed(now).await?;
         Ok(tick)
     }
 
-    /// The facts of the node of `bot`: `None` on the hub, and for a bot with no schedule, which
-    /// needs none.
+    /// Queues one notification for each day with times that the hub did not handle in time (THR-298). A
+    /// day that was told is not told again, also after a restart of the hub.
+    async fn tell_missed(&self, now: DateTime<Utc>) -> Result<(), Error> {
+        let mut tx = self.pool.begin().await?;
+        for MissedDay { day, times, bots } in store::pauses::take_missed_days(&mut tx, now).await? {
+            let notice = BotNotice::Missed { day, times, bots };
+            notifications::queue_bot_notice(&mut tx, (&notice, now))
+                .await
+                .map_err(Error::Notice)?;
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
+    /// The facts of the node of `bot`: `None` on the hub, and for a bot on any device.
     async fn node_of(&self, bot: &Bot) -> Result<Option<Node>, NodeUnreadable> {
         let definition = &bot.definition;
-        let (Some(_), Place::Node { device, folder }) = (&definition.schedule, &definition.place)
-        else {
+        let Place::Node { device, folder } = &definition.place else {
             return Ok(None);
         };
         let start = Start {

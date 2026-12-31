@@ -8,13 +8,15 @@ vi.mock('$lib/desktop/daemon/shell', () => ({ providerTools: tools }));
 const digest = 'e'.repeat(64);
 const row = { name: 'codex', source: 'https://registry.npmjs.org/example', version: '1.2.3', sha256: digest, available: false, approved: false };
 let app: ReturnType<typeof mount>;
+function press(label: string): void {
+  const button = [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === label);
+  if (!button) throw new Error(`no button ${label}`);
+  button.click();
+}
 async function review(owns: () => Promise<boolean>): Promise<void> {
   app = mount(ProviderTools, { target: document.body, props: { owns } });
   await tick();
-  const panel = document.querySelector('details');
-  if (!panel) throw new Error('Missing package review');
-  panel.open = true;
-  panel.dispatchEvent(new Event('toggle'));
+  press('Review');
   await vi.waitFor(() => expect(document.body.textContent).toContain(digest));
 }
 afterEach(async () => {
@@ -26,7 +28,7 @@ it('shows the exact package and checks local ownership again before approval', a
   tools.mockResolvedValue([row]);
   await review(owns);
   expect(tools).toHaveBeenCalledWith('review');
-  document.querySelector('button')?.click();
+  press('Install and repair');
   await vi.waitFor(() => expect(document.body.textContent).toContain('computer has changed'));
   expect(tools).not.toHaveBeenCalledWith(digest);
 });
@@ -34,9 +36,9 @@ it('selects by digest and refreshes availability after installation', async () =
   tools.mockResolvedValueOnce([row]).mockResolvedValueOnce(null)
     .mockResolvedValue([{ ...row, available: true, approved: true }]);
   await review(() => Promise.resolve(true));
-  document.querySelector('button')?.click();
+  press('Install and repair');
   await vi.waitFor(() => expect(document.body.textContent).toContain('Automatic repair on'));
   expect(tools).toHaveBeenCalledWith(digest);
-  document.querySelector('button')?.click();
+  press('Turn off repair');
   await vi.waitFor(() => expect(tools).toHaveBeenCalledWith('disable-' + digest));
 });

@@ -1,0 +1,147 @@
+/**
+ * The rows of Settings > Integrations (ITG-001): one for each agent program, source, cloud provider and reading
+ * service that the hub knows, connected or not. Pure: a new source or provider of the hub gets its row with no change here.
+ */
+import { programName } from '$lib/agent-threads/thread';
+import type { BrandMark } from '$lib/brands/mark';
+import type { AgentThreadLaunchProgram, Bot, HubSignIn } from '$lib/code/bots/api';
+import { placeOf } from '$lib/code/bots/runner/runner';
+import type { Account, Provider, Server } from '$lib/devices/own-cloud/api';
+import { meaningOf, type ReadingAccount, servicesOf } from '$lib/library/accounts/providers';
+import type { Source } from '$lib/sources/api';
+import { healthWords } from '$lib/sources/health';
+
+/** `unknown`: the hub did not say it yet, or the read failed. */
+export type Standing = 'connected' | 'attention' | 'off' | 'unknown';
+export type Kind = 'agent' | 'source' | 'cloud' | 'reading';
+export type Filter = 'all' | 'connected' | 'attention';
+
+export interface Integration {
+  /** `<kind>-<key>`: also its word in the address of the page (ITG-010). */
+  readonly id: string;
+  readonly kind: Kind;
+  /** The key that the hub knows it by: a program, a source, a provider or a reading service. */
+  readonly key: string;
+  readonly group: string;
+  readonly name: string;
+  readonly mark: BrandMark;
+  readonly standing: Standing;
+  /** One line of facts. */
+  readonly line: string;
+}
+
+export const PROGRAMS: readonly AgentThreadLaunchProgram[] = ['claude_code', 'codex'];
+export const GROUPS = ['Coding agents', 'Code', 'Clouds', 'Books and films', 'Location', 'Other'] as const;
+type Group = (typeof GROUPS)[number];
+
+const SOURCE_GROUPS: Readonly<Record<string, Group>> = { github: 'Code', dawarich: 'Location' };
+const MARKS: Readonly<Record<string, BrandMark>> = {
+  claude_code: { icon: 'simple-icons:claude' },
+  codex: { icon: 'simple-icons:openai' },
+  github: { icon: 'simple-icons:github' },
+  proxmox: { icon: 'simple-icons:proxmox' },
+};
+
+const NOT_READ = 'Not read yet';
+const markOf = (key: string, name: string): BrandMark => MARKS[key] ?? { letter: name.charAt(0).toUpperCase() };
+const count = (number: number, unit: string): string => `${String(number)} ${unit}${number === 1 ? '' : 's'}`;
+
+/** The bots that run on the hub itself with `program`: they need its sign-in there (THR-264). */
+export function botsOnHub(bots: readonly Bot[], program: string): readonly Bot[] {
+  return bots.filter((bot) => bot.program === program && bot.place.deviceId === null && !bot.place.anyDevice);
+}
+
+export interface AgentFacts {
+  readonly signIns: readonly HubSignIn[] | null;
+  readonly bots: readonly Bot[];
+  readonly nodes: ReadonlyMap<string, string>;
+}
+
+function agentState(program: AgentThreadLaunchProgram, { signIns, bots, nodes }: AgentFacts): Pick<Integration, 'standing' | 'line'> {
+  if (signIns === null) return { standing: 'unknown', line: NOT_READ };
+  const copy = signIns.find((each) => each.program === program);
+  if (copy !== undefined) return { standing: 'connected', line: placeOf(copy, nodes) };
+  const waiting = botsOnHub(bots, program).length;
+  if (waiting === 0) return { standing: 'off', line: 'For bots and sessions on the hub' };
+  return { standing: 'attention', line: `${count(waiting, 'bot')} on the hub ${waiting === 1 ? 'needs' : 'need'} it` };
+}
+
+export function agentRows(facts: AgentFacts): readonly Integration[] {
+  return PROGRAMS.map((key) => {
+    const name = programName(key);
+    return { id: `agent-${key}`, kind: 'agent', key, group: 'Coding agents', name, mark: markOf(key, name), ...agentState(key, facts) };
+  });
+}
+
+function sourceState({ accounts }: Source): Pick<Integration, 'standing' | 'line'> {
+  const [first] = accounts;
+  if (first === undefined) return { standing: 'off', line: 'Not connected' };
+  const broken = accounts.find((account) => account.health === 'NEEDS_RECONNECT' || account.health === 'STALLED');
+  if (broken !== undefined) return { standing: 'attention', line: `${broken.label}: ${healthWords(broken).name}` };
+  return { standing: 'connected', line: accounts.length === 1 ? first.label : count(accounts.length, 'account') };
+}
+
+export function sourceRows(sources: readonly Source[]): readonly Integration[] {
+  return sources.map((source) => ({
+    id: `source-${source.key}`, kind: 'source', key: source.key, group: SOURCE_GROUPS[source.key] ?? 'Other', name: source.name,
+    mark: markOf(source.key, source.name), ...sourceState(source),
+  }));
+}
+
+export interface CloudFacts {
+  readonly providers: readonly Provider[];
+  readonly accounts: readonly Account[] | null;
+  readonly servers: readonly Server[];
+}
+
+function cloudState(provider: Provider, { accounts, servers }: CloudFacts): Pick<Integration, 'standing' | 'line'> {
+  if (accounts === null) return { standing: 'unknown', line: NOT_READ };
+  const mine = accounts.filter((account) => account.provider.key === provider.key);
+  const [first] = mine;
+  if (first === undefined) return { standing: 'off', line: 'Your own account' };
+  const failing = mine.find((account) => account.state === 'FAILING');
+  if (failing !== undefined) return { standing: 'attention', line: failing.fault ?? `${provider.name} refused the credentials.` };
+  const there = servers.filter((server) => mine.some((account) => account.id === server.account.id)).length;
+  return { standing: 'connected', line: `${mine.length === 1 ? first.label : count(mine.length, 'account')}, ${count(there, 'server')}` };
+}
+
+export function cloudRows(facts: CloudFacts): readonly Integration[] {
+  return facts.providers.map((provider) => ({
+    id: `cloud-${provider.key}`, kind: 'cloud', key: provider.key, group: 'Clouds', name: provider.name,
+    mark: markOf(provider.key, provider.name), ...cloudState(provider, facts),
+  }));
+}
+
+function readingState(service: string, accounts: readonly ReadingAccount[] | null): Pick<Integration, 'standing' | 'line'> {
+  if (accounts === null) return { standing: 'unknown', line: NOT_READ };
+  const mine = accounts.filter((account) => account.provider === service);
+  const [first] = mine;
+  if (first === undefined) return { standing: 'off', line: 'For Library' };
+  const broken = mine.find((account) => meaningOf(account).attention);
+  if (broken !== undefined) return { standing: 'attention', line: `${broken.label}: ${meaningOf(broken).words}` };
+  return { standing: 'connected', line: mine.length === 1 ? first.label : count(mine.length, 'account') };
+}
+
+/** The services that Library reads (ITG-014). `accounts` is null while the hub did not give them. */
+export function readingRows(accounts: readonly ReadingAccount[] | null): readonly Integration[] {
+  return servicesOf(accounts ?? []).map((service) => ({
+    id: `reading-${service}`, kind: 'reading', key: service, group: 'Books and films', name: service, mark: markOf(service, service), ...readingState(service, accounts),
+  }));
+}
+
+/** The rows that a filter and a search leave (ITG-009). An account that needs attention is connected too. */
+export function shownRows(rows: readonly Integration[], filter: Filter, query: string): readonly Integration[] {
+  const words = query.trim().toLowerCase();
+  return rows.filter((row) => fits(row, filter) && row.name.toLowerCase().includes(words));
+}
+
+export function fits(row: Integration, filter: Filter): boolean {
+  if (filter === 'all') return true;
+  if (row.standing === 'attention') return filter === 'attention' || row.kind !== 'agent';
+  return filter === 'connected' && row.standing === 'connected';
+}
+
+/** The groups that have a row, in the order of the page. */
+export function grouped(rows: readonly Integration[]): readonly { readonly group: Group; readonly rows: readonly Integration[] }[] {
+  return GROUPS.map((group) => ({ group, rows: rows.filter((row) => row.group === group) })).filter(({ rows: found }) => found.length > 0);
+}

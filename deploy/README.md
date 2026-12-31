@@ -354,7 +354,7 @@ deployment: it has no profile (OD-THR159 B), and `docker compose up -d` starts i
   volume `runner_data` when a run needs it (BOT-031). `sh bin/runner-image-check` lists the files of
   the built image and fails when one of those programs is in it. The image builds the binary
   `anima-runner` of the crate `crates/anima-runner` (task TH216).
-- **Users.** Supervisor 10003, install user 10004, run users 10100 to 10163. The container starts as
+- **Users.** Supervisor 10003, install user 10004, login user 10005, run users 10100 to 10163. The container starts as
   root with `cap_drop: [ALL]` and `SETUID`, `SETGID`, `KILL`; `anima-runner` changes to 10003 at once.
 - **Secret.** One token, made by `bin/make-secrets`: 32 bytes from the random source of the system, in
   base64, in two files with one value, `secrets/runner_token_hub` (`root:10001 0440`) and
@@ -489,18 +489,14 @@ The inspect command prints the full release commit. Use steps 4 and 5 of
 image, run migrations and check the hub. Keep the previous image and backup
 until the upgrade checks pass.
 
-## Hand off a hosted hub release manually
+## Automatic hosted hub releases
 
-After the stable hub archive publishes, the main release's **Hosted canary
-handoff** prints a `gh workflow run` command when the dispatch token is absent.
-Use that command with your private repository access. The command pins the
-published version, its main commit and the public release run.
-
-Verify the private canary run succeeded before approving `hosted-hub-production`
-on that same public run. After approval, **Hosted fleet handoff** gives the
-command for the remaining hubs. The pool checks the protected approval and the
-successful canary for the exact release before continuing. The private workflow
-run is the deployment result when you use the manual handoff.
+The pool checks each successful stable promotion, including Sunday releases, against its
+published hub archive and staging proof. A successful nightly publishes the hub archive
+and checksum under `hub/<version>/<source>/` in the nightly bucket. The final staging
+job binds its digest to the qualified source. Only enrolled hubs take that channel.
+The pool verifies the canary before replacing followers. Check the pool journal and
+completion receipt for deployment status. A successful public run confirms publication only.
 
 ## Build the hub image on GitHub
 

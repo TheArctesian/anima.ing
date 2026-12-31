@@ -19,7 +19,10 @@ afterEach(async () => {
 });
 
 function button(label: string): HTMLButtonElement {
-  const found = [...document.querySelectorAll('button')].find((element) => element.textContent.trim() === label);
+  const found = [...document.querySelectorAll('button')].find(element => {
+    const active = element.querySelector('[aria-hidden="false"]') ?? element;
+    return active.textContent.trim() === label;
+  });
   if (found === undefined) throw new Error(`Missing button ${label}`);
   return found;
 }
@@ -141,8 +144,15 @@ it('H88 re-reads an existing exact receipt, then preserves the reported counts u
   await settle();
   expect(document.body.textContent).toContain('The latest state of this receipt is unavailable.');
   expect(document.body.textContent).not.toContain('wrong-receipt');
-  button('Check again').click();
+  const retry = button('Check again');
+  retry.click();
+  flushSync();
+  expect(button('Reading receipt')).toBe(retry);
+  expect(document.body.textContent).not.toContain('Check it again.');
+  expect(retry.getAttribute('aria-busy')).toBe('true');
+  retry.click();
   await settle();
+  expect(button('Check again')).toBe(retry);
   expect(document.body.textContent).toContain('The latest state of this receipt is unavailable.');
   button('Check again').click();
   await settle();

@@ -1,6 +1,7 @@
 mod limits;
 pub(crate) mod rfb;
 mod sign_in;
+mod viewer;
 
 use anima_gateway::screen::{Area, BYTES_PER_PIXEL, Screen};
 use anima_gateway::vnc::{Device, Event, Malformed, requests};

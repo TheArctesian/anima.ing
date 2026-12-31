@@ -87,7 +87,7 @@ pub fn install_user_engine(file: &Path, engine: &UserEngine<'_>) -> Result<(), U
         accepted_user: engine.user,
         set_on_at,
     }
-    .settings_text();
+    .settings_text(false);
     read(&text)?;
     let folder = file.parent().ok_or(UserSetupError::Folder)?;
     let metadata = folder.symlink_metadata()?;

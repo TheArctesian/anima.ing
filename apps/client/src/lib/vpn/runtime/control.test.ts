@@ -66,6 +66,19 @@ it('resumes only the paused node after the deadline', async () => {
   shell.stop();
 });
 
+it('names the operator only for a connection from the tray', async () => {
+  mock.devices.mockResolvedValue({ ok: true, value: peers() });
+  mock.changeExit.mockResolvedValue(connected);
+  mock.requestExit.mockResolvedValue('offer');
+  await start(hub, idle, () => false, 'tray');
+  expect(mock.changeExit).toHaveBeenLastCalledWith('connect', 'offer', expect.objectContaining({ startedBy: 'operator' }));
+  write(origin, '.resume', 'tokyo');
+  for (const mode of ['quick', 'resume'] as const) {
+    expect(await start(hub, idle, () => false, mode)).toBe(true);
+    expect(mock.changeExit).toHaveBeenLastCalledWith('connect', 'offer', expect.not.objectContaining({ startedBy: 'operator' }));
+  }
+});
+
 it('waits for the exact new rental outside the VPN page', async () => {
   mock.devices.mockResolvedValue({ ok: true, value: peers() });
   mock.changeExit.mockResolvedValue(connected);

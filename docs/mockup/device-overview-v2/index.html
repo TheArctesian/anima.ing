@@ -846,5 +846,42 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 7, dark, 680 px (task W5 of projects-and-builds-plan.md; USE-004, USE-008, ROU-006): the card "Work" in the side column of the tab Overview, below About, for a device whose metrics come from its daemon. It says that the daemon takes work from the hub (USE-008). "Takes work" is the switch in the hub; "Only work that names it" is the exclusion. The line under "Takes work" says what the machine does now: on; off at the machine, which the hub cannot set on; held off by the hub after failed work, with the end of the hold; or not asked yet, where the exclusion cannot be set. Drawn by an agent on 2026-12-05, not approved by the operator.</figcaption>
 </figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 400px; padding: var(--space-6); background: var(--surface-base)">
+  <section class="card" aria-label="Agents">
+    <div class="pane-head"><span class="label">Agents</span></div>
+    <p class="note" style="padding: 0 var(--space-4) var(--space-3)">Threads of an agent start here after you confirm its terms once.</p>
+    <div class="setrow"><div><b style="font-weight: 500">Claude Code</b> <span class="note">Confirmed</span><p>Restricted by its terms · <a href="#">Anthropic’s terms</a>, checked 29 Nov 2026</p></div><button class="btn ghost">Withdraw</button></div>
+    <div class="setrow"><div><b style="font-weight: 500">Codex</b> <span class="note">Not confirmed</span><p>Restricted by its terms · <a href="#">OpenAI’s terms</a>, checked 29 Nov 2026</p></div><button class="btn ghost">Confirm</button></div>
+    <div class="setrow"><div><b style="font-weight: 500">Grok</b> <span class="note">Not confirmed</span><p>Allowed by its terms · <a href="#">xAI’s terms</a>, checked 29 Nov 2026</p></div><button class="btn ghost">Confirm</button></div>
+  </section>
+</div>
+<figcaption>Frame 8, dark, 400 px (task TH157 of agent-threads.md; BOT-038, THR-233): the card "Agents" in the side column of the tab Overview, below About, for a device whose metrics come from its daemon. Each agent has the verdict of its vendor terms, the day of the check and a link. "Confirm" opens the one-time confirmation; "Withdraw" takes it back. Drawn by an agent on 2026-12-27, not approved by the operator.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 680px; padding: var(--space-6); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; background: var(--surface-base)">
+  <section class="card" aria-label="Machine check">
+    <div class="pane-head"><span class="label">Machine check</span></div>
+    <p class="note" style="padding: 0 var(--space-4) var(--space-3)">Checked 4 min ago.</p>
+    <div class="setrow"><div><b style="font-weight: 500">Docker</b></div><span style="color: var(--status-down-text)">Problem</span><span style="inline-size: 40px"><a href="#">Help</a></span></div>
+    <div class="setrow"><div><b style="font-weight: 500">Agent sign-in</b></div><span style="color: var(--status-warning-text)">Could not check</span><span style="inline-size: 40px"><a href="#">Help</a></span></div>
+    <div class="setrow"><div><b style="font-weight: 500">Disk</b></div><span style="color: var(--status-up-text)">OK</span><span style="inline-size: 40px"></span></div>
+    <div class="setrow"><div><b style="font-weight: 500">Memory</b></div><span style="color: var(--status-up-text)">OK</span><span style="inline-size: 40px"></span></div>
+    <p class="note" style="padding: var(--space-3) var(--space-4)">For the reasons, open Settings on this device, then Diagnostics &amp; recovery.</p>
+  </section>
+  <section class="card" aria-label="Machine check">
+    <div class="pane-head"><span class="label">Machine check</span></div>
+    <p class="note" style="padding: 0 var(--space-4) var(--space-3)">Out of date. Last checked 3 h ago.</p>
+    <div class="setrow"><div><b style="font-weight: 500">Docker</b></div><span style="color: var(--status-warning-text)">Out of date</span><span style="inline-size: 40px"><a href="#">Help</a></span></div>
+    <div class="setrow"><div><b style="font-weight: 500">Disk</b></div><span style="color: var(--status-warning-text)">Out of date</span><span style="inline-size: 40px"><a href="#">Help</a></span></div>
+    <p class="note" style="padding: var(--space-3) var(--space-4)">For the reasons, open Settings on this device, then Diagnostics &amp; recovery.</p>
+  </section>
+  <section class="card" aria-label="Machine check">
+    <div class="pane-head"><span class="label">Machine check</span></div>
+    <p class="note" style="padding: 0 var(--space-4) var(--space-3)">This device has sent no checks. It sends them soon after it starts, if its Anima OS is new enough.</p>
+  </section>
+</div>
+<figcaption>Frame 9, dark, 680 px (AOS-048, OS3-R30, OD-AOS23 of spare-computer-os.md): the card "Machine check" in "Device details" of the tab Overview, above "OS updates", only for a device whose daemon is updated with Anima OS. Problems come first, then the checks that nobody could make, then OK. "Help" opens the support page of a check that is not OK. The device sends names and states only, so the card gives no reason and says where the reasons are. A report older than 30 minutes shows no OK. Drawn by an agent on 2026-12-29, not approved by the operator.</figcaption>
+</figure>
 </body>
 </html>

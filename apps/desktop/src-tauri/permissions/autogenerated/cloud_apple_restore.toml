@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cloud-apple-restore"
+description = "Enables the cloud_apple_restore command without any pre-configured scope."
+commands.allow = ["cloud_apple_restore"]
+
+[[permission]]
+identifier = "deny-cloud-apple-restore"
+description = "Denies the cloud_apple_restore command without any pre-configured scope."
+commands.deny = ["cloud_apple_restore"]

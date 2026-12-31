@@ -61,8 +61,13 @@ async fn th32_removing_a_target_during_authorization_prevents_spawn() {
     .unwrap();
     gate.release.notify_one();
     no_child(&hub, &folder, "refused").await;
-    // THR-129: the refusal at the start of the program leaves a line of the hub in the log.
-    refusal_line(&home, "hub start refused before the program started").await;
+    // THR-129: the refusal leaves a line of the hub in the log. The holder refuses at the start; when
+    // the grant (10 seconds at most) ended first, the runner prepares again and refuses by the policy.
+    let words = [
+        "hub start refused before the program started",
+        "hub start refused: target unavailable",
+    ];
+    refusal_line(&home, &words).await;
     serving.abort();
 }
 
@@ -98,7 +103,7 @@ pub(super) async fn no_child(hub: &Hub, folder: &std::path::Path, cause: &str) {
     assert_eq!(hub.0.lock().unwrap().refusal.as_deref(), Some(cause));
 }
 
-pub(super) async fn refusal_line(home: &anima_daemon::config::home::Home, word: &str) {
+pub(super) async fn refusal_line(home: &anima_daemon::config::home::Home, words: &[&str]) {
     let log = home.dir().join("threads").join("runner.log");
     tokio::time::timeout(Duration::from_secs(20), async {
         loop {
@@ -106,7 +111,7 @@ pub(super) async fn refusal_line(home: &anima_daemon::config::home::Home, word: 
             if text.lines().any(|line| {
                 line.contains(r#""kind":"refusal""#)
                     && line.contains(r#""source":"hub""#)
-                    && line.contains(word)
+                    && words.iter().any(|word| line.contains(word))
             }) {
                 return;
             }

@@ -2,6 +2,7 @@
 
 mod config;
 mod docker;
+mod link;
 mod systemd;
 
 use crate::fleet::{checks::probe::ProbeResult, ssh::CommandOutput};

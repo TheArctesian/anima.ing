@@ -1,0 +1,11 @@
+html,
+body {
+  margin: 0;
+  block-size: 100%;
+  overflow: hidden;
+  background: var(--surface-overlay);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+  user-select: none;
+}

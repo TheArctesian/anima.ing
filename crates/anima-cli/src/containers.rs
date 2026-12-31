@@ -1,5 +1,5 @@
 //! `anima containers`: the containers of a device, read through the hub's SSH link (HOST-001,
-//! HOST-013, HOST-017 to HOST-021, HOST-022, CMD-030).
+//! HOST-013, HOST-017 to HOST-021, HOST-022, CMD-030), and the skip of one update (HOST-056).
 
 pub mod actions;
 pub mod apply;
@@ -12,6 +12,7 @@ pub mod list;
 pub mod logs;
 pub mod networks;
 pub mod projects;
+pub mod skips;
 pub mod storage;
 pub(crate) mod summary;
 pub mod updates;
@@ -42,8 +43,10 @@ pub enum ContainerCommand {
     /// the project (its folder and files on the device).
     Projects(projects::ProjectsArgs),
     /// Show for each container whether its public registry has a newer image for its tag.
-    /// Anima updates nothing.
+    /// Anima updates nothing. A skipped update shows as skipped.
     Updates(updates::UpdatesArgs),
+    #[command(flatten)]
+    Skips(skips::Command),
     /// Check the syntax of a Compose file (`-` for standard input). No device is reached.
     /// It is a check of the syntax only: it does not say that a machine accepts the file.
     /// The exit status is 1 when the file has an error.
@@ -72,6 +75,7 @@ impl ContainerCommand {
             Self::Networks(args) => args.run(invocation).await,
             Self::Projects(args) => args.run(invocation).await,
             Self::Updates(args) => args.run(invocation).await,
+            Self::Skips(command) => command.run(invocation).await,
             Self::CheckFile(args) => args.run(invocation).await,
             Self::FromRun(args) => args.run(invocation).await,
         }

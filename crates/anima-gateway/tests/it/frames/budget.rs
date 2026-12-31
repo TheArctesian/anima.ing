@@ -108,22 +108,25 @@ fn a_text_session_costs_the_client_at_most_twice_the_device_bytes() {
     let mut screen = Screen::new(720, 480).expect("a valid size");
     let mut client = Drawn::default();
     let mut device = Compress::new(Compression::default(), true);
-    let formats = Formats { jpeg: true };
+    let formats = Formats {
+        jpeg: true,
+        ..Formats::default()
+    };
 
     // Both sides pay once for the first window; it is not counted.
     screen.write(WINDOW, &window(&lines)).expect("inside");
-    send(&mut screen, &mut client, formats, 0);
+    send(&mut screen, &mut client, formats);
     device_bytes(&mut device, &window(&lines), WINDOW.height);
     let opening = client.wire_bytes;
 
     let mut from_device = 0;
-    for printed in 1..=60 {
+    for _ in 1..=60 {
         lines.remove(0);
         lines.push(line(&mut random));
         let rgb = window(&lines);
         from_device += device_bytes(&mut device, &rgb, WINDOW.height);
         screen.write(WINDOW, &rgb).expect("inside");
-        send(&mut screen, &mut client, formats, printed);
+        send(&mut screen, &mut client, formats);
     }
     assert_eq!(client.rgb, whole(&screen));
     let to_client = client.wire_bytes - opening;
@@ -140,9 +143,12 @@ fn a_line_from_a_device_that_scrolls_with_copyrect_costs_the_client_a_small_fixe
     let mut screen = Screen::new(720, 480).expect("a valid size");
     let mut client = Drawn::default();
     let mut device = Compress::new(Compression::default(), true);
-    let formats = Formats { jpeg: true };
+    let formats = Formats {
+        jpeg: true,
+        ..Formats::default()
+    };
     screen.write(WINDOW, &window(&lines)).expect("inside");
-    send(&mut screen, &mut client, formats, 0);
+    send(&mut screen, &mut client, formats);
     device_bytes(&mut device, &window(&lines), WINDOW.height);
     let opening = client.wire_bytes;
 
@@ -157,7 +163,7 @@ fn a_line_from_a_device_that_scrolls_with_copyrect_costs_the_client_a_small_fixe
         ..WINDOW
     };
     let mut from_device = 0;
-    for printed in 1..=60 {
+    for _ in 1..=60 {
         lines.remove(0);
         lines.push(line(&mut random));
         let rgb = window(&lines);
@@ -168,7 +174,7 @@ fn a_line_from_a_device_that_scrolls_with_copyrect_costs_the_client_a_small_fixe
             .move_area(all_but_first, WINDOW.x, WINDOW.y)
             .expect("inside");
         screen.write(last, new_line).expect("inside");
-        send(&mut screen, &mut client, formats, printed);
+        send(&mut screen, &mut client, formats);
     }
     assert_eq!(client.rgb, whole(&screen));
     let to_client = client.wire_bytes - opening;

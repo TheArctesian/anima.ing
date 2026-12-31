@@ -55,7 +55,7 @@ impl WorkspaceSignIn for Sender {
             .await
             .map_err(|_| ())?
             .into_iter()
-            .find(|s| s.program == program && s.device == source)
+            .find(|s| s.program == program && s.device == Some(source))
             .ok_or(())?;
         let vault = schema_dependency::<Vault>(ctx).map_err(|_| ())?;
         let copy = runner::start_sign_in(pool, vault, program)

@@ -19,7 +19,7 @@ pub mod widening;
 
 use crate::auth::documents::{Me, me};
 use crate::failure::Failure;
-use crate::hub::{Token, TokenKind};
+use crate::hub::TokenKind;
 use crate::invocation::Invocation;
 use crate::shortening::commands::ShorteningCommand;
 use crate::shortening::{Shortening, remove_old_of_each_hub};
@@ -54,14 +54,14 @@ enum McpCommand {
     Shortening(ShorteningCommand),
 }
 
-/// The flags at start, for this run only. They only narrow the saved states, except that
-/// `--allow-write` allows change tools that have no saved state (MCP-015).
+/// The flags at start, for this run only. They only narrow the saved states (MCP-015).
 #[derive(Debug, Default, clap::Args)]
 struct StartFlags {
     /// List only the tools of these sets, comma separated.
     #[arg(long, value_enum, value_delimiter = ',')]
     toolsets: Option<Vec<ToolSet>>,
-    /// Allow the change tools with no saved state: in every set, or in the sets named.
+    /// Limit the change tools with no saved state to the sets named. With no set it changes
+    /// nothing: they are allowed already.
     #[arg(long, value_enum, value_delimiter = ',', num_args = 0.., conflicts_with = "read_only")]
     allow_write: Option<Vec<ToolSet>>,
     /// Turn every change tool off, whatever is saved.
@@ -93,9 +93,9 @@ impl McpArgs {
 async fn start(flags: StartFlags, invocation: &Invocation) -> Result<(), Failure> {
     let permissions = saved(invocation)?;
     // Every request declares an AI agent, the `me` check too (LOG-016).
-    let hub = invocation.hub()?.declaring_agent();
+    let hub = invocation.lasting_hub()?.declaring_agent();
     hub.run::<Me>(me::Variables).await?;
-    let token = hub.token().map_or(TokenKind::Login, Token::kind);
+    let token = hub.token().map_or(TokenKind::Login, |token| token.kind());
     let held = match token {
         TokenKind::ApiKey => key_permissions::held(&hub).await?,
         TokenKind::Login => Vec::new(),

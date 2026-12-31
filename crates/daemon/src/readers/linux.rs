@@ -41,7 +41,7 @@ const LSBLK_OLD: FixedCommand = FixedCommand {
 
 pub async fn reading() -> Reading {
     let files = files::now().await;
-    let disks = match DF.run().await {
+    let disks = match DF.run_in_part().await {
         Ok(output) => Some(output),
         Err(error) => {
             tracing::debug!(%error, "df gave no reading");

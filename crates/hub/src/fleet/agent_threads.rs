@@ -1,20 +1,25 @@
 //! Thread summaries from enrolled devices (TH21), and of the runs of bots on the hub (TH193).
 
 pub(in crate::fleet) mod any_device;
+mod arrivals;
 pub mod graphql;
 pub(crate) mod handoffs;
 pub mod managed;
+pub(in crate::fleet) mod marks;
 mod model;
 pub mod provisioning;
 pub(in crate::fleet) mod remote;
 pub(crate) use remote::{HubPlace, MutationPace};
-mod question;
 pub mod sessions;
 mod store;
+pub mod terms;
 mod upload;
 
+pub use arrivals::Arrivals;
+pub(in crate::fleet) use model::LastTurn;
 pub(in crate::fleet) use upload::{append, append_on_hub};
 
+use chrono::{DateTime, Utc};
 use daemon_core::wire::{ThreadSummaries, ThreadSummariesReceipt};
 use sqlx::PgConnection;
 
@@ -28,19 +33,38 @@ pub(in crate::fleet) async fn record_announced(
     tx: &mut PgConnection,
     device: DeviceId,
     batch: Option<&ThreadSummaries>,
+    now: DateTime<Utc>,
 ) -> Result<Option<ThreadSummariesReceipt>, sqlx::Error> {
     let Some(batch) = batch else {
         return Ok(None);
     };
-    let count_revision = store::record_count(tx, device, batch).await?;
+    let count_revision = store::publication::record_count(tx, device, batch).await?;
     let mut summaries = Vec::with_capacity(batch.summaries.len());
     for row in &batch.summaries {
-        summaries.push(store::record_summary(tx, device, row).await?);
+        summaries.push(store::publication::record_summary(tx, device, row, now).await?);
     }
     Ok(Some(ThreadSummariesReceipt {
         count_revision,
         summaries,
     }))
+}
+
+/// Whether an agent thread on `device` works, or waits for a person. A state that the hub does
+/// not know counts as work.
+///
+/// # Errors
+/// Returns a store error if the threads cannot be read.
+pub async fn at_work(db: &sqlx::PgPool, device: DeviceId) -> Result<bool, sqlx::Error> {
+    store::at_work(db, device).await
+}
+
+/// Whether the Anima.ing of `device` can give a run the tools of the lead of a workstream (WKS-049), by
+/// its last offer.
+///
+/// # Errors
+/// Returns a store error if the offer cannot be read.
+pub async fn gives_lead_tools(db: &sqlx::PgPool, device: DeviceId) -> Result<bool, sqlx::Error> {
+    remote::tools::gives_lead_tools(db, device.into()).await
 }
 
 /// Whether "Threads may start here" (TH33) was on at the last claim of `device`, with `folder`
@@ -81,6 +105,30 @@ pub(in crate::fleet) async fn final_message(
     device: Option<DeviceId>,
 ) -> Result<Option<String>, sqlx::Error> {
     store::final_message(db, thread, device.map(Into::into)).await
+}
+
+/// The last turn of the thread `thread` of `device`: whether a run of a bot on a node ended, and how
+/// (THR-265, THR-270). `None` when the hub does not hold the thread.
+///
+/// # Errors
+/// Returns a store error if the thread cannot be read.
+pub(in crate::fleet) async fn last_turn(
+    db: &sqlx::PgPool,
+    thread: uuid::Uuid,
+    device: DeviceId,
+) -> Result<Option<LastTurn>, sqlx::Error> {
+    store::turns::last_turn(db, thread, device).await
+}
+
+/// Whether the thread had a turn, or is not idle.
+///
+/// # Errors
+/// Returns a store error if the thread cannot be read.
+pub(in crate::fleet) async fn began(
+    db: &sqlx::PgPool,
+    thread: uuid::Uuid,
+) -> Result<bool, sqlx::Error> {
+    store::turns::began(db, thread).await
 }
 
 /// The nodes that offer a start of `pair.program` for `pair.project` to `account` now, each once,
@@ -142,4 +190,52 @@ pub async fn sweep_remote(db: &sqlx::PgPool) -> Result<(), sqlx::Error> {
         remote::Error::Database(error) => error,
         _ => sqlx::Error::Protocol("remote thread sweep failed".to_owned()),
     })
+}
+
+/// Whether the launch on `device` still may run the thread that its holder reserved: the person took
+/// neither the sharing nor the device away, and no evidence says that the thread did not start. It
+/// takes no lock (the call of a lead, WKS-014).
+///
+/// # Errors
+/// Returns a store error if the launch cannot be read.
+pub(crate) async fn may_run(
+    db: impl sqlx::PgExecutor<'_>,
+    device: DeviceId,
+    launch_and_thread: (uuid::Uuid, uuid::Uuid),
+) -> Result<bool, sqlx::Error> {
+    remote::may_run(db, device, launch_and_thread).await
+}
+
+/// What a thread does now, as its last summary said.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Activity {
+    /// It has a turn. A state that the hub does not know counts as work, as in [`at_work`].
+    Works,
+    /// It has a request that only the person answers.
+    Asks,
+    /// It is idle or it stopped.
+    Rests,
+}
+
+/// The activity of each of `threads` that the hub has a summary of: the pieces of a workstream
+/// (WKS-006).
+///
+/// # Errors
+/// Returns a store error if the summaries cannot be read.
+pub(crate) async fn activity(
+    db: impl sqlx::PgExecutor<'_>,
+    threads: &[uuid::Uuid],
+) -> Result<std::collections::HashMap<uuid::Uuid, Activity>, sqlx::Error> {
+    let states = store::states(db, threads).await?;
+    Ok(states
+        .into_iter()
+        .map(|(thread, state)| {
+            let activity = match state.as_str() {
+                "needs_you" => Activity::Asks,
+                "idle" | "stopped" => Activity::Rests,
+                _ => Activity::Works,
+            };
+            (thread, activity)
+        })
+        .collect())
 }

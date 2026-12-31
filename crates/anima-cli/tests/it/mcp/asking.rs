@@ -56,6 +56,35 @@ async fn mcp_013_an_approved_call_reaches_the_hub_and_the_question_names_tool_an
 }
 
 #[tokio::test]
+async fn mcp_026_a_destructive_call_describes_itself_only_when_no_person_saw_it() {
+    for asks in [false, true] {
+        let hub = hub().await;
+        hub.answer(
+            "SessionEnd",
+            data(json!({ "endSession": session_row(Some("OPERATOR")) })),
+        );
+        hub.answer("RetentionList", data(json!({ "retention": [] })));
+        let desk = Desk::asking();
+        desk.save_permissions(&hub.origin, &json!({ "ask_destructive": asks }));
+        let (mut session, _) = desk.start(&hub, LOGIN_TOKEN, &[]).await;
+        session.approval = Some(json!({ "action": "accept", "content": { "approve": true } }));
+        session.tool("anima_retention_list", json!({})).await;
+        session
+            .tool("anima_session_end", json!({ "session": SESSION }))
+            .await;
+        assert_eq!(session.asked.len(), usize::from(asks));
+        session.finish().await;
+        let described: Vec<_> = (hub.seen().into_iter())
+            .filter_map(|seen| Some((seen.operation, seen.tool_call?)))
+            .collect();
+        let call = json!({ "tool": "anima_session_end", "client": "it",
+                           "arguments": [format!("session: \"{SESSION}\"")] });
+        let expected = vec![("SessionEnd".to_owned(), call)];
+        assert_eq!(described, if asks { vec![] } else { expected });
+    }
+}
+
+#[tokio::test]
 async fn mcp_013_a_declined_or_unchecked_or_failed_question_refuses_without_the_hub() {
     let hub = hub().await;
     let mut session = with_elicitation(&hub).await;

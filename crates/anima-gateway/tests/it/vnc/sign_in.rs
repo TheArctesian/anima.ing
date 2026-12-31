@@ -1,6 +1,6 @@
 use aes::cipher::{BlockCipherDecrypt as _, KeyInit as _};
 use anima_gateway::handshake::Credential;
-use anima_gateway::vnc::{Account, SignInError, offered};
+use anima_gateway::vnc::{Account, SignIn, SignInError, init, offered};
 use md5::{Digest as _, Md5};
 use num_bigint::BigUint;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _, DuplexStream, duplex};
@@ -33,6 +33,17 @@ fn counting(buffer: &mut [u8]) {
     for (at, byte) in buffer.iter_mut().enumerate() {
         *byte = u8::try_from(at % 251).expect("under 251") + 1;
     }
+}
+
+/// The sign-in, then the init exchange of a session whose picture the gateway draws.
+async fn open(
+    choice: SignIn,
+    device: &mut DuplexStream,
+    account: Account<'_>,
+    apple_server: bool,
+) -> Result<(usize, usize), SignInError> {
+    choice.sign_in(device, account, &mut counting).await?;
+    init(device, apple_server).await
 }
 
 async fn device(banner: &[u8; 12], types: &[u8]) -> (DuplexStream, DuplexStream) {
@@ -77,13 +88,12 @@ async fn a_device_without_a_sign_in_opens_and_gets_the_gateways_pixel_format() {
     let choice = offer.choose(false, false).expect("a method");
     assert_eq!(choice.needs(), []);
     accept(&mut device, 0).await;
-    let size = choice
-        .sign_in(&mut gateway, ACCOUNT, &mut counting)
+    let size = open(choice, &mut gateway, ACCOUNT, offer.apple_server())
         .await
         .expect("signed in");
     assert_eq!(size, (800, 600));
     // The chosen type, ClientInit (shared), SetPixelFormat, SetEncodings.
-    let bytes = sent(&mut device, 2 + 20 + 32).await;
+    let bytes = sent(&mut device, 2 + 20 + 40).await;
     assert_eq!(&bytes[..2], [1, 1]);
     assert_eq!(
         &bytes[2..22],
@@ -91,11 +101,14 @@ async fn a_device_without_a_sign_in_opens_and_gets_the_gateways_pixel_format() {
             0, 0, 0, 0, 32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 16, 8, 0, 0, 0, 0
         ]
     );
-    assert_eq!(&bytes[22..26], [2, 0, 0, 7]);
+    assert_eq!(&bytes[22..26], [2, 0, 0, 9]);
     let encodings = bytes[26..].as_chunks::<4>().0;
-    assert!(encodings.contains(&(-308_i32).to_be_bytes()));
+    let asked = |encoding: i32| encodings.contains(&encoding.to_be_bytes());
+    assert!(asked(-308));
+    // Updates without requests, paced by fences, so frames do not wait for a round trip each.
+    assert!(asked(-313) && asked(-312));
     // The pointer shape: without it a device draws its pointer into the screen and leaves old pointers there.
-    assert!(encodings.contains(&(-239_i32).to_be_bytes()));
+    assert!(asked(-239));
 }
 
 #[tokio::test]
@@ -107,8 +120,7 @@ async fn a_vnc_password_gives_the_answer_openssl_gives() {
     let challenge: [u8; 16] = std::array::from_fn(|at| u8::try_from(at).expect("under 16"));
     device.write_all(&challenge).await.expect("challenge");
     accept(&mut device, 0).await;
-    choice
-        .sign_in(&mut gateway, ACCOUNT, &mut counting)
+    open(choice, &mut gateway, ACCOUNT, offer.apple_server())
         .await
         .expect("signed in");
     // DES-ECB of the challenge under "secret12" with each key byte bit-reversed, from
@@ -122,8 +134,9 @@ async fn a_vnc_password_gives_the_answer_openssl_gives() {
     assert_eq!(bytes[1..17], expected);
     assert_eq!(bytes[38..42], [2, 0, 0, 9]);
     let encodings = bytes[42..].as_chunks::<4>().0;
-    assert!(encodings.contains(&0x44d_i32.to_be_bytes()));
-    assert!(encodings.contains(&0x451_i32.to_be_bytes()));
+    let asked = |encoding: i32| encodings.contains(&encoding.to_be_bytes());
+    // Apple's two display encodings, and no updates without requests.
+    assert!(asked(0x44d) && asked(0x451) && !asked(-313));
 }
 
 #[tokio::test]
@@ -142,8 +155,7 @@ async fn apples_method_carries_the_account_to_a_device_that_can_read_it() {
         .await
         .expect("the opening");
     accept(&mut device, 0).await;
-    choice
-        .sign_in(&mut gateway, ACCOUNT, &mut counting)
+    open(choice, &mut gateway, ACCOUNT, offer.apple_server())
         .await
         .expect("signed in");
 
@@ -249,10 +261,7 @@ async fn a_peer_that_is_not_a_vnc_server_of_version_3_8_is_refused() {
     ));
 }
 
-async fn apple_answer_to(
-    opening: &[u8],
-    account: Account<'_>,
-) -> Result<(usize, usize), SignInError> {
+async fn apple_answer_to(opening: &[u8], account: Account<'_>) -> Result<(), SignInError> {
     let (mut gateway, mut device) = device(b"RFB 003.008\n", &[30]).await;
     let offer = offered(&mut gateway).await.expect("offered");
     let choice = offer.choose(true, true).expect("a method");
@@ -315,12 +324,9 @@ async fn a_screen_with_no_width_is_refused() {
         .write_all(&[0; 20])
         .await
         .expect("pixel format and name");
+    let choice = offer.choose(false, false).expect("no sign-in required");
     assert!(matches!(
-        offer
-            .choose(false, false)
-            .expect("no sign-in required")
-            .sign_in(&mut gateway, ACCOUNT, &mut counting)
-            .await,
+        open(choice, &mut gateway, ACCOUNT, false).await,
         Err(SignInError::BadNumbers)
     ));
 }

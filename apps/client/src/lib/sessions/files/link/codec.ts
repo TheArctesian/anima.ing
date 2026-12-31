@@ -11,8 +11,8 @@ export const FRAME_MAX_BYTES = 65_536;
 export const ENTRIES_MAX = 10_000;
 
 /** Why the hub refused a request (K4 §9 `refused.reason`). */
-export type Refusal = 'DOWNLOAD_OFF' | 'UPLOAD_OFF' | 'NOT_FOUND' | 'DENIED' | 'EXISTS';
-const REFUSALS: readonly string[] = ['DOWNLOAD_OFF', 'UPLOAD_OFF', 'NOT_FOUND', 'DENIED', 'EXISTS'] satisfies Refusal[];
+export type Refusal = 'DOWNLOAD_OFF' | 'UPLOAD_OFF' | 'NOT_FOUND' | 'DENIED' | 'EXISTS' | 'NAME_NOT_ALLOWED';
+const REFUSALS: readonly string[] = ['DOWNLOAD_OFF', 'UPLOAD_OFF', 'NOT_FOUND', 'DENIED', 'EXISTS', 'NAME_NOT_ALLOWED'] satisfies Refusal[];
 
 /** What a directory entry is; the hub lists no other kinds (K4 §9). */
 export type EntryKind = 'file' | 'dir' | 'link';

@@ -1,14 +1,15 @@
 //! Disposable tests of task H182 (H105 to H107, R-849, R-869, K10 Sections 6.4.8 and 6.4.10).
-//! They test a model, not the applications program: a synthetic engine (`engine.rs`) with the
-//! Docker facts D1 to D3 and D5 of the review record (D4 is assumed), and the proposed checks P1
-//! and P2 and the R-849 count (`proposal.rs`). A purge that the model does not refuse runs the
-//! real pure planner `work::removal::removed` on the model. They run no Docker and write no disk.
-//! The review record `docs/research/hosting/h182-storage-safety.md` gives each assumption and
-//! what these tests do not prove. Delete these tests when the tests of the real checks land (T2
-//! and T3 of the record). `src/tests/pruning.rs` and `src/tests/removing.rs` test the planners.
+//! Most of them test a model, not the applications program: a synthetic engine (`engine.rs`)
+//! with the Docker facts D1 to D3 and D5 of the review record (D4 is assumed), and the proposed
+//! checks P1 to P3 and the R-849 count (`proposal.rs`). The cleanup tests and the purge tests
+//! also run the real pure planners `work::prune::pruned` and `work::removal::removed`, and the
+//! purge tests run the Docker commands of a real plan on the model. They run no Docker and write
+//! no disk. The review record `docs/research/hosting/h182-storage-safety.md` gives each
+//! assumption and what these tests do not prove. Delete these tests when the tests of the real
+//! checks land (T2, T3 and T6 of the record).
 
-#[path = "storage_safety/attaching.rs"]
-mod attaching;
+#[path = "storage_safety/cleaning.rs"]
+mod cleaning;
 #[path = "storage_safety/engine.rs"]
 mod engine;
 #[path = "storage_safety/proposal.rs"]

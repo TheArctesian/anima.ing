@@ -26,6 +26,7 @@ use crate::model::load;
 use crate::model::machine_files::{self, MachineFileError};
 use crate::model::server::PORTS;
 use crate::model::supervise::{Servers, Shared};
+use crate::model::voice::{self, policy::Source};
 use crate::report;
 use crate::token_store::TokenStore;
 use crate::work_switch as switch;
@@ -206,9 +207,9 @@ impl ModelWork {
     }
 }
 
-async fn join_pool(pool: Option<JoinHandle<()>>) {
-    if let Some(pool) = pool {
-        let _ = pool.await;
+async fn join(tasks: [Option<JoinHandle<()>>; 4]) {
+    for task in tasks.into_iter().flatten() {
+        let _ = task.await;
     }
 }
 
@@ -227,6 +228,12 @@ async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receive
         Arc::clone(&node.loads),
         (hub.clone(), home.clone()),
         halted.clone(),
+    ));
+    let voice = tokio::spawn(voice::keep(
+        node.clone(),
+        Source::hub(hub.clone()),
+        home.clone(),
+        (SERVERS_EVERY, halted.clone()),
     ));
     let mut ticks = interval(CLAIM_ON);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Skip);
@@ -249,9 +256,7 @@ async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receive
             () = claim(&mut node, &hub) => {}
         }
     }
-    let _ = check.await;
-    let _ = loads.await;
-    join_pool(pool).await;
+    join([Some(check), Some(loads), Some(voice), pool]).await;
     node.servers.lock().await.stop_all().await;
 }
 

@@ -1,8 +1,10 @@
 //! A hub loopback port that carries to one port of a computer on the link, for guacd, which
 //! cannot reach a link address (HMD-048); the computer still decides which ports are open (HMD-049).
 //!
-//! Any program on the hub's server can connect while the port lives: a hub with a link is its
-//! server's only user (`anima-local-hub`), and the far end has its own sign-in.
+//! The port carries only a connection from a socket of the hub's own OS user, as the gateway that
+//! `anima-local-hub` starts is (SF-457): on a computer with more than one user, another user
+//! cannot reach the computer through it. That check is on Linux only; on macOS and Windows any
+//! program of the computer can connect while the port lives, and the far end has its own sign-in.
 
 use std::{
     io,
@@ -16,6 +18,8 @@ use tokio::{
 };
 
 use super::{AddressPolicy, connect, on_link};
+
+mod owner;
 
 #[derive(Debug)]
 pub struct LinkPort {
@@ -34,7 +38,7 @@ impl LinkPort {
         }
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
         let local = listener.local_addr()?;
-        let carrying = tokio::spawn(carry_all(listener, policy.clone(), target));
+        let carrying = tokio::spawn(carry_all(listener, local, policy.clone(), target));
         Ok(Some(Self { local, carrying }))
     }
 
@@ -51,14 +55,25 @@ impl Drop for LinkPort {
     }
 }
 
-async fn carry_all(listener: TcpListener, policy: AddressPolicy, target: SocketAddr) {
+/// Carries each connection to `port` from a loopback address until the port is dropped.
+async fn carry_all(
+    listener: TcpListener,
+    port: SocketAddr,
+    policy: AddressPolicy,
+    target: SocketAddr,
+) {
     let mut carried = JoinSet::new();
     loop {
         tokio::select! {
             accepted = listener.accept() => {
                 let Ok((local, peer)) = accepted else { return };
                 if peer.ip().is_loopback() {
-                    carried.spawn(carry(local, policy.clone(), target));
+                    let policy = policy.clone();
+                    carried.spawn(async move {
+                        if let Some(local) = of_hub_user(local, peer, port).await {
+                            carry(local, policy, target).await;
+                        }
+                    });
                 }
             }
             Some(_) = carried.join_next(), if !carried.is_empty() => {}
@@ -66,7 +81,25 @@ async fn carry_all(listener: TcpListener, policy: AddressPolicy, target: SocketA
     }
 }
 
+/// `local` when its client end at `peer` is a socket of the hub's user. A connection of a
+/// different user is closed first and then logged, with no address (LOG-007).
+async fn of_hub_user(local: TcpStream, peer: SocketAddr, port: SocketAddr) -> Option<TcpStream> {
+    if owner::of_hub_user(peer, port).await {
+        return Some(local);
+    }
+    drop(local);
+    tracing::warn!(
+        domain = "sessions",
+        "a connection to the hub's port of a link session is not of the hub's user; it is closed"
+    );
+    None
+}
+
 async fn carry(mut local: TcpStream, policy: AddressPolicy, target: SocketAddr) {
+    // Small screen updates go out at once; the option fails only on a broken connection.
+    if local.set_nodelay(true).is_err() {
+        return;
+    }
     if let Ok(mut far) = connect(&policy, target).await {
         let _ended = copy_bidirectional(&mut local, &mut far).await;
     }

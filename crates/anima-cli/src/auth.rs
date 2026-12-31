@@ -16,9 +16,10 @@ pub mod token_store;
 use serde::Serialize;
 
 use crate::failure::Failure;
-use crate::hub::{Code, HubError, Origin, Token, TokenKind};
+use crate::hub::{Code, HubError, Origin, TokenKind};
 use crate::invocation::{Invocation, TokenSource};
-use crate::output::{Cell, Table};
+use crate::output::{Cell, Phrase, Table};
+use crate::prompt::{Answer, Choice, Prompter};
 use documents::{Logout, Me, logout, me};
 
 #[derive(Debug, clap::Subcommand)]
@@ -116,20 +117,46 @@ fn destination(
     if with_token || invocation.explicit_hub() {
         return invocation.origin().map(Destination::Hub);
     }
-    let choice = invocation.prompter.ask(
+    let address = if invocation.prompter.draws() {
+        let mut terminal = invocation.prompter.hide("Sign in", HUB_FLAGS)?;
+        match terminal.choose(Choice::new("Sign in with", WAYS))? {
+            0 => return Ok(Destination::Hosted),
+            _ => terminal.ask("Hub address")?,
+        }
+    } else {
+        match ask_in_words(invocation.prompter)? {
+            None => return Ok(Destination::Hosted),
+            Some(address) => address,
+        }
+    };
+    let origin = Origin::parse(&address).map_err(|error| Failure::Usage {
+        message: error.to_string(),
+        hint: None,
+    })?;
+    Ok(Destination::Hub(origin))
+}
+
+const HUB_FLAGS: &str = "--hosted or --hub";
+const WAYS: &[Answer] = &[
+    Answer {
+        label: "Anima account",
+        about: "Approve in your browser at anima.ing",
+    },
+    Answer {
+        label: "A hub of your own",
+        about: "Enter the address of a hub you run",
+    },
+];
+
+/// For a terminal that cannot draw a list: the address of the person's own hub, or none for an Anima account.
+fn ask_in_words(prompter: Prompter) -> Result<Option<String>, Failure> {
+    let choice = prompter.ask(
         "Sign in: 1) Anima account  2) A hub of your own [1]",
-        "--hosted or --hub",
+        HUB_FLAGS,
     )?;
     match choice.as_str() {
-        "" | "1" => Ok(Destination::Hosted),
-        "2" => {
-            let address = invocation.prompter.ask("Hub address", "--hub")?;
-            let origin = Origin::parse(&address).map_err(|error| Failure::Usage {
-                message: error.to_string(),
-                hint: None,
-            })?;
-            Ok(Destination::Hub(origin))
-        }
+        "" | "1" => Ok(None),
+        "2" => prompter.ask("Hub address", "--hub").map(Some),
         _ => Err(Failure::Usage {
             message: "Choose 1 or 2.".to_owned(),
             hint: None,
@@ -175,10 +202,11 @@ async fn sign_in(
         config.save(invocation.config_dir()?)?;
     }
     let kind = signed_in.token.kind().describe();
-    invocation.output.note(&format!(
-        "Signed in to {origin} as {} with {kind}.",
-        signed_in.username
-    ));
+    invocation.output.done(
+        Phrase::from(&format!("Signed in to {origin} as "))
+            .strong(&signed_in.username)
+            .plain(&format!(" with {kind}.")),
+    );
     if invocation.has_token_variable() {
         invocation
             .output
@@ -190,7 +218,7 @@ async fn sign_in(
 async fn take_from_app(invocation: &Invocation, app_session: bool) -> Result<(), Failure> {
     let adopted = adopt::adopt_session(invocation, app_session).await?;
     let origin = invocation.origin()?;
-    invocation.output.note(&format!(
+    invocation.output.done(&format!(
         "Signed in to {origin} as {} with the sign-in of the Anima.ing application. The current context is {}.",
         adopted.username,
         adopt::APP_CONTEXT
@@ -206,7 +234,7 @@ async fn sign_out(invocation: &Invocation, forget_on_error: bool) -> Result<(), 
         store.delete(&origin)?;
         invocation
             .output
-            .note(&format!("Local sign-in is cleared for {origin}."));
+            .done(&format!("Local sign-in is cleared for {origin}."));
         return Ok(());
     };
     let kind = token.kind();
@@ -228,7 +256,7 @@ async fn sign_out(invocation: &Invocation, forget_on_error: bool) -> Result<(), 
         }
     }
     store.delete(&origin)?;
-    invocation.output.note(&format!("Signed out of {origin}."));
+    invocation.output.done(&format!("Signed out of {origin}."));
     if kind == TokenKind::ApiKey {
         invocation
             .output
@@ -243,7 +271,7 @@ async fn status(invocation: &Invocation) -> Result<(), Failure> {
     let status = Status {
         hub: hub.origin().as_text(),
         operator: answer.me,
-        token_kind: hub.token().map_or(TokenKind::Login, Token::kind),
+        token_kind: hub.token().map_or(TokenKind::Login, |token| token.kind()),
         token_source: source,
     };
     invocation.output.data(&status, |status| {

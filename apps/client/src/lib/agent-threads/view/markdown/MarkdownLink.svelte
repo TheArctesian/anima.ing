@@ -19,7 +19,7 @@
 </script>
 
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- parsed, absolute HTTP(S) destination -->
-<a {href} {title} target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" onclick={openLink} onauxclick={openLink}>{text}</a>{#if failedLink === href}<span role="status"> The system browser could not open the link.</span>{/if}
+<a {href} {title} target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" onclick={openLink} onauxclick={openLink}>{text}</a>{#if failedLink === href}<span role="status">The system browser could not open the link.</span>{/if}
 
 <style>
   a {
@@ -27,6 +27,12 @@
     overflow-wrap: anywhere;
     text-decoration: underline;
     text-underline-offset: 0.15em;
+  }
+
+  [role='status'] {
+    display: block;
+    margin-block-start: var(--space-1);
+    color: var(--status-down-text);
   }
 
   a:focus-visible {

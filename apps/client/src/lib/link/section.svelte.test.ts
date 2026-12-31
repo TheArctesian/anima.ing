@@ -8,7 +8,7 @@ import { timeText } from './devices';
 import InviteCode from './InviteCode.svelte';
 import LinkDevicesSection from './LinkDevicesSection.svelte';
 
-vi.mock('$lib/hub/context', () => ({ useHub: () => ({ request: vi.fn(), address: { origin: 'http://127.0.0.1:4000' } }) }));
+vi.mock('$lib/hub/context', () => ({ useHub: () => ({ request: vi.fn().mockResolvedValue({ ok: true, value: { updates: { hubVersion: '0.8.1' } } }), address: { origin: 'http://127.0.0.1:4000' } }) }));
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
   animate: (await import('$lib/motion/engine.fixture')).fakeRun,
@@ -78,6 +78,16 @@ it('FRN-009, LNK-006: the section lists each device with its key, path and expir
     ['laptop', 'ab12-cd34', 'Relayed through fra'],
     ['phone', 'ef56-7890', 'Direct'],
   ]);
+});
+
+it('LNK-019: the row of a device shows its bytes; a hub that does not count them shows no row for them', async () => {
+  const counted: LinkDevice = { ...LAPTOP, sentBytes: 3_145_728, receivedBytes: 2048 };
+  const target = await open(fakeApi([{ ok: true, value: [counted, PHONE] }]));
+  const traffic = [...target.querySelectorAll('li[aria-label]')].map((row) => {
+    const term = [...row.querySelectorAll('dt')].find((dt) => dt.textContent === 'Traffic');
+    return term?.nextElementSibling?.textContent ?? null;
+  });
+  expect(traffic).toEqual(['3.0 MiB sent, 2.0 KiB received', null]);
 });
 
 it('FRN-009: a hub with no link (UNAVAILABLE) shows no section at all', async () => {
@@ -175,4 +185,15 @@ it('HMD-083: a hub older than the read shows its devices and no relay; another f
   expect(target.querySelector('[role="alert"]')?.textContent).toBe("Can't load the link's relay.");
   click('Retry');
   expect(api.relay).toHaveBeenCalledTimes(2);
+});
+
+it('distinguishes an unsupported device list from a lost connection and clears the guidance on retry', async () => {
+  const target = await open(fakeApi([{ ok: false, error: { code: 'unserved', message: 'Older hub' } }, { ok: true, value: [] }]));
+  expect(target.textContent).toContain('The hub answered');
+  expect(target.textContent).toContain('Hub 0.8.1');
+  expect(target.textContent).toContain('Ask the hub owner');
+  click('Retry');
+  await settle();
+  expect(target.textContent).toContain('No devices yet.');
+  expect(target.textContent).not.toContain('Hub 0.8.1');
 });

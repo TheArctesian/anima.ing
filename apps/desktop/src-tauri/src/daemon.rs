@@ -19,7 +19,7 @@ pub(crate) mod manage_applications;
 pub(crate) mod placement;
 mod removal;
 mod request;
-mod run;
+pub(crate) mod run;
 #[cfg(unix)]
 mod signature;
 #[cfg(target_os = "macos")]
@@ -53,6 +53,8 @@ use zeroize::Zeroizing;
 use crate::user_folders::Channel;
 #[cfg(unix)]
 pub use at_start::{Notices, update_at_start};
+#[cfg(unix)]
+use daemon_core::unix_accounts::private_group;
 pub use error::DaemonError;
 pub use installing::Installing;
 use request::{EnrolmentCode, HubOrigin};
@@ -122,7 +124,7 @@ fn install_here(
         deadline: limits.install,
         stop: limits.stop,
     };
-    run::run(&install).map_err(|error| DaemonError::of_run(error, DaemonError::Install))?;
+    run::run(&install).map_err(DaemonError::of_install)?;
     Ok(installed)
 }
 
@@ -156,7 +158,7 @@ pub(crate) fn this_user() -> User {
     let group = fs::read_to_string(GROUP).ok();
     User {
         uid,
-        private_group: trust::private_group(uid, passwd.as_deref(), group.as_deref()),
+        private_group: passwd.and_then(|passwd| private_group(uid, &passwd, group.as_deref())),
     }
 }
 
@@ -324,7 +326,11 @@ pub async fn daemon_install<R: Runtime>(
 ) -> Result<(), DaemonError> {
     let result = install(&webview, &installing, Zeroizing::new(code), &origin).await;
     match &result {
-        Ok(()) => log::info!("the daemon was installed on this computer"),
+        Ok(()) => {
+            log::info!("the daemon was installed on this computer");
+            #[cfg(unix)]
+            at_start::repaired(&webview);
+        }
         Err(error) => log::warn!("the daemon was not installed: {}", error.code()),
     }
     result

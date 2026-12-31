@@ -14,7 +14,7 @@ use std::{
 
 use anima_runner_channel::{
     message::{
-        RunState,
+        Code, RunState,
         from_hub::{Command, Git, Payload},
         from_runner::Events,
     },
@@ -24,9 +24,16 @@ use tokio::{sync::mpsc, time::Instant};
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
-use super::super::{Error, runner::channel::RunReport, store::runs as stored};
+use super::super::{
+    Error,
+    model::{RunReason, RunResult},
+    pauses,
+    runner::channel::RunReport,
+    store::runs as stored,
+};
 use super::{
     Running, choice,
+    ending::{self, Facts},
     forge::PushToken,
     reply::{self, Ended},
     thread,
@@ -42,36 +49,26 @@ pub(super) struct Followed {
     pub token: PushToken,
 }
 
-/// How a run ended.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct End {
-    /// The runner refused its start.
-    pub refused: bool,
-    /// The runner reported the outcome `succeeded` (K12 Section 7.6): only then is its final
-    /// message the reply (THR-270).
-    pub succeeded: bool,
-}
-
 /// What a report does to the run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Step {
+enum Step {
     Go,
-    End(End),
+    End(RunReason),
 }
 
 /// The step of one report; `None` is the end of the feed. An `events` batch is written and
 /// acknowledged here.
-pub(super) async fn step(running: &Running, run: Uuid, report: Option<RunReport>) -> Step {
+async fn step(running: &Running, run: Uuid, report: Option<RunReport>) -> Step {
     match report {
-        None | Some(RunReport::Lost) => Step::End(End::default()),
-        Some(RunReport::Ended(ended)) => Step::End(End {
-            refused: ended.result.outcome.as_str() == "refused",
-            succeeded: ended.result.outcome.as_str() == "succeeded",
-        }),
-        Some(RunReport::State(state)) if state.state == RunState::Refused => Step::End(End {
-            refused: true,
-            succeeded: false,
-        }),
+        None | Some(RunReport::Lost) => Step::End(RunReason::RunnerLost),
+        Some(RunReport::Ended(ended)) => Step::End(ending::reason(Facts::RunnerEnded {
+            outcome: ended.result.outcome.as_str(),
+            cause: ended.result.cause.as_ref().map(Code::as_str),
+        })),
+        Some(RunReport::State(state)) if state.state == RunState::Refused => {
+            let cause = state.cause.as_ref().map(Code::as_str);
+            Step::End(ending::reason(Facts::RunnerRefused(cause)))
+        }
         Some(RunReport::Events(events)) => {
             keep(running, run, events).await;
             Step::Go
@@ -83,7 +80,7 @@ pub(super) async fn step(running: &Running, run: Uuid, report: Option<RunReport>
 /// Writes one batch of events as entries of the thread of `run`, then acknowledges it. A batch
 /// that the database did not take is not acknowledged: the runner keeps it and sends it again.
 pub(super) async fn keep(running: &Running, run: Uuid, events: Events) {
-    match thread::keep(running, run, events).await {
+    match thread::keep((&running.pool, &running.arrivals), run, events).await {
         Ok(kept) => acknowledge(running, run, kept),
         Err(error) => {
             tracing::warn!(job = "bot_runs", %error, "the events of a run were not stored");
@@ -110,7 +107,7 @@ pub(super) async fn follow(
     mut reports: mpsc::Receiver<RunReport>,
 ) {
     let end = watch(&running, &mut run, &mut reports).await;
-    let released = match settle(&running, &run, end.refused).await {
+    let released = match settle(&running, &run, end).await {
         Ok(released) => released,
         Err(error) => {
             tracing::warn!(job = "bot_runs", %error, "the end of a run was not recorded");
@@ -123,7 +120,8 @@ pub(super) async fn follow(
         .remove(&run.run);
     let (bot, id) = (run.bot, run.run);
     running.forge.revoke(run.token).await;
-    if released && end.succeeded {
+    // Only the final message of a run that succeeded is its reply (THR-270).
+    if released && end.result() == RunResult::Succeeded {
         let ended = Ended {
             bot,
             run: id,
@@ -139,7 +137,7 @@ async fn watch(
     running: &Running,
     run: &mut Followed,
     reports: &mut mpsc::Receiver<RunReport>,
-) -> End {
+) -> RunReason {
     let mut renew_at = Instant::now() + choice::renew_in(run.token.expires_at, running.clock.now());
     loop {
         tokio::select! {
@@ -200,14 +198,16 @@ fn git_of(token: &PushToken) -> Option<Git> {
     })
 }
 
-/// Clears the active run of the bot; a start that the runner refused gives its trigger back to
-/// the wait. Returns whether this call cleared it.
-async fn settle(running: &Running, run: &Followed, refused: bool) -> Result<bool, Error> {
+/// Clears the active run of the bot and ends its record with `end`; a start that the runner refused
+/// gives its trigger back to the wait. Returns whether this call cleared it.
+async fn settle(running: &Running, run: &Followed, end: RunReason) -> Result<bool, Error> {
+    let now = running.clock.now();
     let mut tx = running.pool.begin().await?;
-    if refused {
+    if end.result() == RunResult::Refused {
         stored::unstarted(&mut tx, run.trigger).await?;
     }
-    let released = stored::release(&mut *tx, run.bot, run.run).await?;
+    let ended = ((run.bot, run.run), end);
+    let released = pauses::end_run(&mut tx, &running.bus, ended, now).await?;
     tx.commit().await?;
     Ok(released)
 }

@@ -114,7 +114,7 @@ impl Peer {
 
 pub fn ready(runs: &[(&str, &str)]) -> Value {
     json!({
-        "type": "ready", "protocol": 1, "runnerVersion": "0.9.3",
+        "type": "ready", "protocol": 2, "runnerVersion": "0.9.3",
         "catalogue": [{"program": "claude_code", "version": "2.3.1"}, {"program": "codex", "version": "0.71.0"}],
         "installed": [{"program": "codex", "version": "0.71.0"}],
         "slots": 2,

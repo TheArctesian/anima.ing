@@ -184,3 +184,44 @@ it.each([true, false])('offers local creation only with a local runner (desktop:
   expect(create).toHaveBeenCalledTimes(desktop ? 1 : 0);
   expect(fake.requests.map((request) => request.operation)).toEqual(['CodeWorkspaceInventory']);
 });
+
+it('says that managed workspaces need Anima OS on a computer that runs another system', async () => {
+  const fake = fakeHub({ CodeWorkspaceInventory: { managedNodeWorkspaces: { device, available: false, workspaces: [] } } });
+  app = mount(Workspaces, { target: document.body, props: {
+    api: nodeCodeApi(fake.hub), device, origin: fake.hub.address.origin, storage: localStorage, onuse: vi.fn(),
+    devices: [{ id: device, name: 'Laptop', hosts: false }, { id: 'other', name: 'anima-node', hosts: true }],
+  } });
+  await vi.waitFor(() => expect(fake.requests).toHaveLength(1));
+  await tick();
+  expect(document.body.textContent).toContain('Managed workspaces need Anima OS, and Laptop runs another system.');
+  expect(document.body.textContent).not.toContain('Managed workspaces unavailable');
+  expect(() => button('New workspace', true)).toThrow();
+});
+
+it('starts with the largest memory limit that fits, and says how much is free against a larger one', async () => {
+  const fake = fakeHub({ CodeWorkspaceInventory: { managedNodeWorkspaces: {
+    device, available: true, capacity: { storageBytes: 2 ** 34, memoryBytes: 923_464_126, cpuMillis: 4000, tasks: 512 },
+    workspaces: [{ workspace, request: '0190a000-0000-7000-8002-000000000004', state: 'completed',
+      action: { kind: 'prepare', storage_bytes: 2 ** 30 },
+      receipt: { result: { workspace, generation: 0, phase: 'prepared' } },
+    }],
+  } } });
+  app = mount(Workspaces, { target: document.body, props: {
+    api: nodeCodeApi(fake.hub), device, origin: fake.hub.address.origin, storage: localStorage, onuse: vi.fn(),
+  } });
+  await vi.waitFor(() => expect(button('Start workspace').disabled).toBe(false));
+  const memory = [...document.querySelectorAll('label')].find((label) => label.textContent.startsWith('Memory limit'))?.control;
+  if (!(memory instanceof HTMLSelectElement)) throw new Error('Missing memory limit');
+  expect(memory.selectedOptions[0]?.textContent).toBe('512 MiB');
+  memory.value = String(2 ** 30);
+  memory.dispatchEvent(new Event('change', { bubbles: true }));
+  await tick();
+  expect(button('Start workspace').disabled).toBe(true);
+  expect(document.body.textContent).toContain('has 880 MiB of memory free for workspaces; this limit needs 1 GiB');
+  memory.value = String(2 ** 28);
+  memory.dispatchEvent(new Event('change', { bubbles: true }));
+  await tick();
+  button('Start workspace').click();
+  await vi.waitFor(() => expect(fake.requests.find(({ operation }) => operation === 'CodeWorkspaceSubmit')?.variables)
+    .toMatchObject({ input: { action: { kind: 'start', memory_bytes: 2 ** 28 } } }));
+});

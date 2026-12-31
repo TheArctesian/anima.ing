@@ -1,0 +1,6 @@
+# OpenClaw. The install makes each secret; this file holds none.
+# The token that opens the dashboard: paste it into Gateway secret at the first visit.
+# generated at install
+OPENCLAW_GATEWAY_TOKEN=
+# The time zone, for example Europe/Berlin.
+OPENCLAW_TZ=UTC

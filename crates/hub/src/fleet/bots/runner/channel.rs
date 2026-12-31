@@ -19,6 +19,7 @@
 
 #[cfg(unix)]
 pub mod listen;
+pub mod logins;
 mod record;
 mod runs;
 mod session;
@@ -92,6 +93,8 @@ pub enum Unavailable {
 struct Shared {
     record: Mutex<Record>,
     runs: Mutex<Runs>,
+    /// The sign-ins of the hub itself that a person has open (K12 Section 8.4).
+    logins: Mutex<logins::Logins>,
     /// The queue of the live session, if any.
     outbound: Mutex<Option<mpsc::Sender<FromHub>>>,
     /// The queue to the task that writes frames to the store, once it serves.
@@ -121,6 +124,7 @@ impl Link {
             shared: Arc::new(Shared {
                 record: Mutex::new(record),
                 runs: Mutex::default(),
+                logins: Mutex::default(),
                 outbound: Mutex::default(),
                 to_store: Mutex::default(),
                 hub_place: HubPlace::default(),
@@ -363,6 +367,7 @@ impl Link {
     }
 
     fn admitted(&self, version: Version, now: DateTime<Utc>) {
+        self.logins().lost();
         self.record().admitted(version, now);
     }
 

@@ -36,3 +36,15 @@ describe('McpPermissionsStore', () => {
     expect(stateOf(store, 'anima_device_get')).toBe('ask');
   });
 });
+
+describe('the switch "Ask before destructive actions"', () => {
+  it('MCP-025: a switch that was not saved goes back and says so', async () => {
+    const { store, shell } = await loaded();
+    shell.writeProblem = 'unwritable';
+    const saving = store.change({ type: 'askDestructive', on: true });
+    expect(store.askDestructive).toBe(true);
+    await saving;
+    expect(store.askDestructive).toBe(false);
+    expect(store.problem?.attempt).toBe('Ask before destructive actions to on');
+  });
+});

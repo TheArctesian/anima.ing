@@ -1,11 +1,12 @@
 //! The commands of `anima-local-hub` and their options.
 
 use std::net::SocketAddr;
+use std::num::NonZeroU16;
 use std::path::PathBuf;
 
 use anima_database::{LayoutError, Platform, UserFolders};
 use anima_local_hub::account::Name;
-use anima_local_hub::{Carried, Folders, Pool, RelayController};
+use anima_local_hub::{Carried, Folders, LinkPaths, Pool, RelayController};
 use clap::{Args, Parser, Subcommand};
 
 use crate::LISTEN;
@@ -162,7 +163,11 @@ pub(crate) struct RunFiles {
     /// between more than one (HMD-076). The link checks it; this program refuses an empty value,
     /// which the link would read as no relay at all
     #[arg(long, value_parser = given_relay)]
-    pub(crate) link_relay: Option<String>,
+    link_relay: Option<String>,
+    /// The UDP port of the direct paths of the link, in place of a random one (DRS-002). Open it to
+    /// the internet: a device behind a strict NAT then needs no relay
+    #[arg(long)]
+    link_udp_port: Option<NonZeroU16>,
     /// The address of the relay controller, for a relay that admits only known keys (HMD-094):
     /// the link sends the public keys of the hub there. This program refuses an empty value, as
     /// for `--link-relay`
@@ -204,12 +209,21 @@ fn given_address(text: &str) -> Result<String, &'static str> {
 }
 
 impl RunFiles {
-    /// The relay controller and the token file: given together or not at all (HMD-094).
-    pub(crate) fn controller(&self) -> Option<RelayController> {
-        Some(RelayController {
-            address: self.relay_keys.clone()?,
-            token_file: self.relay_keys_token_file.clone()?,
-        })
+    /// What the link is told about its paths. The controller and its token file are given
+    /// together or not at all (HMD-094).
+    pub(crate) fn link_paths(&self) -> LinkPaths {
+        let controller = self
+            .relay_keys
+            .clone()
+            .zip(self.relay_keys_token_file.clone());
+        LinkPaths {
+            relay: self.link_relay.clone(),
+            controller: controller.map(|(address, token_file)| RelayController {
+                address,
+                token_file,
+            }),
+            udp_port: self.link_udp_port,
+        }
     }
 
     /// What only a hub of the pool is told.
@@ -236,21 +250,25 @@ mod tests {
     use clap::Parser as _;
 
     use super::{Arguments, Command, denied_networks, given_relay};
-    use anima_local_hub::RelayController;
+    use anima_local_hub::{LinkPaths, RelayController};
+
+    /// What `run` with `more` tells the link about its paths; `None` when `run` is refused.
+    fn told(more: &[&str]) -> Option<LinkPaths> {
+        match Arguments::try_parse_from(["anima-local-hub", "run"].iter().chain(more)) {
+            Ok(Arguments {
+                command: Command::Run { programs, .. },
+            }) => Some(programs.link_paths()),
+            _ => None,
+        }
+    }
 
     #[test]
     fn hmd_076_run_takes_the_relay_list_of_the_link_and_refuses_a_blank_one() {
-        let run = ["anima-local-hub", "run"];
-        let told = |more: &[&str]| match Arguments::try_parse_from(run.iter().chain(more)) {
-            Ok(Arguments {
-                command: Command::Run { programs, .. },
-            }) => programs.link_relay,
-            _ => panic!("run was refused"),
-        };
-
-        assert_eq!(told(&[]), None);
+        assert_eq!(told(&[]), Some(LinkPaths::default()));
         assert_eq!(
-            told(&["--link-relay", "a.example:443,b.example:443"]),
+            told(&["--link-relay", "a.example:443,b.example:443"])
+                .unwrap()
+                .relay,
             Some("a.example:443,b.example:443".to_owned())
         );
         assert!(given_relay("").is_err());
@@ -259,29 +277,29 @@ mod tests {
 
     #[test]
     fn hmd_094_run_takes_the_relay_controller_only_with_its_token_file() {
-        let told = |more: &[&str]| {
-            let run = ["anima-local-hub", "run"];
-            match Arguments::try_parse_from(run.iter().chain(more)) {
-                Ok(Arguments {
-                    command: Command::Run { programs, .. },
-                }) => Some(programs.controller()),
-                _ => None,
-            }
-        };
         let address = ["--relay-keys", "https://relay.example.net"];
         let token_file = ["--relay-keys-token-file", "/srv/hub/relay-token"];
 
-        assert_eq!(told(&[]), Some(None));
         assert_eq!(
-            told(&[address, token_file].concat()),
-            Some(Some(RelayController {
+            told(&[address, token_file].concat()).unwrap().controller,
+            Some(RelayController {
                 address: "https://relay.example.net".to_owned(),
                 token_file: "/srv/hub/relay-token".into(),
-            }))
+            })
         );
         assert_eq!(told(&address), None);
         assert_eq!(told(&token_file), None);
         assert_eq!(told(&[["--relay-keys", " "], token_file].concat()), None);
+    }
+
+    #[test]
+    fn drs_002_run_takes_a_udp_port_for_the_link_and_refuses_what_is_no_port() {
+        let port = told(&["--link-udp-port", "41641"]).unwrap().udp_port;
+
+        assert_eq!(port.map(std::num::NonZeroU16::get), Some(41641));
+        for bad in ["", "0", "65536", "any"] {
+            assert_eq!(told(&["--link-udp-port", bad]), None, "{bad:?}");
+        }
     }
 
     #[test]

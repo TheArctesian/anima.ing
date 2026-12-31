@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { composes } from '../composer/picker/keys';
   import { popover } from '$lib/motion/roles/transitions';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import type { Project } from '../inbox/inbox';
@@ -71,9 +72,14 @@
   }
 
   function onkeydown(event: KeyboardEvent): void {
+    if (composes(event)) return;
     if (event.key === 'Escape' || event.key === 'Tab') close(true);
     else if (adding && event.key === 'Enter') add();
     else if (adding) return;
+    else if (last < 0) {
+      if (event.key === 'Enter') event.preventDefault();
+      return;
+    }
     else if (event.key === 'ArrowDown') at = at >= last ? 0 : at + 1;
     else if (event.key === 'ArrowUp') at = at <= 0 ? last : at - 1;
     else if (event.key === 'Enter') choose(at, true);
@@ -110,7 +116,7 @@
       {#if adding}
         <input type="text" aria-label="Folder of the project" placeholder="/Users/you/project" autocomplete="off" spellcheck="false" bind:value={query} oninput={() => (problem = null)} {onkeydown} />
       {:else}
-        <input type="text" role="combobox" aria-label="Search projects" aria-expanded="true" aria-controls="{id}-list" aria-activedescendant="{id}-{at}" aria-autocomplete="list" placeholder="Search projects..." autocomplete="off" bind:value={query} oninput={() => (at = 0)} {onkeydown} />
+        <input type="text" role="combobox" aria-label="Search projects" aria-expanded="true" aria-controls="{id}-list" aria-activedescendant={at <= last ? id + '-' + String(at) : undefined} aria-autocomplete="list" placeholder="Search projects..." autocomplete="off" bind:value={query} oninput={() => (at = 0)} {onkeydown} />
       {/if}
     </label>
     {#if adding}
@@ -127,7 +133,7 @@
         {#each shown as project, index (project.folder)}{@render row(index, project.name, 'folder', project.folder === folder)}{/each}
         {#if query.trim() === ''}{@render row(shown.length, 'Add project', 'folder-plus', false)}{/if}
       </ul>
-      {#if shown.length === 0 && query.trim() !== ''}<p class="hint">No matching projects.</p>{/if}
+      {#if shown.length === 0 && query.trim() !== ''}<p class="hint" role="status">No matching projects.</p>{/if}
     {/if}
   </div>
 {/if}

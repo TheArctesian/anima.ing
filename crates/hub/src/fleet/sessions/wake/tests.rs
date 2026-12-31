@@ -1,5 +1,7 @@
 //! In-crate tests, for the loopback policy.
 
+#[cfg(unix)]
+mod link;
 mod mutation;
 mod refusals;
 mod sending;
@@ -7,12 +9,13 @@ mod start;
 
 use sqlx::PgPool;
 
-use super::{Error, WakeSent, wake};
+use super::{Error, WakeSent, WakeStores, wake};
 use crate::{
     fleet::{
         events::{ActorKind, Bus},
         sessions::tests::fixture::{DOCKER_HOST, LOOPBACK, PASSWORD, now, stored_text},
         ssh::tests::{Answer, Bench, Heard, Server, bench, reaching},
+        targets::AddressPolicy,
     },
     ids::DeviceId,
 };
@@ -24,6 +27,8 @@ const MAC: &str = "aa:bb:cc:dd:ee:ff";
 const RELAY_MAC: &str = "02:1b:3c:4d:5e:6f";
 /// Text the relay writes; nothing the hub stores or returns may hold it (LOG-007).
 const OUTPUT: &str = "Sending magic packet to 255.255.255.255:9";
+/// The read of a Linux relay's interfaces before its `wakeonlan` (RA-075).
+const READ: &str = "ip -4 -o addr show";
 
 fn pve() -> DeviceId {
     PVE.parse().unwrap()
@@ -64,8 +69,24 @@ async fn set_relay(pool: &PgPool, relay: Option<&str>) {
 }
 
 async fn woken(bench: &Bench, device: DeviceId) -> Result<WakeSent, Error> {
-    let stores = (&bench.db, &bench.vault, &reaching(), &Bus::new(16));
-    wake(stores, device, ActorKind::User, now()).await
+    woken_through(bench, (&reaching(), None), device).await
+}
+
+/// [`woken`] with a policy that may hold a dial socket, and the control socket of a link.
+async fn woken_through(
+    bench: &Bench,
+    (policy, link): (&AddressPolicy, Option<&std::path::Path>),
+    device: DeviceId,
+) -> Result<WakeSent, Error> {
+    let bus = Bus::new(16);
+    let stores = WakeStores {
+        db: &bench.db,
+        vault: &bench.vault,
+        policy,
+        bus: &bus,
+        link,
+    };
+    wake(&stores, device, ActorKind::User, now()).await
 }
 
 async fn refused(bench: &Bench) -> Error {

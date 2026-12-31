@@ -1,0 +1,86 @@
+{
+  "id": "ragflow",
+  "name": "RAGFlow",
+  "description": "Questions and answers over your own documents: it reads and splits files, indexes them in its Infinity engine, and answers with citations through a language model and an embedding model that you add in its settings. Its search engine runs only on x86-64 processors with AVX2.",
+  "version": "1.1.0",
+  "author": "InfiniFlow",
+  "tags": ["documents", "search", "chat", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://github.com/infiniflow/ragflow/blob/v1.1.0/docker/README.md",
+  "icon_url": null,
+  "anima": {
+    "revision": 1,
+    "images": [
+      {
+        "service": "ragflow",
+        "image": "infiniflow/ragflow@sha256:98de5858713e8194747a555876b4eaceb66af961f21926fe510948bcb325e1fc",
+        "tag": "v1.1.0",
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
+      },
+      {
+        "service": "infinity",
+        "image": "infiniflow/infinity@sha256:1ef4343acd44e99162d70a8ce45a73c235a5ec1cfa5e53a3a0a638b1cc17ece8",
+        "tag": "v0.7.5-x64-v3",
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64"]
+      },
+      {
+        "service": "mysql",
+        "image": "mysql@sha256:d58ac93387f644e4e040c636b8f50494e78e5afc27ca0a87348b2f577da2b7ff",
+        "tag": "8.0.40",
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64/v8"]
+      },
+      {
+        "service": "minio",
+        "image": "pgsty/silo@sha256:29a498b24669cae1fed11c1a2fb2b3d73c68829a0a9c0b14e71b386671d38fac",
+        "tag": "RELEASE.2026-08-06T00-00-00Z",
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
+      },
+      {
+        "service": "kvrocks",
+        "image": "apache/kvrocks@sha256:9e632c317c83c80d92f1c9d22ac6aa9f64d149e1f04ff2af5f15a5768a01c4b7",
+        "tag": "2.16.0",
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
+      },
+      {
+        "service": "nats",
+        "image": "nats@sha256:bbfbb6c4cdaeb8a2e3ca57d3de30463a66a6c5181f324f3b680bcf858833d377",
+        "tag": "2.14.2",
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm/v6", "linux/arm/v7", "linux/arm64/v8", "linux/ppc64le", "linux/s390x", "windows/amd64"]
+      }
+    ],
+    "marks": [],
+    "exceptions": [
+      { "exception": "init-capabilities", "services": ["mysql"] }
+    ],
+    "volumes": [
+      { "volume": "logs", "copy": "files" },
+      { "volume": "infinity", "copy": "stopped" },
+      { "volume": "mysql", "copy": "stopped" },
+      { "volume": "minio", "copy": "files" },
+      { "volume": "kvrocks", "copy": "cache" },
+      { "volume": "nats", "copy": "stopped" }
+    ],
+    "generated": ["MYSQL_PASSWORD", "MINIO_PASSWORD", "REDIS_PASSWORD", "ADMIN_DEFAULT_PASSWORD"],
+    "shown_once": { "ADMIN_DEFAULT_PASSWORD": "Password of admin@ragflow.io" },
+    "needs": { "memory_mib": 16384, "disk_gib": 50, "gpu": "none" },
+    "paid_hosting": { "license": "Apache-2.0", "allowed": true, "read": "2026-12-19" },
+    "sign_in": { "kind": "shown-once", "variable": "ADMIN_DEFAULT_PASSWORD", "note": "Sign in as admin@ragflow.io with this password." },
+    "test": {
+      "service": "ragflow",
+      "port": 80,
+      "reach": "http",
+      "path": "/api/v1/system/healthz",
+      "statuses": [200],
+      "limit_seconds": 900
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

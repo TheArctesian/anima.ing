@@ -8,7 +8,7 @@ use daemon_core::model_work::cause::Cause;
 use daemon_core::model_work::names::{Probe, Word as _};
 use daemon_core::model_work::releases::fetch::{environment_empty, reply_in, verdict_in};
 use daemon_core::model_work::router::probe::{
-    MAX_ANSWER_BYTES, PROBE_CAUSES, ProbeOrder, answer_correct, request,
+    MAX_ANSWER_BYTES, PROBE_CAUSES, ProbeOrder, answer_correct, request, speech,
 };
 use serde_json::Value;
 
@@ -69,36 +69,58 @@ fn work() -> Result<(), Cause> {
     let (Target { order, model_id }, input) = read_order::<Target>().ok_or(Cause::ProbeFailed)?;
     watch_parent(input, order.parent);
     let probe = Probe::parse(&order.probe).ok_or(Cause::ProbeFailed)?;
-    let mut body = request(probe, order.copy).ok_or(Cause::ProbeFailed)?;
-    if let Some(id) = model_id {
-        body["model"] = Value::String(id);
-    }
+    let (question, correct) = question(probe, &order, model_id).ok_or(Cause::ProbeFailed)?;
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(|_| Cause::ProbeFailed)?;
-    let answer = within(&runtime, DEADLINE, ask(&order, &body)).flatten();
+    let answer = within(&runtime, DEADLINE, ask(&order, question)).flatten();
     answer
-        .filter(|bytes| answer_correct(bytes))
+        .filter(|bytes| correct(bytes))
         .map(|_| ())
         .ok_or(Cause::ProbeFailed)
 }
 
+/// One fixed request: its path, the type of its body, and the body.
+type Question = (&'static str, &'static str, Vec<u8>);
+/// Whether an answer is correct.
+type Check = fn(&[u8]) -> bool;
+
+/// The request of a probe and the check of its answer.
+fn question(
+    probe: Probe,
+    order: &ProbeOrder,
+    model_id: Option<String>,
+) -> Option<(Question, Check)> {
+    if probe == Probe::SpeechShort {
+        let question = (
+            speech::PATH,
+            "application/octet-stream",
+            speech::RECORDING.to_vec(),
+        );
+        return Some((question, speech::answer_correct));
+    }
+    let mut body = request(probe, order.copy)?;
+    if let Some(id) = model_id {
+        body["model"] = Value::String(id);
+    }
+    let body = body.to_string().into_bytes();
+    let question = ("/v1/chat/completions", "application/json", body);
+    Some((question, answer_correct))
+}
+
 /// The answer of the server, or `None` when it does not come, is not a success, or is longer than the limit.
-async fn ask(order: &ProbeOrder, body: &Value) -> Option<Vec<u8>> {
+async fn ask(order: &ProbeOrder, (path, kind, body): Question) -> Option<Vec<u8>> {
     let client = reqwest::Client::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .ok()?;
     let mut answer = client
-        .post(format!(
-            "http://127.0.0.1:{}/v1/chat/completions",
-            order.port
-        ))
+        .post(format!("http://127.0.0.1:{}{path}", order.port))
         .bearer_auth(&order.key)
-        .header(reqwest::header::CONTENT_TYPE, "application/json")
-        .body(body.to_string())
+        .header(reqwest::header::CONTENT_TYPE, kind)
+        .body(body)
         .send()
         .await
         .ok()?;

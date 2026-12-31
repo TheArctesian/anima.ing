@@ -14,19 +14,48 @@ export interface ThisComputerParts {
 }
 
 const GROUP = /^[0-9a-f]{1,4}$/;
+const OCTET = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+/** The IPv4 address at the end of an IPv6 address, as in `::ffff:192.168.1.20`. */
+const IPV4_TAIL = new RegExp(`:(${OCTET}(?:\\.${OCTET}){3})$`);
+const BYTE = 256;
 
-/** An IPv6 host compares as its eight lower-case groups without leading zeros or brackets; any other host as its lower-case text. */
-export function comparable(host: string): string {
-  const text = normalizeHost(host).toLowerCase();
+/** `text` with the IPv4 address at its end written as two groups of IPv6. */
+function withGroupTail(text: string): string {
+  const tail = IPV4_TAIL.exec(text)?.[1];
+  if (tail === undefined) return text;
+  const [a = 0, b = 0, c = 0, d = 0] = tail.split('.').map(Number);
+  return `${text.slice(0, text.length - tail.length)}${(a * BYTE + b).toString(16)}:${(c * BYTE + d).toString(16)}`;
+}
+
+/** The eight groups of an IPv6 address as numbers; undefined when `text` is not one. */
+function ipv6Groups(text: string): number[] | undefined {
   const [head = '', tail, extra] = text.split('::');
-  if (!text.includes(':') || extra !== undefined) return text;
+  if (extra !== undefined) return undefined;
   const before = head === '' ? [] : head.split(':');
   const after = tail === undefined || tail === '' ? [] : tail.split(':');
   const missing = 8 - before.length - after.length;
-  if (tail === undefined ? missing !== 0 : missing < 1) return text;
+  if (tail === undefined ? missing !== 0 : missing < 1) return undefined;
   const groups = [...before, ...Array.from({ length: missing }, () => '0'), ...after];
-  if (!groups.every((group) => GROUP.test(group))) return text;
-  return groups.map((group) => Number.parseInt(group, 16).toString(16)).join(':');
+  return groups.every((group) => GROUP.test(group)) ? groups.map((group) => Number.parseInt(group, 16)) : undefined;
+}
+
+/** `::ffff:a.b.c.d`, in either form, is the IPv4 address `a.b.c.d` (RFC 4291 section 2.5.5.2). */
+function mappedIpv4(groups: readonly number[]): string | undefined {
+  const [high = 0, low = 0] = groups.slice(6);
+  if (groups.slice(0, 5).some((group) => group !== 0) || groups[5] !== 0xffff) return undefined;
+  return [Math.floor(high / BYTE), high % BYTE, Math.floor(low / BYTE), low % BYTE].join('.');
+}
+
+/**
+ * An IPv6 host compares as its eight lower-case groups without leading zeros or brackets, and an IPv4-mapped one as
+ * its IPv4 address; any other host as its lower-case text.
+ */
+export function comparable(host: string): string {
+  const text = normalizeHost(host).toLowerCase();
+  if (!text.includes(':')) return text;
+  const groups = ipv6Groups(withGroupTail(text));
+  if (groups === undefined) return text;
+  return mappedIpv4(groups) ?? groups.map((group) => group.toString(16)).join(':');
 }
 
 export async function networkSite(parts: Pick<ThisComputerParts, 'sites' | 'createSite'>, network: NewSite): Promise<string | null> {

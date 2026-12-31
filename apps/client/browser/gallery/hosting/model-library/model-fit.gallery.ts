@@ -83,7 +83,7 @@ for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includ
       expect(await section.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
       await section.evaluate((node) => node.scrollIntoView({ block: 'center' }));
       await page.evaluate(() => document.fonts.ready);
-      await page.screenshot({ path: `${FOLDER}${mode.folder}/hosting-model-fit.png` });
+      await page.screenshot({ path: `${FOLDER}${mode.folder}/hosting-model-fit.png`, animations: 'disabled' });
 
       await target.selectOption(EMPTY);
       await estimate.press('Enter');

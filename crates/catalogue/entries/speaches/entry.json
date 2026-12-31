@@ -10,18 +10,21 @@
   "documentation_url": "https://speaches.ai/installation/",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "speaches",
         "image": "ghcr.io/speaches-ai/speaches@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8",
         "tag": "0.8.3-cpu",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "speaches",
         "image": "ghcr.io/speaches-ai/speaches@sha256:c0da392c37e76a01ba479239b43124c67baf8913ae0f491071d6ac544641dad7",
         "tag": "0.8.3-cuda-12.6.3",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -30,7 +33,9 @@
       { "volume": "cache", "copy": "cache" }
     ],
     "generated": ["API_KEY"],
+    "shown_once": { "API_KEY": "API key for apps that call it" },
     "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-19"},
+    "sign_in": { "kind": "shown-once", "variable": "API_KEY", "note": "Apps send this key. The page opens without it." },
     "test": {
       "service": "speaches",
       "port": 8000,

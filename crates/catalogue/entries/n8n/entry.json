@@ -10,12 +10,14 @@
   "documentation_url": "https://docs.n8n.io/deploy/host-n8n/install-options/install-with-docker",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "n8n",
         "image": "n8nio/n8n@sha256:e58f2e66fe8f22ddc13445a3eb7bdbb9417e68fb24565fd680b1db87767ede04",
         "tag": "3.6.8",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -25,6 +27,8 @@
     ],
     "generated": ["N8N_ENCRYPTION_KEY"],
     "paid_hosting": {"license": "LicenseRef-Sustainable-Use-1.0", "allowed": false, "note": "Use only for your own internal business purposes, or non-commercial or personal use; files named .ee need an n8n Enterprise licence.", "read": "2026-12-19"},
+    "addresses": { "N8N_WEBHOOK_URL": "origin-slash" },
+    "sign_in": { "kind": "first-visit", "note": "The first visit makes the owner account." },
     "test": {
       "service": "n8n",
       "port": 5678,

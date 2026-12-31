@@ -142,20 +142,43 @@ uint32_t anima_rdp_display_height(uint32_t display) {
     return (uint32_t)CGDisplayPixelsHigh(display);
 }
 
+// The flags that macOS gives a key of its own: numeric pad (the arrows and the keypad), Help
+// and Fn (the arrows, Home, End, Page Up, Page Down, Forward Delete and the function keys).
+// Without them Control+Arrow does not move between Spaces (TRL-013). A source with a private
+// state, so that no key that is down on the Mac adds a flag.
+static CGEventFlags anima_rdp_key_kind(uint16_t code) {
+    static CGEventSourceRef source;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        source = CGEventSourceCreate(kCGEventSourceStatePrivate);
+    });
+    if (!source) return 0;
+    CGEventRef probe = CGEventCreateKeyboardEvent(source, code, true);
+    if (!probe) return 0;
+    CGEventFlags kind = CGEventGetFlags(probe) & (kCGEventFlagMaskNumericPad |
+                                                  kCGEventFlagMaskHelp |
+                                                  kCGEventFlagMaskSecondaryFn);
+    CFRelease(probe);
+    return kind;
+}
+
 void anima_rdp_key(uint16_t code, bool down, uint64_t flags, uint16_t unit) {
     @autoreleasepool {
         if (!CGPreflightPostEventAccess()) return;
         CGEventRef event = CGEventCreateKeyboardEvent(NULL, code, down);
         if (!event) return;
-        CGEventSetFlags(event, flags);
+        CGEventSetFlags(event, flags | anima_rdp_key_kind(code));
         if (unit) CGEventKeyboardSetUnicodeString(event, 1, &unit);
         CGEventPost(kCGHIDEventTap, event);
         CFRelease(event);
     }
 }
 
+// The button is a Quartz number: 0 left, 1 right, 2 middle, 3 back and 4 forward (TRL-035).
+// macOS counts no clicks for posted events, so the host gives the click state of a press and
+// of its release (TRL-034). A click state of 0 keeps the value that Quartz gives.
 void anima_rdp_pointer(uint32_t display, double x, double y, uint32_t type,
-                       uint32_t button, uint64_t flags) {
+                       uint32_t button, uint64_t flags, int64_t clicks) {
     @autoreleasepool {
         if (!CGPreflightPostEventAccess()) return;
         CGRect bounds = CGDisplayBounds(display);
@@ -165,6 +188,18 @@ void anima_rdp_pointer(uint32_t display, double x, double y, uint32_t type,
         CGEventRef event = CGEventCreateMouseEvent(NULL, type, point, button);
         if (!event) return;
         CGEventSetFlags(event, flags);
+        CGEventSetIntegerValueField(event, kCGMouseEventButtonNumber, button);
+        if (clicks > 0) CGEventSetIntegerValueField(event, kCGMouseEventClickState, clicks);
+        // A move at the left, right or bottom edge pushes 4 points outward, as a mouse does,
+        // so that an auto-hidden Dock appears (TRL-013).
+        bool moves = type == kCGEventMouseMoved || type == kCGEventLeftMouseDragged ||
+                     type == kCGEventRightMouseDragged || type == kCGEventOtherMouseDragged;
+        if (moves) {
+            int64_t across = x <= 0 ? -4 : (point.x >= CGRectGetMaxX(bounds) - 1 ? 4 : 0);
+            int64_t down = point.y >= CGRectGetMaxY(bounds) - 1 ? 4 : 0;
+            if (across) CGEventSetIntegerValueField(event, kCGMouseEventDeltaX, across);
+            if (down) CGEventSetIntegerValueField(event, kCGMouseEventDeltaY, down);
+        }
         CGEventPost(kCGHIDEventTap, event);
         CFRelease(event);
     }

@@ -24,7 +24,7 @@ use uuid::Uuid;
 
 use super::{
     Runner,
-    codex::{Codex, supports_tree_mcp},
+    codex::{Codex, ThreadMcp, supports_tree_mcp},
     log::Kind,
     start::NewThread,
     thread_mcp,
@@ -88,7 +88,7 @@ impl Saved {
 /// threads, the rate of each tree, what the record keeps of them, and the checks of reports
 /// that run. The tasks of the checks end with the runner.
 pub(super) struct Tree {
-    pub broker: Option<thread_mcp::Broker>,
+    pub broker: Option<thread_mcp::Broker<TreeCall>>,
     pub mail: Mailbox,
     rates: Rates,
     saved: Saved,
@@ -138,11 +138,16 @@ fn tree_capable(row: &ThreadRow) -> bool {
 }
 
 impl Runner {
-    pub(super) fn open_tree_mcp(&self, person_socket: bool) -> Option<thread_mcp::Broker> {
+    /// The broker of the tools behind `door`; none for a runner that does not serve a person.
+    pub(super) fn open_broker<C: Send + 'static>(
+        &self,
+        door: &'static thread_mcp::Door<C>,
+        person_socket: bool,
+    ) -> Option<thread_mcp::Broker<C>> {
         if !person_socket || !super::serves_a_person(self.dir.parent().unwrap_or(&self.dir)) {
             return None;
         }
-        thread_mcp::Broker::bind(&self.dir)
+        thread_mcp::Broker::bind(&self.dir, door)
             .map_err(|_| {
                 tracing::warn!("the local thread tool broker could not start");
             })
@@ -173,7 +178,7 @@ impl Runner {
         if !tree_capable(row) || !self.program.is_absolute() {
             return;
         }
-        let Some(server) = server_name() else {
+        let Some(server) = server_name(TREE_SERVER) else {
             return;
         };
         let Some(broker) = &mut self.tree.broker else {
@@ -183,13 +188,16 @@ impl Runner {
             tracing::warn!("the local thread tool credential could not be installed");
             return;
         };
-        codex.thread_mcp = Some(json!({
-            (server): {
-                "command": self.program,
-                "args": ["local-thread-mcp", issued.credential],
-                "startup_timeout_sec": 5,
-            },
-        }));
+        codex.thread_mcp = Some(ThreadMcp {
+            config: json!({
+                (server): {
+                    "command": self.program,
+                    "args": ["local-thread-mcp", issued.credential],
+                    "startup_timeout_sec": 5,
+                },
+            }),
+            required: false,
+        });
     }
 
     /// The file of the MCP configuration of a new Claude Code thread, with a credential of its
@@ -207,7 +215,7 @@ impl Runner {
         if !eligible {
             return None;
         }
-        let server = server_name()?;
+        let server = server_name(TREE_SERVER)?;
         let program = self.program.clone();
         let config = move |credential: &Path| {
             json!({ "mcpServers": { (server.clone()): {
@@ -232,10 +240,12 @@ impl Runner {
         }
     }
 
-    pub(super) fn revoke_tree_mcp(&mut self, id: Uuid) {
+    /// Ends the credentials of the thread `id`: those of its tree and those of a lead.
+    pub(super) fn revoke_thread_mcp(&mut self, id: Uuid) {
         if let Some(broker) = &mut self.tree.broker {
             broker.revoke(id);
         }
+        self.remote.lead.revoke(id);
     }
 
     /// A call of the person on a tree: its letters, the end of its hold, the answer at a soft
@@ -263,7 +273,7 @@ impl Runner {
 
     /// Answers one call of a tool of a tree, once. The credential named `actor`; the call is
     /// answered only while that thread may use the tools of its tree.
-    pub(super) async fn answer_tree_mcp(&mut self, request: thread_mcp::Request) {
+    pub(super) async fn answer_tree_mcp(&mut self, request: thread_mcp::Request<TreeCall>) {
         let thread_mcp::Request {
             actor,
             call,
@@ -304,11 +314,14 @@ fn refusal_line(words: &str) -> &'static str {
     }
 }
 
+/// The start of the name of the server of the tools of a tree.
+const TREE_SERVER: &str = "anima_thread_";
+
 /// A random name for the server of one thread, which a file of a project cannot guess.
-fn server_name() -> Option<String> {
+pub(super) fn server_name(start: &str) -> Option<String> {
     let mut bytes = [0; 12];
     getrandom::fill(&mut bytes).ok()?;
-    Some(format!("anima_thread_{}", URL_SAFE_NO_PAD.encode(bytes)))
+    Some(format!("{start}{}", URL_SAFE_NO_PAD.encode(bytes)))
 }
 
 /// The words of a refusal of a call that names a thread outside the tree of the caller: the same

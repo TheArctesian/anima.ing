@@ -3,6 +3,8 @@ import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAKE_WEBSOCKET, FakeSocket } from '$lib/hub/socket/fake';
 import { route as current } from '$lib/nav/route.fixture.svelte';
+import { DESKTOP_MAC, MOBILE, MOBILE_APPLE } from '$lib/platform/answers.fixture';
+import * as platform from '$lib/platform/platform';
 import Layout from '../../routes/+layout.svelte';
 import { ORIGIN_REFUSED } from './start';
 
@@ -82,6 +84,8 @@ afterEach(async () => {
   app = undefined;
   document.body.innerHTML = '';
   await settled();
+  vi.restoreAllMocks();
+  delete document.documentElement.dataset['titlebar'];
   vi.unstubAllGlobals();
   Reflect.deleteProperty(Element.prototype, 'animate');
 });
@@ -126,14 +130,28 @@ describe('the root layout on an operator route in a browser', () => {
 });
 
 describe('the root layout before sign-in', () => {
-  it('NAV-009: the sign-in page shows alone: no bar, no live sessions, no hub status, no Settings, and a drag strip', async () => {
+  it('NAV-009: on a Mac the sign-in page shows alone: no bar, no live sessions, no hub status, no Settings, and a drag strip', async () => {
+    vi.spyOn(platform, 'capabilities').mockReturnValue(DESKTOP_MAC);
     const target = open('https://hub.example.org/sign-in');
     await settled();
     expect(target.querySelector('[data-page]')).not.toBeNull();
     expect(target.querySelector('nav, #main-nav, .shell')).toBeNull();
     expect(target.textContent).not.toMatch(/Devices|Live sessions|Settings|Connected/);
+    expect(document.documentElement.dataset['titlebar']).toBe('overlay');
     expect(target.querySelector('.drag[data-tauri-drag-region]')).not.toBeNull();
   });
+
+  it.each([['Android', MOBILE], ['iPhone', MOBILE_APPLE]] as const)(
+    'NAV-009: the signed-out %s page has no desktop window controls or drag targets',
+    async (_device, capabilities) => {
+      vi.spyOn(platform, 'capabilities').mockReturnValue(capabilities);
+      const target = open('https://hub.example.org/sign-in');
+      await settled();
+      expect(pagesShown(target)).toEqual(['/sign-in']);
+      expect(document.documentElement.dataset['titlebar']).toBeUndefined();
+      expect(target.querySelector('nav, .shell, .drag, [data-tauri-drag-region], [aria-label="Window"]')).toBeNull();
+    },
+  );
 
   it('NAV-009: the bar comes back once the router moves to an operator page', async () => {
     const target = open('https://hub.example.org/sign-in');

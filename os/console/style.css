@@ -71,6 +71,10 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .workload-project h4{margin:0 0 4px;font-size:15px;font-weight:500}
 #anima-console .workload-project p{margin:0;font-size:13px}
 #anima-console .row .value[data-container-health=unhealthy],#anima-console [data-unhealthy-count]{color:var(--status-warning-text)}
+#anima-console .row .value[data-check-state=ok]{color:var(--status-up-text)}
+#anima-console .row .value[data-check-state=problem]{color:var(--status-down-text)}
+#anima-console .row .value[data-check-state=could-not-check]{color:var(--status-warning-text)}
+#anima-console [data-check] .value{flex:none}
 #anima-console .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:var(--space);margin-top:1.5rem;border-top:1px solid var(--border-subtle);padding-top:1.5rem}
 #anima-console .summary-grid p{margin-bottom:10px;overflow-wrap:anywhere}
 #anima-console .settings-list{max-width:800px;margin-top:24px}
@@ -128,8 +132,10 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 @media(max-width:650px),(orientation:portrait){#anima-console .shell{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto}#anima-console nav{flex-direction:row;gap:.25rem;padding:.625rem 0;border:0;border-bottom:1px solid var(--border-subtle)}#anima-console nav small,#anima-console nav .glyph{display:none}#anima-console nav button{flex:1;justify-content:center}#anima-console footer{grid-column:1}#anima-console .row{flex-wrap:wrap}#anima-console input,#anima-console select{font-size:1rem}}
 @media(max-height:700px){#anima-console p{margin-bottom:.75rem}#anima-console .network-settings{margin-top:1rem;gap:.75rem}#anima-console .network-heading{min-height:3.75rem;padding:.5rem .75rem}#anima-console .wifi-network{min-height:4rem;padding:.5rem .75rem}}
 @media(max-height:550px){#anima-console h1{font-size:1.5rem;margin-bottom:.25rem}#anima-console nav{padding-block:.25rem}#anima-console main{padding-block:.75rem}#anima-console .network-heading{min-height:3rem}#anima-console .shell{padding-top:12px;padding-bottom:12px}#anima-console header{padding-bottom:10px}#anima-console main{padding-top:18px}#anima-console .dialog{padding:20px}#anima-console .dialog form{margin-top:16px}#anima-console .dialog .actions{margin-top:16px}}
-@media(max-width:440px){
- #anima-console nav button{min-height:44px}
+/* Eight names do not fit beside each other here, so the icons stand alone; each keeps its name for a tooltip. */
+@media(max-width:620px){
+ #anima-console nav{gap:0}
+ #anima-console nav button{min-width:0;min-height:44px;padding-inline:0}
  #anima-console nav button>span:not(.glyph){display:none}
  #anima-console nav .glyph{display:inline-block}
 }
@@ -183,4 +189,4 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 
 #telemetry-readings .metric-label{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
 #anima-console .workload-project,#anima-console .workloads-list>.row{content-visibility:auto;contain-intrinsic-size:auto 5rem}
-@media(max-width:799px){#anima-console footer .actions button:not([data-action=screen-off]){width:2.75rem;padding:.6rem}#anima-console footer .actions button:not([data-action=screen-off]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media(max-width:799px){#anima-console footer .actions button:not([data-action=screen-off]){width:2.75rem;padding:.6rem}#anima-console footer .actions button:not([data-action=screen-off]) span:not(.glyph){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}

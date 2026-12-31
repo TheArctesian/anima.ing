@@ -12,6 +12,8 @@ mutation BotConfirm($id: ID!, $revision: Int!, $hubLoad: Boolean!) {
     revision
     activeRun
     skippedWhilePaused
+    pauseCause
+    pauseReason
     askers { account login }
     terms { confirmedAt revision }
   }

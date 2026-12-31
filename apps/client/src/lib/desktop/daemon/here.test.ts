@@ -1,38 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
-import type { HubError, HubResult } from '$lib/hub/hub';
-import { forgetDaemonHere, installDaemonHere, installDaemonOnThisComputer, type DaemonHereParts, type HubDevice } from './here';
+import { forgetDaemonHere, installDaemonHere, installDaemonOnThisComputer, type HubDevice } from './here';
+import { ADDRESS, CODE, denied, HUB_DEVICES, ok, ORIGIN, parts, reportingHere, type Answers } from './hosting/here.fixture';
 
 const tauri = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: () => true }));
 vi.mock('@tauri-apps/api/core', () => tauri);
 vi.mock('@tauri-apps/plugin-log', () => ({ warn: () => Promise.resolve() }));
-
-const ADDRESS = 'fd41:4e49:4d41::7';
-const HUB_DEVICES: readonly HubDevice[] = [
-  { id: 'hub', host: 'localhost', metricsSource: 'DAEMON' },
-  { id: 'mac', host: 'FD41:4E49:4D41:0:0:0:0:7', metricsSource: 'NONE' },
-  { id: 'linux', host: 'fd41:4e49:4d41::2', metricsSource: 'NONE' },
-];
-const CODE = 'anima_enrol_AbCdEfGhIjKlMnOpQrStUv';
-const ORIGIN = 'http://127.0.0.1:41001';
-
-const ok = <T>(value: T): HubResult<T> => ({ ok: true, value });
-const denied: HubResult<never> = { ok: false, error: { code: 'FORBIDDEN', message: 'x' } satisfies HubError };
-
-type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log' | 'keychainWaits' | 'add' | 'precedence' | 'recover'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
-
-function parts(answers: Answers = {}) {
-  return {
-    bundled: vi.fn(() => Promise.resolve(answers.bundled ?? true)),
-    address: vi.fn(() => Promise.resolve(answers.address ?? { address: ADDRESS })),
-    devices: vi.fn(() => Promise.resolve(answers.devices ?? ok(HUB_DEVICES))),
-    enrol: vi.fn<DaemonHereParts['enrol']>(() => Promise.resolve(answers.enrol ?? ok({ code: CODE }))),
-    install: vi.fn<DaemonHereParts['install']>(() => Promise.resolve(answers.install ?? { ok: true })),
-    origin: ORIGIN,
-    wait: vi.fn(() => Promise.resolve()),
-    log: vi.fn<(line: string) => void>(),
-  };
-}
 
 beforeEach(() => {
   forgetDaemonHere();
@@ -64,8 +37,6 @@ function linkHub(devices: readonly HubDevice[], shell: (command: string) => unkn
   });
   return { ...faked, hub: { ...faked.hub, address: { ...faked.hub.address, origin: ORIGIN } } };
 }
-
-const reportingHere = HUB_DEVICES.map((device) => (device.id === 'mac' ? { ...device, metricsSource: 'DAEMON' as const } : device));
 
 describe('daemon startup through Anima Link', () => {
   it('on startup, enrols the device with this desktop’s Link key even without a hosted-hub mark', async () => {
@@ -301,4 +272,37 @@ it('recovers an expired enrollment only for the same local device without creati
   expect(recover).toHaveBeenCalledWith('mac');
   expect(hub.enrol).not.toHaveBeenCalled();
   expect(hub.install).toHaveBeenCalledWith(CODE, ORIGIN);
+});
+
+describe('daemon startup after an update that left no daemon running (HMD-055)', () => {
+  const older = (why: string) => ({ kind: 'older', installed: '0.0.39', app: '0.0.44', why });
+  const start = async (why: string | null, daemonVersion: string | null) => {
+    const faked = linkHub(reportingHere, (command) => {
+      if (command === 'daemon_update_state') return why === null ? null : older(why);
+      return command === 'daemon_bundled';
+    });
+    const status = fakeHub({
+      RecoverExpiredDaemon: { recoverExpiredDaemon: null },
+      DaemonStatus: { device: { id: 'mac', metricsSource: 'DAEMON', metricsStale: true, daemonVersion, readings: null } },
+    });
+    const request: typeof faked.hub.request = (document, variables) => {
+      const operation = JSON.stringify(document);
+      return /RecoverExpiredDaemon|DaemonStatus/.test(operation) ? status.hub.request(document, variables) : faked.hub.request(document, variables);
+    };
+    const did = await installDaemonOnThisComputer({ ...faked.hub, request }, vi.fn());
+    return { did, enrolled: named(faked.requests, 'EnrolDaemon').length };
+  };
+
+  it.each(['sign-in', 'down'])('enrols this computer again once when the update ended with %s', async (why) => {
+    expect(await start(why, '0.0.39')).toEqual({ did: { kind: 'installed' }, enrolled: 1 });
+    expect(tauri.invoke).toHaveBeenCalledWith('daemon_install', { code: CODE, origin: ORIGIN });
+  });
+
+  it.each([null, 'unhealthy', 'not_sealed'])('leaves a daemon that still runs alone (%s)', async (why) => {
+    expect(await start(why, '0.0.39')).toEqual({ did: { kind: 'present' }, enrolled: 0 });
+  });
+
+  it('never enrols a daemon again that a person revoked at the hub (MET-013)', async () => {
+    expect(await start('sign-in', null)).toEqual({ did: { kind: 'present' }, enrolled: 0 });
+  });
 });

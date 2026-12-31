@@ -1,12 +1,13 @@
 use chrono::{DateTime, Utc};
 use serde_json::json;
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
 
 use super::super::{
     Actor, Error, Evidence, EvidenceOutcome, Launch, LaunchReceipt, Owner, audit, store,
 };
 use super::original;
+use crate::ids::DeviceId;
 
 pub(in crate::fleet) async fn evidence(
     conn: &mut PgConnection,
@@ -160,6 +161,40 @@ pub(in crate::fleet::agent_threads) async fn reconcile(
     Ok(store::launch(conn, owner.account, id).await?.receipt(at))
 }
 
+/// Whether the time of the launch passed and no computer got the permission to start it. None gets it
+/// after that time.
+pub(in crate::fleet) async fn never_dispatched(
+    db: &sqlx::PgPool,
+    account: Uuid,
+    launch: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        r#"SELECT EXISTS (SELECT 1 FROM agent_threads.launches WHERE account_id = $1
+             AND launch_id = $2 AND "authorization" IS NULL AND clock_timestamp() >= deadline)"#,
+    )
+    .bind(account)
+    .bind(launch)
+    .fetch_one(db)
+    .await
+}
+
+/// Whether it is sure that no program ran for the launch: no computer got the permission to start it, or
+/// the computer said that it made no thread. A thread that the person does not share any more did run.
+pub(in crate::fleet) async fn never_ran(
+    db: &sqlx::PgPool,
+    account: Uuid,
+    launch: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        r#"SELECT EXISTS (SELECT 1 FROM agent_threads.launches WHERE account_id = $1
+             AND launch_id = $2 AND ("authorization" IS NULL OR evidence <> 'created'))"#,
+    )
+    .bind(account)
+    .bind(launch)
+    .fetch_one(db)
+    .await
+}
+
 async fn join_summary(
     conn: &mut PgConnection,
     (owner, row): (Owner, &Launch),
@@ -221,4 +256,47 @@ pub(in crate::fleet::agent_threads) async fn published(
             })?;
     }
     Ok(())
+}
+
+/// A launch that may have a thread now: the hub permitted its start, no evidence says that there is
+/// none, and the person took neither the sharing nor the device away.
+const MAY_RUN: &str = "\"authorization\" IS NOT NULL \
+    AND (evidence IS NULL OR evidence = 'created') \
+    AND NOT withdrawn AND device_removed_at IS NULL";
+
+/// The launch of `owner` that reserved the runner UUID `runner` and may have started its thread. It
+/// needs no summary: the program asks for its tools before the first one. `None` when the person
+/// withdrew the sharing or removed the device, and when no thread was created.
+pub(in crate::fleet) async fn launch_of_runner(
+    conn: &mut PgConnection,
+    owner: Owner,
+    runner: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(&format!(
+        "SELECT launch_id FROM agent_threads.launches \
+         WHERE account_id = $1 AND device_id = $2 AND runner_id = $3 AND {MAY_RUN}"
+    ))
+    .bind(owner.account)
+    .bind(owner.device)
+    .bind(runner)
+    .fetch_optional(conn)
+    .await
+}
+
+/// Whether `launch` on `device` still may run the thread `runner`, by the same rule as
+/// [`launch_of_runner`].
+pub(in crate::fleet::agent_threads) async fn may_run(
+    db: impl PgExecutor<'_>,
+    device: DeviceId,
+    (launch, runner): (Uuid, Uuid),
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(&format!(
+        "SELECT EXISTS (SELECT 1 FROM agent_threads.launches \
+         WHERE device_id = $1 AND launch_id = $2 AND runner_id = $3 AND {MAY_RUN})"
+    ))
+    .bind(device)
+    .bind(launch)
+    .bind(runner)
+    .fetch_one(db)
+    .await
 }

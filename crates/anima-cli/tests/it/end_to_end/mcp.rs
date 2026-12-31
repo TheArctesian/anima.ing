@@ -1,4 +1,4 @@
-//! `anima mcp` against the real hub (MCP-007, MCP-009, MCP-013, MCP-014).
+//! `anima mcp` against the real hub (MCP-002, MCP-007, MCP-009, MCP-013, MCP-014).
 
 mod hosting;
 
@@ -43,7 +43,80 @@ async fn fleet(hub: &RealHub, reader: &str) -> [String; 2] {
     [ids[0].clone(), ids[1].clone()]
 }
 
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn mcp_002_read_tools_find_the_fleet_and_an_off_tool_changes_nothing(pool: PgPool) {
+    let hub = RealHub::start(pool).await;
+    let reader = hub.login_token().await;
+    let [nas, web] = fleet(&hub, &reader).await;
+    let desk = Desk::on(hub.anima());
+    let (mut session, initialised) = desk.start_at(&hub.origin, &reader, &["--read-only"]).await;
+    assert!(
+        initialised["serverInfo"]["name"].is_string(),
+        "{initialised}"
+    );
+    let names = session.tool_names().await;
+    assert!(
+        names.contains(&"anima_devices_search".to_owned()),
+        "{names:?}"
+    );
+    assert!(
+        names.iter().all(|name| name != "anima_site_create"),
+        "read-only: {names:?}"
+    );
+
+    let found = session.call("anima_devices_search", json!({})).await;
+    assert_eq!(found["isError"], false, "{found}");
+    let devices = found["structuredContent"]["devices"]
+        .as_array()
+        .expect("devices")
+        .clone();
+    let pairs: Vec<(&str, &str)> = devices
+        .iter()
+        .map(|device| {
+            (
+                device["name"].as_str().unwrap_or_default(),
+                device["id"].as_str().unwrap_or_default(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        pairs,
+        [("nas", nas.as_str()), ("web", web.as_str())],
+        "{found}"
+    );
+    let got = session
+        .call("anima_device_get", json!({ "device": "web" }))
+        .await;
+    assert_eq!(got["isError"], false, "{got}");
+    assert_eq!(
+        got["structuredContent"]["device"]["id"],
+        web.as_str(),
+        "{got}"
+    );
+
+    let before = audit_rows(&hub, &reader).await.len();
+    let off = session
+        .call(
+            "anima_site_create",
+            json!({ "name": "away", "subnet": "10.30.0.0/24" }),
+        )
+        .await;
+    let text = refused(&off);
+    assert!(text.contains("operator"), "{text}");
+    assert_eq!(audit_rows(&hub, &reader).await.len(), before);
+    assert_eq!(sites_on(&hub, &reader).await, ["home"]);
+    session.finish().await;
+}
+
 async fn widen_at_a_terminal(desk: &Desk) {
+    let limit = desk
+        .anima()
+        .run(&words("mcp permissions set --read-only"))
+        .await;
+    assert_eq!(
+        limit.code, 0,
+        "a change toward off needs no person: {limit:?}"
+    );
     let line = "mcp permissions set --ask anima_site_create --allow anima_device_delete";
     let refused = desk.anima().run(&words(line)).await;
     assert_eq!(refused.code, 2, "no terminal, no widening: {refused:?}");
@@ -144,6 +217,7 @@ async fn mcp_009_every_read_tool_answers_from_the_real_hub(pool: PgPool) {
         ("anima_record_links_list", json!({ "record": "book:1" })),
         ("anima_retention_list", json!({})),
         ("anima_bot_list", json!({})),
+        ("anima_workstream_list", json!({})),
         ("anima_catalogue_profiles", json!({})),
     ];
     for (tool, arguments) in calls {

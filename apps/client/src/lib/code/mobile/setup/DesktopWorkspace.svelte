@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CodeIcon from '../../icons/CodeIcon.svelte';
+  import '../disclosure/summary.css';
   const { prepare, disabled }: { prepare: (name: string, instruction: string) => void; disabled: boolean } = $props();
   let source = $state('');
   const value = $derived(source.trim());
@@ -13,7 +15,7 @@
 </script>
 
 <details>
-  <summary>Import from GitHub</summary>
+  <summary class="code-phone-disclosure"><span>Import from GitHub</span><CodeIcon name="chevron-down" /></summary>
   <div>
     <label>GitHub repository
       <input bind:value={source} {disabled} autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="owner/repository" />
@@ -25,10 +27,7 @@
 </details>
 
 <style>
-  summary, button, input { min-block-size: var(--target-min-touch); font: inherit; color: var(--text); }
-  summary { display: flex; align-items: center; cursor: pointer; }
-  summary::after { content: '+'; margin-inline-start: auto; }
-  details[open] summary::after { content: '−'; }
+  button, input { min-block-size: var(--target-min-touch); font: inherit; color: var(--text); }
   div { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); }
   button, input { background: var(--surface-sunken); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--space-4); min-inline-size: 0; }
   button:disabled { opacity: var(--opacity-disabled); }

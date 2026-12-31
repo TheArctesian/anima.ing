@@ -37,6 +37,7 @@ fn pull(state: PullState, draft: bool, merge: (MergeableState, Option<bool>)) ->
             created_at: at(),
             updated_at: at(),
             merged_at: None,
+            merge_sha: None,
             url: text("https://github.com/octo/widgets/pull/12"),
             body: None,
         },

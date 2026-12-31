@@ -29,6 +29,9 @@ impl Loads {
     /// `copy_unknown` when the node does not have the server; `start_failed` when the router does not confirm the
     /// unload.
     pub async fn unload(&mut self, at: &At<'_>, server: Uuid, copy: Uuid) -> Result<(), Cause> {
+        if server == copy && self.speech.end(copy).await {
+            return Ok(());
+        }
         if !at.routers.contains_key(&server) {
             return Err(Cause::CopyUnknown);
         }
@@ -69,7 +72,7 @@ impl Loads {
             kept.displaced = false;
         }
         if let Some(on_node) = self.copies.get_mut(&copy) {
-            on_node.held.keep = keep;
+            on_node.keep(keep);
             kept.server = Some(on_node.server);
             kept.settings = settings::to_json(&on_node.settings);
             kept.reserve_bytes = kept.reserve_bytes.or(Some(on_node.held.reserved));
@@ -106,6 +109,7 @@ impl Loads {
             self.vulkan.remove(&server);
             self.pool.releases.remove(&server);
         }
+        self.speech.stopped(server);
         let lost: Vec<Uuid> = self
             .copies
             .values()

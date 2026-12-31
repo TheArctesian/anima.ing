@@ -8,6 +8,24 @@ pub struct Area {
 }
 
 impl Area {
+    /// The part that both hold; `None` when it has no pixels.
+    pub(crate) fn shared_with(self, other: Self) -> Option<Self> {
+        let x = self.x.max(other.x);
+        let y = self.y.max(other.y);
+        let width = (self.x + self.width)
+            .min(other.x + other.width)
+            .saturating_sub(x);
+        let height = (self.y + self.height)
+            .min(other.y + other.height)
+            .saturating_sub(y);
+        (width > 0 && height > 0).then_some(Self {
+            x,
+            y,
+            width,
+            height,
+        })
+    }
+
     pub(super) const fn pixels(self) -> Option<usize> {
         self.width.checked_mul(self.height)
     }

@@ -24,7 +24,7 @@ use crate::{
     fleet::{
         events::process_log,
         sessions::{
-            Live, PendingTicket, Presented, Protocol, Session,
+            AskedPicture, Live, PendingTicket, Presented, Protocol, Session,
             tickets::{TOKEN_BYTES, TicketToken},
         },
     },
@@ -302,5 +302,7 @@ fn pending(protocol: Protocol, n: u128) -> PendingTicket {
         expires_at: now() + TimeDelta::seconds(30),
         wake_sent: false,
         view_only: false,
+        command: None,
+        picture: AskedPicture::default(),
     }
 }

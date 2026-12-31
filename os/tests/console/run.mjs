@@ -10,15 +10,28 @@ import {checkComponents} from './components.mjs';
 import {checkMigration} from './migration.mjs';
 import {checkStorage} from './storage.mjs';
 import {checkHardware} from './hardware.mjs';
+import {checkDrives} from './drives.mjs';
+import {checkHome} from './home.mjs';
+import {checkBackups} from './backups.mjs';
+import {checkFolders} from './folders.mjs';
+import {checkBringOver} from './bring-over.mjs';
+import {checkFolderEdges} from './folder-edges.mjs';
+import {checkBringEnd} from './bring-end.mjs';
+import {checkFolderAnswers} from './folder-answers.mjs';
+import {checkMachine} from './machine-check.mjs';
 import {checkUpdateProgress,checkUpdateWindow} from './updates.mjs';
 import {checkApplicationTerminal,checkBuildProgress,checkWorkAdmission,checkWorkloadRefresh,checkWorkloadViews} from './workloads.mjs';
 const source=resolve(process.env.ANIMA_UI_SOURCE||resolve(import.meta.dir,'../../console')),out=resolve(process.argv[2]||mkdtempSync(join(tmpdir(),'anima-ui-results-')));mkdirSync(out,{recursive:true});
 const folder=mkdtempSync(join(tmpdir(),'anima-ui-'));
+// The answers of the backup program and of the session, as their own tests keep them.
+const samplesOf=crate=>{const samples=resolve(import.meta.dir,'../../../crates',crate,'samples');
+ return JSON.stringify(Object.fromEntries(readdirSync(samples).map(name=>[name.replace('.json',''),JSON.parse(readFileSync(join(samples,name),'utf8'))])));};
 for(const name of readdirSync(source))if(/\.(js|css|html)$/.test(name))copyFileSync(join(source,name),join(folder,name));
 copyFileSync(resolve(import.meta.dir,'../../branding/wordmark.svg'),join(folder,'wordmark.svg'));
 copyFileSync(resolve(import.meta.dir,'../../branding/hero.png'),join(folder,'hero.png'));
 copyFileSync(join(import.meta.dir,'fixture.js'),join(folder,'fixture.js'));
 // The session publishes the kinds of its operations at unlock; the fixture answers with the same list.
+appendFileSync(join(folder,'fixture.js'),'\nfixture.backupSamples='+samplesOf('anima-os-backup')+';\nfixture.sessionSamples='+samplesOf('anima-os-session')+';\n'+readFileSync(join(import.meta.dir,'backups-fixture.js'),'utf8')+readFileSync(join(import.meta.dir,'folders-fixture.js'),'utf8'));
 appendFileSync(join(folder,'fixture.js'),'\nfixture.operations='+readFileSync(join(import.meta.dir,'operations.json'),'utf8')+';\n');
 const fontDirectory=process.env.ANIMA_TEST_FONT_DIRECTORY;
 if(fontDirectory)for(const [weight,name] of [[300,'Light'],[400,'Regular'],[500,'Medium']]){
@@ -45,7 +58,7 @@ try{
  }
  if(!target)throw Error('Chromium did not expose the console page.');
  const ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
- let next=0;const waiting=new Map();ws.onmessage=e=>{const r=JSON.parse(e.data);if(r.id){waiting.get(r.id)?.(r);waiting.delete(r.id);}};
+ let next=0,spoken=()=>{};const heard=new Map(),listen=(method,use)=>heard.set(method,use);const waiting=new Map();ws.onmessage=e=>{const r=JSON.parse(e.data);if(r.method){if(/consoleAPICalled|exceptionThrown|entryAdded/.test(r.method))spoken(e.data);heard.get(r.method)?.(r.params);}if(r.id){waiting.get(r.id)?.(r);waiting.delete(r.id);}};
  const cmd=(method,params={})=>new Promise((resolve,reject)=>{const id=++next;const timer=setTimeout(()=>{waiting.delete(id);reject(Error('Browser command timed out: '+method));},20000);waiting.set(id,r=>{clearTimeout(timer);r.error?reject(Error(JSON.stringify(r.error))):resolve(r.result);});ws.send(JSON.stringify({id,method,params}));});
  const js=async expression=>{const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text+JSON.stringify(r.exceptionDetails));return r.result.value;};
  const until=async expression=>{for(let i=0;i<100;i++){if(await js(expression))return true;await Bun.sleep(50);}return false;};
@@ -58,6 +71,8 @@ try{
  };
  const assert=async(expression,message)=>{if(!await until(expression))throw Error(message);};
  await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ // One locale for every computer, so that a time always has the same form. The scripts take it when they load.
+ await cmd('Emulation.setLocaleOverride',{locale:'en-GB'});await cmd('Page.reload');
  await Bun.sleep(300);
  await assert(`!!document.querySelector('.overlay [data-action=screen-off]')?.checkVisibility()`,'Locked console exposes a visible screen-off action without a password');
  await checkFirstRunLock({assert});
@@ -87,7 +102,7 @@ try{
  await assert(`document.querySelector('#telemetry-readings').textContent.includes('Local readings unavailable')&&!document.querySelector('#battery-status .battery')&&document.querySelector('header [data-remote-connections]').textContent.includes('unavailable')`,'An unavailable publication clears readings, battery badges and transport counts');
  await js(`delete fixture.telemetrySnapshot;consoleBridge.telemetry()`);
  await assert(`document.querySelector('#telemetry-readings').textContent.includes('7%')&&document.querySelector('#battery-status .battery')`,'A fresh observation restores the console readings');
- await assert(`JSON.stringify([...document.querySelectorAll('nav [data-page]')].map(e=>e.dataset.page))===JSON.stringify(['Overview','Workloads','Activity','Network','Storage','Settings'])`,'Console destinations include Activity');
+ await assert(`JSON.stringify([...document.querySelectorAll('nav [data-page]')].map(e=>e.dataset.page))===JSON.stringify(['Overview','Workloads','Activity','Network','Storage','Folders','Backups','Settings'])`,'Console destinations include Activity');
  await click('nav [data-page=Activity]');
  await assert(`fixture.calls.includes('activity')&&document.querySelector('[data-service-events] time')?.dateTime==='2026-11-24T11:00:00.000Z'&&document.querySelector('main').textContent.includes('Private link')`,'Activity presents serialized service transitions with a machine-readable time');
  await assert(`document.querySelector('[data-action-history]')?.textContent.includes('admin · Accepted')&&document.querySelector('[data-action-history] time')?.dateTime==='2026-11-24T11:00:00.001Z'`,'Activity shows the local account and recorded action result');
@@ -99,7 +114,7 @@ try{
  await assert(`document.querySelector('main h1').textContent==='Diagnostics & recovery'`,'Activity opens local diagnostics');
  await js(`fixture.attention={entries:[{workspace:'abc12345-0000-4000-8000-000000000001',generation:3,waitingThreads:1}],complete:true}`);
  await click('nav [data-page=Overview]');
- await assert(`document.querySelector('main [data-page=Activity]')?.textContent.includes('Needs you')`,'Overview shows a link for sessions waiting for a response');
+ await assert(`document.querySelector('main [data-page=Activity]')?.textContent.includes('A coding session waits for you')`,'Overview shows a link for sessions waiting for a response');
  await click('main [data-page=Activity]');
  await assert(`document.querySelector('main').textContent.includes('Workspace abc12345')&&document.querySelector('main').textContent.includes('Open Code in an Anima app')`,'Activity scopes the request count and directs replies to Code');
  await js(`fixture.attention={entries:[],complete:false}`);
@@ -163,6 +178,16 @@ try{
  await checkNetwork({js,click,assert,until,shot});
  await checkStorage({js,click,assert});
  await checkHardware({js,click,assert});
+ await checkHome({js,click,assert,cmd,shot});
+ await checkDrives({js,click,assert,cmd,shot});
+ const consoleText=[];spoken=text=>consoleText.push(text);
+ await checkBackups({js,click,assert,cmd,shot,until,listen,consoleText});
+ await checkFolders({js,click,assert,cmd,shot,until});
+ await checkBringOver({js,click,assert,cmd,shot,until,listen,consoleText});
+ await checkFolderEdges({js,click,assert,cmd,shot,until});
+ await checkBringEnd({js,click,assert,cmd,shot,until});
+ await checkFolderAnswers({js,click,assert,cmd,shot,until});
+ await checkMachine({js,click,assert,shot});
  await checkMigration({js,click,assert,shot});
  await checkComponents({js,assert});
  await checkBuildProgress({js,click,assert});
@@ -186,7 +211,7 @@ try{
  const records=[];
  for(const [width,height,scale] of [[1280,800,1],[800,600,1],[640,480,1],[800,1280,1],[1920,1080,1],[1366,768,1],[1536,864,2.5]]){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:scale,mobile:false});await Bun.sleep(100);
-  for(const page of ['Overview','Workloads','Activity','Network','Storage','Settings']){
+  for(const page of ['Overview','Workloads','Activity','Network','Storage','Folders','Backups','Settings']){
    await click(`nav [data-page=${page}]`);
    const geometry=await js(`({overflow:document.documentElement.scrollWidth>innerWidth,nav:[...document.querySelectorAll('nav button')].map(e=>{const r=e.getBoundingClientRect();return {label:e.textContent,width:r.width,height:r.height,x:r.x,right:r.right};}),footer:document.querySelector('footer').getBoundingClientRect().bottom,main:document.querySelector('main').getBoundingClientRect().height})`);
    if(geometry.overflow||geometry.footer>height+1||geometry.main<50||geometry.nav.some(n=>n.width<24||n.height<24||n.x<0||n.right>width+1))throw Error('Viewport geometry '+JSON.stringify({width,height,page,geometry}));

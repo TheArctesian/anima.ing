@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { untrack } from 'svelte';
   import type { Traffic } from '$lib/desktop/link/exit';
 
@@ -34,11 +35,11 @@
 </script>
 
 <div class="meter">
-  <div><span>{duration}{#if sample.latency} · {sample.latency} ms{/if}</span>
+  <div><span><Odometer value={duration} />{#if sample.latency} · <Odometer value={sample.latency} /> ms{/if}</span>
     <small>{#if lookup}Exit IP · {sample.address || (sample.seconds < 11 ? 'Checking…' : 'Unavailable')}{:else}Connected time{/if}</small>
   </div>
-  <div><span>↓ {size(down)}/s</span><small>{size(sample.download)} received</small></div>
-  <div><span>↑ {size(up)}/s</span><small>{size(sample.upload)} sent</small></div>
+  <div><span>↓ <Odometer value={size(down)} />/s</span><small><Odometer value={size(sample.download)} /> received</small></div>
+  <div><span>↑ <Odometer value={size(up)} />/s</span><small><Odometer value={size(sample.upload)} /> sent</small></div>
   <svg viewBox="0 0 300 40" role="img" aria-label="Recent download and upload rates">
     <path d="M0 10H300 M0 20H300 M0 30H300" stroke="var(--border-subtle)" stroke-width="1" />
     <polyline points={points(0)} stroke="var(--accent)" />

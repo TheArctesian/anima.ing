@@ -3,6 +3,9 @@
 //! (HMD-073 in form B): the command signs in to the account with a one-time code of its own.
 
 pub mod account;
+pub mod card;
+#[cfg(test)]
+mod card_tests;
 pub mod money;
 pub mod monthly;
 #[cfg(test)]
@@ -89,7 +92,7 @@ impl BillingArgs {
                     .map_err(failure)?;
                 invocation
                     .output
-                    .note("Signed in to your Anima.ing account.");
+                    .done("Signed in to your Anima.ing account.");
                 Ok(())
             }
             Some(BillingCommand::Logout) => {

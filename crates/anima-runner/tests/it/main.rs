@@ -13,6 +13,8 @@ mod given;
 #[cfg(target_os = "linux")]
 mod install;
 #[cfg(target_os = "linux")]
+mod login;
+#[cfg(target_os = "linux")]
 mod refresh;
 #[cfg(target_os = "linux")]
 mod renewal;

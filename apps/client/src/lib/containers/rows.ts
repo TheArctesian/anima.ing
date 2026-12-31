@@ -31,6 +31,9 @@ export interface UpdateMark {
   readonly newer: boolean;
   readonly state: ImageUpdate['state'];
   readonly words: string;
+  /** HOST-056: the image and the newer digest that a skip names. */
+  readonly image: string;
+  readonly digest: string | null;
 }
 
 export interface ProjectGroup {
@@ -74,10 +77,13 @@ const NOT_KNOWN: Readonly<Record<NonNullable<ImageUpdate['reason']>, string>> = 
   REGISTRY_NOT_READ: 'Registry did not answer',
 };
 
+/** HOST-056: a newer image that the operator ignored is in no count of newer images. */
 export function updateMark(update: ImageUpdate): UpdateMark {
-  if (update.state === 'NEWER_IMAGE') return { newer: true, state: update.state, words: 'Newer image' };
-  if (update.state === 'UP_TO_DATE') return { newer: false, state: update.state, words: 'Up to date' };
-  return { newer: false, state: update.state, words: update.reason == null ? 'Not known' : NOT_KNOWN[update.reason] };
+  const named = { state: update.state, image: update.image, digest: update.registryDigest };
+  if (update.state === 'NEWER_IMAGE') return { ...named, newer: true, words: 'Newer image' };
+  if (update.state === 'UP_TO_DATE') return { ...named, newer: false, words: 'Up to date' };
+  if (update.state === 'SKIPPED') return { ...named, newer: false, words: 'Update ignored' };
+  return { ...named, newer: false, words: update.reason == null ? 'Not known' : NOT_KNOWN[update.reason] };
 }
 
 /** The colour of a state is never its only sign: the word is always beside it (MAT-005). */

@@ -71,6 +71,12 @@ pub struct Offered {
 }
 
 impl Offered {
+    /// Whether the device is a Mac: only Apple's server announces this version.
+    #[must_use]
+    pub const fn apple_server(&self) -> bool {
+        self.apple_server
+    }
+
     pub(crate) fn supports_vencrypt(&self) -> bool {
         self.types.contains(&19)
     }
@@ -92,10 +98,7 @@ impl Offered {
             .iter()
             .copied()
             .find(|method| has(*method))
-            .map(|method| SignIn {
-                method,
-                apple_server: self.apple_server,
-            })
+            .map(|method| SignIn { method })
             .ok_or_else(|| {
                 if has_username && self.choose(false, has_password).is_ok() {
                     SignInError::UserNameNotUsed
@@ -106,11 +109,10 @@ impl Offered {
     }
 }
 
-/// The chosen sign-in and the server capability announced before authentication.
+/// The chosen sign-in.
 #[derive(Clone, Copy, Debug)]
 pub struct SignIn {
     method: Method,
-    apple_server: bool,
 }
 
 impl SignIn {
@@ -119,7 +121,7 @@ impl SignIn {
         self.method.needs()
     }
 
-    /// Signs in and completes the init exchange; returns the device's screen size.
+    /// Signs in. The device then waits for the init exchange: [`init`], or a viewer's own.
     ///
     /// # Errors
     /// [`SignInError`]; `Refused` when the device does not accept the account.
@@ -128,7 +130,7 @@ impl SignIn {
         device: &mut S,
         account: Account<'_>,
         random: &mut (dyn FnMut(&mut [u8]) + Send),
-    ) -> Result<(usize, usize), SignInError>
+    ) -> Result<(), SignInError>
     where
         S: AsyncRead + AsyncWrite + Unpin,
     {
@@ -143,7 +145,7 @@ impl SignIn {
             }
             Method::Apple => apple(device, account, random).await?,
         }
-        finish(device, self.apple_server).await
+        accepted(device).await
     }
 }
 
@@ -185,18 +187,25 @@ where
     })
 }
 
-pub(super) async fn finish<S>(
-    device: &mut S,
-    apple_server: bool,
-) -> Result<(usize, usize), SignInError>
-where
-    S: AsyncRead + AsyncWrite + Unpin,
-{
+/// The device's answer to a sign-in.
+pub(super) async fn accepted<S: AsyncRead + Unpin>(device: &mut S) -> Result<(), SignInError> {
     if device.read_u32().await? != 0 {
         // Version 3.8 sends a reason; Apple's server closes without one.
         let _ = skip(device, LONGEST_REASON).await;
         return Err(SignInError::Refused);
     }
+    Ok(())
+}
+
+/// The init exchange after a sign-in, and what the gateway asks of the picture; returns the
+/// device's screen size.
+///
+/// # Errors
+/// [`SignInError`] when the connection fails or the size cannot be used.
+pub async fn init<S>(device: &mut S, apple_server: bool) -> Result<(usize, usize), SignInError>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
     device.write_u8(1).await?; // ClientInit: share the screen with other viewers
     let (width, height) = (device.read_u16().await?, device.read_u16().await?);
     let mut pixel_format = [0; 16];

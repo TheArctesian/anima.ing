@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["test", "acceptance", "localapi", "versions", "bin/version-gates.ts"]
+  "include": ["test", "acceptance", "localapi", "versions", "speech", "bin/version-gates.ts"]
 }

@@ -44,7 +44,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding: var(--space-3) var(--space-1);
+    padding: var(--space-4) 0;
     border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
@@ -74,8 +74,8 @@
     box-sizing: border-box;
     block-size: var(--space-8);
     border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background-color: transparent;
+    border-radius: var(--radius-control);
+    background-color: var(--surface-base);
     color: var(--text);
     font: inherit;
     font-size: var(--text-md);
@@ -132,15 +132,16 @@
   .name {
     min-block-size: calc(var(--text-md) * var(--leading-tight));
     font-size: var(--text-md);
+    font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
   }
 
   .text > :global(.hint) {
     margin: 0;
     min-block-size: calc(var(--text-sm) * var(--leading-tight));
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     font-size: var(--text-sm);
-    line-height: var(--leading-tight);
+    line-height: var(--leading-normal);
   }
 
   /* One line is kept for the message, so its arrival moves nothing below (MOT-007, MV-005).
@@ -156,6 +157,23 @@
 
   .row > :global([role='alert']:not(:empty)) {
     border-inline-start-color: var(--status-down);
+  }
+
+  @media (pointer: coarse), (max-width: 767.98px) {
+    /* Reserve room for the touch target without enlarging the switch track. */
+    .control:has(> :global(button[role="switch"])) {
+      min-block-size: var(--target-min-touch);
+      min-inline-size: var(--target-min-touch);
+    }
+
+    .control > :global(button[role="switch"]::before) {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      translate: -50% -50%;
+      min-inline-size: max(100%, var(--target-min-touch));
+      min-block-size: max(100%, var(--target-min-touch));
+    }
   }
 
   @media (max-width: 767.98px) {

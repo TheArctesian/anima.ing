@@ -69,6 +69,8 @@ export interface Now {
   readonly asks: readonly OpenAsk[];
   /** The program works now (the run state of the thread is `working` or `needs_you`). */
   readonly working: boolean;
+  /** The program waits for the person (`needs_you`): a turn that ended does not run on while it waits. */
+  readonly waiting?: boolean;
   /** How many entries the page let go from the front: the keys of the rest stay the same as they go. */
   readonly dropped?: number;
 }
@@ -83,6 +85,8 @@ interface Building {
   sourceTurn?: string;
   completionSeq?: number;
   closed: boolean;
+  /** The turn had ended and the program went on with no prompt: a prompt then is not a steer of it. */
+  resumed?: true;
 }
 
 /** A new turn, keyed by the entry that opens it, so that its fold keeps its state as older entries go. */
@@ -152,9 +156,27 @@ function settled(turn: Building, cut = turn.stopped): Building {
 /** A prompt opens a turn; one sent while the turn before it runs is a steer, which cuts that turn. */
 function prompted(turns: Building[], entry: Extract<LiveEntry, { kind: 'prompt' }>, key: string): void {
   const turn = turns.at(-1);
-  const steer = turn !== undefined && !turn.closed && turn.prompt !== null;
+  const steer = turn !== undefined && !turn.closed && turn.prompt !== null && turn.resumed !== true;
   if (turn !== undefined && !turn.closed) turns[turns.length - 1] = { ...settled(turn, steer), closed: true, ended: turn.ended ?? entry.at };
   turns.push(opened(key, { text: entry.text, at: entry.at, steer }));
+}
+
+/**
+ * The turn that takes work with no prompt of its own: the last turn, opened again when it had ended. The program went on
+ * after its end (a background task, a hook), so the person's exchange is not done and its fold must wait (A.9).
+ */
+function continued(turns: Building[], key: string, at: Date | null): Building {
+  const last = turns.at(-1);
+  if (last === undefined) {
+    const first = opened(key, null);
+    first.started = at;
+    turns.push(first);
+    return first;
+  }
+  if (!last.closed) return last;
+  const again: Building = { ...last, closed: false, resumed: true };
+  turns[turns.length - 1] = again;
+  return again;
 }
 
 function take(turns: Building[], entry: LiveEntry, key: string): void {
@@ -162,14 +184,10 @@ function take(turns: Building[], entry: LiveEntry, key: string): void {
     prompted(turns, entry, key);
     return;
   }
-  let turn = turns.at(-1);
+  const last = turns.at(-1);
   // The end of a turn that is already closed is a repeat: it opens no empty turn.
-  if (entry.kind === 'turn_end' && (turn === undefined || turn.closed)) return;
-  if (turn === undefined || turn.closed) {
-    turn = opened(key, null);
-    turn.started = entry.at;
-    turns.push(turn);
-  }
+  if (entry.kind === 'turn_end' && (last === undefined || last.closed)) return;
+  const turn = continued(turns, key, entry.at);
   if (entry.kind === 'turn_end') {
     turn.stopped = entry.stopped;
     turn.ended = entry.at;
@@ -199,10 +217,10 @@ export function turnsOf(entries: readonly LiveEntry[], now: Now): readonly Turn[
     const key = entry.seq === undefined ? `entry-${String(from + index)}` : `seq-${String(entry.seq)}`;
     take(turns, entry, key);
   });
-  // The program works on a turn whose first entry has not come yet: the reply and the requests still need a turn.
-  if (now.working && (now.streaming !== '' || now.asks.length > 0) && (turns.at(-1)?.closed ?? true)) turns.push(opened('now', null));
+  // While the program works, the last turn is its turn, also after an end: the person's exchange is not done yet.
+  if (now.working && (now.streaming !== '' || now.asks.length > 0)) continued(turns, 'now', null);
   const last = turns.at(-1);
-  const live = now.working && last !== undefined && !last.closed;
+  const live = now.working && last !== undefined && (!last.closed || now.waiting !== true);
   if (live) {
     if (now.streaming !== '')
       last.parts.push({

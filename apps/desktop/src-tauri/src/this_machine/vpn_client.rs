@@ -17,13 +17,15 @@ use crate::os_program::{self, AfterLimit, Limit, Stdout};
 pub(super) const CLIENT_PATIENCE: Duration = Duration::from_secs(1);
 const MAX_OUTPUT: u64 = 16 * 1024;
 
-/// Absolute paths, so `PATH` cannot swap it.
-const MACOS_CLIENTS: [&str; 3] = [
+/// Absolute paths, so `PATH` cannot swap it. The App Store can put the app in a folder
+/// `Tailscale.localized`.
+const MACOS_CLIENTS: &[&str] = &[
     "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
+    "/Applications/Tailscale.localized/Tailscale.app/Contents/MacOS/Tailscale",
     "/opt/homebrew/bin/tailscale",
     "/usr/local/bin/tailscale",
 ];
-const LINUX_CLIENTS: [&str; 3] = [
+const LINUX_CLIENTS: &[&str] = &[
     "/usr/bin/tailscale",
     "/usr/sbin/tailscale",
     "/usr/local/bin/tailscale",
@@ -58,7 +60,10 @@ pub(super) fn client_program(os: OperatingSystem) -> Option<&'static str> {
         OperatingSystem::Linux => LINUX_CLIENTS,
         OperatingSystem::Windows => return None,
     };
-    places.into_iter().find(|place| Path::new(place).is_file())
+    places
+        .iter()
+        .copied()
+        .find(|place| Path::new(place).is_file())
 }
 
 pub(super) fn own_address(

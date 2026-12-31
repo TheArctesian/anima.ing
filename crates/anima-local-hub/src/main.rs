@@ -122,8 +122,7 @@ fn one_click_daemon(pool: &Pool, folders: &Folders) -> Option<PathBuf> {
 
 fn serve(place: &Place, listen: SocketAddr, programs: RunFiles) -> Result<ExitCode, Failure> {
     let pool = programs.pool();
-    let link_relay = programs.link_relay.clone();
-    let relay_controller = programs.controller();
+    let link_paths = programs.link_paths();
     let folders = place.folders()?;
     let this_computer = one_click_daemon(&pool, &folders);
     let plan = Plan {
@@ -133,8 +132,7 @@ fn serve(place: &Place, listen: SocketAddr, programs: RunFiles) -> Result<ExitCo
         limits: LIMITS,
         clock: SystemTime::now,
         pool,
-        link_relay,
-        relay_controller,
+        link_paths,
         this_computer_daemon: this_computer,
     };
     let runtime = tokio::runtime::Builder::new_current_thread()

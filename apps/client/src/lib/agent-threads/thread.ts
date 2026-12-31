@@ -54,6 +54,11 @@ const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok'];
 const TAILS: readonly string[] = ['turn_ended', 'stopped', 'open_tool', 'open', 'nothing'];
 const TOOL_KINDS: readonly string[] = ['command', 'edit', 'read', 'search', 'web', 'agent', 'plan', 'question', 'other'];
 
+/** Whether a word of the hub names a program that this build knows. */
+export function isProgram(value: string): value is Program {
+  return PROGRAMS.includes(value);
+}
+
 export function programName(program: Program): string {
   return { claude_code: 'Claude Code', codex: 'Codex', grok: 'Grok' }[program];
 }

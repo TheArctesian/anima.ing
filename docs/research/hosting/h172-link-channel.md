@@ -395,7 +395,7 @@ This is a recommendation for the plan, not a rule (PLN-010, CON-001).
 
 The tests are disposable. Two kinds are here:
 
-- **Production code.** `application_request_test.go` and the hub test in `door.rs` run only
+- **Production code.** `refused_openings_test.go` and the hub test in `door.rs` run only
   production code (`ParseRequest`, `Desk`, `ports.Selection`, the route door, the `Network`
   connector) with the existing fixtures (the bench of `dial_test.go`; the H21 `serving` fixture with
   the H22 fake issuer; the fake dial socket of HM-T12).
@@ -430,7 +430,7 @@ model variant (ii) or option D.
 
 | File | What it shows |
 | --- | --- |
-| `link/dial/application_request_test.go` | M1 on the existing path, on each system |
+| `link/dial/refused_openings_test.go` | M1 on the existing path, on each system |
 | `link/dial/socket_test.go`, `link/dial/dial_test.go` | M2 on the existing path, on each system: the general tests of lines that are not requests |
 | `link/dial/application_channel_linux_test.go` | The synthetic protected end, the owner record and the check that stands in `Local.Service` (Linux: `SO_PEERCRED`) |
 | `link/dial/application_matrix_linux_test.go` | M4 to M16 through `Desk`, `ParseRequest`, `Local.Give` and `Deliver` |

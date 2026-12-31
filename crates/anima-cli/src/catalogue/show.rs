@@ -120,6 +120,22 @@ fn paid_hosting(entry: &Entry) -> String {
     format!("{state} ({}, read {}){note}", hosting.license, hosting.read)
 }
 
+/// How a person first signs in (HOST-072), with the variable that Hosting shows one time or the
+/// service whose log holds the value; `-` for a generated entry that nobody read.
+fn sign_in(entry: &Entry) -> String {
+    let Some(sign_in) = &entry.sign_in else {
+        return "-".to_owned();
+    };
+    match (&sign_in.variable, &sign_in.service) {
+        (Some(variable), _) => format!(
+            "{} ({variable}, shown once after the install)",
+            sign_in.note
+        ),
+        (None, Some(service)) => format!("{} (log of {service})", sign_in.note),
+        (None, None) => sign_in.note.clone(),
+    }
+}
+
 fn table(entry: &Entry) -> Table {
     let mut table = Table::record();
     table.pair("ID", entry.id.as_str());
@@ -167,6 +183,7 @@ fn table(entry: &Entry) -> Table {
     table.pair("Variables", or_dash(&entry.environment_variables));
     table.pair("Needs", needs(entry));
     table.pair("Paid hosting", paid_hosting(entry));
+    table.pair("Sign-in", sign_in(entry));
     table.pair("GPU forms", or_dash(&entry.gpu_forms));
     table
 }

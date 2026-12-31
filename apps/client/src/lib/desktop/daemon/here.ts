@@ -1,4 +1,6 @@
 import { automatic, watchAutomatic } from '$lib/devices/enrollment/automatic';
+import type { ApplicationsTurn } from '$lib/desktop/applications/applications';
+import { recallHostingSetup, setUpHosting } from '$lib/desktop/applications/setup.svelte';
 import { readCloudDevice } from '$lib/desktop/cloud/device';
 import { thisLinkAddress, type LinkAddress } from '$lib/desktop/link/identity';
 import { readLink } from '$lib/desktop/link/shell';
@@ -15,8 +17,10 @@ import { readThisMachine, type ThisMachine } from '../this-machine';
 import {
   daemonBundled,
   daemonKeychainWaits,
+  daemonLeftOlder,
   daemonPrecedence,
   installDaemon,
+  leavesNoDaemon,
   type DaemonPrecedence,
   type DaemonShellProblem,
   type DaemonShellResult,
@@ -39,8 +43,12 @@ export interface DaemonHereParts {
   readonly add?: () => Promise<DeviceEnrolment>;
   /** The code works once. */
   readonly recover?: (deviceId: string) => Promise<{ readonly code: string } | null>;
+  /** Whether the update of this start left no daemon running for a device that the hub still accepts (HMD-055). */
+  readonly stopped?: (deviceId: string) => Promise<boolean>;
   readonly enrol: (deviceId: string) => Promise<HubResult<{ readonly code: string }>>;
   readonly install: (code: string, origin: string) => Promise<DaemonShellResult>;
+  /** Makes a computer that is new to the hub a hosting node, and shows a failure; its person turns that off in Settings. */
+  readonly host?: () => Promise<ApplicationsTurn>;
   readonly origin: string;
   /** No part lets the device of the hub decide, as before R-764. */
   readonly precedence?: () => Promise<DaemonPrecedence>;
@@ -95,6 +103,15 @@ async function deviceOrAdded(parts: DaemonHereParts): Promise<HubDevice | NotFou
   return deviceHere(parts);
 }
 
+/** The turn of a computer whose daemon the hub knows; `null` when only a new enrolment starts its daemon again. */
+async function enrolledTurn(parts: DaemonHereParts, deviceId: string): Promise<Turn | null> {
+  // The answer comes when the update ended, so no install here meets the update's claim.
+  const stopped = (await parts.stopped?.(deviceId)) ?? false;
+  const recovery = await parts.recover?.(deviceId);
+  if (recovery) return installCode(parts, recovery.code);
+  return stopped ? null : { did: { kind: 'present' }, again: false, note: 'no expired enrollment to recover' };
+}
+
 async function turn(parts: DaemonHereParts): Promise<Turn> {
   const device = await deviceOrAdded(parts);
   if (typeof device === 'string') return { did: { kind: 'not-ready' }, again: true, note: `not ready (${device})` };
@@ -102,14 +119,24 @@ async function turn(parts: DaemonHereParts): Promise<Turn> {
   const precedence = (await parts.precedence?.()) ?? 'as-before';
   if (precedence === 'leave') return { did: { kind: 'present' }, again: false, note: 'the daemon goes with the app of a channel that comes first' };
   if (device.metricsSource === 'DAEMON' && precedence !== 'take') {
-    const recovery = await parts.recover?.(device.id);
-    if (recovery) return installCode(parts, recovery.code);
-    return { did: { kind: 'present' }, again: false, note: 'no expired enrollment to recover' };
+    const kept = await enrolledTurn(parts, device.id);
+    if (kept !== null) return kept;
+    parts.log?.('the daemon of this computer: the update left no daemon running, so this computer enrols again');
   }
   // The code goes to the shell and nowhere else (LOG-007); a code the shell does not use expires at the hub.
   const made = await parts.enrol(device.id);
   if (!made.ok) return { did: { kind: 'failed', step: 'enrol' }, again: false, note: 'the hub made no enrolment code' };
-  return installCode(parts, made.value.code);
+  const installed = await installCode(parts, made.value.code);
+  if (installed.did.kind === 'installed' && device.metricsSource !== 'DAEMON') void hostByDefault(parts);
+  return installed;
+}
+
+/** Nothing waits for this: the password window and an install of Docker can take many minutes. */
+async function hostByDefault({ host, log }: DaemonHereParts): Promise<void> {
+  if (host === undefined) return;
+  const done = await host().catch(() => null);
+  const result = done?.ok ? 'on' : done?.declined ? 'off: the password window was closed' : 'off: the setup failed';
+  log?.(`the daemon of this computer: Manage applications is ${result}`);
 }
 
 async function installCode(parts: DaemonHereParts, code: string): Promise<Turn> {
@@ -197,17 +224,34 @@ export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | '
       ? addToOwnHub(hub, hosted ? async () => null : machine, allowed)
       : Promise.resolve('failed'),
     recover: (deviceId) => allowed() ? metricsApi(hub).recoverExpired(deviceId) : Promise.resolve(null),
+    stopped: (deviceId) => updateStoppedIt(hub, deviceId),
     enrol: (deviceId) => allowed() ? metricsApi(hub).enrolDaemon(deviceId)
       : Promise.resolve({ ok: false, error: { code: 'FORBIDDEN', message: 'Automatic enrollment is off.' } }),
     install: (code, origin) => allowed() ? installDaemon(code, origin)
       : Promise.resolve({ ok: false, problem: 'unavailable', message: 'Automatic enrollment is off.' }),
+    host: () => allowed() ? setUpHosting() : Promise.reject(new Error('Enrollment stopped')),
     origin: hub.address.origin,
     precedence: daemonPrecedence,
     keychainWaits: daemonKeychainWaits,
     log: warnToProcessLog,
   });
-  void done.then((did) => { if (allowed()) show(did); });
+  void done.then((did) => {
+    if (!allowed()) return;
+    show(did);
+    // A computer that reported before is not set up again by itself: its unfinished setup shows a notice.
+    if (did.kind === 'present') void recallHostingSetup();
+  });
   return done;
+}
+
+/**
+ * A token that a person revoked at the hub is never replaced here: the daemon also deletes its token after a
+ * refusal, and the hub then keeps no version for the device (MET-013, D-7).
+ */
+async function updateStoppedIt(hub: Hub, deviceId: string): Promise<boolean> {
+  if (!leavesNoDaemon(await daemonLeftOlder())) return false;
+  const status = await metricsApi(hub).daemonStatus(deviceId);
+  return status.ok && typeof status.value?.daemonVersion === 'string';
 }
 
 function pause(ms: number, signal?: AbortSignal): Promise<void> {

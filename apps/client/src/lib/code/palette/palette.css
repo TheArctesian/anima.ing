@@ -76,7 +76,7 @@
   max-block-size: var(--code-palette-height);
   overflow: hidden;
   border: var(--border-thin) solid var(--border-strong);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-panel);
   background: var(--surface-overlay);
   box-shadow: var(--elevation-3);
   color: var(--text);

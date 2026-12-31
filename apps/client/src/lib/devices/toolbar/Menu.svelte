@@ -76,7 +76,7 @@
     <Icon name="carbon:chevron-down" size="sm" />
   </button>
   {#if open}
-    <div class="panel material-overlay" id="{id}-panel" role="group" aria-label={label} transition:popover={{ from: button }} {@attach keepInside}>
+    <div class="panel material-overlay" data-solid="true" id="{id}-panel" role="group" aria-label={label} transition:popover={{ from: button }} {@attach keepInside}>
       {#each options as option (option.value)}
         <label class="option">
           <input
@@ -172,7 +172,7 @@
   }
 
   .option:hover {
-    background: var(--surface-overlay);
+    background: var(--surface-selected);
   }
 
   .none {

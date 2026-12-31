@@ -1,0 +1,19 @@
+# RAGFlow. The install makes each secret; this file holds none.
+# The password of the MySQL root user.
+# generated at install
+MYSQL_PASSWORD=
+# The password of the object store.
+# generated at install
+MINIO_PASSWORD=
+# The password of the Kvrocks cache.
+# generated at install
+REDIS_PASSWORD=
+# The password of the first admin, admin@ragflow.io.
+# generated at install
+ADMIN_DEFAULT_PASSWORD=
+# 1: people may sign up. 0: no new accounts.
+REGISTER_ENABLED=1
+# 1: RAGFlow may reach a model on your own network (a private address).
+ALLOW_ANY_HOST=0
+# The time zone, for example Europe/Berlin.
+TZ=Etc/UTC

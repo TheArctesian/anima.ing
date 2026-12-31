@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { installerFixtures, DAEMON, appUnit, CLAIM, CODE, commands, daemonCopy, daemonHome, ENROL, home, install, INVITE, lines, linkHome, log, remove, run, SCRIPT, TARGET, VERSION, write } from "./anima-install.fixture";
+import { installerFixtures, DAEMON, appUnit, CLAIM, CODE, commands, DAEMON_INSTALL, daemonCopy, daemonHome, ENROL, home, install, INVITE, lines, linkHome, log, remove, run, SCRIPT, TARGET, VERSION, write } from "./anima-install.fixture";
 
 installerFixtures();
 
@@ -17,7 +17,7 @@ describe.skipIf(process.platform === "win32")("the one-line installation of a co
     expect(order[0]).toBe(`anima-link join -state ${state}`);
     expect(order[1]).toMatch(new RegExp(`^anima-link unit install -state ${state} -listen 127\\.0\\.0\\.1:\\d+ -daemon-socket ${socket}$`));
     expect(order[2]).toBe(`anima-daemon enrol --hub unix:${socket} -`);
-    expect(order[3]).toBe("anima-daemon install");
+    expect(order[3]).toBe(DAEMON_INSTALL);
     expect(lines()).toContain(`stdin ${INVITE}`);
     expect(lines()).toContain(`stdin ${ENROL}`);
     const claim = lines().find((line) => line.startsWith("stdin {"));
@@ -61,7 +61,7 @@ describe.skipIf(process.platform === "win32")("a second run of the one-line inst
     const result = install(`anima-install.1.${CLAIM}`);
     expect(result.code, result.err).toBe(0);
     expect(commands().some((line) => line.includes(" join "))).toBe(false);
-    expect(commands()).toContain("anima-daemon install");
+    expect(commands()).toContain(DAEMON_INSTALL);
     const ports = readFileSync(join(linkHome(), "port"), "utf8");
     expect(commands().find((line) => line.includes("unit install"))).toContain(`127.0.0.1:${ports.trim()}`);
   });

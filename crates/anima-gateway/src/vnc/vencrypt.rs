@@ -39,7 +39,7 @@ pub(crate) async fn secure(
 pub(crate) async fn plain_sign_in<S>(
     device: &mut S,
     account: Account<'_>,
-) -> Result<(usize, usize), SignInError>
+) -> Result<(), SignInError>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
@@ -52,5 +52,5 @@ where
     device.write_u32(password).await?;
     device.write_all(account.username.as_bytes()).await?;
     device.write_all(account.password.as_bytes()).await?;
-    sign_in::finish(device, false).await
+    sign_in::accepted(device).await
 }

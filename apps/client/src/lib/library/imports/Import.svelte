@@ -6,7 +6,7 @@
   import Editor from '../Editor.svelte';
   import { rows, imported, matches, type Row } from './reader';
 
-  let { books, shelves, update }: { books: Book[]; shelves: Shelf[]; update: (book: Book) => void } = $props();
+  let { books, shelves, update, leave }: { books: Book[]; shelves: Shelf[]; update: (book: Book) => void; leave: () => void } = $props();
   const hub = useHub();
   let account = $state('');
   let label = $state('');
@@ -51,6 +51,7 @@
 
 {#if !queue.length}
   <Connections
+    {leave}
     review={(source, items) => {
       provider = source.provider;
       account = 'connected:' + source.id;

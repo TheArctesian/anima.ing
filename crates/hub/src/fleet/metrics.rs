@@ -40,8 +40,9 @@ pub use daemon_core::{
 pub use feed::Feed;
 pub(crate) use ingest::FollowEnrollments;
 pub use ingest::{
-    AfterCommit, CopiesError, DaemonEnrolment, Error as DaemonError, SignInCopies, daemon_router,
-    enrol_code, spawn_stale_watch,
+    AfterCommit, CopiesError, DaemonEnrolment, Error as DaemonError, LaunchTools, SignInCopies,
+    ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed, daemon_router, enrol_code,
+    spawn_stale_watch,
 };
 pub use model::{
     Battery, BatteryState, DaemonNeed, Gpu, GpuVendor, MetricKind, MetricPoint, MetricRange,
@@ -118,6 +119,21 @@ pub async fn readings(
     let held: Vec<DeviceId> = readings.keys().copied().collect();
     latest::count_other_drives(&mut readings, &store::drives(db, &held).await?);
     Ok(readings)
+}
+
+/// The busiest minute of the processor of `device` in percent from `since` to `now`; `None` when
+/// more than one minute in ten has no reading, because then nobody knows what it did.
+///
+/// # Errors
+/// `Database` when the query fails.
+pub async fn busiest_minute(
+    db: &PgPool,
+    device: DeviceId,
+    (since, now): (DateTime<Utc>, DateTime<Utc>),
+) -> Result<Option<f64>, Error> {
+    let (known, busiest) = store::processor_minutes(db, device, (since, now)).await?;
+    let known_enough = known * 10 >= (now - since).num_minutes() * 9;
+    Ok(busiest.filter(|_| known_enough))
 }
 
 /// The storage of `device` drive by drive (MET-026, MET-029, D-8); a device whose drives the hub
@@ -201,6 +217,15 @@ pub async fn hardware(
 /// `Database` when the query fails.
 pub async fn stale_daemons(db: &PgPool, devices: &[DeviceId]) -> Result<HashSet<DeviceId>, Error> {
     Ok(crate::fleet::devices::stale_reporters(db, devices).await?)
+}
+
+/// Since when the hub knows that the daemon of `device` does not report (MET-018); `None` while it
+/// reports. The hub marks it while it runs, so a time in which the hub was off is not in it.
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn stale_since(db: &PgPool, device: DeviceId) -> Result<Option<DateTime<Utc>>, Error> {
+    Ok(ingest::stale_since(db, device).await?)
 }
 
 /// The devices whose daemon token and its renewal both ended: their daemon must enrol again

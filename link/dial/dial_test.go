@@ -8,10 +8,12 @@ import (
 	"net/netip"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/TheArctesian/anima/link/dial"
+	"github.com/TheArctesian/anima/link/wake"
 )
 
 var (
@@ -44,6 +46,9 @@ type bench struct {
 	update    func(context.Context) (net.Conn, error)
 	permit    func(uint16) context.Context
 	rdp       func(context.Context) (net.Conn, error)
+	wake      func(wake.MAC) error
+	awake     func(uint16) func()
+	failed    func(uint16, error)
 	service   func(uint16) (net.Conn, error)
 	beforeHub func()
 	from      netip.Addr
@@ -84,7 +89,7 @@ func (b *bench) ask(line string) error {
 		return nil
 	}
 	beforeHub := b.beforeHub
-	local := dial.Local{Update: b.update, Permit: b.permit, RDP: b.rdp, Service: b.service, Hub: func(ctx context.Context) (net.Conn, error) {
+	local := dial.Local{Update: b.update, Permit: b.permit, RDP: b.rdp, Service: b.service, Wake: b.wake, Awake: b.awake, Failed: b.failed, Hub: func(ctx context.Context) (net.Conn, error) {
 		if beforeHub != nil {
 			beforeHub()
 		}
@@ -174,8 +179,23 @@ func TestHMD048AnOpenPortWithNoProgramIsClosed(t *testing.T) {
 	listener.Close()
 	b := newBench(t, func(uint16) bool { return true })
 
+	failures := make(chan error, 1)
+	b.failed = func(failed uint16, err error) {
+		if int(failed) == port {
+			failures <- err
+		}
+	}
+
 	if _, _, err := b.open(port, 10*time.Second); !errors.Is(err, dial.ErrClosed) {
 		t.Fatalf("Open: %v, want ErrClosed", err)
+	}
+	select {
+	case err := <-failures:
+		if !errors.Is(err, syscall.ECONNREFUSED) {
+			t.Fatalf("the device kept %v for the port, want the refused connection", err)
+		}
+	default:
+		t.Fatal("the device kept no error for the port")
 	}
 }
 

@@ -35,7 +35,13 @@ func Main(m *testing.M) {
 // StartRelay starts a relay on loopback for one test.
 func StartRelay(t testing.TB) tunnel.Relay {
 	t.Helper()
-	regions := integration.RunDERPAndSTUN(t, logger.Discard, "127.0.0.1").Regions
+	return StartRelayAt(t, "127.0.0.1")
+}
+
+// StartRelayAt starts a relay on an address of this computer for one test.
+func StartRelayAt(t testing.TB, address string) tunnel.Relay {
+	t.Helper()
+	regions := integration.RunDERPAndSTUN(t, logger.Discard, address).Regions
 	text, err := json.Marshal(regions[1])
 	if err != nil {
 		t.Fatal(err)

@@ -1,7 +1,9 @@
 //! Keys for an RDP device: an X11 keysym becomes a scancode or a Unicode key event.
 //!
 //! The table is the US keyboard, the layout guacd uses when no `server-layout` is set; a
-//! character it cannot type with the current Shift goes as a Unicode event, so text is right for every layout.
+//! character it cannot type with the current Shift goes as a Unicode event. A character that the
+//! table can type goes as the scancode of its US key, so a device with a different layout reads that
+//! key with its own layout: on a German layout "z" arrives as "y". RA-064 adds a layout for each device.
 //! Caps Lock and Num Lock are not sent: the keysym already says which character is meant.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

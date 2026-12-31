@@ -14,7 +14,7 @@ use crate::builder::{
 };
 
 /// Fake recipes log to `order` beside the clone; `link-output` stands in for the built Linux `anima-link`.
-const FILES: [(&str, &str); 13] = [
+const FILES: [(&str, &str); 14] = [
     (
         "apps/desktop/src-tauri/database-tree/build.sh",
         "if [ -z \"$(ls -A \"$2\")\" ]; then echo tree; else echo stale; fi >> ../order\n",
@@ -29,6 +29,7 @@ const FILES: [(&str, &str); 13] = [
     ),
     ("link/go.mod", "module example.org/link\n\ngo 1.21\n"),
     ("link/go.sum", ""),
+    ("link/third_party/tailcat/build-tags.txt", ""),
     ("main.txt", "committed\n"),
     (
         "apps/desktop/src-tauri/tauri.conf.json",

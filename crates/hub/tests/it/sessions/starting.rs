@@ -19,7 +19,8 @@ use super::{
 };
 
 const START: &str = "mutation($input: StartSessionInput!) { startSession(input: $input) { \
-                     sessionId token tunnelPath expiresAt wakeSent } }";
+                     sessionId token tunnelPath expiresAt wakeSent \
+                     wake { relayName route } wakeNotSent } }";
 
 const END: &str = "mutation($id: ID!) { endSession(id: $id) { id deviceName operatorName \
                    startedAt endedAt endReason } }";

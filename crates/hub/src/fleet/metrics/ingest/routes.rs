@@ -91,7 +91,8 @@ pub(super) struct DaemonState {
 /// `POST /daemon/v1/enrol`, `POST /daemon/v1/push`, `POST /daemon/v1/renew` and
 /// `POST /daemon/v1/keys/fetch`, each answering within ten seconds (K8). `vault` opens the
 /// operational keys a daemon fetches (R-147). The routes of the session reads need the hub's
-/// one `agent_threads::sessions::Reads` as an `Extension` (K8 Section 13.2).
+/// one `agent_threads::sessions::Reads` as an `Extension` (K8 Section 13.2), and the upload of
+/// thread entries its one `agent_threads::Arrivals`.
 /// The caller mounts it inside `crate::logged` and behind the permitted-networks layer, whose
 /// client address every refusal event names (NET-002); without that layer each request is
 /// refused as `UNAVAILABLE`. `releases` is the folder of the kept daemon releases (ROL-008), and

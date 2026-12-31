@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
 
@@ -6,12 +7,15 @@
     /** One fixed sentence; it never holds text from the device (LOG-007). */
     text: string;
     ondismiss: () => void;
+    /** Buttons that act on the notice, before its dismiss button. */
+    actions?: Snippet | undefined;
   }
 
-  const { text, ondismiss }: Props = $props();
+  const { text, ondismiss, actions }: Props = $props();
 </script>
 
 <span class="notice" role="status" title={text}>{text}</span>
+{@render actions?.()}
 <button type="button" class="dismiss" aria-label="Dismiss message" onclick={ondismiss} {@attach press()}>
   <Icon name="carbon:close" size="sm" />
 </button>

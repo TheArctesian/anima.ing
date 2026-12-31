@@ -95,7 +95,7 @@
   }
 
   .kind {
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     font-size: var(--text-sm);
   }
 
@@ -105,7 +105,7 @@
     flex-wrap: wrap;
     gap: 0 var(--space-2);
     margin: 0;
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     font-size: var(--text-sm);
     line-height: var(--leading-normal);
   }
@@ -184,6 +184,14 @@
   /* Delete is quiet too; its word in the danger colour says what it does. */
   .delete > :global(button) {
     color: var(--status-down-text);
+  }
+
+  @container (max-inline-size: 16rem) {
+    .head {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-1);
+    }
   }
 
   @container (max-inline-size: 32rem) {

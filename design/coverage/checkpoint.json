@@ -1,0 +1,16 @@
+{
+  "base": "62d78a6837c23c81c6a50fd10e9233c814651cab",
+  "phase": "DS-00",
+  "branch": "design/ds-program",
+  "owner": "main thread",
+  "status": "Initial navigation discovery and gallery enumeration recorded",
+  "next": "Verify sidebar retry on dev. Reconcile gallery backlog and artifact checks. Retest combined candidates before integration.",
+  "exceptions": [
+    "Gated and platform reachability still requires manual reconciliation.",
+    "Dynamic declarations need runtime enumeration.",
+    "No new migration reference images are automatically accepted."
+  ],
+  "scheduleZone": "Asia/Hong_Kong",
+  "worktree": "wt-ds-program",
+  "lastNavigationCapture": "a89dec8117e7f5895827b54a48f009c668fec049"
+}

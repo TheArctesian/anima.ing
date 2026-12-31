@@ -1,24 +1,20 @@
 /* A window page owns the area below the session strip only while it is visible. */
-.shell:has(.pages:not(.covered) [data-window-page]) > main {
+.shell:has(.pages:not(.covered) [data-window-page]:not([data-workspace][hidden] *)) > main {
   padding: var(--titlebar-block-size) 0 var(--phone-bar-block-size, 0px);
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.stage:has(.pages:not(.covered) [data-window-page]) {
+.stage:has(.pages:not(.covered) [data-window-page]:not([data-workspace][hidden] *)) {
   position: relative;
 }
 
-.pages:not(.covered):has([data-window-page]) {
+.pages:not(.covered):has([data-window-page]:not([data-workspace][hidden] *)) {
   position: absolute;
   inset: 0;
   padding: 0;
   grid-template-rows: minmax(0, 1fr);
 }
 
-:root[data-titlebar='overlay'] .shell:has(.pages:not(.covered) [data-window-page]) > main:has(.strip-frame > .strip:not([hidden])) {
+:root[data-titlebar='overlay'] .shell:has(.pages:not(.covered) [data-window-page]:not([data-workspace][hidden] *)) > main:has(.strip-frame > .strip:not([hidden])) {
   padding-block-start: var(--control-md);
-}
-
-:root[data-nav='icons'][data-hub-banner] .shell:has(.pages:not(.covered) [data-window-page]) > main {
-  padding-block-start: calc(var(--space-6) + var(--nav-banner-block-size) + var(--titlebar-block-size));
 }

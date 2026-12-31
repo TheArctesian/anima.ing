@@ -1,0 +1,119 @@
+use super::*;
+
+fn team() -> TeamId {
+    TeamId::parse("ABCDE12345").expect("a team")
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn signature_output_captures_more_than_a_pipe_can_hold() {
+    let mut command = Command::new("/usr/bin/awk");
+    command.args([r#"BEGIN { text = "line\n"; for (i = 0; i < 16; i++) text = text text; printf "%s", text > "/dev/stderr" }"#]);
+    let (status, output) = signature_output(&mut command).expect("capture completes");
+    assert!(status.success());
+    assert_eq!(output, "line\n".repeat(65536));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_daemon_with_no_developer_id_knows_itself_without_codesign() {
+    assert!(runs_with_no_developer_id());
+    assert_eq!(own_program().expect("a program"), Program::OfTheUser);
+}
+
+/// The copy of this test program that the next test starts: the file of a process can only be
+/// replaced from a process of its own.
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "started by a_daemon_whose_file_was_replaced_is_not_taken_for_an_unsigned_one"]
+fn replaced_copy() {
+    let Some(other) = std::env::var_os("ANIMA_TEST_REPLACEMENT") else {
+        return;
+    };
+    assert!(runs_with_no_developer_id(), "before the replacement");
+    std::fs::rename(other, std::env::current_exe().expect("a path")).expect("replaced");
+    assert!(!runs_with_no_developer_id(), "after the replacement");
+    assert!(matches!(own_program(), Err(PeerError::OwnSignature)));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_daemon_whose_file_was_replaced_is_not_taken_for_an_unsigned_one() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let program = folder.path().join("running");
+    let other = folder.path().join("other");
+    for copy in [&program, &other] {
+        std::fs::copy(std::env::current_exe().expect("a path"), copy).expect("copied");
+    }
+    let signed = Command::new(CODESIGN)
+        .args(["--force", "--sign", "-", "--identifier", "anima-other"])
+        .arg(&other)
+        .status()
+        .expect("codesign starts");
+    assert!(signed.success());
+    let output = Command::new(&program)
+        .args(["--ignored", "--exact"])
+        .arg("hub::peer::signature::tests::replaced_copy")
+        .env("ANIMA_TEST_REPLACEMENT", &other)
+        .output()
+        .expect("the copy starts");
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{text}");
+    assert!(text.contains("1 passed"), "{text}");
+}
+
+#[test]
+fn only_the_form_of_a_team_id_goes_into_a_requirement() {
+    assert!(TeamId::parse("ABCDE12345").is_some());
+    for bad in ["abcde12345", "ABCDE1234", "ABCDE123456", "ABCDE\"1234", ""] {
+        assert_eq!(TeamId::parse(bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn what_the_daemon_shows_of_itself_names_the_program_to_expect_or_nothing() {
+    let signed = "Executable=/x\nIdentifier=anima-daemon\nTeamIdentifier=ABCDE12345\n";
+    assert_eq!(shown_program(true, signed), Some(Program::SignedBy(team())));
+    let ad_hoc = "Identifier=anima_daemon-55\nSignature=adhoc\nTeamIdentifier=not set\n";
+    assert_eq!(shown_program(true, ad_hoc), Some(Program::OfTheUser));
+    assert_eq!(
+        shown_program(false, "1234: code object is not signed at all\n"),
+        Some(Program::OfTheUser)
+    );
+    assert_eq!(shown_program(false, "codesign: no such process\n"), None);
+    assert_eq!(shown_program(true, "Identifier=x\n"), None);
+    assert_eq!(shown_program(true, "TeamIdentifier=bad\"team\n"), None);
+}
+
+#[test]
+fn a_daemon_that_shows_no_signature_must_run_with_no_apple_anchor() {
+    assert_eq!(
+        own_requirement(&Program::OfTheUser),
+        "! anchor apple generic"
+    );
+    assert_eq!(
+        own_requirement(&Program::SignedBy(team())),
+        team().requirement()
+    );
+}
+
+#[test]
+fn only_the_identifier_of_the_link_program_is_accepted_and_goes_into_the_requirement() {
+    let shown = |id: &str| format!("Executable=/x\nIdentifier={id}\nTeamIdentifier=ABCDE12345\n");
+    assert_eq!(link_identifier(&shown("anima-link")), Some("anima-link"));
+    assert_eq!(
+        link_identifier(&shown("anima-link-5555494489debf33")),
+        Some("anima-link-5555494489debf33")
+    );
+    for other in [
+        "anima-daemon",
+        "anima-linker",
+        "anima-link-",
+        "anima-link-xyz",
+        "anima-link\" or anchor apple",
+    ] {
+        assert_eq!(link_identifier(&shown(other)), None, "{other}");
+    }
+    assert_eq!(link_identifier("TeamIdentifier=ABCDE12345\n"), None);
+    assert!(link_requirement("anima-link", &team()).starts_with("identifier \"anima-link\" and "));
+}

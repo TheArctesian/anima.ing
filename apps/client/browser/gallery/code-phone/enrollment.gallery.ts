@@ -2,7 +2,12 @@ import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { storedSettings } from '../shots';
+import { expectPhoneFrame, IPHONE } from './phone-frame';
+import { installDesktopShell } from '../threads/desktop-shell';
+import { EVERY_STATE } from '../threads/scenario';
 import { openGpuBox } from '../steps';
+
+test.use({ userAgent: IPHONE, hasTouch: true });
 
 for (const width of [320, 390]) {
   test('phone-enrollment-' + width, async ({ page, context }) => {
@@ -12,6 +17,7 @@ for (const width of [320, 390]) {
     await context.addInitScript((stored) => {
       for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
     }, storedSettings({ width, theme, dyslexic: false, folder: '' }));
+    await installDesktopShell(context, EVERY_STATE);
     const hub = await installSyntheticHub(context, {});
     await hub.signIn();
     await openGpuBox(page);
@@ -30,7 +36,8 @@ for (const width of [320, 390]) {
           && item.scrollWidth <= item.clientWidth + 1 && item.scrollHeight <= item.clientHeight + 1;
       })).toBe(true);
     }
-    await manage.click();
+    await expectPhoneFrame(page);
+    await manage.tap();
     await expect(page).toHaveURL(/#daemon$/);
     await expect(page.locator('#daemon')).toBeVisible();
   });

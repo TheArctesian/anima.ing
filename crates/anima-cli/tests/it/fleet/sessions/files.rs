@@ -163,3 +163,26 @@ async fn k4_9_files_put_sends_exactly_the_declared_size_into_the_folder() {
         .sum();
     assert_eq!(sent, 70_000);
 }
+
+#[tokio::test]
+async fn trl_028_a_name_that_windows_does_not_allow_is_exit_2() {
+    let hub = hub_with(Files {
+        refuse: Some("NAME_NOT_ALLOWED"),
+        ..Files::default()
+    })
+    .await;
+    let folder = tempfile::tempdir().expect("a folder");
+    let source = folder.path().join("con.txt");
+    std::fs::write(&source, "x").expect("written");
+    let local = source.to_string_lossy().to_string();
+    let remote = format!("{DEVICE}:/C:/Users/op/");
+    let run = signed_in()
+        .run(&["files", "put", &local, &remote, "--hub", &hub.origin])
+        .await;
+    assert_eq!(run.code, 2, "{run:?}");
+    assert!(
+        run.stderr
+            .contains("Windows does not allow this name: /C:/Users/op/con.txt."),
+        "{run:?}"
+    );
+}

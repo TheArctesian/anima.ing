@@ -38,7 +38,7 @@ pub(super) fn remove_definition() -> Definition {
             "copies remain available.",
         ),
     )
-    .returns(&[("copy", "object", "The copy left; null when it is gone.")])
+    .returns_nullable("copy", "object", "The copy left; null when it is gone.")
 }
 
 pub(super) async fn remove(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {

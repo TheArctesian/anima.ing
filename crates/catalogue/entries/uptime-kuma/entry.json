@@ -12,12 +12,14 @@
   "documentation_url": "https://github.com/louislam/uptime-kuma/wiki",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "uptime-kuma",
         "image": "louislam/uptime-kuma@sha256:8e4b6bef96417ec98a35dc103c99cc64fc229a01e584e56d95d9004d2003c02a",
         "tag": "2.5.12",
-        "resolved": "2026-11-20"
+        "resolved": "2026-11-20",
+        "platforms": ["linux/amd64", "linux/arm/v7", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -32,6 +34,7 @@
     ],
     "generated": [],
     "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-18"},
+    "sign_in": { "kind": "first-visit", "note": "The first visit makes the admin account." },
     "test": {
       "service": "uptime-kuma",
       "port": 3001,

@@ -14,10 +14,14 @@
   import { readChosen } from '../import/files';
   import { IMPORT_SOURCES } from '../import/sources';
   import { TERMS_COPY, WORKER_CAUTION_COPY } from '../words';
+  import { seeded } from '../draft/draft';
   import { BotChoicesRead } from './choices.svelte';
   import { draftOf, emptyDraft, formPlaces, inputOf, pinned, withImported, type BotDraft, type DraftField } from './form';
   import RemoteModel from '../../mobile/launch/RemoteModel.svelte';
   import RunsWhen from './RunsWhen.svelte';
+  import { usePage } from '$lib/page/workspace/context';
+
+  const panelPage = usePage();
 
   interface Props {
     bots: BotsState;
@@ -42,8 +46,9 @@
     // Keep the draft and original revision together across polling updates.
     const key = bots.editing;
     const bot = untrack(() => bots.list.find((each) => each.id === key));
+    const seed = untrack(() => (key === 'new' ? bots.takeSeed() : null));
     editing = bot;
-    draft = bot === undefined ? emptyDraft(bots.zone) : draftOf(bot, bots.zone);
+    draft = bot !== undefined ? draftOf(bot, bots.zone) : seed === null ? emptyDraft(bots.zone) : seeded(emptyDraft(bots.zone), seed, bots.zone);
     errors = {};
     refusal = null;
     void read.load();
@@ -104,7 +109,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window onkeydown={panelPage.active ? onkeydown : undefined} />
 
 {#snippet fromTemplate()}
       <input type="file" accept=".json,application/json" hidden tabindex="-1" bind:this={template} onchange={(event) => void loadTemplate(event.currentTarget.files)} />
@@ -125,7 +130,7 @@
 {/snippet}
 
 <!-- The sheet of a bot (THR-293; mockup code-bots version 8): the name, what it does, three choices and when it runs; the workers under "More". -->
-<Modal {solid} headerActions={solid ? fromTemplate : undefined} open={bots.editing !== null} title={editing === undefined ? 'New bot' : `Change ${editing.name}`} onClose={close} preset="md" lowered>
+<Modal solid headerActions={solid ? fromTemplate : undefined} open={bots.editing !== null} title={editing === undefined ? 'New bot' : `Change ${editing.name}`} onClose={close} preset="md" lowered>
   <form id="{id}-bot" class="sheet" class:phone-bot-editor={solid} onsubmit={save} novalidate>
     <div class="identity">
       <span class="mark" aria-hidden="true">{#if initial === ''}<CodeIcon name="bot" />{:else}{initial}{/if}</span>
@@ -163,7 +168,7 @@
       <!-- Cancel and Create stay together at the end; on a narrow sheet they go to a line of their own. -->
       <span class="end">
         <FormButton tone="secondary" onclick={close}>Cancel</FormButton>
-        <FormButton tone="primary" type="submit" form="{id}-bot" disabled={busy}>{editing === undefined ? 'Create' : 'Save'}<span class="keys"><Kbd keys={mac ? '⌘↵' : 'Ctrl ↵'} /></span></FormButton>
+        <FormButton tone="primary" type="submit" form="{id}-bot" {busy}>{editing === undefined ? 'Create' : 'Save'}<span class="keys"><Kbd keys={mac ? '⌘↵' : 'Ctrl ↵'} /></span></FormButton>
       </span>
     </div>
   {/snippet}

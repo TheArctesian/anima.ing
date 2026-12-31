@@ -1,5 +1,6 @@
 //! The tunnel through the native gateway to a VNC device (plan item S2, K4 Sections 3 to 5).
 
+mod passed;
 mod rdp;
 mod vnc_device;
 mod vnc_identity;

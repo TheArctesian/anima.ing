@@ -1,6 +1,7 @@
-//! `anima session list`: sessions newest first (CMD-026).
+//! `anima session list`: sessions newest first (CMD-026), with the numbers of RA-067 (CMD-043).
 
 use super::documents::{SessionList, session_list};
+use super::quality;
 use crate::connection_page;
 use crate::devices::get::resolve;
 use crate::failure::Failure;
@@ -26,10 +27,14 @@ pub struct ListArgs {
     /// Every page, not only the first.
     #[arg(long)]
     all: bool,
+    /// Print each live session with its numbers each two seconds until interrupted.
+    #[arg(long, conflicts_with_all = ["all", "after"])]
+    watch: bool,
 }
 
 impl ListArgs {
-    /// Prints the sessions as a table or, with `--json`, as the K1 `SessionConnection`.
+    /// Prints the sessions as a table or, with `--json`, as the K1 `SessionConnection`; with
+    /// `--watch`, the live sessions each two seconds (CMD-043).
     ///
     /// # Errors
     /// [`Failure`] for an unknown device or a hub refusal.
@@ -42,6 +47,9 @@ impl ListArgs {
             Some(device) => Some(resolve(&hub, device).await?),
             None => None,
         };
+        if self.watch {
+            return quality::watch(&hub, device_id, self.limit, invocation).await;
+        }
         let first = Some(page_size(self.limit, self.all, MAX_PAGE));
         let live = self.live.then_some(true);
         let (hub, device_id) = (&hub, &device_id);
@@ -65,7 +73,7 @@ connection_page!(session_list::SessionListSessions);
 
 fn table(sessions: &session_list::SessionListSessions) -> Table {
     let mut table = Table::new(vec![
-        "DEVICE", "PROTOCOL", "OPERATOR", "STARTED", "ENDED", "CLIENT", "ID",
+        "DEVICE", "PROTOCOL", "OPERATOR", "STARTED", "ENDED", "CLIENT", "QUALITY", "ID",
     ]);
     for edge in &sessions.edges {
         let session = &edge.node;
@@ -81,6 +89,10 @@ fn table(sessions: &session_list::SessionListSessions) -> Table {
             session.started_at.as_str().into(),
             ended,
             session.client_addr.as_str().into(),
+            session.quality.as_ref().map_or_else(
+                || Cell::toned("none", Tone::Muted),
+                |numbers| quality::text(numbers, session.ended_at.is_some()).into(),
+            ),
             session.id.as_str().into(),
         ]);
     }

@@ -65,17 +65,16 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             Access::Read,
             Effect::Reads,
             "Read the saved source and last queued commit. Supply the exact device UUID to read just the applied Git commit and settlement time for the matching saved source. The applied evidence can be unavailable. Changing the source belongs to the signed-in operator.",
-        ).returns(&[
-            ("source", "object", "Without device_id, the stored source metadata or null. commit is the last queued SHA."),
-            ("appliedSource", "object", "With device_id, only the applied commit and settlement time, or null."),
-        ])
+        )
+        .returns_nullable("appliedSource", "object", "With device_id, only the applied commit and settlement time, or null.")
+        .returns_nullable("source", "object", "Without device_id, the stored source metadata or null. commit is the last queued SHA.")
     } else if tool == DeviceTool::ApplicationBack {
         Definition::new::<Application>(
             "anima_application_back",
             Access::Write,
             Effect::Acts,
             "Roll back one verified application installation to the earlier images kept on its machine, with no pull. The Hub checks the same installation at queue and dispatch. Volumes keep their current data, which can be incompatible with the earlier application. Use anima_application_back_status with the returned ID to follow the same request and read its reported health.",
-        ).returns(&[("back", "object", "The ID, application ID, device ID, state and reason.")])
+        ).destroys().returns(&[("back", "object", "The ID, application ID, device ID, state and reason.")])
     } else if tool == DeviceTool::ApplicationBackStatus {
         Definition::new::<Status>(
             "anima_application_back_status",

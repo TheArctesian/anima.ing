@@ -1,5 +1,5 @@
 //! Recover enrolled source work, report leases and deliver verified artifacts.
-use super::HubTarget;
+use super::{HubTarget, hosting};
 use crate::{
     config::{home::Home, origin::Reach},
     hub::{answer::Answer, link_identity::LinkIdentity},
@@ -14,8 +14,7 @@ use std::time::Duration;
 use tokio::task::JoinSet;
 use uuid::Uuid;
 mod checkout;
-mod claiming;
-mod hosting;
+pub(super) mod claiming;
 
 pub(super) async fn run(home: Home, target: HubTarget) {
     if std::env::var("ANIMA_MANAGED_CODE").as_deref() != Ok("1") {

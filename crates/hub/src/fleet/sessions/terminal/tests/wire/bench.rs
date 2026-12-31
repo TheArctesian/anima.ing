@@ -15,7 +15,7 @@ use crate::{
     fleet::{
         events::{Bus, ClientAddr},
         sessions::{
-            Live, start,
+            Live, StartRequest, start,
             tests::fixture::{
                 LOOPBACK, address, move_device, now, operator, own_pool, prepare, request, vault,
             },
@@ -50,6 +50,7 @@ pub(super) struct Setup {
     pub(super) live: Live,
     pub(super) accepted: Option<PublicKey>,
     pub(super) script: Script,
+    pub(super) command: Option<String>,
 }
 
 impl Default for Setup {
@@ -60,6 +61,7 @@ impl Default for Setup {
             live: Live::with_tunnel_end_wait(END_WAIT).reaching_loopback_for_tests(),
             accepted: None,
             script: Script::default(),
+            command: None,
         }
     }
 }
@@ -75,6 +77,17 @@ impl Setup {
     pub(super) fn script(script: Script) -> Self {
         Self {
             script,
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn command(text: &str) -> Self {
+        Self {
+            script: Script {
+                runs_commands: true,
+                ..Script::default()
+            },
+            command: Some(text.to_owned()),
             ..Self::default()
         }
     }
@@ -102,7 +115,10 @@ pub(super) async fn bench(pool: &PgPool, setup: Setup) -> Bench {
         &live,
         &operator(),
         setup.ticket_client,
-        request(),
+        StartRequest {
+            command: setup.command,
+            ..request()
+        },
     )
     .await
     .unwrap();

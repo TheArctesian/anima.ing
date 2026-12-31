@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { usePage } from '$lib/page/workspace/context';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { runnerStatus, type readiness } from '$lib/code/mobile/setup/readiness';
 
@@ -12,10 +13,11 @@
     sample: string | undefined;
     manage: () => void;
   } = $props();
+  const page = usePage();
   let result = $state.raw<ReturnType<typeof readiness>>();
   $effect(() => {
     if (!result) return;
-    const refresh = () => { if (!document.hidden) result = read(); };
+    const refresh = () => { if (page.active && !document.hidden) result = read(); };
     const timer = setInterval(refresh, 60000);
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('online', refresh);

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ListenerResult } from '$lib/desktop/hub-listener/shell';
 import { createHub, parseHubAddress, type HubAddress } from '$lib/hub/hub';
-import { acknowledge, FAKE_WEBSOCKET, FakeSocket, FIRST_RETRY_MS, NOW, settle } from '$lib/hub/socket/fake';
+import { acknowledge, FAKE_WEBSOCKET, FakeSocket, FIRST_RETRY_MS, NOW, settle, STEP } from '$lib/hub/socket/fake';
 import { listenerGate } from './listener';
 
 // MF-1: a dead hub's token never goes to the program that takes its port. The socket
@@ -35,6 +35,7 @@ function layoutHub() {
     socketToken: gate.token(reader, { fresh: true }),
     WebSocket: FAKE_WEBSOCKET,
     now: () => NOW,
+    random: STEP,
   });
   return { hub, reader };
 }

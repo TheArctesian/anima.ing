@@ -4,6 +4,7 @@ mod change;
 mod connection;
 pub(super) mod connection_test;
 pub(super) mod error;
+pub(super) mod quality;
 mod session;
 mod ticket;
 

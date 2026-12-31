@@ -1,4 +1,5 @@
 //! Recent changes made through the authenticated local management session.
+mod action;
 mod history;
 
 use std::{
@@ -11,72 +12,25 @@ use nix::unistd::{Uid, User};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub(super) use self::action::Action;
 use self::history::History;
 
 const ROOT: &str = "/persist/anima-console-activity";
 
-#[derive(Clone, Copy, Deserialize, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub(super) enum Action {
-    Connect,
-    WifiOn,
-    RemoteAccess,
-    DisconnectRemote,
-    HoldWork,
-    ResumeWork,
-    ReconcileMaintenance,
-    Restart,
-    Shutdown,
-    DownloadUpdate,
-    ScheduleUpdate,
-    CancelScheduledUpdate,
-    ActivateUpdate,
-    RollbackUpdate,
-    Enroll,
-    KeepOrientation,
+/// An action in the saved history. After a rollback the history can name one that only a later
+/// version knows; it stays in the history as it is.
+#[derive(Deserialize, Serialize)]
+#[serde(untagged)]
+enum Recorded {
+    Known(Action),
+    Unknown(String),
 }
 
-impl Action {
-    pub(super) fn for_operation(operation: &str) -> Option<Self> {
-        Some(match operation {
-            "connect" => Self::Connect,
-            "radio-on" => Self::WifiOn,
-            "remote-access-set" | "remote-access-retry-defaults" => Self::RemoteAccess,
-            "remote-disconnect" => Self::DisconnectRemote,
-            "maintenance-drain-begin" => Self::HoldWork,
-            "maintenance-drain-cancel" => Self::ResumeWork,
-            "maintenance-release" => Self::ReconcileMaintenance,
-            "restart" => Self::Restart,
-            "shutdown" => Self::Shutdown,
-            "update-download" => Self::DownloadUpdate,
-            "update-schedule-activation" => Self::ScheduleUpdate,
-            "update-cancel-activation" => Self::CancelScheduledUpdate,
-            "update-activate" => Self::ActivateUpdate,
-            "update-rollback" => Self::RollbackUpdate,
-            "enroll" | "enroll-selfhost" => Self::Enroll,
-            "keep-rotation" => Self::KeepOrientation,
-            _ => return None,
-        })
-    }
-
-    const fn label(self) -> &'static str {
+impl Recorded {
+    const fn label(&self) -> &'static str {
         match self {
-            Self::Connect => "Connect to Wi-Fi",
-            Self::WifiOn => "Turn Wi-Fi on",
-            Self::RemoteAccess => "Change remote access",
-            Self::DisconnectRemote => "Disconnect a remote session",
-            Self::HoldWork => "Hold new work",
-            Self::ResumeWork => "Resume work",
-            Self::ReconcileMaintenance => "Reconcile maintenance",
-            Self::Restart => "Restart",
-            Self::Shutdown => "Shut down",
-            Self::DownloadUpdate => "Download OS update",
-            Self::ScheduleUpdate => "Schedule OS update",
-            Self::CancelScheduledUpdate => "Cancel scheduled OS update",
-            Self::ActivateUpdate => "Activate OS update",
-            Self::RollbackUpdate => "Roll back OS update",
-            Self::Enroll => "Enroll this computer",
-            Self::KeepOrientation => "Save display orientation",
+            Self::Known(action) => action.label(),
+            Self::Unknown(_) => "An action of another version",
         }
     }
 }
@@ -145,7 +99,7 @@ impl Actor {
 struct Entry {
     id: Uuid,
     actor: Actor,
-    action: Action,
+    action: Recorded,
     at_ms: u64,
     outcome: Outcome,
 }
@@ -188,7 +142,7 @@ impl OperatorActivity {
         let entry = Entry {
             id,
             actor: self.actor.clone(),
-            action,
+            action: Recorded::Known(action),
             at_ms,
             outcome: Outcome::Requested,
         };

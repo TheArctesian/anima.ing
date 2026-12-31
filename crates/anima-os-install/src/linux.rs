@@ -1,13 +1,11 @@
-mod command;
-mod disks;
-mod hold;
 mod install;
 mod persist;
-mod release;
+mod preflight;
+mod signatures;
 mod systems;
 mod volumes;
-mod wipe;
 
+use anima_os_disks::{disks, release};
 use clap::{Parser, Subcommand};
 use serde::Deserialize;
 use std::{
@@ -39,6 +37,22 @@ enum Error {
     CommandTimeout(&'static str),
 }
 type Result<T> = std::result::Result<T, Error>;
+
+impl From<anima_os_disks::Error> for Error {
+    fn from(error: anima_os_disks::Error) -> Self {
+        use anima_os_disks::Error as Disks;
+        match error {
+            Disks::Refused(why) => Self::Refused(why),
+            Disks::Io(error) => Self::Io(error),
+            Disks::Json(error) => Self::Json(error),
+            Disks::Command(program) => Self::Command(program),
+            Disks::CommandTimeout(program) => Self::CommandTimeout(program),
+        }
+    }
+}
+
+// The installer offers one system disk and at most the recorded number of data volumes.
+const _: () = assert!(release::MAX_MEMBERS == anima_os_storage::MAX_VOLUMES + 1);
 
 #[derive(Parser)]
 #[command(about = "Offline Anima OS disk installation; normal setup uses the graphical installer")]
@@ -126,7 +140,7 @@ impl Plan {
 pub fn main() -> ExitCode {
     let args = Arguments::parse();
     let result = match args.command {
-        Operation::Inventory => disks::inventory().and_then(|disks| {
+        Operation::Inventory => disks::inventory().map_err(Error::from).and_then(|disks| {
             let values: Vec<_> = disks
                 .into_iter()
                 .map(|mut disk| {
@@ -135,9 +149,14 @@ pub fn main() -> ExitCode {
                         release::Verdict::NeedsRelease(why) => (true, true, Some(why)),
                         release::Verdict::Excluded(why) => (false, false, Some(why)),
                     };
+                    disk.detected = signatures::describe(&disk);
+                    if let Some(warning) = disk.health.warning {
+                        disk.detected.push(warning.to_owned());
+                    }
                     disk.eligible = Some(eligible);
                     disk.release = Some(release);
                     disk.reason = reason.map(str::to_owned);
+                    disk.max_data_drives = Some(anima_os_storage::MAX_VOLUMES);
                     disk
                 })
                 .collect();
@@ -145,7 +164,10 @@ pub fn main() -> ExitCode {
             Ok(())
         }),
         Operation::Profiles { systems } => systems::choose(&systems).map(|choice| {
-            println!("{}", choice.json());
+            let mut report = choice.json();
+            report["firmware_problem"] = serde_json::json!(preflight::firmware::problem());
+            report["storage_advice"] = serde_json::json!(preflight::controllers::advice());
+            println!("{report}");
         }),
         Operation::Install { system, systems } => expected_system(system, systems.as_deref())
             .and_then(|system| Plan::read(&system))

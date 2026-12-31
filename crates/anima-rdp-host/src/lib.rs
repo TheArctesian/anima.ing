@@ -2,6 +2,7 @@
 
 #![cfg(all(target_os = "macos", target_arch = "aarch64"))]
 
+mod buttons;
 mod capture;
 mod input;
 mod server;

@@ -3,6 +3,7 @@
 //! PRJ-016, SRC-012, EXT-002).
 
 mod accounts;
+mod bench;
 mod browse;
 mod builds;
 pub mod forge;
@@ -16,7 +17,6 @@ mod leave_out;
 mod oversize;
 mod preview;
 mod resources;
-mod staging;
 
 use std::sync::Arc;
 

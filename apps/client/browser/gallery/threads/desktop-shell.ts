@@ -14,7 +14,7 @@ export interface Scenario {
   readonly listings: readonly Record<string, unknown>[];
   readonly updates: readonly Record<string, unknown>[];
   readonly runnerDown?: true;
-  readonly plainChat?: { readonly responsesOnly?: boolean; readonly metadata?: Record<string, unknown>; readonly model: string; readonly prompt: string; readonly reply: string; readonly followup?: { readonly prompt: string; readonly reply: string } };
+  readonly plainChat?: { /** Milliseconds between the words of a reply; all at once when left out. */ readonly pace?: number; /** The cloud models of the sign-ins of this computer. */ readonly cloud?: readonly string[]; readonly responsesOnly?: boolean; readonly metadata?: Record<string, unknown>; readonly model: string; readonly prompt: string; readonly reply: string; readonly followup?: { readonly prompt: string; readonly reply: string } };
   /** What the project files of each folder run by themselves (THR-046), by folder. */
   readonly notices?: Readonly<Record<string, readonly string[]>>;
   readonly startAnswer?: Record<string, unknown>;
@@ -35,6 +35,7 @@ interface ChatInvocation {
 }
 
 interface Gallery {
+  readonly listeners: Map<string, number>;
   readonly world: Scenario;
   readonly runner: (action: Record<string, unknown>) => unknown;
 }
@@ -49,6 +50,15 @@ function seedRunner(made: Scenario): void {
     return value;
   };
   const world = timed(made) as Scenario;
+  const offers = (model: string): boolean => [world.plainChat?.model, world.plainChat?.cloud].flat().includes(model);
+  /** Says the reply, word by word when there is a pace, and returns the time that it takes. */
+  const speak = (reply: string, emit: (message: unknown) => void, pace?: number): number => {
+    const parts = pace === undefined ? [reply] : reply.split(/(?<= )/);
+    const later = (work: () => void, turn: number): void => { if (pace === undefined) work(); else setTimeout(work, pace * turn); };
+    parts.forEach((text, index) => { later(() => { emit({ index, message: { text } }); }, index + 1); });
+    later(() => { emit({ index: parts.length, end: true }); }, parts.length + 1);
+    return (pace ?? 0) * (parts.length + 1);
+  };
   const answers: Record<string, (action: Record<string, unknown>) => unknown> = {
     list: () => (world.holder === undefined ? { outcome: 'threads', threads: world.running } : { outcome: 'threads', threads: world.running, holder: world.holder }),
     listings: () => ({ outcome: 'listings', listings: world.listings }),
@@ -67,7 +77,7 @@ function seedRunner(made: Scenario): void {
       const { origin, input, onEvent, handlers } = action as unknown as ChatInvocation;
       const fixture = world.plainChat;
       const emit = onEvent === undefined ? undefined : handlers.get(onEvent.id);
-      if (fixture === undefined || input?.origin !== origin || input.model !== fixture.model || emit === undefined) return false;
+      if (fixture === undefined || input?.origin !== origin || !offers(input.model) || emit === undefined) return false;
       const same = (wanted: { role: string; content: string | undefined }, message: (typeof input.messages)[number] | undefined): boolean =>
         message?.role === wanted.role && (message.content === wanted.content
           || (message.role === 'user' && message.content.startsWith('Answer in Markdown.') && message.content.endsWith('User request:\n' + wanted.content)));
@@ -80,21 +90,22 @@ function seedRunner(made: Scenario): void {
         : same({ role: 'user', content: fixture.prompt }, input.messages.at(-1)) && (followup === undefined || input.messages.length === 1)
           ? fixture.reply : undefined;
       if (response === undefined) return false;
-      emit({ index: 0, message: { text: response } });
-      emit({ index: 1, end: true });
-      return true;
+      return speak(response, emit, fixture.pace);
     },
     start: () => world.startAnswer ?? { outcome: 'started', thread: String(world.running[0]?.['id'] ?? '') },
   };
-  const gallery: Gallery = { world, runner: (action) => answers[String(action['call'])]?.(action) ?? { outcome: 'ok' } };
+  const listeners = new Map<string, number>();
+  Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', {
+    unregisterListener: (event: string, id: number) => listeners.get(event) === id && listeners.delete(event),
+  });
+  const gallery: Gallery = { world, listeners, runner: (action) => answers[String(action['call'])]?.(action) ?? { outcome: 'ok' } };
   Reflect.set(window, '__gallery', gallery);
 }
 
 /** Runs in the page. */
 function standIn({ origin, token }: { origin: string; token: string }): void {
-  const { world, runner } = Reflect.get(window, '__gallery') as Gallery;
+  const { world, runner, listeners } = Reflect.get(window, '__gallery') as Gallery;
   const handlers = new Map<number, (message: unknown) => void>();
-  const listeners = new Map<string, number>();
   let next = 1;
   const emit = (event: string, payload: unknown): void => {
     const id = listeners.get(event);
@@ -123,7 +134,11 @@ function standIn({ origin, token }: { origin: string; token: string }): void {
     agent_runner_watch: watch,
 
     model_chat_models: (args) => world.plainChat === undefined ? fail('failed') : Promise.resolve(args.checkModel === world.plainChat.model ? { tools: !world.plainChat.responsesOnly || args.codex === true } : { data: [{ ...world.plainChat.metadata, id: world.plainChat.model }] }),
-    model_chat_send: (args) => runner({ ...args, call: 'model_chat', origin, handlers }) === true ? Promise.resolve(null) : fail('failed'),
+    model_chat_accounts: () => Promise.resolve({ data: (world.plainChat?.cloud ?? []).map((id) => ({ id, context: 200_000, capabilities: ['vision'] })) }),
+    model_chat_send: (args) => {
+      const takes = runner({ ...args, call: 'model_chat', origin, handlers });
+      return typeof takes === 'number' ? new Promise((done) => { setTimeout(() => { done(null); }, takes); }) : fail('failed');
+    },
 
     'plugin:event|listen': (args) => {
       const id = Number(args['handler']);

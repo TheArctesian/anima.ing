@@ -21,7 +21,7 @@ fn bot(state: &str, revision: i64) -> Value {
         "workers": 2, "workerCaution": 16, "state": state,
         "reason": if state == "WAITING" { json!("TERMS_NOT_CONFIRMED") } else { Value::Null },
         "reasonUntil": null, "nextAt": null, "activeRun": null, "activeWorkers": 0,
-        "skippedWhilePaused": 0, "terms": null, "hubLoadWarning": false,
+        "skippedWhilePaused": 0, "pauseCause": null, "pauseReason": null, "terms": null, "hubLoadWarning": false,
         "revision": revision, "createdAt": "2026-12-08T10:00:00Z",
         "changedAt": "2026-12-08T10:00:00Z",
     })
@@ -47,6 +47,7 @@ mod changes;
 mod import;
 mod run;
 mod runner;
+mod runs;
 mod sign_ins;
 
 #[tokio::test]
@@ -74,27 +75,6 @@ async fn thr_281_bot_list_json_is_the_k1_value() {
     listed(&hub);
     let run = hub.operator(TOKEN).run("code bot list --json").await;
     assert_eq!(run.succeeds().json()[0]["handle"], "@anima-nightly");
-}
-
-#[tokio::test]
-async fn thr_281_bot_runs_lists_only_the_triggers_that_started_a_run_with_their_threads() {
-    let hub = FakeHub::start().await;
-    listed(&hub);
-    hub.answer(
-        "BotTriggers",
-        page(&[trigger("STARTED", &json!("thread-9"))], true),
-    );
-    hub.operator(TOKEN)
-        .run("code bot runs nightly")
-        .await
-        .succeeds()
-        .prints(&["thread-9"])
-        .says("--after next-1");
-    let asked = hub.sent("BotTriggers");
-    assert_eq!(
-        (&asked["outcome"], &asked["bot"]),
-        (&json!("STARTED"), &json!(BOT))
-    );
 }
 
 #[tokio::test]
@@ -139,4 +119,35 @@ async fn thr_281_an_unknown_bot_is_not_found_with_exit_code_3() {
         .run("code bot show nobody --json")
         .await
         .exits(3);
+}
+
+#[tokio::test]
+async fn thr_297_a_bot_that_the_hub_paused_says_why_and_missed_times_can_be_listed() {
+    let hub = FakeHub::start().await;
+    let mut paused = bot("PAUSED", 4);
+    paused["pauseCause"] = json!("FAILURES");
+    paused["pauseReason"] = json!("PROGRAM_FAILED");
+    hub.answer("BotList", data(json!({ "bots": [paused.clone()] })));
+    hub.answer("BotGet", data(json!({ "bot": paused })));
+    hub.answer(
+        "BotTriggers",
+        page(&[trigger("MISSED", &Value::Null)], false),
+    );
+    let operator = hub.operator(TOKEN);
+    operator
+        .run("code bot list")
+        .await
+        .succeeds()
+        .prints(&["PAUSED (by the hub after 5 failures)"]);
+    operator
+        .run("code bot show nightly")
+        .await
+        .succeeds()
+        .prints(&["Last failure", "PROGRAM_FAILED"]);
+    operator
+        .run("code bot triggers nightly --outcome missed")
+        .await
+        .succeeds()
+        .prints(&["MISSED"]);
+    assert_eq!(hub.sent("BotTriggers")["outcome"], "MISSED");
 }

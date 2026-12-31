@@ -61,7 +61,12 @@ export class Attachments {
   }
 
   async attach(files: readonly File[]): Promise<void> {
-    if (this.reading || !files.length) return;
+    if (!files.length) return;
+    if (this.reading) {
+      const [only] = files;
+      this.problem = 'Not attached: ' + (only && files.length === 1 ? shownName(only.name) : files.length + ' files') + '. Chat was still reading the other files. Try again when they are ready.';
+      return;
+    }
     this.problem = '';
     if (this.items.length + files.length > 20) {
       this.problem = 'Attach up to 20 files per message.';

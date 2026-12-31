@@ -14,7 +14,7 @@ use daemon_core::model_work::found::{MAX_ENTRIES, is_part};
 use rustix::fs::{AtFlags, FileType, Mode, OFlags, Stat};
 use sha2::{Digest as _, Sha256};
 
-use crate::units::trust::private_group;
+use daemon_core::unix_accounts::private_group;
 
 fn folder_flags() -> OFlags {
     OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::RDONLY | OFlags::CLOEXEC

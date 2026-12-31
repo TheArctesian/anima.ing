@@ -52,4 +52,14 @@
   dd { color: var(--text); text-align: end; font-variant-numeric: tabular-nums; }
   p { margin-block: var(--space-2); }
   a { color: var(--accent); text-underline-offset: 0.15em; }
+
+  @media (pointer: coarse), (max-width: 767.98px) {
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-min-touch);
+      min-inline-size: min(100%, var(--target-min-touch));
+      max-inline-size: 100%;
+    }
+  }
 </style>

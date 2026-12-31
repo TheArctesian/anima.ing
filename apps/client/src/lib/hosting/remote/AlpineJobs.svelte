@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { usePage } from '$lib/page/workspace/context';
+  const panelPage = usePage();
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { AndroidHost } from './inventory.svelte';
   import type { JobInput } from './api';
@@ -39,7 +41,7 @@
   $effect(() => {
     if (!opened || !active) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden) void request('jobs');
+      if (panelPage.active && !document.hidden) void request('jobs');
     }, 600);
     return () => window.clearInterval(timer);
   });

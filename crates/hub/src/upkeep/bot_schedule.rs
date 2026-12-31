@@ -34,6 +34,7 @@ pub fn spawn(dependencies: &Dependencies) -> JoinHandle<()> {
         pool: dependencies.pool.clone(),
         bus: dependencies.bus.clone(),
         nodes: dependencies.bot_nodes.clone(),
+        started: dependencies.clock.now(),
     };
     tick_schedules(ticking, dependencies.clock.clone(), SCHEDULE_EVERY)
 }
@@ -68,6 +69,9 @@ impl Nodes for NodeFacts {
         let stale = metrics::stale_daemons(&self.db, &[device])
             .await
             .map_err(unreadable)?;
+        let silent_since = metrics::stale_since(&self.db, device)
+            .await
+            .map_err(unreadable)?;
         let work = self.work.work_of(&[device]).await.map_err(unreadable)?;
         let offer = (start.project.into(), start.folder, start.program.as_str());
         let threads_here = agent_threads::threads_here(&self.db, device, offer)
@@ -77,6 +81,7 @@ impl Nodes for NodeFacts {
             up: !stale.contains(&device),
             takes_work: takes_work(&work, device),
             threads_here,
+            silent_since,
         })
     }
 
@@ -100,5 +105,11 @@ impl Nodes for NodeFacts {
                 resets_at: limit.resets_at,
             })
             .collect())
+    }
+
+    async fn gives_lead_tools(&self, device: DeviceId) -> Result<bool, NodeUnreadable> {
+        agent_threads::gives_lead_tools(&self.db, device)
+            .await
+            .map_err(unreadable)
     }
 }

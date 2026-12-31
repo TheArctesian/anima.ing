@@ -24,10 +24,10 @@ Rules:
 | --- | --- | --- | --- |
 | 1. Releases, signing and installation | 2 | 5 | Before the first public release (tasks R5 to R7 of projects-and-builds-plan.md). The first public releases are published (0.8.24, 2026-11-29); read the list again at the next release change. |
 | 2. Later phases and proposals | 15 | 65 | When the proposal or the phase of the item gets a ruling. Each proposal has a row in the work plan Section 9. |
-| 3. Ideas from other products | 2 | 17 | When the plan that owns the subject is changed next. |
+| 3. Ideas from other products | 3 | 29 | When the plan that owns the subject is changed next. |
 | 4. Hub: access, logs and security | 7 | 24 | Before a hub is hosted for a different person, and at the next security review of access. |
 | 5. Hub: devices, checks and metrics | 9 | 20 | When the domain of the item is changed next. |
-| 6. Sessions and the gateway | 6 | 23 | With the native gateway work (S2), or when sessions change next. |
+| 6. Sessions and the gateway | 7 | 37 | With the native gateway work (S2), or when sessions change next. |
 | 7. Deployment, VPN, network and the agent | 6 | 26 | Before the next change to the VPS, and before the hosted launch. |
 | 8. Client | 19 | 57 | With the redesign of the interface (ui-redesign-plan.md). |
 | 9. Desktop shell | 2 | 9 | With the packaging of the one-click work. |
@@ -253,6 +253,23 @@ Read from `coollabsio/coolify` (Apache-2.0, PHP) on 2026-11-12. Coolify is a dep
 - [ ] **Scheduler locks** (CHK-001, CHK-010): one overlap lock for each schedule type so that a slow type does not delay the others, and one timestamp for all items in a run.
 - [ ] **Image and package scan** (later check type for Docker hosts): Grype and Syft, with a digest notification.
 - [ ] **Automatic security updates procedure** (VPS-004): `unattended-upgrades` or `dnf-automatic` limited to security origins, as a documented procedure that the operator runs (VPS-005).
+
+### Ideas from Factory AI and HumanLayer (agents and the client)
+
+Added 2026-12-28, from [the record](research/workstreams/factory-and-humanlayer.md). The larger ideas are drafts in their plans. These are details with no plan of their own.
+
+- [ ] **A session of a terminal, with control from both sides** (THR-286 to THR-289): a session that a person started in a terminal shows in Code; the first answer to an approval wins and closes the other one. HumanLayer `apps/riptide-claude-code-plugin/src/mirror.ts@4537129` (Apache-2.0).
+- [ ] **A trailer in each commit of an agent** that names the thread, with no file in the repository of the person: Git settings in the environment of the agent only, and the hooks of the repository still run. HumanLayer `packages/git-attribution/src/evidence/trailer@4537129` (Apache-2.0).
+- [ ] **The end of a command**: wait at most 500 ms for the output after the program ended, because a child in the background can hold it open. First examine what the runner does now.
+- [ ] **The last line of a session file**: a line that is not complete is not an error of the file. First add a test to the reader.
+- [ ] **The transcript of Code**: open at the oldest approval, else at the end; only a scroll up stops the follow; the jump to the end stops at the first touch. HumanLayer `apps/riptide-ui/src/hooks/useSmartSessionEntryScroll.ts@4537129` (Apache-2.0).
+- [ ] **A stream that is dead and an agent that is quiet** must not look the same: after 30 seconds with no event, ask the server, and show "as of 14:32" when it does not answer.
+- [ ] **Lints**: no ambient time or random value in core logic of TypeScript; no fixed height on a block of text; no pipe of test output into `head` or `grep` by an agent, because it hides the failure. HumanLayer and fold have such rules; make our own.
+- [ ] **Tests of the real agent programs**: a small set, outside the gates, that a person starts for each new version of Claude Code and Codex. It proves the facts on which the runner depends.
+- [ ] **Two programs, same input**: for a large refactor, run the old and the new binary in two clean folders and compare output, exit status and files. Idea from `Factory-AI/pb-gdal-fable@fd67f6a`; copy no code, its licence list is mixed.
+- [ ] **Search for a better number**: one number, its value before the work, its noise, a limit, then keep or discard each try and measure again on a clean branch. It can become a kind of goal ([goals-with-proof.md](proposals/goals-with-proof.md)).
+- [ ] **Take a computer out of use**: "Finish up" (THR-321) for each thread with an end time, or stop now.
+- [ ] **Texts for new bots** in the menu of templates (TH223): the health of the code, failures of CI, updates of packages.
 
 ## 4. Hub: access, logs and security
 
@@ -523,6 +540,88 @@ Added 2026-11-08.
 - The wake line's icon nudges 2 px sideways when it changes.
 - The ended-panel button widens when its text changes between Reconnect and "Check certificate".
 - WP-34: the ended text on a 4003 close may read "You ended the session." Check it against the real hub.
+
+### Connection lessons from TailRemote (connectivity-lessons-plan.md, TRL-T8)
+
+Added 2026-12-18. The review of TRL-T8 found these items and did not build them. Each names the place in TailRemote
+(`github.com/LewisOrton/tailremote`, AGPL-3.0: ideas only).
+
+- [ ] The client could say why the VPN of the operator does not work: Tailscale is starting, or is running but its
+  own node is not yet online (`Self.Online` false; wait 2 s and try once more), is not running, or runs in userspace mode (`TUN` false), where other programs cannot reach 100.64.0.0/10.
+  `apps/desktop/src-tauri/src/this_machine/vpn_client.rs` reads the state only to find the address of this computer.
+  Hop 1 of RA-056 says only "Start the VPN". TailRemote: `macos/Sources/TailRemote/TSAccess.swift`.
+- [ ] An SFTP transfer could slow down while a display session to the same device is slow: start at 2 MiB/s, halve
+  when the stream is congested, at most once each 0.5 s, down to 512 KiB/s, and raise again after 2 s with no
+  congestion. Needs the processing lag of RA-067 in `crates/hub/src/fleet/sessions/files/relay.rs`. TailRemote:
+  `shared/transfer_pacer.h`.
+- [ ] Two computers that control each other: before a display session, the hub could see that the target has a
+  display session open to the computer of the client, and offer to change the direction in place of a loop. Needs
+  the device of the client in `startSession` (K1); TRL-008 covers only the own screen. TailRemote:
+  `linux/src/host/tr_host_offer.c`.
+- [ ] A Mac with no screen could get a virtual display of its own for the bundled RDP host. TailRemote uses the
+  private API `CGVirtualDisplay` (`macos/Sources/VirtualDisplay/TVVirtualMonitor.m`). A private API can break at
+  each macOS update; bundled-macos-rdp-plan.md would need a decision first.
+- [ ] The relayed-path reasons of LNK-018 could name an inbound block rule of the Windows firewall for
+  `anima-link.exe`, which Windows makes when a person closes the prompt. Anima reports it and does not change the
+  firewall (TailRemote removed its own automatic firewall rule for the same reason). TailRemote:
+  `windows/host/Firewall.cpp`.
+- [ ] The round trip from the hub to a device of the link: Tailcat gives no latency, so it needs a request of the
+  link (for example `latency <id>` on the dial socket) and a probe. Then the device row of LNK-019 and
+  `deviceRoundTripMs` of RA-067, which is always null now, can show it.
+- [x] TRL-003 wakes the display on macOS and Linux only. The cause that this line gave was wrong: on Windows the link
+  runs in the session of the person (a task at sign-in, HMD-058), not in session 0. Closed by TRL-040 (TRL-T11,
+  2026-12-20): the link holds `SetThreadExecutionState` itself while a display stream is open.
+- [ ] The opening stages of TRL-006 could say how the wake went: K1 gives `SessionTicket.wake` (the route and the
+  sender) and `wakeNotSent` (TRL-004), and today only the device page shows the route.
+- [ ] The phone bar of a remote desktop has no Quality button (RA-067); the two notices show there.
+- [ ] The client has no setting for the quality preset of a device (RA-069): only `anima device update
+  --quality-preset` and the MCP tool `anima_device_update` set it.
+- [ ] A change of the preset during a session changes the RDP effects only at the next session, and guacd ignores
+  it until the next session (RA-069).
+- [ ] `anima-link unit install` does not take `-no-display-wake` or `-no-wake-on-lan`. Both functions are on by
+  default, so a person who wants one off changes the unit by hand.
+- [ ] The lab of RA-076 builds its images from snapshot.debian.org, so a run needs the network. RA-076 asks for a
+  job that does not depend on the network: keep the images in a registry of Anima, pinned by digest.
+- [ ] The lab of RA-076 proves only the refusal of NLA (xrdp 0.9.21 has none), and it has no slow link between the
+  hub and the gateway, and no loss of packets.
+
+### Connection lessons from TailRemote, the third read (connectivity-lessons-plan.md, TRL-T11)
+
+Added 2026-12-20. TRL-T11 read the 371 other commits of TailRemote and did not build these items.
+
+- [ ] The bundled RDP host of macOS captures at most 10 frames each second, with the shortest interval of
+  ScreenCaptureKit set to exactly one frame and a queue of 3 (`crates/anima-rdp-host/mac_capture.m`). No plan gives a
+  reason for 10. Measure the frames that it sends while a video plays on a Mac; if the cap goes up, set the interval a
+  little under the period of a frame. TailRemote: `6e70fa0` (85 % of the period and a queue of 6, with no reason given).
+- [ ] On a local hub on Windows (WIN2), the gateway paces its frames with a timer of 33 ms, and Windows ends a wait at
+  a tick of 15.6 ms by default, so a gap can be 33 to 49 ms. Measure the gaps on Windows first; if they fall on steps
+  of 15.6 ms, ask for a timer of 1 ms while a session runs (`crates/anima-windows`). TailRemote: `6e82321`.
+- [ ] TRL-031 marks the device as the owner of the clipboard only after a copy shortcut. A copy from a menu of the
+  device is not seen. The gateway could report a copy on the device that is not text (the RDP format list with no
+  text), which needs a message of K4 and its ruling (CON-001). TailRemote: `244db38`.
+- [ ] When the bundled RDP host of macOS gets a clipboard (MRDP-005 leaves it out), it must not send content that a
+  password manager marks as secret (`org.nspasteboard.ConcealedType` and `org.nspasteboard.TransientType`).
+  TailRemote: `6c41c38`.
+- [ ] Before Anima adds a privileged helper (a link in session 0 of Windows, or a root helper for the login window of
+  macOS), it needs the list of TailRemote: install only a binary whose folders only SYSTEM, the Administrators or
+  TrustedInstaller can write; open a named pipe as a client with `SECURITY_SQOS_PRESENT | SECURITY_ANONYMOUS`; give
+  paths to an uninstaller in the environment, not on its command line; accept only the signed client of the user at
+  the console, and drop it when that user changes. TailRemote: `7e1ce50`, `3abff71`, `9e64127`, `43839d5`.
+- [ ] TRL-037 checks the user of a local connection on Linux and Windows only. On macOS only `lsof` gives the owner of
+  a socket, and it is not known whether it shows the client end of the network process of WebKit, which makes the
+  connections of the desktop application; a wrong answer would cut the application off. Android lets no application
+  read `/proc/net`. Measure `lsof` on a Mac first (HT entry of TRL-037, step 7). TailRemote: `36641f5`.
+- [ ] TRL-038 checks the user of a connection to the loopback port of a link session on Linux only. The hub forbids
+  unsafe code, so on Windows it needs a public function in `crates/anima-windows` (the TCP table with the owning
+  process, `GetExtendedTcpTable`, and the user of that process), and on macOS a safe way to read the owner of a
+  socket (`lsof` for each connection, or a crate that may use unsafe code). TailRemote: `36641f5`, `0867034`.
+- [ ] TRL-030 releases a mouse button that is down when the pane loses the focus. A change to "view only" while a
+  button is down does not release it. TailRemote: `1d81371`.
+- [ ] The desktop shell lists the addresses of this computer for TRL-033 on macOS and Linux only. On Windows it needs
+  `GetAdaptersAddresses` of IP Helper; until then the check there finds this computer only by its link address, its
+  VPN address and, on a local hub, loopback. TailRemote: `8dac2b7`.
+- [ ] The daemon of Windows sends no interfaces (`contracts/daemon-push.md`), so TRL-004 cannot choose a Windows
+  computer as the sender of a wake packet. When it sends them, it must use the rule of TRL-036. TailRemote: `c787aa9`.
 
 ## 7. Deployment, VPN, network and the agent
 

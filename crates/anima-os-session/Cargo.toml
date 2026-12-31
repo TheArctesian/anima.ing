@@ -7,7 +7,9 @@ publish.workspace = true
 [lints]
 workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
+anima-os-jobs = { path = "../anima-os-jobs" }
 anima-os-maintenance = { path = "../anima-os-maintenance" }
+chrono.workspace = true
 remote-login = { path = "../remote-login" }
 serde.workspace = true
 serde_json.workspace = true
@@ -18,5 +20,6 @@ uuid.workspace = true
 zeroize.workspace = true
 nix = { version = "0.31", default-features = false, features = ["user", "fs"] }
 [dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
 tempfile.workspace = true
 serde_json.workspace = true

@@ -1,3 +1,4 @@
+mod compatibility;
 use serde_json::{Value, json};
 use std::{fs, os::unix::fs::PermissionsExt as _, process::Command};
 
@@ -119,7 +120,7 @@ fn os3_r17_old_lvm_only_on_the_disk_is_selectable_after_confirmation() {
 }
 
 #[test]
-fn os3_r17_lvm_group_that_reaches_another_disk_stays_excluded_with_a_reason() {
+fn os3_r17_inactive_member_of_an_active_group_also_requires_confirmation() {
     let disks = [
         disk(
             "/dev/sda",
@@ -139,18 +140,15 @@ fn os3_r17_lvm_group_that_reaches_another_disk_stays_excluded_with_a_reason() {
         &disks,
         "printf '  vg0|/dev/sda1\\n  vg0|/dev/sdb1\\n'",
     ));
-    assert_eq!(values[0]["eligible"], false);
-    assert!(
-        values[0]["reason"]
-            .as_str()
-            .is_some_and(|reason| reason.contains("another disk"))
-    );
-    assert_eq!(values[1]["eligible"], true);
-    assert_eq!(values[1]["release"], false);
+    for value in values {
+        assert_eq!(value["eligible"], true);
+        assert_eq!(value["release"], true);
+        assert_eq!(value["linked"], json!(["/dev/sda", "/dev/sdb"]));
+    }
 }
 
 #[test]
-fn os3_r17_raid_array_on_two_disks_excludes_both() {
+fn os3_r17_raid_array_on_two_disks_requires_both() {
     let array = json!({"path":"/dev/md0", "type":"raid1", "mountpoints":[null]});
     let disks = [
         disk(
@@ -165,7 +163,11 @@ fn os3_r17_raid_array_on_two_disks_excludes_both() {
         ),
     ];
     let values = verdicts(&inventory(&disks));
-    assert!(values.iter().all(|disk| disk["eligible"] == false));
+    for value in &values {
+        assert_eq!(value["eligible"], true);
+        assert_eq!(value["release"], true);
+        assert_eq!(value["linked"], json!(["/dev/sda", "/dev/sdb"]));
+    }
     assert!(values.iter().all(|disk| disk["reason"].is_string()));
 }
 
@@ -217,4 +219,55 @@ fn os3_r17_unmounted_installer_medium_is_excluded_by_its_label() {
             .as_str()
             .is_some_and(|reason| reason.contains("installation medium"))
     );
+}
+
+fn alma_disks() -> Vec<Value> {
+    [
+        ("/dev/sda", "8:0", "2"),
+        ("/dev/sdb", "8:16", "1"),
+        ("/dev/nvme0n1", "259:0", "p2"),
+    ]
+    .map(|(path, num, part)| {
+        let mut pv = partition(
+            &format!("{path}{part}"),
+            &json!([volume("/dev/mapper/almalinux-root")]),
+        );
+        pv["fstype"] = json!("LVM2_member");
+        disk(path, num, &json!([pv]))
+    })
+    .to_vec()
+}
+
+const ALMA: &str = "printf '  A-b|/dev/sda2\n  A-b|/dev/sdb1\n  A-b|/dev/nvme0n1p2\n'";
+
+#[test]
+fn alma_root_across_three_disks_links_only_its_members() {
+    let mut devices = alma_disks();
+    devices.push(disk("/dev/sdd", "8:48", &json!([])));
+    let values = verdicts(&inventory_with(&devices, ALMA));
+    for d in &values[..3] {
+        assert_eq!(d["linked"], json!(["/dev/nvme0n1", "/dev/sda", "/dev/sdb"]));
+        assert_eq!(d["eligible"], true);
+        assert_eq!(d["release"], true);
+    }
+    assert_eq!(values[3]["release"], false);
+    assert!(values[3].get("linked").is_none());
+}
+
+#[test]
+fn unsafe_member_blocks_the_whole_set() {
+    for (key, value) in [
+        ("ro", json!(true)),
+        ("rm", json!(true)),
+        ("tran", json!("usb")),
+        ("label", json!("ANIMA_INSTALL")),
+        ("mountpoints", json!(["/iso"])),
+    ] {
+        let mut devices = alma_disks();
+        devices[1][key] = value;
+        let values = verdicts(&inventory_with(&devices, ALMA));
+        assert!(values.iter().all(|d| d["eligible"] == false), "{key}");
+    }
+    let values = verdicts(&inventory_with(&alma_disks()[..2], ALMA));
+    assert!(values.iter().all(|d| d["eligible"] == false));
 }

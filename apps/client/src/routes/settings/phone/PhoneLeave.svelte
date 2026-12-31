@@ -24,10 +24,12 @@
 </script>
 
 <div class="phone-leave">
-  <FormButton tone="danger" onclick={() => (asking = true)}>Leave hub</FormButton>
+  <FormButton reflow tone="danger" onclick={() => (asking = true)}>Leave hub</FormButton>
 </div>
 
 <ConfirmModal
+  reflow
+  solid
   open={asking}
   title="Leave this hub?"
   body="This phone signs out and forgets the hub."

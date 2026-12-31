@@ -8,21 +8,20 @@ use ironrdp_core::WriteBuf;
 use ironrdp_pdu::Action;
 use ironrdp_pdu::nego::SecurityProtocol;
 use ironrdp_pdu::rdp::client_info::Credentials;
-use ironrdp_svc::StaticChannelSet;
 use ironrdp_tokio::{FramedWrite as _, NetworkClient, TokioFramed, single_sequence_step_read};
 use tokio::net::TcpStream;
 use tokio::sync::mpsc;
 use tokio_rustls::TlsAcceptor;
 use tokio_rustls::server::TlsStream;
 
-use super::input::heard;
-use super::screen::{capabilities, clipboard_reply, deactivate_all, fill};
+use super::clipboard::{self, Clipboard, Heard};
+use super::screen::{ClipboardChannel, capabilities, clipboard_reply, deactivate_all};
 use super::{Offered, Seen, Served, Tell};
 
 type Framed = TokioFramed<TlsStream<TcpStream>>;
 
 /// The device does not say why a connection ended: the client's side of the test sees its own error.
-struct Ended;
+pub(super) struct Ended;
 
 impl<E: std::error::Error> From<E> for Ended {
     fn from(_: E) -> Self {
@@ -40,7 +39,7 @@ impl NetworkClient for NoNetwork {
 }
 
 pub(super) async fn serve(client: TcpStream, served: Rc<Served>) {
-    let _ended: Result<(), Ended> = session(client, &served).await;
+    let _ended: Result<(), Ended> = Box::pin(session(client, &served)).await;
     // The test may have stopped listening; the device has nobody else to tell.
     let _told = served.seen.send(Seen::Ended).await;
 }
@@ -60,6 +59,11 @@ async fn session(client: TcpStream, served: &Served) -> Result<(), Ended> {
     };
     let size = DesktopSize { width, height };
     let mut acceptor = Acceptor::new(security, size, capabilities(size), account);
+    if served.clipboard {
+        acceptor.attach_static_channel(clipboard::channel());
+    } else {
+        acceptor.attach_static_channel(ClipboardChannel);
+    }
     let plain = negotiated(client, &mut acceptor).await?;
     let stream = TlsAcceptor::from(Arc::clone(&served.tls))
         .accept(plain)
@@ -104,56 +108,86 @@ async fn active(
 ) -> Result<(), Ended> {
     let (tell, mut told) = mpsc::channel(8);
     served.active.send_replace(Some(tell.clone()));
+    let mut clipboard = Clipboard::default();
+    framed.write_all(&Clipboard::open(&mut result)?).await?;
     let ended = loop {
         for frame in std::mem::take(&mut result.input_events) {
-            note(&frame, served).await?;
+            note(Heard::input(&frame), served).await?;
         }
         let tell = tokio::select! {
             pdu = framed.read_pdu() => match pdu {
-                // Slow-path PDUs and channel data are of no use to the device.
-                Ok((Action::FastPath, frame)) => { note(&frame, served).await?; continue },
-                Ok((Action::X224, _)) => continue,
+                Ok((action, frame)) => {
+                    let heard = match action {
+                        Action::FastPath => Heard::input(&frame),
+                        // Slow-path PDUs and the other channels are of no use to the device.
+                        Action::X224 => clipboard.hear(&frame, &mut result)?,
+                    };
+                    framed.write_all(&note(heard, served).await?).await?;
+                    continue;
+                }
                 Err(error) => break Err(error.into()),
             },
             tell = told.recv() => tell,
         };
         match tell {
-            Some(Tell::Paint { area, colour }) => framed.write_all(&fill(area, colour)).await?,
-            Some(Tell::Resize {
-                width,
-                height,
-                clipboard_reply: with_reply,
-            }) => {
-                framed.write_all(&deactivate_all(&result)).await?;
-                if with_reply {
-                    framed.write_all(&clipboard_reply(&result)).await?;
-                }
-                let size = DesktopSize { width, height };
-                acceptor = Acceptor::new_deactivation_reactivation(
-                    acceptor,
-                    StaticChannelSet::new(),
-                    size,
-                )?;
-                (framed, result) = accept_finalize(framed, &mut acceptor).await?;
-            }
             Some(Tell::Close) | None => break Ok(()),
+            Some(tell) => {
+                (framed, acceptor, result) = obey(tell, framed, acceptor, result).await?;
+            }
         }
     };
+    forget(&tell, served);
+    ended
+}
+
+/// Does what the test asks, and gives the session back.
+async fn obey(
+    tell: Tell,
+    mut framed: Framed,
+    mut acceptor: Acceptor,
+    mut result: AcceptorResult,
+) -> Result<(Framed, Acceptor, AcceptorResult), Ended> {
+    match tell {
+        Tell::Show(updates) => framed.write_all(&updates).await?,
+        Tell::OfferText => framed.write_all(&Clipboard::offer(&mut result)?).await?,
+        Tell::Resize {
+            width,
+            height,
+            clipboard_reply: with_reply,
+        } => {
+            framed.write_all(&deactivate_all(&result)).await?;
+            if with_reply {
+                framed.write_all(&clipboard_reply(&result)).await?;
+            }
+            let size = DesktopSize { width, height };
+            // The channels keep their IDs across the new exchange.
+            acceptor = Acceptor::new_deactivation_reactivation(
+                acceptor,
+                std::mem::take(&mut result.static_channels),
+                size,
+            )?;
+            (framed, result) = accept_finalize(framed, &mut acceptor).await?;
+        }
+        Tell::Close => {}
+    }
+    Ok((framed, acceptor, result))
+}
+
+/// The session of `tell` is over; a newer one stays active.
+fn forget(tell: &mpsc::Sender<Tell>, served: &Served) {
     served.active.send_if_modified(|now| {
-        let ours = now
-            .as_ref()
-            .is_some_and(|active| active.same_channel(&tell));
+        let ours = now.as_ref().is_some_and(|active| active.same_channel(tell));
         if ours {
             *now = None;
         }
         ours
     });
-    ended
 }
 
-async fn note(frame: &[u8], served: &Served) -> Result<(), Ended> {
-    for seen in heard(frame) {
+/// Tells the test what the client sent, and gives what the device sends back.
+async fn note(Heard { answer, seen }: Heard, served: &Served) -> Result<Vec<u8>, Ended> {
+    for seen in seen {
         served.seen.send(seen).await?;
     }
-    Ok(())
+    Ok(answer)
 }

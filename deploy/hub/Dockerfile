@@ -35,6 +35,7 @@ COPY apps/desktop/keyboard ./apps/desktop/keyboard
 COPY apps/desktop/account-session ./apps/desktop/account-session
 COPY apps/desktop/runner ./apps/desktop/runner
 COPY apps/desktop/haptics ./apps/desktop/haptics
+COPY apps/desktop/remote-display ./apps/desktop/remote-display
 COPY apps/desktop/phone-name ./apps/desktop/phone-name
 COPY apps/desktop/workspace-preview ./apps/desktop/workspace-preview
 # The release version tells the hub which daemon release is its own (ROL-051); empty: none.

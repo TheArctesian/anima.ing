@@ -13,6 +13,7 @@ pub mod gpu;
 pub mod linux;
 pub mod macos;
 pub mod mounts;
+pub mod network;
 mod reading;
 #[cfg(test)]
 mod tests;
@@ -20,6 +21,7 @@ mod tests;
 pub use batteries::{Battery, BatteryState};
 pub use drives::{Drive, DriveKind};
 pub use gpu::{GpuReading, GpuVendor, Vram};
+pub use network::{InterfaceKind, Ipv4Network, NetworkInterface};
 pub use reading::{Cpu, Disk, DriveCounters, HubStorage, Interface, Load, Memory, Reading};
 
 const LABEL_LIMIT: usize = 128;

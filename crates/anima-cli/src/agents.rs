@@ -18,6 +18,7 @@ pub mod report;
 pub mod runner;
 pub(crate) mod session_changes;
 pub mod sessions;
+pub mod terms;
 pub mod threads;
 pub mod usage;
 #[cfg(unix)]
@@ -45,9 +46,19 @@ pub enum AgentCommand {
         #[command(subcommand)]
         command: crate::bots::BotCommand,
     },
+    /// Workstreams of Code: one purpose over many threads (list, get, make, change, pause,
+    /// resume, finish, delete, piece, decide).
+    Stream {
+        #[command(subcommand)]
+        command: crate::workstreams::StreamCommand,
+    },
     /// Show the state of the runner of the hub that runs bots: its version, slots, programs,
     /// limits and route out, and why it takes no run when it takes none.
     Runner(crate::bots::RunnerArgs),
+    /// Read, confirm or withdraw the vendor terms of an agent on a device. A thread starts
+    /// through the hub only after a person confirmed them there.
+    #[command(subcommand)]
+    Terms(terms::TermsCommand),
     /// Sum the sessions, prompts, tool calls and tokens of Claude Code and Codex, with an
     /// estimate of their cost.
     Usage(usage::UsageArgs),
@@ -64,6 +75,9 @@ pub enum AgentCommand {
     HubThread(hub_threads::ReadArgs),
     /// Stream a connected thread starting after an acknowledged sequence.
     WatchHubThread(hub_threads::WatchArgs),
+    /// Settle, take back, snooze or wake a connected thread, on each of your devices. The hub
+    /// refuses an AI agent.
+    MarkHubThread(hub_threads::marks::MarkArgs),
     /// Start Claude Code or Codex in a folder of this computer as a new thread, through the
     /// thread runner of the daemon. Full access is the default: the program asks nothing.
     #[cfg(unix)]
@@ -176,13 +190,16 @@ impl AgentCommand {
             Self::Node(command) => command.run(invocation).await,
             Self::Remote { command } => command.run(invocation).await,
             Self::Bot { command } => command.run(invocation).await,
+            Self::Stream { command } => command.run(invocation).await,
             Self::Runner(args) => args.run(invocation).await,
+            Self::Terms(command) => command.run(invocation).await,
             Self::Usage(args) => args.run(invocation).await,
             Self::Sessions(args) => args.run(invocation).await,
             Self::Threads(args) => args.run(invocation).await,
             Self::Thread(args) => args.run(invocation),
             Self::HubThread(args) => args.run(invocation).await,
             Self::WatchHubThread(args) => args.run(invocation).await,
+            Self::MarkHubThread(args) => args.run(invocation).await,
             #[cfg(unix)]
             local => local.run_local(invocation).await,
         }

@@ -10,5 +10,9 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+serde.workspace = true
 thiserror.workspace = true
 yaml-rust2 = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+serde_json.workspace = true

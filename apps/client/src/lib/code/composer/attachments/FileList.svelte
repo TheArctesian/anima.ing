@@ -44,7 +44,9 @@
 </ul>
 
 <style>
+  /* Keep an upload refusal from sizing the entire composer beyond the viewport. */
   ul {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--code-composer-attach-rows-gap);
@@ -87,7 +89,7 @@
     font-size: var(--code-text-meta);
   }
 
-  /* The reason can be long: it takes what the name leaves and is cut, never the row's height. */
+  /* On wide rows the name and refusal share one line. */
   .meta.failed {
     flex: 0 1 auto;
     min-inline-size: 0;
@@ -95,6 +97,19 @@
     color: var(--status-down-text);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  @container (width < 36rem) {
+    li:has(.failed) {
+      flex-wrap: wrap;
+    }
+
+    .meta.failed {
+      flex-basis: 100%;
+      order: 1;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
   }
 
   .remove {

@@ -5,6 +5,7 @@ import type { HubAddress } from '../address';
 import { MALFORMED, noAnswer, parseErrors, parseResponse, TOKEN_UNREADABLE, type HubError } from '../error';
 import { readToken, type TokenProvider } from '../request';
 import type { StatusSignal } from '../status/status';
+import { backoffDelay, type Backoff } from './backoff';
 
 /** After `error` or `complete`, nothing more arrives. */
 export interface Sink<T> {
@@ -25,6 +26,8 @@ interface SocketTransport {
   readonly timeoutMs: number;
   /** The page; a socket that waits to retry retries at once when the page shows again (MOB-036). */
   readonly visibility?: Visibility | undefined;
+  /** A number in [0, 1) for the jitter of each wait (RA-054). */
+  readonly random: () => number;
 }
 
 export interface Socket {
@@ -45,12 +48,8 @@ const NORMAL_CLOSE_CODE = 1000;
 const CLIENT_CLOSE_CODE = 4005;
 const SERVER_ERROR_CLOSE_CODE = 4500;
 const REFUSED: HubError = { code: 'UNAUTHENTICATED', message: 'The hub refused the access token. Log in again.' };
-const FIRST_RETRY_MS = 1000;
-const LONGEST_RETRY_MS = 30_000;
-
-function retryDelayMs(retries: number): number {
-  return Math.min(FIRST_RETRY_MS * 2 ** Math.max(0, retries), LONGEST_RETRY_MS);
-}
+/** 1 s, doubled at each retry up to 30 s, each wait spread by 20 % so that clients do not retry together (RA-054). */
+const HUB_BACKOFF: Backoff = { steps: [1000, 2000, 4000, 8000, 16_000], steady: 30_000, jitter: 0.2 };
 
 function closeCode(value: unknown): number | undefined {
   if (typeof value !== 'object' || value === null || !('code' in value)) return undefined;
@@ -98,7 +97,7 @@ function retryWhenShown(state: SocketState): void {
   state.retryNow();
 }
 
-function waitToRetry(state: SocketState, retries: number): Promise<void> {
+function waitToRetry(state: SocketState, retries: number, random: () => number): Promise<void> {
   return new Promise((resolve) => {
     state.retries = retries;
     const retry = (): void => {
@@ -107,7 +106,7 @@ function waitToRetry(state: SocketState, retries: number): Promise<void> {
       resolve();
     };
     state.retryNow = retry;
-    state.retryTimer = setTimeout(retry, retryDelayMs(retries - state.shownAt));
+    state.retryTimer = setTimeout(retry, backoffDelay(HUB_BACKOFF, retries - state.shownAt, random()));
   });
 }
 
@@ -175,7 +174,7 @@ function connect(transport: SocketTransport, state: SocketState, refuse: (event:
     },
     connectionAckWaitTimeout: transport.timeoutMs,
     retryAttempts: Number.POSITIVE_INFINITY,
-    retryWait: (retries) => waitToRetry(state, retries),
+    retryWait: (retries) => waitToRetry(state, retries, transport.random),
     // A refused token retries on the backoff, which resets only on `connection_ack`; each probe rereads the token (NET-004).
     shouldRetry: () => !state.tokenUnreadable,
     on: { connecting: events.connecting, connected: events.connected, closed: events.closed },

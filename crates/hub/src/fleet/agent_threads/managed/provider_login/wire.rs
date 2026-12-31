@@ -2,7 +2,7 @@
 use super::{Lease, targets};
 use serde::Deserialize;
 use serde_json::json;
-use std::{collections::BTreeMap, time::Duration};
+use std::time::Duration;
 use tokio::io::{AsyncWriteExt, WriteHalf};
 use zeroize::Zeroizing;
 
@@ -49,46 +49,4 @@ pub(super) async fn send(
     )
     .await
     .map_err(|_| std::io::Error::other("provider reply timed out"))?
-}
-
-pub(super) fn claude_url(raw: &str) -> bool {
-    if raw.len() > 2048 || !raw.is_ascii() {
-        return false;
-    }
-    let Ok(url) = reqwest::Url::parse(raw) else {
-        return false;
-    };
-    if url.scheme() != "https"
-        || url.host_str() != Some("claude.com")
-        || url.path() != "/cai/oauth/authorize"
-        || !url.username().is_empty()
-        || url.password().is_some()
-        || url.port().is_some()
-        || url.fragment().is_some()
-        || raw
-            .bytes()
-            .any(|byte| byte.is_ascii_whitespace() || byte.is_ascii_control())
-    {
-        return false;
-    }
-    let mut query = BTreeMap::new();
-    for (key, value) in url.query_pairs() {
-        if query.insert(key, value).is_some() {
-            return false;
-        }
-    }
-    [
-        ("client_id", "9d1c250a-e61b-44d9-88ed-5944d1962f5e"),
-        ("response_type", "code"),
-        (
-            "redirect_uri",
-            "https://platform.claude.com/oauth/code/callback",
-        ),
-        ("code_challenge_method", "S256"),
-    ]
-    .into_iter()
-    .all(|(key, value)| query.get(key).is_some_and(|actual| actual == value))
-        && ["state", "code_challenge"]
-            .into_iter()
-            .all(|key| query.get(key).is_some_and(|value| !value.is_empty()))
 }

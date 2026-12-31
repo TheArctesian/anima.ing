@@ -1,4 +1,4 @@
-import { toolsetLabel, type McpChange } from './permissions';
+import { toolsetLabel, type AllowingChange } from './permissions';
 
 // `key` is what a write API key reaches; `signIn` is what only the operator's own sign-in reaches (MCP-003).
 interface Consequences {
@@ -47,9 +47,11 @@ export function consequencesOf(toolsets: readonly string[]): Consequences {
   return { key: found.flatMap((each) => each.key), signIn: found.flatMap((each) => each.signIn) };
 }
 
-export function allowQuestion(change: Extract<McpChange, { type: 'bulk' }>, toolsets: readonly string[]): AllowQuestion {
-  const scope = change.toolset === undefined ? 'every tool on this hub' : `every ${toolsetLabel(change.toolset)} tool`;
-  const { key, signIn } = consequencesOf(change.toolset === undefined ? toolsets : [change.toolset]);
+export function allowQuestion(change: AllowingChange, toolsets: readonly string[]): AllowQuestion {
+  const reset = change.type === 'reset';
+  const toolset = reset ? undefined : change.toolset;
+  const scope = toolset === undefined ? 'every tool on this hub' : `every ${toolsetLabel(toolset)} tool`;
+  const { key, signIn } = consequencesOf(toolset === undefined ? toolsets : [toolset]);
   const risky = key.length + signIn.length > 0;
   const lines = [
     key.length > 0 ? `With an API key that can write: ${key.join('; ')}.` : '',
@@ -60,9 +62,9 @@ export function allowQuestion(change: Extract<McpChange, { type: 'bulk' }>, tool
     ? 'Text an agent reads can steer it, so it could then, without asking:'
     : 'This scope has no tool that changes the hub.';
   return {
-    title: `Allow ${scope}?`,
+    title: reset ? 'Reset to the default?' : `Allow ${scope}?`,
     body: `Turns on ${scope}, read tools too, without asking per call. ${effect}`,
     lines,
-    confirmLabel: change.toolset === undefined ? 'Allow every tool' : `Allow every ${toolsetLabel(change.toolset)} tool`,
+    confirmLabel: reset ? 'Reset every tool' : toolset === undefined ? 'Allow every tool' : `Allow every ${toolsetLabel(toolset)} tool`,
   };
 }

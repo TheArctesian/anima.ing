@@ -182,19 +182,43 @@ for (const mode of modes) {
 
     await workloads.getByRole('link', { name: 'Check model fit here' }).press('Enter');
     await expect(page).toHaveURL(new RegExp(`/hosting/library\\?device=${target.id}$`));
-    await expect(page.getByRole('button', { name: `Pull to ${target.name}` })).toBeVisible();
-    await expect(page.getByRole('button', { name: `Pull to ${peer.name}` })).toHaveCount(0);
-    const compare = page.locator('details').filter({ hasText: 'Compare fit on this machine' });
-    await compare.getByText('Compare fit on this machine').click();
-    await expect(compare.getByRole('combobox')).toHaveCount(0);
-    await expect(compare.getByText(target.name, { exact: true })).toBeVisible();
-    await compare.getByLabel('Context tokens').fill('4096');
-    await compare.getByRole('button', { name: 'Estimate' }).click();
-    if (withStorage) await expect(compare.getByText('4,096 tokens', { exact: true })).toBeVisible();
-    else await expect(compare.getByText('The hub has no hardware estimate for this machine.')).toBeVisible();
-    await compare.scrollIntoViewIfNeeded();
-    await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-fit.png` });
+    await checkFit(page, mode, withStorage);
     await page.getByRole('link', { name: 'Back to machine' }).press('Enter');
     await expect(page.getByRole('heading', { name: target.name, exact: true })).toBeVisible();
   });
+}
+
+async function openLibraryModel(page: Page): Promise<void> {
+  const library = page.getByRole('region', { name: 'The models of the library' });
+  await expect(library.getByText('1 model', { exact: true })).toBeVisible();
+  await library.getByRole('button', { name: /^fern / }).press('Enter');
+  await expect(page.getByRole('group', { name: 'fern details' })).toBeVisible();
+}
+
+async function checkFit(page: Page, mode: Mode, withStorage: boolean): Promise<void> {
+  await openLibraryModel(page);
+  await expect(page.getByRole('button', { name: `Pull to ${target.name}` })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Pull to ${peer.name}` })).toHaveCount(0);
+  const compare = page.locator('details').filter({ hasText: 'Compare fit on this machine' });
+  await compare.getByText('Compare fit on this machine').click();
+  await expect(compare.getByRole('combobox')).toHaveCount(0);
+  await expect(compare.getByText(target.name, { exact: true })).toBeVisible();
+  await compare.getByLabel('Context tokens').fill('4096');
+  await compare.getByRole('button', { name: 'Estimate' }).click();
+  const estimate = withStorage
+    ? compare.getByText('4,096 tokens', { exact: true })
+    : compare.getByText('The hub has no hardware estimate for this machine.');
+  await expect(estimate).toBeVisible();
+  const sheet = page.getByRole('dialog', { name: model.name, exact: true });
+  if (mode.width === 390) {
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveCSS('opacity', '1');
+  }
+  await compare.scrollIntoViewIfNeeded();
+  await expect(estimate).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-fit.png` });
+  if (mode.width === 390) {
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  }
 }

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CodeIcon from '../../icons/CodeIcon.svelte';
+  import '../disclosure/summary.css';
   import { onDestroy } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -54,7 +56,7 @@
 </script>
 
 <details ontoggle={(event) => { if (event.currentTarget.open && !rows) void review(); }}>
-  <summary>Install Code tools</summary>
+  <summary class="code-phone-disclosure"><span>Install Code tools</span><CodeIcon name="chevron-down" /></summary>
   {#if note}<small role="status">{note}</small>{/if}
   {#each rows ?? [] as row (row.sha256)}
     {@const claude = row.name === 'claude'}
@@ -63,7 +65,7 @@
       <p>Download from npm to your private folder on {name}. Anima will repair this version if it goes missing.</p>
       <a href={claude ? 'https://www.anthropic.com/legal/consumer-terms' : 'https://openai.com/policies/terms-of-use/'} target="_blank" rel="noreferrer">Provider terms</a>
       <details>
-        <summary>Package details</summary>
+        <summary class="code-phone-disclosure"><span>Package details</span><CodeIcon name="chevron-down" /></summary>
         <p>No administrator access, new service or open port. Use your own account on your own computer. Turn off repair in Code tools on that computer.</p>
         <code>{row.source}</code>
         <code>SHA-256 {row.sha256}</code>
@@ -76,7 +78,7 @@
 <style>
   details, section { min-inline-size: 0; overflow-wrap: anywhere; }
   section { display: grid; gap: var(--space-2); grid-template-columns: minmax(0, 1fr); padding-block: var(--space-2); }
-  summary, a { min-block-size: var(--target-min-touch); align-content: center; cursor: pointer; }
+  a { min-block-size: var(--target-min-touch); align-content: center; cursor: pointer; }
   section :global(button) { inline-size: 100%; white-space: normal; min-block-size: var(--target-min-touch); block-size: auto; padding: var(--space-2); overflow-wrap: anywhere; }
   p { margin: 0; }
   code { display: block; white-space: normal; font-size: var(--text-sm); }

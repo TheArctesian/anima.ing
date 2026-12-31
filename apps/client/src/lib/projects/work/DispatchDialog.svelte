@@ -56,9 +56,11 @@
   {:else}
     <Field label="Workflow">
       {#snippet children(link)}
-        <Select {...link} bind:value={workflowId}>
-          {#each active as workflow (workflow.id)}<option value={workflow.id}>{workflow.name} ({workflow.path})</option>{/each}
-        </Select>
+        <div class="workflow">
+          <Select wrap {...link} bind:value={workflowId}>
+            {#each active as workflow (workflow.id)}<option value={workflow.id}>{workflow.name} ({workflow.path})</option>{/each}
+          </Select>
+        </div>
       {/snippet}
     </Field>
     <Field label="Branch">
@@ -71,6 +73,12 @@
   p {
     margin: 0;
     font-size: var(--text-sm);
+  }
+
+  .workflow {
+    container-type: inline-size;
+    justify-self: stretch;
+    min-inline-size: 0;
   }
 
   .quiet {

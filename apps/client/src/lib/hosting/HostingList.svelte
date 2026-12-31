@@ -12,6 +12,7 @@
   import ApplicationName from './ApplicationName.svelte';
   import ApplicationPlacement from './ApplicationPlacement.svelte';
   import ApplicationEvidence from './source/ApplicationEvidence.svelte';
+  import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import { placeGroups, update, type ApplicationRow, type PlaceGroup } from './list';
   import InstallRows from './installs/InstallRows.svelte';
   import AdoptedProject from './adopted/AdoptedProject.svelte';
@@ -20,6 +21,7 @@
   import RemoveApplication from './removal/RemoveApplication.svelte';
   import type { HostingStore } from './store.svelte';
   import ResourceUsage from './usage/ResourceUsage.svelte';
+  import UpdateCell from './skips/UpdateCell.svelte';
 
   /** HSE-002 and HSE-009: one inventory group for each machine. */
   /** `oninstall` opens the picker of the Catalogue with a machine chosen (HSE-022); without it, the link opens the Catalogue. */
@@ -52,7 +54,7 @@
 </script>
 
 {#snippet groupHeader(group: PlaceGroup)}
-  <tr class="group">
+  <tr class="group" class:fleet={routes !== undefined}>
     <th scope="rowgroup" colspan={routes ? 6 : 4}>
       <span class="name">{group.name}</span>
       {#if group.empty}· Nothing installed{:else if group.status === 'ready'}· {count(group.rows.length, 'item')}{/if}
@@ -64,7 +66,7 @@
       {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
     </th>
   </tr>
-  {#if store.view === 'applications'}<InstallRows rows={visibleInstalls(store.installs, inventory, group.id)} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
+  {#if store.view === 'applications'}<InstallRows fleet={routes !== undefined} rows={visibleInstalls(store.installs, inventory, group.id)} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
 {/snippet}
 
 {#snippet inventoryRow(group: PlaceGroup, row: ApplicationRow)}
@@ -93,7 +95,7 @@
         <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
         {#if row.grouped}<span class="sub">{row.runningCount} of {row.containers.length} running</span>{/if}
       </td>
-      <td class="sub">{update(row)}</td>
+      <td class="sub">{#if !opens && single !== undefined}<UpdateCell {store} machineId={group.id} name={single.name} mark={single.update} words={update(row)} />{:else}{update(row)}{/if}</td>
       <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
     </tr>
   {/if}
@@ -109,7 +111,7 @@
           {#if canReadUsage && store.usageVisible}<ResourceUsage rows={[container]} />{/if}
         </th>
         <td title={container.status}><span class="state {container.tone}"><span class="dot" aria-hidden="true"></span>{container.state}</span></td>
-        <td class="sub">{container.update?.words ?? ''}</td>
+        <td class="sub"><UpdateCell {store} machineId={group.id} name={container.name} mark={container.update} words={container.update?.words ?? ''} /></td>
         <td class="action"><HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} {container} onaction={(opener) => { chooseAction(group, container, opener); }} /></td>
       </tr>
     {/each}
@@ -135,7 +137,7 @@
     <FleetApplications {phones} {store} {routes} {groups} {groupHeader} {inventoryRow} {update} bind:inventoryTable>
       {#snippet toolbar()}<InventoryToolbar {store} {routes} {inventory} {canReadUsage} {readInventory} />{/snippet}
       {#snippet controls(group, single)}
-        <HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />
+        <HostingRowActions {store} {showConnections} brief={phoneLayout()} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />
       {/snippet}
     </FleetApplications>
   {:else}
@@ -210,6 +212,10 @@
   thead th:nth-child(4) {
     inline-size: calc(var(--control-lg) * 4 + var(--space-6));
   }
+
+  /* Keep the last divider clear of the viewport when scrolling to a row
+     with a fractional height. This leaves the table density unchanged. */
+  tr:not(.group) { scroll-margin-block-end: var(--space-2); }
 
   .action { text-align: end; }
 
@@ -322,8 +328,15 @@
       grid-row: 2 / span 2;
     }
 
-    .group th { display: block; }
+    .group:not(.fleet) th { display: block; }
+    .group .problem { display: block; margin-inline-start: 0; }
     tr:not(.group) > [colspan] { grid-column: 1 / -1; }
+  }
+
+  /* Keep evidence and recovery actions readable in a narrow machine column. */
+  @container (max-width: 8rem) {
+    tr.history > td { padding-inline: var(--space-1); }
+    tr.inner > th[scope="row"] { padding-inline: 0; grid-column: 1 / -1; }
   }
 
   @container (max-width: 28rem) {
@@ -332,5 +345,9 @@
       padding-block-end: var(--space-2);
       text-align: start;
     }
+  }
+
+  @media (max-width: 767.98px) {
+    .group th { display: block; padding-inline: 0; }
   }
 </style>

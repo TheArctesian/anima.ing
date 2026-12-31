@@ -1,6 +1,8 @@
 package tunnel
 
 import (
+	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tailscale/tailcat"
 	"tailscale.com/tailcfg"
 )
 
@@ -92,6 +95,57 @@ func (r Relay) Name() string {
 		return ""
 	}
 	return r.region.RegionCode
+}
+
+// RegionName is the name of the relay's region for the operator: its name in the relay map, or its code when no
+// name is known (TRL-002). It is "" when no relay was chosen.
+func (r Relay) RegionName() string {
+	if r.region == nil {
+		return ""
+	}
+	return cmp.Or(r.region.RegionName, r.region.RegionCode)
+}
+
+// NamedFrom gives the relay with the name of its region in the relay map at mapURL, "" for Tailcat's default map,
+// found by its first node (TRL-002). The hub address holds no name, so the hub reads it from the map. A relay that
+// has a name, an own relay, a relay whose node is an IP address and a map that cannot be read stay as they are.
+func (r Relay) NamedFrom(ctx context.Context, mapURL string) Relay {
+	first, unnamed := r.unnamedNode()
+	if !unnamed {
+		return r
+	}
+	options := []any{tailcat.ExpandForServer}
+	if mapURL != "" {
+		options = append(options, tailcat.DERPMapURL(mapURL))
+	}
+	relayMap, err := tailcat.FetchDERPMap(ctx, options...)
+	if err != nil {
+		return r
+	}
+	for _, region := range relayMap.Regions {
+		if region == nil || region.RegionName == "" {
+			continue
+		}
+		if slices.ContainsFunc(region.Nodes, func(node *tailcfg.DERPNode) bool { return node != nil && sameNode(node, first) }) {
+			named := *r.region
+			named.RegionName = region.RegionName
+			return Relay{&named}
+		}
+	}
+	return r
+}
+
+// unnamedNode is the first node of a shared relay with no name, which a public relay map names by its host.
+func (r Relay) unnamedNode() (*tailcfg.DERPNode, bool) {
+	if r.Kind() != SharedKind || r.region.RegionName != "" {
+		return nil, false
+	}
+	for _, node := range r.region.Nodes {
+		if node != nil && !node.STUNOnly {
+			return node, net.ParseIP(node.HostName) == nil
+		}
+	}
+	return nil, false
 }
 
 // The two kinds of relay (HMD-083).

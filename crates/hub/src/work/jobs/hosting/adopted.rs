@@ -50,7 +50,7 @@ fn adopted_job(device: DeviceId, parameters: serde_json::Value) -> NewJob {
     NewJob {
         work_type: WorkType::AdoptedApply,
         kind: WorkKind::Host,
-        os: Some(WorkOs::Linux),
+        os: None,
         architecture: None,
         project: None,
         target: Target::Host,

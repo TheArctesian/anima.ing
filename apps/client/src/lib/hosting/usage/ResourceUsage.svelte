@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { ContainerRow } from '$lib/containers/rows';
   import { formatBytes } from '$lib/metrics/units';
   import { cpuText, usageOf } from './observations';
@@ -15,11 +16,11 @@
     <span>No current reading</span>
   {:else}
     <dl>
-      <div><dt>CPU</dt><dd>{usage.cpu.value === null ? count(usage.cpu.observed) : cpuText(usage.cpu.value)}</dd></div>
+      <div><dt>CPU</dt><dd><Odometer value={usage.cpu.value === null ? count(usage.cpu.observed) : cpuText(usage.cpu.value)} /></dd></div>
       <div>
         <dt>Memory</dt>
         <dd>
-          {usage.memory.value === null ? count(usage.memory.observed) : formatBytes(usage.memory.value)}
+          <Odometer value={usage.memory.value === null ? count(usage.memory.observed) : formatBytes(usage.memory.value)} />
           {#if usage.memory.value !== null && usage.memoryLimit !== null}
             <span class="limit">of {formatBytes(usage.memoryLimit)}</span>
             {#if usage.memory.value <= usage.memoryLimit}
@@ -39,7 +40,12 @@
     {/if}
   {/if}
   {#if ports.length > 0}
-    <span class="ports"><span>Published ports</span> <code>{ports.join(', ')}</code></span>
+    <span class="ports"><span>Published ports</span>
+      <code>{#each ports as port, index (index)}
+        {@const arrow = port.indexOf('->')}
+        {@const source = port.lastIndexOf(':', arrow) + 1}
+        {index ? ', ' : ''}{port.slice(0, source)}<wbr /><span class="source">{port.slice(source, arrow)}</span><wbr /><span class="target">{port.slice(arrow)}</span>{/each}</code>
+    </span>
   {/if}
 </div>
 
@@ -93,6 +99,11 @@
     inline-size: calc(var(--portion) * 100%);
     block-size: 100%;
     background: var(--accent);
+  }
+
+  .source, .target {
+    display: inline-block;
+    max-inline-size: 100%;
   }
 
   .ports code {

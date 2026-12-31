@@ -54,7 +54,10 @@
 
   async function pasteInvite(): Promise<void> {
     try {
-      invite = (await navigator.clipboard.readText()).trim();
+      const pasted = (await navigator.clipboard.readText()).trim();
+      if (busy || left) return;
+      invite = pasted;
+      if (invite) problem = null;
     } catch {
       // The system refused the clipboard: the field takes the paste instead.
     }
@@ -62,6 +65,7 @@
   }
 
   function readInvite(text: string): boolean {
+    if (busy || left) return false;
     const value = enrollmentCode(text);
     if (value === null) return false;
     invite = value;
@@ -84,6 +88,8 @@
       step = 'invite';
       // A refusal before the hub saw the invite leaves it usable: the field gets it back.
       if (outcome.inviteKept) invite = sent;
+      await tick();
+      if (!left) field?.focus();
       return;
     }
     device = outcome.device;
@@ -131,7 +137,7 @@
     {#if fromDevices}<p class="fine">Joining replaces this device’s existing link, if it has one.</p>{/if}
     <label class="unseen" for="invite">Invite</label>
     <!-- Paste sits inside the field, at its end, as the one helper the field needs. -->
-    <div class="field" class:pastes={canPaste}>
+    <div class="field" class:pastes={canPaste} inert={busy}>
       <textarea
         id="invite"
         rows="2"
@@ -141,6 +147,7 @@
         placeholder="anima-invite…"
         aria-describedby="invite-help invite-problem"
         aria-invalid={problem === null ? undefined : 'true'}
+        oninput={() => { problem = null; }}
         bind:value={invite}
         bind:this={field}
       ></textarea>
@@ -148,7 +155,7 @@
     </div>
     <p id="invite-problem" class="problem" role="alert">{problem ?? ''}</p>
     <FormButton type="submit" tone="primary" size="lg" fill {busy}>Join hub</FormButton>
-    <div class="scan"><QrReader onread={readInvite} label="Scan QR code" /></div>
+    <div class="scan" inert={busy}><QrReader onread={readInvite} label="Scan QR code" /></div>
     <a class="back" href={resolve(fromDevices ? '/devices' : '/welcome')}><Icon name="carbon:chevron-left" size="sm" />Back</a>
   </form>
 {:else}
@@ -301,15 +308,6 @@
     textarea {
       block-size: clamp(var(--space-12), 17svh, calc(var(--space-16) + var(--space-4)));
       resize: none;
-    }
-  }
-
-  /* On a phone the button of the joining view sits low, under the thumb (frame 2). */
-  @media (max-width: 767.98px) {
-    .end {
-      position: fixed;
-      inset-inline: var(--space-4);
-      inset-block-end: calc(var(--safe-block-end) + var(--space-3));
     }
   }
 

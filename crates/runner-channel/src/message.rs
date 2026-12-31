@@ -10,6 +10,7 @@
 mod checks;
 pub mod from_hub;
 pub mod from_runner;
+pub mod login;
 mod values;
 
 use std::fmt;
@@ -62,7 +63,9 @@ fn parse<T: DeserializeOwned>(frame: &[u8]) -> Result<T, Malformed> {
 /// The limit of each type from the hub (K12 Section 5.1); `None` for an unknown type.
 fn hub_limit(kind: &str) -> Option<usize> {
     Some(match kind {
-        "hello" | "welcome" | "install" | "stop" | "forgetSignIn" | "ack" | "refreshAck" => SMALL,
+        "hello" | "welcome" | "install" | "stop" | "forgetSignIn" | "ack" | "refreshAck"
+        | "login" | "loginCancel" => SMALL,
+        "loginReply" => 2 * KIB,
         "start" => 512 * KIB,
         "command" => 128 * KIB,
         "ping" | "pong" => PING,
@@ -74,10 +77,10 @@ fn hub_limit(kind: &str) -> Option<usize> {
 fn runner_limit(kind: &str) -> Option<usize> {
     Some(match kind {
         "hello" | "state" | "commandResult" | "ended" => SMALL,
-        "installed" => 4 * KIB,
+        "installed" | "loginStep" => 4 * KIB,
         "ready" | "offer" => 64 * KIB,
         "events" => 512 * KIB,
-        "refresh" => 96 * KIB,
+        "refresh" | "loginDone" => 96 * KIB,
         "ping" | "pong" => PING,
         _ => return None,
     })
@@ -108,6 +111,9 @@ pub fn decode_from_hub(frame: &[u8]) -> Result<FromHub, Malformed> {
         "forgetSignIn" => FromHub::ForgetSignIn(parse(frame)?),
         "ack" => FromHub::Ack(parse(frame)?),
         "refreshAck" => FromHub::RefreshAck(parse(frame)?),
+        "login" => FromHub::Login(parse(frame)?),
+        "loginReply" => FromHub::LoginReply(parse(frame)?),
+        "loginCancel" => FromHub::LoginCancel(parse(frame)?),
         "ping" => FromHub::Ping,
         "pong" => FromHub::Pong,
         _ => return Err(Malformed::UnknownType),
@@ -134,6 +140,8 @@ pub fn decode_from_runner(frame: &[u8]) -> Result<FromRunner, Malformed> {
         "commandResult" => FromRunner::CommandResult(parse(frame)?),
         "refresh" => FromRunner::Refresh(parse(frame)?),
         "ended" => FromRunner::Ended(parse(frame)?),
+        "loginStep" => FromRunner::LoginStep(parse(frame)?),
+        "loginDone" => FromRunner::LoginDone(parse(frame)?),
         "ping" => FromRunner::Ping,
         "pong" => FromRunner::Pong,
         _ => return Err(Malformed::UnknownType),
@@ -168,6 +176,9 @@ impl FromHub {
             Self::ForgetSignIn(_) => "forgetSignIn",
             Self::Ack(_) => "ack",
             Self::RefreshAck(_) => "refreshAck",
+            Self::Login(_) => "login",
+            Self::LoginReply(_) => "loginReply",
+            Self::LoginCancel(_) => "loginCancel",
             Self::Ping => "ping",
             Self::Pong => "pong",
         }
@@ -196,6 +207,8 @@ impl FromRunner {
             Self::CommandResult(_) => "commandResult",
             Self::Refresh(_) => "refresh",
             Self::Ended(_) => "ended",
+            Self::LoginStep(_) => "loginStep",
+            Self::LoginDone(_) => "loginDone",
             Self::Ping => "ping",
             Self::Pong => "pong",
         }

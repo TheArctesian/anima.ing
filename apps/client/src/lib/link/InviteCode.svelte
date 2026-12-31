@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import CopyText from '$lib/forms/copy/CopyText.svelte';
   import QrCode from '$lib/qr/QrCode.svelte';
   import type { LinkInvite } from './api';
@@ -23,7 +24,7 @@
       <div class="side">
         <p>On {name || 'the device you’re adding'}, open Anima.ing and choose <strong>Scan enrollment QR</strong>. You can also paste the key. It works once.</p>
         <!-- Not a live region: a countdown read out every second would drown the page. -->
-        <p class="left">Expires in <time datetime={invite.expiresAt}>{countdownText(left)}</time></p>
+        <p class="left">Expires in <time datetime={invite.expiresAt}><Odometer value={countdownText(left)} /></time></p>
       </div>
     </div>
     <CopyText label="Invite" text={invite.invite} />

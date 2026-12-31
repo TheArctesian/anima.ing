@@ -87,7 +87,9 @@ impl HubClient {
             // remainder, as for the answer in `body`.)
             .body(Bytes::from_owner(call.body));
         if call.route == "daemon/v1/push" {
-            request = request.header("x-anima-storage", "1");
+            request = request
+                .header("x-anima-estimate", "1")
+                .header("x-anima-storage", "1");
         }
         if call.route == "work/v1/commands" {
             request = request.header("x-anima-native-files", "1");

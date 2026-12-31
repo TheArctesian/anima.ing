@@ -64,3 +64,51 @@
   outline: var(--border-focus) solid var(--focus-ring);
   outline-offset: var(--border-focus);
 }
+
+@media (width < 40rem) {
+  .draft .hero { container: destinations / inline-size; }
+
+  .draft:not(.docked) .stack {
+    gap: var(--space-2);
+  }
+
+  .draft-destinations {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto;
+    padding: var(--space-1);
+    gap: 0;
+    border-radius: var(--radius-panel);
+    background: var(--surface-raised);
+  }
+
+  .draft-destinations :is(.destination, .clear, .create) {
+    min-block-size: var(--target-min-touch);
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
+    border: none;
+    background: transparent;
+  }
+
+  .draft-destinations .destination { flex: 1; }
+  .draft-destinations :is(.clear, .create) { min-inline-size: var(--target-min-touch); }
+  .draft-destinations .create { color: var(--accent); background: var(--accent-tint); }
+  .draft-destinations .create:hover { background: var(--surface-selected); }
+  .draft-destinations .create > span { display: none; }
+}
+
+@container destinations (width < 21rem) {
+  .draft-destinations .destination { padding-inline: var(--space-1); }
+  .draft-destinations .destination > :last-child { display: none; }
+}
+
+@container destinations (width < 17rem) {
+  .draft .hero > h1:has(+ .draft-destinations) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+  .draft-destinations { grid-template-columns: minmax(0, 1fr) auto; }
+  .draft-destinations .node { grid-row: 2; grid-column: 1 / -1; }
+  .draft-destinations .destination { justify-content: start; }
+}

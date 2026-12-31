@@ -3,8 +3,6 @@
 use super::{Formats, FrameError, palette::Indexed};
 use crate::screen::{Area, BYTES_PER_PIXEL};
 
-/// JPEG quality: text edges stay readable and a photograph is about a third of its PNG.
-const JPEG_QUALITY: u8 = 80;
 /// Below this many pixels a JPEG's header outweighs what it saves.
 const SMALLEST_JPEG_PIXELS: usize = 4096;
 const SAMPLED_ROWS: usize = 16;
@@ -33,7 +31,7 @@ impl Picture {
         if formats.jpeg && is_photograph(rgb, area.width) {
             return Ok(Self::Image {
                 mimetype: "image/jpeg",
-                bytes: jpeg(rgb, area)?,
+                bytes: jpeg(rgb, area, formats.jpeg_quality)?,
             });
         }
         Ok(Self::Image {
@@ -97,10 +95,10 @@ fn indexed_png(indexed: &Indexed, area: Area) -> Result<Vec<u8>, png::EncodingEr
     Ok(bytes)
 }
 
-fn jpeg(rgb: &[u8], area: Area) -> Result<Vec<u8>, jpeg_encoder::EncodingError> {
+fn jpeg(rgb: &[u8], area: Area, quality: u8) -> Result<Vec<u8>, jpeg_encoder::EncodingError> {
     let mut bytes = Vec::new();
     let side = |side: usize| u16::try_from(side).unwrap_or(u16::MAX);
-    let encoder = jpeg_encoder::Encoder::new(&mut bytes, JPEG_QUALITY);
+    let encoder = jpeg_encoder::Encoder::new(&mut bytes, quality);
     encoder.encode(
         rgb,
         side(area.width),

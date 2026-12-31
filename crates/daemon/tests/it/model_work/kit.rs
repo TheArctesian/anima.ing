@@ -51,8 +51,10 @@ while (1) {
         while (my $h = <$c>) { last if $h eq "\r\n"; $length = $1 if $h =~ /^content-length: (\d+)/i; }
         read($c, my $request, $length);
         $copy = $1 if $line =~ /^POST / && $request =~ /"model":"([a-f0-9-]+)"/;
+        $copy = "" if $line =~ /unload/;
         my $body = $copy ? '{"data":[{"id":"'.$copy.'","source":"preset","status":{"value":"loaded","failed":false}}]}' : '{"data":[]}';
         $body = "llamacpp:requests_processing 0\nllamacpp:n_decode_total 0\n" if $line =~ /metrics/;
+        $body = '{"choices":[{"message":{"content":"5"}}]}' if $line =~ /chat/;
         print $c "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: ".length($body)."\r\n\r\n".$body;
     }
     close($c);

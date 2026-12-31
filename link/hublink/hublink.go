@@ -20,7 +20,9 @@ import (
 	"github.com/TheArctesian/anima/link/presence"
 	"github.com/TheArctesian/anima/link/relaykeys"
 	"github.com/TheArctesian/anima/link/statedir"
+	"github.com/TheArctesian/anima/link/traffic"
 	"github.com/TheArctesian/anima/link/tunnel"
+	"github.com/TheArctesian/anima/link/wake"
 	"github.com/TheArctesian/anima/link/workspaceauth"
 	"github.com/TheArctesian/anima/link/workspacepreview"
 )
@@ -42,6 +44,8 @@ type Config struct {
 	Devices *devices.Store
 	// Invites lets devices join with an invite (LNK-003). Nil means that no device can join.
 	Invites *invites.Store
+	// UDPPort is the UDP port of the direct paths (DRS-002). Zero means a random one.
+	UDPPort uint16
 	// Controller is where the keys go when the relay admits only known keys (HMD-094). Zero means no report.
 	Controller relaykeys.Controller
 	// Now is the clock. Nil means the system clock.
@@ -68,6 +72,7 @@ type Link struct {
 	streams    streams
 	present    presence.Book
 	asked      dial.Desk
+	traffic    traffic.Totals
 
 	// enrolling limits the enrolments that run at one time; enrolments waits for them when the hub link stops.
 	enrolling  chan struct{}
@@ -101,6 +106,7 @@ func Start(ctx context.Context, cfg Config) (*Link, error) {
 		PresharedKey: cfg.Identity.PresharedKey,
 		Relay:        cfg.Identity.Relay,
 		RelayMapURL:  cfg.RelayMapURL,
+		UDPPort:      cfg.UDPPort,
 		Admit:        link.admitted,
 		DebugLogf:    cfg.DebugLogf,
 	})
@@ -157,6 +163,9 @@ func (l *Link) Address() tunnel.Address { return l.hub.Address() }
 // Relay is the relay in use. The caller saves it with the identity (LNK-001).
 func (l *Link) Relay() tunnel.Relay { return l.hub.Relay() }
 
+// UDPPort is the UDP port of the direct paths now (DRS-002).
+func (l *Link) UDPPort() uint16 { return l.hub.UDPPort() }
+
 // Path reports how the traffic of one device reaches the hub now (LNK-006).
 func (l *Link) Path(device tunnel.DeviceKey) tunnel.Path {
 	if path, known := l.hub.Paths()[device]; known {
@@ -164,6 +173,16 @@ func (l *Link) Path(device tunnel.DeviceKey) tunnel.Path {
 	}
 	return tunnel.Path{Kind: tunnel.PathNone}
 }
+
+// Peers reads the tunnel once and gives what it knows of each key; it keeps the bytes of each device (LNK-019).
+func (l *Link) Peers() map[tunnel.DeviceKey]tunnel.Peer {
+	peers := l.hub.Peers()
+	l.traffic.Read(peers, l.devices.AddressOf)
+	return peers
+}
+
+// Bytes are the bytes to and from a device since the hub link started, by its link address (LNK-019).
+func (l *Link) Bytes(device netip.Addr) (sent, received int64) { return l.traffic.Of(device) }
 
 // Streams is the number of open streams of one device.
 func (l *Link) Streams(device tunnel.DeviceKey) int { return l.streams.count(device) }
@@ -326,4 +345,10 @@ func (l *Link) OpenProvider(ctx context.Context, device netip.Addr, login worksp
 // OpenUpdate asks the enrolled node for its fixed OS update socket.
 func (l *Link) OpenUpdate(ctx context.Context, device netip.Addr) (net.Conn, func(), error) {
 	return l.asked.OpenUpdate(ctx, device, func(line string) error { return l.present.Write(device, line) })
+}
+
+// Wake asks a device to send a Wake-on-LAN packet for mac on its local network (TRL-004). The errors are those of
+// Desk.Wake.
+func (l *Link) Wake(ctx context.Context, device netip.Addr, mac wake.MAC) error {
+	return l.asked.Wake(ctx, device, mac, func(line string) error { return l.present.Write(device, line) })
 }

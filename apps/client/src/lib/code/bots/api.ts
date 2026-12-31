@@ -2,9 +2,9 @@ import { visit, type DocumentNode } from 'graphql';
 import { graphql } from '$lib/hub/generated';
 import type {
   AgentThreadLaunchProgram, BotImportInput, BotInput, CodeBotFieldsFragment, CodeFixedBotFieldsFragment, CodeBotImportPreviewQuery, CodeBotTriggerFieldsFragment, CodeBotChoicesQuery, CodeHubRunnerQuery,
-  CodeHubSignInsQuery, CodeSignInSourcesQuery,
+  CodeHubSignInsQuery, CodeHubSignInSubscription, CodeSignInSourcesQuery,
 } from '$lib/hub/generated/graphql';
-import type { Hub, HubResult } from '$lib/hub/hub';
+import type { Hub, HubResult, Sink } from '$lib/hub/hub';
 
 // The bots of Code (THR-261 to THR-284; K1 of R-768): the one GraphQL client of the domain `bots` in the client.
 
@@ -43,6 +43,8 @@ graphql(`
   fragment CodeBotFields on Bot {
     ...CodeFixedBotFields
     localModel
+    pauseCause
+    pauseReason
     place { anyDevice }
     terms { place { anyDevice } }
   }
@@ -151,11 +153,16 @@ const CopySignIn = graphql(`
   mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }
 `);
 const RemoveSignIn = graphql(`mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }`);
+const SignIn = graphql(`
+  subscription CodeHubSignIn($program: AgentThreadLaunchProgram!) { hubAgentSignIn(program: $program) { session state url code expiresAt } }
+`);
+const SignInReply = graphql(`mutation CodeHubSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }`);
 
 export type Bot = CodeBotFieldsFragment;
 export type BotTrigger = CodeBotTriggerFieldsFragment;
 export type HubRunner = CodeHubRunnerQuery['hubRunner'];
 export type HubSignIn = CodeHubSignInsQuery['hubAgentSignIns'][number];
+export type HubSignInStep = CodeHubSignInSubscription['hubAgentSignIn'];
 export type SignInSource = CodeSignInSourcesQuery['agentSignInSources'][number];
 export type BotChoices = CodeBotChoicesQuery & { supportsAnyDevice?: boolean };
 export type BotImportPreview = CodeBotImportPreviewQuery['botImportPreview'];
@@ -169,7 +176,7 @@ function pick<T, K extends keyof T>(result: HubResult<T>, key: K): HubResult<T[K
 // Before TH221, null deviceId meant the hub. Only apply this conversion to the older selection.
 function fixedBot(bot: CodeFixedBotFieldsFragment): Bot {
   return {
-    ...bot, localModel: null, place: { ...bot.place, anyDevice: false },
+    ...bot, localModel: null, pauseCause: null, pauseReason: null, place: { ...bot.place, anyDevice: false },
     terms: bot.terms === null ? null : { ...bot.terms, place: { ...bot.terms.place, anyDevice: false } },
   };
 }
@@ -184,32 +191,47 @@ function fixedInput(input: BotInput): BotInput {
   return copy;
 }
 
-// Hubs between TH221 and CH23 support automatic placement. Preserve it when reading or
-// changing bots there. Only drop the output selection, never the requested model in variables.
-function withoutModels<T extends DocumentNode>(document: T): T {
+/** The fields that an older hub does not serve, newest first, and the name of the query without them. */
+const LATER = [
+  // Hubs before TH235 do not say why they paused a bot.
+  { query: 'CodeUnpausedBots', fields: ['pauseCause', 'pauseReason'] },
+  // Hubs between TH221 and CH23 support automatic placement. Preserve it when reading or changing bots there.
+  { query: 'CodeAnyBots', fields: ['pauseCause', 'pauseReason', 'localModel'] },
+] as const;
+
+// Only drop the output selection, never the requested model in variables.
+function without<T extends DocumentNode>(document: T, { query, fields }: (typeof LATER)[number]): T {
+  const left: readonly string[] = fields;
   return visit(document, {
-    Field: (field) => field.name.value === 'localModel' ? null : undefined,
-    Name: (name) => name.value === 'CodeBots' ? { ...name, value: 'CodeAnyBots' } : undefined,
+    Field: (field) => left.includes(field.name.value) ? null : undefined,
+    Name: (name) => name.value === 'CodeBots' ? { ...name, value: query } : undefined,
   });
 }
 
 // Keep the working query for this page and hub. Only a successful older read selects fixed placement.
 function destinations(hub: Pick<Hub, 'request'>) {
   let fixedOnly = false;
-  let legacy = false;
+  let older: (typeof LATER)[number] | null = null;
   function selection<T extends DocumentNode>(document: T): T {
-    return legacy ? withoutModels(document) : document;
+    return older === null ? document : without(document, older);
+  }
+  /** The bots with the most fields that this hub serves. */
+  async function newest() {
+    let result = await hub.request(selection(Bots), {});
+    if (older !== null) return result;
+    for (const later of LATER) {
+      if (result.ok || result.error.code !== 'unserved') return result;
+      result = await hub.request(without(Bots, later), {});
+      if (result.ok) older = later;
+    }
+    return result;
   }
   return {
     fixed: () => fixedOnly, selection,
     /** The bots, and the names of the nodes that their rows name. */
     bots: async () => {
       if (!fixedOnly) {
-        let result = await hub.request(selection(Bots), {});
-        if (!legacy && !result.ok && result.error.code === 'unserved') {
-          result = await hub.request(withoutModels(Bots), {});
-          if (result.ok) legacy = true;
-        }
+        const result = await newest();
         if (result.ok) {
           const nodes = new Map(result.value.devices.edges.map(({ node }) => [node.id, node.name]));
           return { ok: true as const, value: { bots: result.value.bots, nodes } };
@@ -284,6 +306,16 @@ export function botsApi(hub: Pick<Hub, 'request'>) {
     copySignIn: async (program: AgentThreadLaunchProgram, device: string) => pick(await hub.request(CopySignIn, { program, device }), 'copyAgentSignInToHub'),
     /** Person only, in the app (R-771). */
     removeSignIn: async (program: AgentThreadLaunchProgram) => pick(await hub.request(RemoveSignIn, { program }), 'removeHubAgentSignIn'),
+  };
+}
+
+/** The sign-in of the hub itself (IT-3, K12 Section 8.4). Person only, in the app or a browser. The hub ends it when the reader stops. */
+export function hubSignInApi(hub: Pick<Hub, 'request' | 'subscribe'>) {
+  return {
+    /** Never tried again by itself: a second try is a new sign-in, which the person starts. */
+    start: (program: AgentThreadLaunchProgram, sink: Sink<HubSignInStep>) =>
+      hub.subscribe(SignIn, { program }, { next: (step) => sink.next(step.hubAgentSignIn), error: sink.error, complete: sink.complete }, { retry: false }),
+    reply: async (session: string, code: string) => pick(await hub.request(SignInReply, { session, code }), 'replyHubAgentSignIn'),
   };
 }
 

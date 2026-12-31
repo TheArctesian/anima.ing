@@ -10,7 +10,7 @@ describe("INT-002: the reader", () => {
   test("a K7 text reads with no problem and keeps escaped label values", () => {
     const { families, problems } = parseExposition(K7_TEXT);
     expect(problems).toEqual([]);
-    expect(families.size).toBe(7);
+    expect(families.size).toBe(10);
     const status = families.get("anima_check_status")?.samples[0];
     expect(status?.labels.find(([name]) => name === "check_name")?.[1]).toBe('ping "core"');
     expect(status?.value).toBe(1);

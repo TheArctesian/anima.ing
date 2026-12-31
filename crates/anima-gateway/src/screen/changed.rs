@@ -1,7 +1,7 @@
 //! A tile is small enough that a blinking cursor costs one small image, and large enough that
 //! the grid of a 8192 x 8192 screen is 64 KiB.
 
-use super::{BYTES_PER_PIXEL, area::Area};
+use super::{Area, BYTES_PER_PIXEL};
 
 pub const TILE: usize = 32;
 
@@ -44,53 +44,12 @@ impl ChangedTiles {
         self.rows.iter().any(|changed| *changed)
     }
 
-    pub(super) fn any_in(&self, area: Area) -> bool {
-        if area.width == 0 || area.height == 0 {
-            return false;
-        }
-        let columns = area.x / TILE..=(area.x + area.width - 1) / TILE;
-        (area.y / TILE..=(area.y + area.height - 1) / TILE).any(|row| {
-            columns
-                .clone()
-                .any(|column| self.tiles[row * self.columns + column])
-        })
-    }
-
     /// The changed tiles as areas that do not overlap, clipped to the `width` by `height`
     /// screen, ordered by row and then by column; then no tile is changed.
     pub(super) fn take(&mut self, width: usize, height: usize) -> Vec<Area> {
-        let mut finished = Vec::new();
-        // Areas, in tiles, that reach the row above the one being read.
-        let mut open: Vec<Area> = Vec::new();
-        for (y, row) in self.tiles.chunks(self.columns).enumerate() {
-            let mut reaching = Vec::new();
-            for (x, width) in runs(row) {
-                let above = open
-                    .iter()
-                    .position(|area| area.x == x && area.width == width);
-                reaching.push(match above {
-                    Some(index) => {
-                        let area = open.swap_remove(index);
-                        Area {
-                            height: area.height + 1,
-                            ..area
-                        }
-                    }
-                    None => Area {
-                        x,
-                        y,
-                        width,
-                        height: 1,
-                    },
-                });
-            }
-            finished.append(&mut open);
-            open = reaching;
-        }
-        finished.append(&mut open);
+        let tiles = joined(&self.tiles, self.columns);
         self.tiles.fill(false);
-        finished.sort_unstable_by_key(|tiles| (tiles.y, tiles.x));
-        let areas = finished
+        let areas = tiles
             .into_iter()
             .map(|tiles| self.changed_rows_of(in_pixels(tiles, width, height)))
             .collect();
@@ -116,7 +75,42 @@ impl ChangedTiles {
     }
 }
 
-/// The runs of changed tiles in one grid row, each as its first column and its length.
+/// The set tiles of a grid as areas in tiles that do not overlap, ordered by row and then by column.
+pub(super) fn joined(tiles: &[bool], columns: usize) -> Vec<Area> {
+    let mut finished = Vec::new();
+    // Areas, in tiles, that reach the row above the one being read.
+    let mut open: Vec<Area> = Vec::new();
+    for (y, row) in tiles.chunks(columns).enumerate() {
+        let mut reaching = Vec::new();
+        for (x, width) in runs(row) {
+            let above = open
+                .iter()
+                .position(|area| area.x == x && area.width == width);
+            reaching.push(match above {
+                Some(index) => {
+                    let area = open.swap_remove(index);
+                    Area {
+                        height: area.height + 1,
+                        ..area
+                    }
+                }
+                None => Area {
+                    x,
+                    y,
+                    width,
+                    height: 1,
+                },
+            });
+        }
+        finished.append(&mut open);
+        open = reaching;
+    }
+    finished.append(&mut open);
+    finished.sort_unstable_by_key(|tiles| (tiles.y, tiles.x));
+    finished
+}
+
+/// The runs of set tiles in one grid row, each as its first column and its length.
 fn runs(row: &[bool]) -> Vec<(usize, usize)> {
     let mut runs = Vec::new();
     let mut start = None;
@@ -133,7 +127,8 @@ fn runs(row: &[bool]) -> Vec<(usize, usize)> {
     runs
 }
 
-fn in_pixels(tiles: Area, width: usize, height: usize) -> Area {
+/// An area in tiles, cut to a screen of `width` by `height`.
+pub(super) fn in_pixels(tiles: Area, width: usize, height: usize) -> Area {
     let (x, y) = (tiles.x * TILE, tiles.y * TILE);
     Area {
         x,

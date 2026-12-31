@@ -72,4 +72,7 @@
     overflow-wrap: anywhere;
     font-family: var(--font-mono);
   }
+  @media (max-width: 767.98px) {
+    summary, button { min-block-size: var(--target-min-touch); }
+  }
 </style>

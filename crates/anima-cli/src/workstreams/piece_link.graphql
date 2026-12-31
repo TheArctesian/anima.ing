@@ -1,0 +1,21 @@
+# `anima code stream piece link`.
+mutation WorkstreamPieceLink($id: ID!, $link: WorkstreamLinkInput!) {
+  linkWorkstreamPiece(id: $id, link: $link) {
+    id
+    title
+    description
+    finishLine
+    state
+    wait
+    notes
+    serves
+    createdByLead
+    waitsFor
+    repositoryId
+    threadIds
+    pullRequestNumber
+    issueNumber
+    mergedSha
+    changedAt
+  }
+}

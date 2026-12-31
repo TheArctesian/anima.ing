@@ -70,6 +70,7 @@ describe('release summary', () => {
     [states('FAILED', 'CANCELLED'), 'Failed', 'failed'],
     [states('PUBLISHED', 'PUBLISHED'), 'Published', 'done'],
     [states('PUBLISHED', 'CANCELLED'), 'Partly published', 'done'],
+    [states(), 'No jobs', 'stopped'],
     [states('CANCELLED'), 'Cancelled', 'stopped'],
   ] as const)('BLD-080: jobs %j read as %s', (jobs, word, tone) => {
     expect(releaseSummary(jobs)).toMatchObject({ word, tone });

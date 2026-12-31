@@ -1,5 +1,6 @@
 //! In-crate tests, so the loopback policy stays crate-private.
 
+pub(crate) mod answer;
 mod command;
 mod opening;
 mod running;
@@ -9,7 +10,8 @@ use std::time::Duration;
 
 use sqlx::PgPool;
 
-use server::{Answer, Server, serve};
+use answer::Answer;
+use server::{Server, serve};
 
 use super::{Error, SshLink, link};
 use crate::fleet::{

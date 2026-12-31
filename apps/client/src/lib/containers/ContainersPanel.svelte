@@ -50,6 +50,7 @@
 
 <style>
   .containers {
+    container: docker-inventory / inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -61,16 +62,48 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: var(--space-3);
   }
 
   .to {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-4);
     font-size: var(--text-sm);
   }
 
   .to a {
     color: var(--accent);
+  }
+
+  @container docker-inventory (max-width: 42rem) {
+    .views :global(.segmented) {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      inline-size: 100%;
+      block-size: auto;
+    }
+
+    .views :global(button) {
+      justify-content: center;
+      padding-inline: var(--space-1);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      min-block-size: var(--target-min-touch);
+    }
+
+    .to { gap: var(--space-1) var(--space-4); }
+
+    .to a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-min-touch);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @container docker-inventory (max-width: 20rem) {
+    .views :global(.segmented) { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

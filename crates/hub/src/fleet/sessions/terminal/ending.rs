@@ -24,8 +24,10 @@ pub(super) const PTY_REFUSED: &str =
     "The device refused a terminal for the session, so the hub closed the SSH session.";
 pub(super) const SHELL_REFUSED: &str =
     "The device refused to start a shell, so the hub closed the SSH session.";
-pub(super) const NO_ANSWER: &str = "The device did not answer the hub's request for a terminal \
-                                    or shell in time, so the hub closed the SSH session.";
+pub(super) const COMMAND_REFUSED: &str =
+    "The device refused to run the command, so the hub closed the SSH session.";
+pub(super) const NO_ANSWER: &str = "The device did not answer the hub's request for a terminal, \
+                                    shell or command in time, so the hub closed the SSH session.";
 /// Client input waited on the device past the request wait.
 pub(super) const DEVICE_STOPPED_READING: &str = "The device stopped reading what the operator \
                                                  typed, so the hub closed the SSH session.";

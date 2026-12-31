@@ -54,6 +54,7 @@ pub(in crate::fleet::devices) fn new_remote(
                 metrics_source,
                 transfer: form.transfer.unwrap_or_default(),
                 session_limit,
+                quality_preset: form.quality_preset.unwrap_or_default(),
             },
         );
     problems.finish(checked)
@@ -97,6 +98,7 @@ pub(in crate::fleet::devices) fn remote_change(
         metrics_source,
         transfer: form.transfer,
         session_limit,
+        quality_preset: form.quality_preset,
     }))
 }
 

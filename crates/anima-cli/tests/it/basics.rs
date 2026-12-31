@@ -5,6 +5,7 @@ mod completion;
 mod contexts;
 mod failures;
 mod snapshot;
+mod style;
 #[cfg(unix)]
 mod thread_git;
 #[cfg(unix)]

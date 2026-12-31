@@ -1,0 +1,3 @@
+mutation UpdateUnskip($target: UpdateSkipTarget!) {
+  unskipUpdate(target: $target)
+}

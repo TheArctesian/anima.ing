@@ -16,6 +16,7 @@ mod tests;
 mod tickets;
 mod trail;
 mod transfer;
+mod windows_names;
 
 pub use graphql::Mutation as FilesMutation;
 pub use route::files_router;

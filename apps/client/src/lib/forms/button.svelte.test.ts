@@ -26,6 +26,13 @@ it('UI-029: a button is secondary and md by default, and never submits unless to
   expect(found.classList.contains('secondary')).toBe(true);
   expect(found.classList.contains('md')).toBe(true);
   expect(found.type).toBe('button');
+  expect(found.classList.contains('reflow')).toBe(false);
+});
+
+it('UI-029: only an opted-in text button uses the wrapping layout', () => {
+  const found = button({ reflow: true, size: 'sm' });
+  expect(found.classList.contains('reflow')).toBe(true);
+  expect(found.hasAttribute('reflow')).toBe(false);
 });
 
 it('UI-029: the tone and size props select the matching role classes; fill applies to danger', () => {

@@ -96,3 +96,11 @@ test.skipIf(process.platform === "win32")("the release parent issues a temporary
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test("the nightly and the release both install nasm for the encoder of the gateway (DRS-004)", () => {
+  for (const name of ["release.yml", "nightly.yml"]) {
+    const text = readFileSync(join(root, ".github", "workflows", name), "utf8");
+    const packages = /apt-get install -y --no-install-recommends \\\n\s+build-essential ([^|]*?[^\\])\n/.exec(text)?.[1] ?? "";
+    expect(packages.split(/[\s\\]+/)).toContain("nasm");
+  }
+});

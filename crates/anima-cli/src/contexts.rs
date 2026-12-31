@@ -8,7 +8,7 @@ use serde::Serialize;
 use crate::failure::{Failure, Hint};
 use crate::hub::Origin;
 use crate::invocation::Invocation;
-use crate::output::{Cell, Table, Tone};
+use crate::output::{Cell, Phrase, Table, Tone};
 use config::{Config, Context};
 
 #[derive(Debug, clap::Subcommand)]
@@ -62,7 +62,7 @@ impl ContextCommand {
                 known(&config, &name)?;
                 invocation
                     .prompter
-                    .confirm(&format!("Remove the context {name}?"))?;
+                    .confirm(Phrase::from("Remove the context ").strong(&name).plain("?"))?;
                 config.contexts.remove(&name);
                 if config.current.as_deref() == Some(name.as_str()) {
                     config.current = None;

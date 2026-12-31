@@ -35,6 +35,24 @@ async fn cmd_020_device_update_sends_only_the_fields_that_have_a_flag() {
 }
 
 #[tokio::test]
+async fn ra_069_device_update_sets_the_quality_preset() {
+    let hub = FakeHub::start().await;
+    hub.answer(
+        "DeviceUpdate",
+        data(json!({ "updateDevice": saved("nas") })),
+    );
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device update {DEVICE} --quality-preset low"))
+        .await;
+    run.succeeds();
+    assert_eq!(
+        hub.sent("DeviceUpdate")["input"],
+        json!({ "qualityPreset": "LOW" })
+    );
+}
+
+#[tokio::test]
 async fn cmd_020_device_update_lays_a_group_flag_over_the_current_group() {
     let hub = FakeHub::start().await;
     hub.answer(

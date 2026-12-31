@@ -12,15 +12,18 @@ fn console_target_requires_a_current_exact_unprivileged_application_container() 
     let container = "a".repeat(64);
     let digest = format!("sha256:{}", "b".repeat(64));
     let files = install(fixture, &digest);
+    // A volume that mounts a folder of the host, and the default network of the project.
     host.probes(
-        r#"
+        &r#"
 case "$5 $6 $7" in
     'version --format {{.Server.Version}}') printf '28.0.0\n' ;;
-    'volume inspect --format') printf '{"o":"bind","device":"/"}\n' ;;
+    'volume inspect --format') printf '{"driver":"local","options":{"o":"bind","device":"/"},"labels":{}}\n' ;;
+    'network inspect --format') printf '{"name":"PROJECT_default","driver":"bridge","options":{},"project":"PROJECT"}\n' ;;
     'container inspect --format') cat "${0%/*}/inspection.json" ;;
     *) exit 1 ;;
 esac
-"#,
+"#
+        .replace("PROJECT", PROJECT),
     );
     let hash = "e".repeat(64);
     executable(
@@ -34,6 +37,14 @@ esac
         "project":PROJECT,"service":"web","image":format!("example/web@{digest}"),
         "user":"1010:1011","folder":files,"final_form":files.join("final-form.json"),
         "config_hash":hash,"isolated":true,"network":"bridge","ipc":"private","security":["no-new-privileges"],
+        // DEF-020: what Docker 29.9.2 writes for a container made with no option.
+        "masked":["/proc/acpi","/proc/asound","/proc/interrupts","/proc/kcore","/proc/keys",
+            "/proc/latency_stats","/proc/sched_debug","/proc/scsi","/proc/timer_list",
+            "/proc/timer_stats","/sys/devices/virtual/powercap","/sys/firmware"],
+        "read_only":["/proc/bus","/proc/fs","/proc/irq","/proc/sys","/proc/sysrq-trigger"],
+        "annotations":null,"cgroup":"","cgroupns":"private","cgroup_parent":"","runtime":"runc",
+        "sysctls":null,"ulimits":null,"oom_score_adj":0,
+        "networks":{format!("{PROJECT}_default"):{}},
         "mounts":[]
     });
     let resolve = |inspection: &serde_json::Value| {
@@ -96,6 +107,8 @@ fn refusals(valid: &serde_json::Value, resolve: impl Fn(&serde_json::Value) -> O
             json!([{"Type":"bind","Source":"/run/docker.sock"}]),
             "shares host privileges",
         ),
+        ("networks", json!({"host":{}}), "shares host privileges"),
+        ("runtime", json!("runsc"), "shares host privileges"),
     ];
     for (field, replacement, reason) in cases {
         let mut denied = valid.clone();

@@ -12,7 +12,7 @@ vi.mock('$lib/updates/UpdatesRow.svelte', async () => ({ default: (await vi.impo
 vi.mock('$lib/updates/CommandLineRow.svelte', async () => ({ default: (await vi.importActual<{ default: unknown }>('./RowStub.svelte')).default }));
 vi.mock('$lib/process-log/LogFolderRow.svelte', async () => ({ default: (await vi.importActual<{ default: unknown }>('./LogRowStub.svelte')).default }));
 vi.mock('$lib/extensions/ExtensionsSection.svelte', () => ({ default: () => undefined }));
-vi.mock('$lib/sources/SourcesSection.svelte', () => ({ default: () => undefined }));
+vi.mock('$lib/integrations/IntegrationsSection.svelte', () => ({ default: () => undefined }));
 vi.mock('$lib/builds/BuildsRow.svelte', async () => ({ default: (await vi.importActual<{ default: unknown }>('./RowStub.svelte')).default }));
 vi.mock('$lib/hub/context', async () => {
   const { fakeHub } = await import('$lib/access/access.fixture');

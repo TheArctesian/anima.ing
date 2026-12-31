@@ -18,12 +18,19 @@ export interface SyntheticHub {
   signIn(): Promise<void>;
   signOut(): Promise<void>;
   /** `operation` is the document's operation name; returns how many subscriptions got the event. */
+  endSubscription(operation: string, message?: string): number;
   push(operation: string, data: Record<string, unknown>): number;
 }
 
 interface Options {
+  readonly monitors?: readonly string[];
+  readonly onRemoteKey?: (frame: string) => void;
   readonly now?: () => Date;
   readonly fixtures?: (loaded: Fixtures) => Fixtures;
+  /** Simulate a dropped tunnel without changing the app's WebSocket implementation. */
+  readonly onTerminalOpen?: (disconnect: () => Promise<void>) => void;
+  /** Opt in for keyboard tests only. The hub never records terminal contents. */
+  readonly onTerminalInput?: (bytes: Uint8Array) => void;
 }
 
 const METHOD_NOT_ALLOWED = 405;
@@ -79,10 +86,11 @@ export async function installSyntheticHub(context: BrowserContext, options: Opti
   const servers: Record<string, SocketServer> = {
     '/graphql': (socket) => serveGraphqlSocket({ context, state, recording, live }, socket),
     '/terminal': (socket) => {
-      serveTerminal({ state, recording }, socket);
+      serveTerminal({ state, recording }, socket, options.onTerminalInput);
+      options.onTerminalOpen?.(() => socket.close({ code: 1006, reason: 'Disconnected' }));
     },
     '/tunnel': (socket) => {
-      serveGuacamole({ state, recording }, socket);
+      serveGuacamole({ state, recording }, socket, options.monitors, options.onRemoteKey);
     },
   };
   await context.routeWebSocket(/.*/, (socket) => untilClosed(() => serveSocket(socket, servers, refuse), context));
@@ -97,6 +105,7 @@ export async function installSyntheticHub(context: BrowserContext, options: Opti
       await context.addCookies([{ name: SESSION_COOKIE, value, url: HUB_ORIGIN, httpOnly: true, secure: true, sameSite: 'Strict', expires }]);
     },
     signOut: () => context.clearCookies({ name: SESSION_COOKIE }),
+    endSubscription: (operation, message) => live.end(operation, message),
     push: (operation, data) => live.push(operation, data),
   };
 }

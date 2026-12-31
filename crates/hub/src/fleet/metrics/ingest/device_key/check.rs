@@ -21,6 +21,17 @@ pub(in crate::fleet::metrics::ingest) enum Signed {
     NoKey,
 }
 
+impl Signed {
+    /// `Confirmed` when the check of the request gave the key that signed it.
+    pub(in crate::fleet::metrics::ingest) const fn by(key: Option<&KeyId>) -> Self {
+        if key.is_some() {
+            Self::Confirmed
+        } else {
+            Self::NoKey
+        }
+    }
+}
+
 /// The confirmed key that signed this exact request. A device without a confirmed key gets
 /// `None`. Takes its own database turn, so the caller must hold none.
 ///

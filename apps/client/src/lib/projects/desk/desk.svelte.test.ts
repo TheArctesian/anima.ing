@@ -299,3 +299,22 @@ it('PRO-073: on a touch screen a long press starts the drag, and a finger that m
   await settle();
   expect(desk()).toEqual(['New group, 2 projects', 'notes']);
 });
+
+it('PRO-073: cancelling composition keeps the folder and name field open', async () => {
+  await openDesk();
+  await dragOnto(chip('bot'), chip('site'));
+  const field = document.querySelector<HTMLInputElement>('input[aria-label="Group name"]') ?? expect.fail('missing name field');
+  field.value = '東京';
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  for (const ime of [{ isComposing: true }, { keyCode: 229 }]) {
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, ...ime }));
+    await settle();
+    expect(document.activeElement).toBe(field);
+    expect(field.value).toBe('東京');
+  }
+  field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await settle();
+  expect(field.isConnected).toBe(false);
+  expect(document.querySelector('.group-panel')).not.toBeNull();
+  expect(desk()).toEqual(['New group, 2 projects', 'notes']);
+});

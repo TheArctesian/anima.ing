@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-this-machine-addresses"
+description = "Enables the this_machine_addresses command without any pre-configured scope."
+commands.allow = ["this_machine_addresses"]
+
+[[permission]]
+identifier = "deny-this-machine-addresses"
+description = "Denies the this_machine_addresses command without any pre-configured scope."
+commands.deny = ["this_machine_addresses"]

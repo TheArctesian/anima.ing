@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { usePage } from '$lib/page/workspace/context';
+  const panelPage = usePage();
   import { onMount, untrack } from 'svelte';
   import IconButton from '../../kit/IconButton.svelte';
   import Tooltip from '../../kit/Tooltip.svelte';
@@ -8,6 +10,8 @@
   import { press } from '$lib/motion/roles/press';
   import { action, checkoutSource, emptyCheckout, fitsCapacity, handoffState, handoffStatus, inventory, isMove, readIntent, workspaceRequestKey, writeIntent, status, type Action, type Capacity, type CheckoutDraft, type CompletedMove, type Intent, type RetainedSource, type Row } from './records';
   import { object } from '../receipts';
+  import StartWorkspace from './host/StartWorkspace.svelte';
+  import { notHostWords, type Machine } from './host/machines';
   import MoveWorkspace from './MoveWorkspace.svelte';
   import RetainedSources from './RetainedSources.svelte';
   import WorkspaceSource from './WorkspaceSource.svelte';
@@ -17,7 +21,7 @@
   const { oncreatehere, api, device, origin, storage, devices = [], preferred = '', selectedPreview, onuse, onmoved }: {
     oncreatehere?: (() => void) | undefined;
     api: NodeCodeApi; device: string; origin: string; storage: Storage | null;
-    devices?: { id: string; name: string }[]; preferred?: string;
+    devices?: readonly Machine[]; preferred?: string;
     selectedPreview?: PreviewSelection | null;
     onuse: (workspace: string) => void; onmoved?: (move: CompletedMove) => void;
   } = $props();
@@ -37,15 +41,15 @@
   let creating = $state(false);
   let storageGiB = $state(8);
   let draft = $state<CheckoutDraft>({ ...emptyCheckout });
-  let memoryGiB = $state(1);
-  let cpu = $state(0.5);
   let stopping = $state<{ workspace: string; generation: number } | null>(null);
   let removing = $state<{ workspace: string; generation: number; request: string } | null>(null);
   let alive = false;
   let reading = false;
   const row = $derived(rows.find((item) => item.workspace === selected));
   const waiting = $derived(row?.state === 'queued' || row?.state === 'offered');
-  const destinations = $derived(devices.filter((node) => node.id !== device));
+  const destinations = $derived(devices.filter((node) => node.id !== device && node.hosts !== false));
+  /** Why this computer holds no managed workspaces; a computer that answers with some holds them, whatever its system says. */
+  const notHost = $derived(available === true ? null : notHostWords(devices.find((node) => node.id === device), devices));
   const canMove = $derived(row?.state === 'completed'
     && (row.phase === 'running' || row.phase === 'stopped') && row.storageBytes !== null);
   const disabled = $derived(busy || !available || held !== null || waiting);
@@ -53,10 +57,6 @@
     && !item.failure && item.phase === 'prepared' && item.generation === 0 && !item.checkout));
   const canDelete = $derived(row?.state === 'completed' && (row.phase === 'prepared' || row.phase === 'stopped'));
   const preparation = $derived({ kind: 'prepare' as const, storage_bytes: storageGiB * 2 ** 30 });
-  const launch = $derived({
-    kind: 'start' as const, generation: (row?.generation ?? 0) + 1,
-    memory_bytes: memoryGiB * 2 ** 30, cpu_millis: cpu * 1000, tasks: 256,
-  });
   const awaitingPrivate = $derived(row?.checkout?.ready === false && row.checkout.source.repository_id !== undefined);
   const canStart = $derived(canDelete && (row?.checkout?.ready !== false || row.generation === 0)
     && (!awaitingPrivate || privateCheckout));
@@ -164,25 +164,25 @@
     }
     void request(crypto.randomUUID(), { ...preparation, ...(source ? { source } : {}) });
   }
-  function start(): void {
+  function start(launch: Action): void {
     if (!row || !canStart || row.generation === null) return;
     void request(row.workspace, launch);
   }
   onMount(() => {
     alive = true; void refresh();
-    const timer = setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
+    const timer = setInterval(() => { if (panelPage.active && !document.hidden) void refresh(); }, 5000);
     return () => { alive = false; clearInterval(timer); };
   });
 </script>
 
 <details class="workspace-panel" open={Boolean(preferred)}>
   <summary><CodeIcon name="folder-tree" />Manage workspaces</summary>
-  <div class="workspace-heading"><span class="node-muted">{available === null ? 'Checking workspaces…' : available ? 'Node connected' : 'Managed workspaces unavailable'}</span>
-    <Tooltip text="New workspace"><IconButton label="New workspace" icon="plus" disabled={busy || !available || held !== null} onclick={() => { creating = !creating; stopping = null; removing = null; }} /></Tooltip>
+  <div class="workspace-heading"><span class="node-muted">{notHost !== null ? 'No managed workspaces here' : available === null ? 'Checking workspaces…' : available ? 'Node connected' : 'Managed workspaces unavailable'}</span>
+    {#if notHost === null}<Tooltip text="New workspace"><IconButton label="New workspace" icon="plus" disabled={busy || !available || held !== null} onclick={() => { creating = !creating; stopping = null; removing = null; }} /></Tooltip>{/if}
     <Tooltip text="Refresh workspaces"><IconButton label="Refresh workspaces" icon="refresh-cw" disabled={busy} onclick={() => void refresh()} /></Tooltip>
   </div>
-  {#if available === false && held === null}
-    <p class="node-muted">Choose a node with a connected workspace service or refresh after it reconnects.</p>
+  {#if (available === false || notHost !== null) && held === null}
+    <p class="node-muted">{notHost ?? 'Choose a node with a connected workspace service or refresh after it reconnects.'}</p>
     {#if oncreatehere}
       <button {@attach press()} type="button" class="node-secondary" onclick={oncreatehere}>New project on this computer</button>
     {/if}
@@ -217,12 +217,7 @@
     {/if}
     {#if awaitingPrivate && !privateCheckout}<p class="node-muted">Private checkout is unavailable on this node.</p>{/if}
     {#if canStart}
-      <form transition:fade class="workspace-fields" onsubmit={(event) => { event.preventDefault(); start(); }}>
-        <label>Memory limit<select bind:value={memoryGiB}><option value={1}>1 GiB</option><option value={2}>2 GiB</option><option value={4}>4 GiB</option><option value={8}>8 GiB</option></select></label>
-        <label>CPU limit<select bind:value={cpu}><option value={0.5}>0.5 core</option><option value={1}>1 core</option><option value={2}>2 cores</option><option value={4}>4 cores</option></select></label>
-        {#if !fitsCapacity(capacity, launch)}<p class="node-muted">The node has insufficient capacity at these limits. Try lower limits or another node.</p>{/if}
-        <button {@attach press()} class="node-secondary" type="submit" disabled={disabled || !fitsCapacity(capacity, launch)}>Start workspace</button>
-      </form>
+      {#key row.workspace}<StartWorkspace {capacity} generation={(row.generation ?? 0) + 1} {disabled} onstart={start} />{/key}
     {/if}
     <div class="workspace-actions">
       {#if row.phase === 'running' && row.state === 'completed'}
@@ -269,7 +264,7 @@
     </div>
   {/if}
   <RetainedSources {api} {device} copies={retainedSources} onrefresh={refresh} />
-  {#if problem}<p class="node-problem" role="alert">{problem}</p>{/if}
+  {#if problem && notHost === null}<p class="node-problem" role="alert">{problem}</p>{/if}
 </details>
 
 <style>

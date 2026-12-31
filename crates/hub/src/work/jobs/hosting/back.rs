@@ -50,7 +50,7 @@ fn back_job(device: DeviceId, parameters: serde_json::Value) -> NewJob {
     NewJob {
         work_type: WorkType::ApplicationBack,
         kind: WorkKind::Host,
-        os: Some(WorkOs::Linux),
+        os: None,
         architecture: None,
         project: None,
         target: Target::Host,

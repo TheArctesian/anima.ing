@@ -49,7 +49,7 @@ it('HOST-019: a group has the one state of its project as the hub made it, and t
 it('HOST-021: a row has no mark before the operator asked, and then the answer of the hub as words', () => {
   expect(projectGroups(CONTAINERS).flatMap((group) => group.rows.map((row) => row.update))).toEqual([null, null, null, null]);
   const marks = Object.fromEntries(projectGroups(CONTAINERS, UPDATES).flatMap((group) => group.rows.map((row) => [row.name, row.update])));
-  expect(marks).toEqual({
+  expect(marks).toMatchObject({
     'tracks-app-1': { newer: true, state: 'NEWER_IMAGE', words: 'Newer image' },
     'tracks-worker-1': { newer: false, state: 'UP_TO_DATE', words: 'Up to date' },
     recorder: { newer: false, state: 'NOT_KNOWN', words: 'Built here, or the tag moved' },

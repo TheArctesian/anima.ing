@@ -4,10 +4,12 @@ use super::catalogue::{Kind, ToolSet};
 use super::permission_change::{Change, Shown, save, saved_in, shown};
 use super::permissions::{Permissions, State};
 use super::tools::catalogue;
-use super::widening::by_a_person;
+use super::widening::{by_a_person, widens};
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::output::Table;
+
+const ALLOW_CHANGES: &str = "Allow change tools: the agent may then change the hub without asking?";
 
 #[derive(Debug, clap::Subcommand)]
 pub enum PermissionsCommand {
@@ -15,18 +17,20 @@ pub enum PermissionsCommand {
     Show,
     /// Save tool states for this hub; `anima mcp` uses them at every start.
     Set(SetArgs),
-    /// Forget this hub's saved states: read tools allow, change tools off.
+    /// Forget this hub's saved states: every tool allow, with no question. It asks for confirmation (or --yes) when
+    /// that turns tools on.
     Reset,
 }
 
-/// The new states. Bulk choices go first, then `--allow`, `--ask` and `--off`, so a later
-/// and safer state wins.
+/// The new states. Bulk choices go first, then the switch, `--allow`, `--ask` and `--off`, so a
+/// later and safer state wins.
 #[derive(Debug, clap::Args)]
 #[command(group(
     clap::ArgGroup::new("states")
         .required(true)
         .multiple(true)
-        .args(["allow", "ask", "off", "allow_all", "ask_all", "off_all", "read_only"])
+        .args(["allow", "ask", "off", "allow_all", "ask_all", "off_all", "read_only",
+            "ask_destructive", "no_ask_destructive"])
 ))]
 pub struct SetArgs {
     /// Allow these tools or tool sets, comma separated.
@@ -49,6 +53,20 @@ pub struct SetArgs {
     /// Turn every change tool off: --off-all --kind change.
     #[arg(long, conflicts_with = "bulk")]
     read_only: bool,
+    #[command(flatten)]
+    destructive: Destructive,
+}
+
+/// The switch "Ask before destructive actions" (MCP-025).
+#[derive(Debug, clap::Args)]
+struct Destructive {
+    /// Ask before each call of a tool that deletes or stops something, unless that tool has its
+    /// own saved state.
+    #[arg(long)]
+    ask_destructive: bool,
+    /// Turn that question off again.
+    #[arg(long, conflicts_with = "ask_destructive")]
+    no_ask_destructive: bool,
 }
 
 /// One state for many tools; `--toolset` and `--kind` narrow it.
@@ -103,6 +121,9 @@ impl PermissionsCommand {
                     &permissions,
                     &catalogue(),
                 )?;
+                if widens(&before, &permissions, &catalogue()) {
+                    invocation.prompter.confirm(ALLOW_CHANGES)?;
+                }
                 save(
                     invocation.config()?,
                     invocation.config_dir()?,
@@ -126,6 +147,8 @@ pub fn saved(invocation: &Invocation) -> Result<Permissions, Failure> {
 fn show(invocation: &Invocation, permissions: &Permissions) -> Result<(), Failure> {
     let shown = shown(&invocation.origin()?, permissions);
     invocation.output.data(&shown, table)?;
+    let asks = if shown.ask_destructive { "on" } else { "off" };
+    (invocation.output).note(&format!("Ask before destructive actions: {asks}."));
     invocation.output.note(&shown.summary);
     Ok(())
 }
@@ -161,8 +184,7 @@ impl SetArgs {
             &catalogue(),
         )?;
         if changes.iter().any(Change::allows_changes) {
-            let question = "Allow change tools: the agent may then change the hub without asking?";
-            invocation.prompter.confirm(question)?;
+            invocation.prompter.confirm(ALLOW_CHANGES)?;
         }
         save(
             invocation.config()?,
@@ -173,7 +195,7 @@ impl SetArgs {
         show(invocation, &permissions)
     }
 
-    /// The new states as changes, in order: bulk, allow, ask, off.
+    /// The new states as changes, in order: bulk, the switch, allow, ask, off.
     fn changes(&self) -> Vec<Change> {
         let mut changes = Vec::new();
         if self.read_only {
@@ -189,6 +211,10 @@ impl SetArgs {
                 kind: self.kind,
                 state,
             });
+        }
+        if self.destructive.ask_destructive || self.destructive.no_ask_destructive {
+            let on = self.destructive.ask_destructive;
+            changes.push(Change::AskDestructive { on });
         }
         for (names, state) in [
             (&self.allow, State::Allow),

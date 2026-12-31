@@ -230,12 +230,8 @@ impl Runner {
         path: &Path,
     ) -> Result<(ThreadRow, wire::Action), Refusal> {
         let folder = chosen_folder(&new.folder, self.dir.parent().unwrap_or(&self.dir))?;
-        let model = new
-            .model
-            .as_deref()
-            .map(Model::new)
-            .transpose()
-            .map_err(|_| Refusal::BadValue)?;
+        let model = new.model.as_deref().map(Model::new).transpose();
+        let model = model.map_err(|_| Refusal::BadValue)?;
         let launch = new.launch(id, path, model.clone());
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
         let named = new.profile.as_deref();
@@ -260,17 +256,18 @@ impl Runner {
             program: new.program,
             folder: folder.clone(),
             mode: new.mode,
-            model: match &new.provider_address {
-                Some(agent_threads::control::ProviderAddress::Local { model, .. }) => {
-                    Some(model.clone())
-                }
-                _ => model.as_ref().map(|model| model.as_str().to_owned()),
-            },
+            model: shown_model(
+                new.provider_address.as_ref(),
+                model.as_ref().map(agent_threads::drive::Model::as_str),
+            ),
             state: RunState::Starting,
             session: None,
             title: String::new(),
             started: chrono::Utc::now(),
+            prompted: None,
+            turn_ended: None,
             ended: None,
+            end: None,
             open: Vec::new(),
             queued: Vec::new(),
             queue_paused: false,
@@ -320,3 +317,14 @@ impl Runner {
 
 #[cfg(test)]
 mod tests;
+
+/// The model that the row names: that of the local route, else the one that the person chose.
+fn shown_model(
+    route: Option<&agent_threads::control::ProviderAddress>,
+    chosen: Option<&str>,
+) -> Option<String> {
+    match route {
+        Some(agent_threads::control::ProviderAddress::Local { model, .. }) => Some(model.clone()),
+        _ => chosen.map(str::to_owned),
+    }
+}

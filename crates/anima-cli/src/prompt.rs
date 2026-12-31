@@ -1,5 +1,6 @@
 //! Without a terminal or with `--no-input`, a question fails and names the flag that gives the answer (CMD-023).
 
+mod choice;
 mod hidden;
 mod line;
 
@@ -7,9 +8,11 @@ use std::io::{self, BufRead as _, Read as _, Write as _};
 
 use zeroize::Zeroizing;
 
+pub use self::choice::{Answer, Choice};
 pub use self::hidden::Hidden;
 use crate::failure::Failure;
 use crate::output::text::clean;
+use crate::output::{Look, Phrase, Tone};
 
 const MAX_ANSWER: usize = 1024;
 
@@ -18,6 +21,7 @@ pub struct Prompter {
     stdin_terminal: bool,
     no_input: bool,
     yes: bool,
+    look: Look,
 }
 
 impl Prompter {
@@ -27,7 +31,20 @@ impl Prompter {
             stdin_terminal,
             no_input,
             yes,
+            look: Look::PLAIN,
         }
+    }
+
+    /// `look` is of standard error, where the questions go.
+    #[must_use]
+    pub const fn drawing(self, look: Look) -> Self {
+        Self { look, ..self }
+    }
+
+    /// Whether [`Hidden::choose`] can draw its list here; else [`Prompter::ask`] asks in words.
+    #[must_use]
+    pub fn draws(self) -> bool {
+        self.interactive() && self.look.styled() && self.look.fits(choice::LEAST_COLUMNS)
     }
 
     /// At a terminal the command would wait without a word, so it says so, or refuses under `--no-input`.
@@ -66,17 +83,7 @@ impl Prompter {
         if !self.interactive() {
             return Err(Failure::missing(what, flag));
         }
-        eprint!("{}", prompt_text(what));
-        io::stderr()
-            .flush()
-            .map_err(|error| terminal_failure(&error))?;
-        let mut line = String::new();
-        io::stdin()
-            .lock()
-            .take(MAX_ANSWER as u64)
-            .read_line(&mut line)
-            .map_err(|error| terminal_failure(&error))?;
-        Ok(line.trim().to_owned())
+        answer(&prompt_text(what))
     }
 
     /// For a secret that follows another question, ask both through one [`Prompter::hide`] (CMD-010).
@@ -95,23 +102,39 @@ impl Prompter {
         if !self.interactive() {
             return Err(Failure::missing(what, flag));
         }
-        Hidden::start().map_err(|error| terminal_failure(&error))
+        Hidden::start(self.look).map_err(|error| terminal_failure(&error))
     }
 
     /// The one way every confirmation ends: `--yes`, or `y` at the terminal (CMD-024).
     ///
     /// # Errors
     /// [`Failure::Usage`] naming `--yes` when it cannot ask; [`Failure::Declined`] for any other answer.
-    pub fn confirm(self, question: &str) -> Result<(), Failure> {
+    pub fn confirm(self, question: impl Into<Phrase>) -> Result<(), Failure> {
         if self.yes {
             return Ok(());
         }
         if !self.interactive() {
             return Err(Failure::missing("A confirmation", "--yes"));
         }
-        let answer = self.ask(&format!("{question} [y/N]"), "--yes")?;
-        decision(&answer)
+        let question = question.into().question(self.look);
+        let choices = self.look.paint("[y/N]", Tone::Warning);
+        decision(&answer(&format!("{question} {choices}: "))?)
     }
+}
+
+/// Shows `prompt` and reads one line.
+fn answer(prompt: &str) -> Result<String, Failure> {
+    eprint!("{prompt}");
+    io::stderr()
+        .flush()
+        .map_err(|error| terminal_failure(&error))?;
+    let mut line = String::new();
+    io::stdin()
+        .lock()
+        .take(MAX_ANSWER as u64)
+        .read_line(&mut line)
+        .map_err(|error| terminal_failure(&error))?;
+    Ok(line.trim().to_owned())
 }
 
 /// Callers build `what` from names the hub gave, so it is cleaned here (S1).

@@ -30,8 +30,8 @@ use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::hardware::Hardware;
 use daemon_core::points::{BATCH_POINTS, Backlog, Point};
 use daemon_core::wire::{
-    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInventory, ContainerUsageBatch,
-    RefusalCode,
+    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInterface, BatchInventory,
+    ContainerUsageBatch, RefusalCode,
 };
 use uuid::Uuid;
 
@@ -57,6 +57,8 @@ pub enum Event {
     Drives(Vec<BatchDrive>),
     /// The batteries read at start or after one came, went or changed its state (MET-032).
     Batteries(Vec<BatchBattery>),
+    /// The network interfaces read at start or after a change (RA-075, TRL-004).
+    NetworkInterfaces(Vec<BatchInterface>),
     /// The tool inventory probed at start or after a change; sent in the next batch (CAP-027).
     Inventory(BatchInventory),
     /// The hardware values read with the inventory; sent in the next batch (CAP-032).
@@ -83,6 +85,9 @@ pub enum Event {
     /// The newest report of the updater of Anima OS, or none when its status cannot be read
     /// (K8 Section 4 `osUpdate`, R-905).
     OsUpdate(Option<daemon_core::wire::BatchOsUpdate>),
+    /// The newest checks of this machine, or none when its image gives none (K8 Section 4
+    /// `machineCheck`, AOS-048).
+    MachineCheck(Option<daemon_core::wire::BatchMachineCheck>),
 }
 
 /// Everything the pusher keeps between pushes.
@@ -100,6 +105,8 @@ pub struct Pusher {
     inventory_deferred: bool,
     /// The agent usage waiting for the hub, a part of it in each batch.
     usage: UsageBacklog,
+    /// Whether the hub named `grok` in its `threadPrograms` (K8 Section 8.2).
+    keeps_grok: std::sync::Arc<std::sync::atomic::AtomicBool>,
     #[cfg(unix)]
     thread_summaries: thread_summaries::Pending,
     #[cfg(unix)]
@@ -131,11 +138,13 @@ pub struct Pusher {
     /// The update of this daemon (K8 Section 8); `None` where only a person replaces it (ROL-044).
     #[cfg(target_os = "linux")]
     updates: Option<crate::update::fetch::Updates>,
+    /// The setting "Keep awake" of this computer (K8 Section 15).
+    keep_awake: crate::keep_awake::Exchange,
     /// How this machine replaces the program, from its distribution (R-897, AOS-030).
     updater: daemon_core::wire::Updater,
-    /// The newest report of the updater of Anima OS, in each batch of an `anima_os` daemon until
-    /// a batch with it is `MALFORMED` (K8 Section 4, R-905).
-    os_update: Option<daemon_core::wire::BatchOsUpdate>,
+    /// The newest reports of the Anima OS image, in each batch of an `anima_os` daemon until a
+    /// batch with them is `MALFORMED` (K8 Section 4, R-905, AOS-048).
+    os_reports: batch::OsReports,
 }
 
 impl Pusher {
@@ -153,6 +162,7 @@ impl Pusher {
             containers: None,
             inventory_deferred: false,
             usage: UsageBacklog::default(),
+            keeps_grok: std::sync::Arc::default(),
             #[cfg(unix)]
             thread_summaries: thread_summaries::Pending::default(),
             #[cfg(unix)]
@@ -173,8 +183,9 @@ impl Pusher {
             device_keys: None,
             #[cfg(target_os = "linux")]
             updates: None,
+            keep_awake: crate::keep_awake::Exchange::default(),
             updater: daemon_core::wire::Updater::None,
-            os_update: None,
+            os_reports: batch::OsReports::default(),
         }
     }
 
@@ -188,12 +199,6 @@ impl Pusher {
         }
     }
 
-    /// The same pusher with its retry waits spread by `spread` instead of the OS random source.
-    #[must_use]
-    pub fn with_spread(self, spread: fn() -> f64) -> Self {
-        Self { spread, ..self }
-    }
-
     /// Takes what sampling produced.
     pub fn accept(&mut self, event: Event) {
         match event {
@@ -202,10 +207,12 @@ impl Pusher {
             Event::Storage(report) => self.announced.storage = Some(report),
             Event::Drives(drives) => self.announced.drives = Some(drives),
             Event::Batteries(batteries) => self.announced.batteries = Some(batteries),
+            Event::NetworkInterfaces(found) => self.announced.network_interfaces = Some(found),
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),
-            Event::OsUpdate(report) => self.os_update = report,
+            Event::OsUpdate(report) => self.os_reports.update = report,
+            Event::MachineCheck(report) => self.os_reports.checks = report,
             Event::Distribution(id) => self.announce_distribution(id),
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]
@@ -240,6 +247,8 @@ impl Pusher {
         {
             return RHYTHM;
         }
+        #[cfg(unix)]
+        self.ask_for_grok(now);
         loop {
             self.backlog.drop_stale(now);
             let waiting = self.backlog.batch().points().len();

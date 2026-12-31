@@ -2,7 +2,7 @@
  * What the runner of the hub can do now, in words (K12 Section 12, R-772): each state of `hubRunner`, and whether a
  * bot on the hub can run with its program. Pure.
  */
-import type { AgentThreadLaunchProgram, HubRunner } from '../api';
+import type { AgentThreadLaunchProgram, HubRunner, HubSignIn } from '../api';
 
 export interface RunnerWords {
   readonly title: string;
@@ -41,4 +41,9 @@ export function programWords(runner: HubRunner, program: AgentThreadLaunchProgra
 export function sizeWords(runner: HubRunner): string | null {
   if (runner.processors === null || runner.memoryMib === null) return null;
   return `${String(runner.processors)} ${runner.processors === 1 ? 'processor' : 'processors'}, ${String(runner.memoryMib)} MiB`;
+}
+
+/** Where the sign-in of the hub came from, on one line. */
+export function placeOf(signIn: Pick<HubSignIn, 'deviceId'>, nodes: ReadonlyMap<string, string>): string {
+  return signIn.deviceId === null ? 'Signed in on the hub' : `Copied from ${nodes.get(signIn.deviceId) ?? 'a node'}`;
 }

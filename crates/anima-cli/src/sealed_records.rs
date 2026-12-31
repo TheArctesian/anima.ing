@@ -14,7 +14,7 @@ use self::documents::{
 use crate::failure::{Failure, Hint};
 use crate::input::{self, MAX_DOCUMENT};
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 
 #[derive(Debug, clap::Subcommand)]
 pub enum SealedRecordCommand {
@@ -180,9 +180,11 @@ impl StoreArgs {
 
 async fn remove(invocation: &Invocation, owner: String) -> Result<(), Failure> {
     let hub = invocation.hub()?;
-    invocation
-        .prompter
-        .confirm(&format!("Delete the sealed record of {owner}?"))?;
+    invocation.prompter.confirm(
+        Phrase::from("Delete the sealed record of ")
+            .strong(&owner)
+            .plain("?"),
+    )?;
     let variables = sealed_record_remove::Variables {
         owner: owner.clone(),
     };

@@ -263,10 +263,11 @@ claude mcp add anima --env ANIMA_TOKEN=<API_KEY> -- anima mcp
 
 For another agent, run `anima mcp` with `ANIMA_TOKEN` in its environment. Add `--hub <ORIGIN>` or `--context <NAME>` when the hub is not your current context.
 
-With nothing saved, every read tool is allowed and every change tool is off. You set the state of each tool (`allow`, `ask`, or `off`) per hub:
+With nothing saved, every tool is allowed, so an agent can change and delete without a question. You can make it ask before each tool that deletes or stops something, and you set the state of each tool (`allow`, `ask`, or `off`) per hub:
 
 ```sh
 anima mcp permissions show
+anima mcp permissions set --ask-destructive
 anima mcp permissions set --ask-all --kind change
 anima mcp permissions set --allow anima_check_update,anima_check_set_paused
 anima mcp permissions set --off vpn,retention

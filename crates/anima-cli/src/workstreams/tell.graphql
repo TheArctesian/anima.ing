@@ -1,0 +1,13 @@
+# `anima code stream tell`.
+mutation WorkstreamTell($workstream: ID!, $request: ID!, $text: String!) {
+  tellWorkstreamLead(workstream: $workstream, request: $request, text: $text) {
+    id
+    revision
+    name
+    state
+    level
+    projectIds
+    merges { repositoryId branch method ownProcedure broken }
+    atOnce
+  }
+}

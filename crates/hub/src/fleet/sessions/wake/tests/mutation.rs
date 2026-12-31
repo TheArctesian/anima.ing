@@ -7,7 +7,7 @@ use chrono::TimeDelta;
 use serde_json::{Value as Json, json};
 use sqlx::PgPool;
 
-use super::{Answer, MAC, PVE, assert_quiet, execs, exiting, relay, set_mac};
+use super::{Answer, MAC, PVE, READ, assert_quiet, execs, exiting, relay, set_mac};
 use crate::{
     clock::{Clock, FixedClock},
     fleet::{
@@ -48,7 +48,7 @@ fn schema(bench: &Bench) -> Schema<Query, WakeMutation, EmptySubscription> {
 
 fn mutation(device_id: &str) -> Request {
     Request::new(format!(
-        r#"mutation {{ wakeDevice(deviceId: "{device_id}") {{ sentAt relayName }} }}"#
+        r#"mutation {{ wakeDevice(deviceId: "{device_id}") {{ sentAt relayName route }} }}"#
     ))
 }
 
@@ -114,7 +114,9 @@ async fn ra_031_wake_device_returns_the_relay_and_writes_device_wake(pool: PgPoo
     let data = response.data.into_json().unwrap();
     assert_eq!(
         data,
-        json!({ "wakeDevice": { "sentAt": now().to_rfc3339(), "relayName": "docker-host" } })
+        json!({ "wakeDevice": {
+            "sentAt": now().to_rfc3339(), "relayName": "docker-host", "route": "SITE_RELAY"
+        } })
     );
     let entry = (
         "operator".to_owned(),
@@ -122,10 +124,13 @@ async fn ra_031_wake_device_returns_the_relay_and_writes_device_wake(pool: PgPoo
         "device".to_owned(),
         PVE.to_owned(),
         CLIENT.to_owned(),
-        json!({ "relayId": DOCKER_HOST, "relayName": "docker-host" }),
+        json!({ "relayId": DOCKER_HOST, "relayName": "docker-host", "route": "site_relay" }),
     );
     assert_eq!(audits(&pool).await, [entry]);
-    assert_eq!(execs(&bench.server), [format!("wakeonlan {MAC}")]);
+    assert_eq!(
+        execs(&bench.server),
+        [READ.to_owned(), format!("wakeonlan {MAC}")]
+    );
 }
 
 #[sqlx::test(

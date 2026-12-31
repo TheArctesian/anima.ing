@@ -35,11 +35,13 @@ use super::{
     runner::{Silent, bots_with, token, version},
     schedule::{Facts, INSTRUCTIONS, READY, at, confirm, hourly, ticking, triggers},
 };
-use crate::hub::{start, test_vault};
+use crate::hub::{confirm_agent_terms, start, test_vault};
 
 mod accounts;
 mod any_device;
 mod by_hand;
+mod nodes;
+mod records;
 mod refusals;
 mod replies;
 mod secrecy;
@@ -62,11 +64,12 @@ struct Scene {
 
 impl Scene {
     async fn new(pool: &PgPool) -> Self {
-        Self::with_nodes(pool, Arc::new(Facts(READY))).await
+        Self::with_nodes(pool, Arc::new(Facts(READY, Vec::new()))).await
     }
 
     /// A scene whose nodes and accounts are `nodes`.
     async fn with_nodes(pool: &PgPool, nodes: Arc<dyn Nodes>) -> Self {
+        confirm_agent_terms(pool).await;
         let link = Link::new(Need::PLACEHOLDER);
         let bots = bots_with(pool, link.clone()).await;
         let folder = tempfile::tempdir().expect("a folder");
@@ -94,9 +97,11 @@ impl Scene {
             pool: pool.clone(),
             bus: bots.hub.bus.clone(),
             link: link.clone(),
+            arrivals: anima_hub::fleet::agent_threads::Arrivals::default(),
             vault: test_vault(),
             forge: Arc::clone(&github) as Arc<dyn Forge>,
             nodes,
+            leads: Arc::new(nodes::NoLeads),
             clock,
             random: || Some([9; 16]),
         };
@@ -176,7 +181,7 @@ impl Scene {
 
 fn ready(runs: &[(&str, &str)]) -> Value {
     json!({
-        "type": "ready", "protocol": 1, "runnerVersion": "0.9.3",
+        "type": "ready", "protocol": 2, "runnerVersion": "0.9.3",
         "catalogue": [{"program": "codex", "version": "0.71.0"}],
         "installed": [{"program": "codex", "version": "0.71.0"}],
         "slots": 2,

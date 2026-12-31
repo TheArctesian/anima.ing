@@ -5,6 +5,7 @@ pub mod batteries;
 pub mod drives;
 pub mod gpu;
 pub mod inventory;
+pub mod network;
 
 use std::time::Duration;
 

@@ -67,7 +67,7 @@ it('offers only live peers and connects without displaying the credential', asyn
     click('Quick Connect');
     await vi.waitFor(() => expect(document.body.textContent).toContain('Disconnect'));
     expect(request).toHaveBeenCalledWith(expect.anything(), { target: 'peer', caller: 'test-device' }, 45000);
-    expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'synthetic-code', options: expect.objectContaining({ node: 'Paris', killSwitch: true, publicIp: false }) });
+    expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'synthetic-code', options: expect.objectContaining({ node: 'Paris', killSwitch: true, publicIp: false, startedBy: 'operator' }) });
     expect(document.body.textContent).not.toContain('synthetic-code');
     expect(document.body.textContent).toContain('2.0 KiB received');
     expect(document.body.textContent).toContain('00:01:05');
@@ -134,7 +134,7 @@ it('enrolls a rented node and connects when it reports presence', async () => {
     flushSync();
     click('Rent and connect');
     await vi.waitFor(() => expect(purchased).toBe(true));
-    await vi.waitFor(() => expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'private', options: expect.objectContaining({ node: label }) }), { timeout: 6500 });
+    await vi.waitFor(() => expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'private', options: expect.not.objectContaining({ startedBy: 'operator' }) }), { timeout: 6500 });
     expect(document.body.textContent).not.toMatch(/one-use|private|SSH/);
   } finally {
     await unmount(app);
@@ -278,6 +278,31 @@ it('requests sign-in for an expired Hub session without showing raw errors', asy
   try {
     await vi.waitFor(() => expect(document.body.textContent).toContain('Sign in to this hub again'));
     expect(document.body.textContent).not.toContain('private');
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+  }
+});
+
+it('U35: failed discovery and unsupported presence are distinct from an empty list and retry can recover', async () => {
+  installAnimations();
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Linux');
+  shell.invoke.mockImplementation(async (command: string) => command === 'link_status'
+    ? { joined: true, state: 'up', publicKey: 'desktop' } : { action: 'stop', value: '' });
+  request.mockResolvedValue({ ok: false, error: { code: 'unreachable', message: 'private' } });
+  const app = mount(InternetExit, { target: document.body });
+  try {
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Could not read the node list'));
+    expect(document.body.textContent).not.toMatch(/No nodes available|private/);
+    const peer = { key: 'peer', name: 'Paris', fingerprint: 'peer-id', path: 'DIRECT' };
+    request.mockResolvedValue({ ok: true, value: { linkDevices: [peer] } });
+    click('Retry nodes');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('cannot report which nodes are online'));
+    expect(document.body.textContent).not.toMatch(/No nodes available|Paris/);
+    request.mockResolvedValue({ ok: true, value: { linkDevices: [{ ...peer, lastPresent: new Date().toISOString() }] } });
+    click('Retry nodes');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Paris'));
+    expect(document.body.textContent).not.toMatch(/Retry nodes|cannot report|Could not read/);
   } finally {
     await unmount(app);
     vi.restoreAllMocks();

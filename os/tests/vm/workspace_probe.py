@@ -238,6 +238,8 @@ def run():
     for identity, marker in workspaces:
         start(identity, marker)
     sampled_workspace = workspaces[0][0]['workspace']
+    from workspace_tools import check_tools
+    check_tools(f'anima-workspace-{sampled_workspace}-1')
     sampled_bytes = check_storage_usage(sampled_workspace)
     check_previews(workspaces)
     check_pressure_outage(workspaces, sampled_bytes)
@@ -248,7 +250,8 @@ def installed_workspaces(machine):
     machine.command("timeout 180 sh -c 'until test -S /run/anima-workspace/control.sock "
                     "&& test -S /run/anima-execution/preview.sock; do sleep 2; done'", timeout=190)
     path = Path(__file__)
-    run_guest_python(machine, (path, path.with_name('pressure_probe.py')), 660)
+    helpers = [path.with_name(name) for name in ('pressure_probe.py', 'workspace_tools.py')]
+    run_guest_python(machine, (path, *helpers), 1200)
 
 
 if __name__ == '__main__':

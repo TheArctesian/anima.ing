@@ -3,19 +3,17 @@
 //! and is refused after 24 hours, a switch of the node that is off refuses the time, and K1 serves
 //! `nextAt` and `upcoming` (THR-264 to THR-266, THR-277, THR-279, THR-280; OD-THR133).
 
+pub(in crate::bots) mod pauses;
+
 use std::sync::Arc;
 
 use anima_hub::{
     fleet::{
         agent_threads::threads_here,
-        bots::{
-            model::Program,
-            schedule::{Node, NodeUnreadable, Nodes, Start, Tick, Ticking, Window},
-        },
+        bots::schedule::{Node, Tick, Ticking},
     },
     ids::DeviceId,
 };
-use async_trait::async_trait;
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -31,31 +29,22 @@ const TRIGGERS: &str = "query($bot: ID!) { botTriggers(bot: $bot, first: 100) { 
 const PLANNED: &str =
     "query($id: ID!) { bot(id: $id) { state nextAt upcoming skippedWhilePaused } }";
 
-/// The facts that the test gives for each node; no account has a limit window.
-pub(super) struct Facts(pub(super) Node);
-
-#[async_trait]
-impl Nodes for Facts {
-    async fn node(&self, _: DeviceId, _: Start<'_>) -> Result<Node, NodeUnreadable> {
-        Ok(self.0)
-    }
-
-    async fn windows(&self, _: DeviceId, _: Program) -> Result<Vec<Window>, NodeUnreadable> {
-        Ok(Vec::new())
-    }
-}
+/// The facts that the test gives for each node, and the limit windows of each account.
+pub(super) use anima_hub::fleet::bots::schedule::node::Fixed as Facts;
 
 pub(super) const READY: Node = Node {
     up: true,
     takes_work: Some(true),
     threads_here: Some(true),
+    silent_since: None,
 };
 
 pub(super) fn ticking(pool: &PgPool, bots: &Bots, node: Node) -> Ticking {
     Ticking {
         pool: pool.clone(),
         bus: bots.hub.bus.clone(),
-        nodes: Arc::new(Facts(node)),
+        nodes: Arc::new(Facts(node, Vec::new())),
+        started: at(-60),
     }
 }
 
@@ -84,7 +73,16 @@ pub(super) async fn confirm(bots: &Bots, id: &str) {
     assert!(confirmed["errors"].is_null(), "{confirmed}");
 }
 
+/// The triggers of `bot`, oldest first, without the times that the hub missed: a test that lets hours
+/// pass in one round reads what the hub did with the last one.
 pub(super) async fn triggers(bots: &Bots, bot: &str) -> Vec<Value> {
+    let mut all = with_missed(bots, bot).await;
+    all.retain(|trigger| trigger["outcome"] != "MISSED");
+    all
+}
+
+/// Each trigger of `bot`, oldest first.
+async fn with_missed(bots: &Bots, bot: &str) -> Vec<Value> {
     let page = bots.post(TRIGGERS, json!({ "bot": bot })).await;
     let mut nodes = page["data"]["botTriggers"]["nodes"]
         .as_array()
@@ -157,7 +155,7 @@ async fn th190_a_due_time_writes_one_trigger_and_a_pending_time_waits_at_most_24
 
     let entries: Vec<Value> = sqlx::query_scalar(
         "SELECT change FROM events.audit_log \
-         WHERE change->>'action' = 'bot.trigger' ORDER BY id",
+         WHERE change->>'action' = 'bot.trigger' AND change->>'outcome' <> 'missed' ORDER BY id",
     )
     .fetch_all(&pool)
     .await
@@ -169,7 +167,8 @@ async fn th190_a_due_time_writes_one_trigger_and_a_pending_time_waits_at_most_24
     assert_eq!(first["reason"], "runner_not_ready");
     assert_eq!(first.get("author"), Some(&Value::Null));
     let messages: Vec<String> = sqlx::query_scalar(
-        "SELECT message FROM events.event_log WHERE message LIKE 'Bot hourly: a time of %'",
+        "SELECT message FROM events.event_log WHERE message LIKE 'Bot hourly: a time of %' \
+         AND message NOT LIKE '% was missed%'",
     )
     .fetch_all(&pool)
     .await

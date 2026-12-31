@@ -7,6 +7,7 @@ mod device;
 pub(super) mod error;
 mod filter;
 mod input;
+pub mod keep_awake;
 mod remote;
 pub mod screen_sharing;
 mod site;

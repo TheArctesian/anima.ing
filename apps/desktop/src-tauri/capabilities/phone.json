@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "phone",
-  "description": "The phone apps: the device link inside the app, with the desktop link's three commands (mobile plan M3-1, MOB-031) and the name the owner gave the phone, which the join screen shows and the join sends, and the sign-in to the Anima.ing account with the cloud commands of the desktop app but `cloud_device` (mobile plan M3-4; HMD-032 to HMD-035, HMD-043). On an iPhone the sign-in page shows inside the app, in the web authentication session of iOS (`cloud_sign_in_session`, mobile plan M3-5; no argument, and the code and the tokens stay in the shell). On Android the page of the sign-in opens in the browser of the phone; the shell takes only an https address. The WorkOS tokens and the device code never reach the web view. Main web view only.",
+  "description": "The phone apps: the device link inside the app, with the desktop link's three commands (mobile plan M3-1, MOB-031) and the name the owner gave the phone, which the join screen shows and the join sends, and the sign-in to the Anima.ing account with the cloud commands of the desktop app but `cloud_device` (mobile plan M3-4; HMD-032 to HMD-035, HMD-043). On an iPhone the sign-in page shows inside the app, in the web authentication session of iOS (`cloud_sign_in_session`, mobile plan M3-5; no argument, and the code and the tokens stay in the shell). The page that deletes the account shows the same way (`cloud_account_delete_page`, mobile plan M3-11; no argument, the address is the shell's own). The purchase of Solo through Apple (`cloud_apple_solo`, `cloud_apple_subscribe`, `cloud_apple_restore`, `cloud_apple_manage`, mobile plan M5-10; no argument, and the signed transaction stays in the shell). On Android the page of the sign-in opens in the browser of the phone; the shell takes only an https address. The WorkOS tokens and the device code never reach the web view. Main web view only.",
   "platforms": ["iOS", "android"],
   "webviews": ["main"],
   "permissions": [
@@ -15,6 +15,11 @@
     "allow-cloud-sign-in-resume",
     "allow-cloud-sign-out",
     "allow-cloud-sign-in-session",
+    "allow-cloud-account-delete-page",
+    "allow-cloud-apple-solo",
+    "allow-cloud-apple-subscribe",
+    "allow-cloud-apple-restore",
+    "allow-cloud-apple-manage",
     "allow-cloud-hub",
     "allow-cloud-hub-access",
     "allow-cloud-hub-usage",

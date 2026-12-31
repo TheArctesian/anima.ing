@@ -2,7 +2,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { fromStore, writable } from 'svelte/store';
 import { invalidateSession } from '$lib/access/session';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { HubResult } from '$lib/hub/hub';
 import { WORK } from '../hosting.fixture';
 import type { HistoryCalls, WorkEntry } from './api';
@@ -110,4 +110,29 @@ it('H142: an older response cannot replace another application’s history', asy
   await settle();
   expect(document.body.textContent).toContain('No history returned.');
   expect(document.body.textContent).not.toContain('by Sam');
+});
+
+it('H142: a late retry cannot scroll a replacement application or take focus back', async () => {
+  const target = fromStore(writable('old'));
+  let finish!: (result: HubResult<readonly WorkEntry[]>) => void;
+  const calls: HistoryCalls = { work: (id) => id === 'old'
+    ? new Promise((resolve) => { finish = resolve; })
+    : Promise.resolve({ ok: true, value: [] }) };
+  mounted = mount(ApplicationHistory, { target: document.body, props: { calls, get applicationId() { return target.current; } } });
+  await settle();
+  finish({ ok: false, error: { code: 'unreachable', message: 'The hub did not answer.' } });
+  await settle();
+  const history = document.querySelector('section');
+  if (!history) throw new Error('Missing history region');
+  history.scrollIntoView = vi.fn();
+  history.querySelector('button')?.click();
+  await settle();
+  expect(document.activeElement).toBe(history);
+  target.current = 'new';
+  await settle();
+  expect(history.textContent).toContain('No history returned.');
+  finish({ ok: true, value: WORK });
+  await settle();
+  expect(history.scrollIntoView).not.toHaveBeenCalled();
+  expect(history.textContent).toContain('No history returned.');
 });

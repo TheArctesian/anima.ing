@@ -15,6 +15,7 @@ use super::codex::Codex;
 
 mod asks;
 mod commands;
+mod ending;
 mod events;
 mod kept;
 mod queue;
@@ -82,6 +83,8 @@ pub struct Thread {
     pub row: ThreadRow,
     pub(super) shared_provider: bool,
     pub(super) delegated: Option<uuid::Uuid>,
+    /// The newest mark of the person on this thread (TH61). A prompt gets a later time.
+    pub(super) marked: Option<chrono::DateTime<chrono::Utc>>,
     pub(super) preview_root: Option<super::calls::PreviewRoot>,
     pub(super) viewed: Vec<super::git::Mark>,
     pub(super) review: Review,
@@ -132,6 +135,7 @@ impl Thread {
             row,
             shared_provider: false,
             delegated: None,
+            marked: None,
             preview_root: None,
             viewed: Vec::new(),
             review: Review::default(),
@@ -208,11 +212,7 @@ impl Thread {
                 said: "Grok is working. Queue this prompt or stop the current turn first.".into(),
             });
         }
-        // A prompt of the person starts the queue again after the turn of it; a prompt of an
-        // agent does not (TH109).
-        if person {
-            self.row.queue_paused = false;
-        }
+        self.prompted(person);
         // Each prompt is a turn that must end before the queue goes on, but a steer of a running
         // Codex turn. The state of the program is not read here: it says Idle until the program
         // says that the new turn runs, so a second prompt in that moment would not count.
@@ -254,6 +254,9 @@ impl Thread {
     pub fn interrupt(&mut self) -> Vec<Step> {
         self.stall();
         let mut steps = self.turn_stop();
+        if steps.contains(&Step::EndProgram) {
+            self.end_asked();
+        }
         steps.extend(self.close_all("the turn was stopped"));
         steps.extend(self.state_change());
         steps
@@ -298,6 +301,7 @@ impl Thread {
             _ => why,
         };
         self.row.ended = Some(why);
+        self.row.end = ending::ended_as(self.row.end, (code, signal));
         self.row.state = RunState::Stopped;
         self.recover_prepared_queue();
         self.row.open.clear();
@@ -305,21 +309,6 @@ impl Thread {
             state: RunState::Stopped,
             row: Box::new(self.row.clone()),
         }));
-        steps
-    }
-
-    /// The thread was not running when the runner started: its holder ended (THR-049).
-    pub fn lost(&mut self) -> Vec<Step> {
-        self.ended_because("The holder of the program ended; the thread stopped.".to_owned())
-    }
-
-    /// The program ended, for a reason that the runner knows better than the exit code.
-    pub fn ended_because(&mut self, why: String) -> Vec<Step> {
-        let mut steps = self.exited(None, None);
-        self.row.ended = Some(why);
-        if let Some(Step::Change(Change::State { row, .. })) = steps.last_mut() {
-            row.ended.clone_from(&self.row.ended);
-        }
         steps
     }
 

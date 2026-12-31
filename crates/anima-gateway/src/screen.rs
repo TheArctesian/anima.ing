@@ -3,17 +3,19 @@
 
 mod area;
 mod changed;
-mod scrolling;
+mod moving;
+mod pixels;
 
 pub use area::Area;
 use changed::ChangedTiles;
 pub use changed::TILE;
+use pixels::Pixels;
 
 /// Each pixel is three bytes: red, green, blue.
 pub const BYTES_PER_PIXEL: usize = 3;
 /// The longest side of a screen: the largest size the Guacamole tunnel carries (K4 Section 4).
 pub const MAX_SIDE: usize = 8192;
-/// The most moves told to the client in one frame, about 3 kB; further moves are done as writes.
+/// The most moves told to the client in one frame, about 3 kB; what else moved is sent as pixels.
 pub const MOST_MOVES: usize = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -39,11 +41,23 @@ pub struct Moved {
     pub from: Area,
     pub x: usize,
     pub y: usize,
+    /// The client then shows pixels that are near the right ones, less than a pixel beside their place.
+    pub near: bool,
+}
+
+impl Moved {
+    pub(crate) const fn to(&self) -> Area {
+        Area {
+            x: self.x,
+            y: self.y,
+            ..self.from
+        }
+    }
 }
 
 /// What changed on the screen since the last [`Screen::take_changes`]. A client that has
 /// the screen as it was then gets the screen as it is now by doing `moved` in order and
-/// then drawing `areas`.
+/// then drawing `areas`, other than where it did a move that is `near`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Changes {
     /// The screen got a new size (or is new): the client must set its own size first.
@@ -55,12 +69,12 @@ pub struct Changes {
 }
 
 pub struct Screen {
-    width: usize,
-    height: usize,
-    rgb: Vec<u8>,
+    now: Pixels,
+    /// The screen as the client shows it after the changes that were taken.
+    told: Pixels,
+    /// Where the two may differ.
     changed: ChangedTiles,
     resized: bool,
-    moved: Vec<Moved>,
     /// The pixels of an area while it moves; kept so a scroll does not allocate each time.
     moving: Vec<u8>,
 }
@@ -76,24 +90,27 @@ impl Screen {
             return Err(BadSize);
         }
         Ok(Self {
-            width,
-            height,
-            rgb: vec![0; width * height * BYTES_PER_PIXEL],
+            now: Pixels::black(width, height),
+            told: Pixels::black(width, height),
             changed: ChangedTiles::all(width, height),
             resized: true,
-            moved: Vec::new(),
             moving: Vec::new(),
         })
     }
 
     #[must_use]
     pub const fn width(&self) -> usize {
-        self.width
+        self.now.width
     }
 
     #[must_use]
     pub const fn height(&self) -> usize {
-        self.height
+        self.now.height
+    }
+
+    /// All pixels, row by row.
+    pub(crate) fn rgb(&self) -> &[u8] {
+        &self.now.rgb
     }
 
     /// The device announced a screen size. A new size starts the copy again, black and
@@ -102,7 +119,7 @@ impl Screen {
     /// # Errors
     /// [`BadSize`] as [`Screen::new`]; the screen is then unchanged.
     pub fn resize(&mut self, width: usize, height: usize) -> Result<(), BadSize> {
-        if (width, height) == (self.width, self.height) {
+        if (width, height) == (self.width(), self.height()) {
             return Ok(());
         }
         let sides = 1..=MAX_SIDE;
@@ -110,7 +127,8 @@ impl Screen {
             return Err(BadSize);
         }
         // Freed first, so the old and the new copy are never both in memory.
-        self.rgb = Vec::new();
+        self.now.rgb = Vec::new();
+        self.told.rgb = Vec::new();
         *self = Self::new(width, height)?;
         Ok(())
     }
@@ -121,18 +139,15 @@ impl Screen {
     /// # Errors
     /// [`WriteError`] when `area` is not inside the screen or `rgb` does not fill it; the screen is then unchanged.
     pub fn write(&mut self, area: Area, rgb: &[u8]) -> Result<(), WriteError> {
-        let row_bytes = self.row_bytes(area)?;
+        let row_bytes = self.now.row_bytes(area)?;
         if area.pixels().map(|pixels| pixels * BYTES_PER_PIXEL) != Some(rgb.len()) {
             return Err(WriteError::WrongLength);
         }
         if row_bytes == 0 {
             return Ok(());
         }
-        self.follow_scroll(area, rgb.chunks_exact(row_bytes));
-        for (row, new) in rgb.chunks_exact(row_bytes).enumerate() {
-            let y = area.y + row;
-            let start = self.offset(area.x, y);
-            let old = &mut self.rgb[start..start + row_bytes];
+        for (y, new) in (area.y..).zip(rgb.chunks_exact(row_bytes)) {
+            let old = self.now.run_mut((area.x, y), area.width);
             // Most rows a device repeats are equal as a whole: one comparison, no tile work.
             if old != new {
                 self.changed.mark_differences((area.x, y), old, new);
@@ -150,58 +165,19 @@ impl Screen {
     /// [`OutsideScreen`] when either area is not inside the screen; the screen is then unchanged.
     pub fn move_area(&mut self, from: Area, x: usize, y: usize) -> Result<(), OutsideScreen> {
         let to = Area { x, y, ..from };
-        self.row_bytes(to)?;
-        self.row_bytes(from)?;
-        if to == from || from.width == 0 || from.height == 0 {
+        self.now.row_bytes(to)?;
+        self.now.row_bytes(from)?;
+        if to == from {
             return Ok(());
         }
         let mut moving = std::mem::take(&mut self.moving);
         moving.clear();
-        for row in self.rows(from)? {
+        for row in self.now.rows(from) {
             moving.extend_from_slice(row);
         }
-        let told = self.moved.len() < MOST_MOVES && !self.changed.any_in(from);
-        let written = if told {
-            self.put(to, &moving);
-            self.moved.push(Moved { from, x, y });
-            Ok(())
-        } else {
-            // The client does not have these pixels yet, or has been told enough moves.
-            self.write(to, &moving).map_err(|_| OutsideScreen)
-        };
+        let written = self.write(to, &moving).map_err(|_| OutsideScreen);
         self.moving = moving;
         written
-    }
-
-    /// When the `new` rows of `area` are its old rows scrolled, and the client has those
-    /// old rows, moves them in the copy and notes the move for the client. The write that
-    /// follows then finds only the rows the scroll brought in.
-    fn follow_scroll<'a>(&mut self, area: Area, new: impl Iterator<Item = &'a [u8]>) {
-        let Ok(old) = self.rows(area) else { return };
-        let old = scrolling::row_marks(old);
-        let Some(scroll) = scrolling::scroll(&old, &scrolling::row_marks(new)) else {
-            return;
-        };
-        let from = Area {
-            y: area.y + scroll.from,
-            height: scroll.rows,
-            ..area
-        };
-        // Inside the screen, as `area` is. A source the client lacks is written, not moved.
-        let _ = self.move_area(from, area.x, area.y + scroll.to);
-    }
-
-    /// Puts `rgb` into `to` without counting it as changed. `to` is inside the screen and
-    /// `rgb` fills it.
-    fn put(&mut self, to: Area, rgb: &[u8]) {
-        let row_bytes = to.width * BYTES_PER_PIXEL;
-        if row_bytes == 0 {
-            return;
-        }
-        for (row, pixels) in rgb.chunks_exact(row_bytes).enumerate() {
-            let start = self.offset(to.x, to.y + row);
-            self.rgb[start..start + row_bytes].copy_from_slice(pixels);
-        }
     }
 
     /// The rows of `area`, top to bottom, each as its pixels' bytes.
@@ -209,44 +185,61 @@ impl Screen {
     /// # Errors
     /// [`OutsideScreen`] when `area` is not inside the screen.
     pub fn rows(&self, area: Area) -> Result<impl Iterator<Item = &[u8]>, OutsideScreen> {
-        let row_bytes = self.row_bytes(area)?;
-        Ok((area.y..area.y + area.height).map(move |y| {
-            let start = self.offset(area.x, y);
-            &self.rgb[start..start + row_bytes]
-        }))
+        self.now.row_bytes(area)?;
+        Ok(self.now.rows(area))
     }
 
     /// The client no longer has what it was told: the whole screen counts as new, as after
     /// [`Screen::new`], and keeps its pixels.
     pub fn forget_what_was_told(&mut self) {
-        self.changed = ChangedTiles::all(self.width, self.height);
-        self.moved.clear();
+        self.changed = ChangedTiles::all(self.width(), self.height());
         self.resized = true;
     }
 
     #[must_use]
     pub fn has_changes(&self) -> bool {
-        self.resized || !self.moved.is_empty() || self.changed.any()
+        self.resized || self.changed.any()
     }
 
     /// What changed since the last call; after it nothing counts as changed.
     pub fn take_changes(&mut self) -> Changes {
+        self.take_changes_after(&[])
+    }
+
+    /// As [`Screen::take_changes`], for a client that first does the moves of `near`: they bring what it shows near to
+    /// the screen as it is now.
+    pub(crate) fn take_changes_after(&mut self, near: &[Moved]) -> Changes {
+        let resized = std::mem::take(&mut self.resized);
+        let mut areas = self.changed.take(self.width(), self.height());
+        let mut moved = Vec::new();
+        if !resized {
+            if !near.is_empty() {
+                moved = moving::follow_near(&mut self.told, &self.now, near);
+                areas = self.differences(&areas);
+            }
+            moving::follow(&mut moved, &mut self.told, &self.now, &areas);
+            areas = self.differences(&areas);
+        }
+        for &area in &areas {
+            self.told.take(area, &self.now);
+        }
         Changes {
-            resized: std::mem::take(&mut self.resized),
-            moved: std::mem::take(&mut self.moved),
-            areas: self.changed.take(self.width, self.height),
+            resized,
+            moved,
+            areas,
         }
     }
 
-    fn row_bytes(&self, area: Area) -> Result<usize, OutsideScreen> {
-        if area.is_inside(self.width, self.height) {
-            Ok(area.width * BYTES_PER_PIXEL)
-        } else {
-            Err(OutsideScreen)
+    /// The parts of `areas` that the client does not have. No tile counts as changed before or after it.
+    fn differences(&mut self, areas: &[Area]) -> Vec<Area> {
+        for &area in areas {
+            let rows = self.told.rows(area).zip(self.now.rows(area));
+            for (y, (told, now)) in (area.y..).zip(rows) {
+                if told != now {
+                    self.changed.mark_differences((area.x, y), told, now);
+                }
+            }
         }
-    }
-
-    const fn offset(&self, x: usize, y: usize) -> usize {
-        (y * self.width + x) * BYTES_PER_PIXEL
+        self.changed.take(self.width(), self.height())
     }
 }

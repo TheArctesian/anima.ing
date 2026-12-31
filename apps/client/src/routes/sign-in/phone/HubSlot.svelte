@@ -20,20 +20,20 @@
   <p role="status"><b>{unreachable ? `Can't reach ${host}` : host}</b>{unreachable ? "Check this device's network." : 'Hub address'}</p>
   <!-- tabindex="0": WebKit skips plain buttons when Tab is pressed unless they are focusable (NAV-005). -->
   <div class="actions">
-    <button type="button" tabindex="0" onclick={onchange} {@attach press()}>Change hub address</button>
-    {#if unreachable}<button type="button" tabindex="0" onclick={onretry} {@attach press()}>Retry</button>{/if}
+    <button type="button" tabindex="0" data-change-hub-address onclick={onchange} {@attach press()}>Change hub address</button>
+    {#if unreachable}<button type="button" tabindex="0" class="retry" onclick={onretry} {@attach press()}>Retry</button>{/if}
   </div>
 </div>
 
 <style>
   .slot {
     box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: calc(var(--space-16) + var(--space-1));
-    flex-wrap: wrap;
-    padding: var(--space-1) var(--space-3);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-2);
+    padding: min(var(--space-3), 4vw);
+    container: hub-slot / inline-size;
     border-radius: var(--radius-md);
     color: var(--text-secondary);
     font-size: var(--text-md);
@@ -49,30 +49,32 @@
   }
 
   p {
-    flex: 1;
     min-inline-size: 0;
     margin: 0;
   }
 
   b {
     display: block;
-    overflow: hidden;
+    overflow-wrap: anywhere;
     color: var(--text);
     font-weight: var(--weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-wrap: balance;
   }
 
   .actions {
+    grid-column: 2;
     display: flex;
     flex-wrap: wrap;
-    justify-content: end;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
   }
 
   button {
-    flex: none;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     min-block-size: var(--target-min-touch);
-    padding: 0 calc(var(--space-2) + var(--border-focus));
+    padding: 0;
     border: 0;
     background: none;
     color: var(--text);
@@ -81,6 +83,22 @@
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
+  }
+
+  .retry {
+    padding-inline: var(--space-3);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    text-decoration: none;
+  }
+
+  @container hub-slot (width < 16rem) {
+    .actions {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   button:focus-visible {

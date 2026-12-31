@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { composes } from '../composer/picker/keys';
   import './palette.css';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import { openDialog } from '$lib/forms/modal/stack';
@@ -64,6 +65,7 @@
   }
 
   function onwindowkey(event: KeyboardEvent): void {
+    if (composes(event)) return;
     if (event.repeat || event.defaultPrevented) return;
     if (open && event.key === 'Escape' && entry?.isTopmost() === true) {
       // The focus left the input (a click on the body of the window): Escape still closes.
@@ -151,7 +153,7 @@
 
   function onkey(event: KeyboardEvent): void {
     // A key that ends a composition (IME) belongs to the composition.
-    if (event.isComposing || event.keyCode === 229) return;
+    if (composes(event)) return;
     if (rowKey(event)) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
@@ -218,7 +220,7 @@
           {#if rows.length > 0}
             <PaletteResults id="{id}-list" {groups} {active} shortcut={keyOfRow} {rowId} onpoint={shade} onchoose={choose} />
           {:else}
-            <p class="empty">{emptyWords(typed)}</p>
+            <p class="empty">{chatsNote === undefined ? emptyWords(typed) : 'No matching commands.'}</p>
           {/if}
         </div>
         <p class="visually-hidden" role="status">{rows.length === 1 ? '1 result' : `${String(rows.length)} results`}{chatsNote === undefined ? '' : `. ${chatsNote}`}</p>

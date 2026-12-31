@@ -23,9 +23,12 @@ body {
   --viewport-block-size: calc(100vh - var(--safe-block-start) - var(--safe-block-end));
 }
 
-/* The Android web view gives no inset for the gesture bar at the bottom of the screen; the approved mockup keeps 24 px. */
+/* Older Android WebViews omit system bars. Keep the gesture allowance until the shell reports its insets. */
 :root[data-os="android"] {
-  --safe-block-end: max(env(safe-area-inset-bottom, 0px), var(--space-6));
+  --safe-block-start: max(env(safe-area-inset-top, 0px), var(--android-top, 0px));
+  --safe-block-end: max(env(safe-area-inset-bottom, 0px), var(--android-bottom, var(--space-6)));
+  --safe-inline-start: max(env(safe-area-inset-left, 0px), var(--android-left, 0px));
+  --safe-inline-end: max(env(safe-area-inset-right, 0px), var(--android-right, 0px));
 }
 
 /* The on-screen keyboard covers the gesture bar. The app's keyboard plugin sets `data-keyboard` (mobile plan M4-1). */
@@ -104,22 +107,28 @@ select {
   background-repeat: no-repeat;
 }
 
-/* Below the compact breakpoint the bar is one touch target wide plus its padding (`lib/nav/collapse/icon-only.ts`). */
+/* Allow the session badge to grow with text while keeping one touch target plus padding. */
 :root[data-nav="icons"] {
-  --nav-inline-size: calc(var(--target-min-touch) + var(--space-3) * 2);
-  /* The strip that tells the operator the hub is unreachable: four lines of small text and its padding. */
-  --nav-banner-block-size: calc(var(--text-sm) * var(--leading-tight) * 4 + var(--space-2) * 2 + var(--border-thin));
+  --rail-size: max(calc(var(--target-min-touch) + var(--space-3) * 2), calc(var(--space-16) - var(--space-1)));
+  --nav-inline-size: var(--rail-size);
 }
 
 /* The phone layout (MOB-010): the bar is at the bottom of the screen, so nothing starts beside it. The page and a
    pinned panel keep clear of its height, the safe area included. */
 @media (max-width: 767.98px) {
+  /* Toast clearance includes the bottom bar. Keep keyboard focus above both. */
+  html:has(#main-nav),
+  html:has(.toasts .toast) {
+    scroll-padding-block-end: calc(var(--toast-clearance, var(--phone-bar-block-size)) + var(--space-2));
+  }
+
   :root,
   :root[data-nav="icons"] {
     --nav-inline-size: 0px;
-    /* 56 px, the bar of the approved mockup (docs/mockup/mobile, frame 6). */
-    --phone-bar-size: calc(var(--space-12) + var(--space-2));
-    --phone-bar-block-size: calc(var(--phone-bar-size) + var(--border-thin) + var(--safe-block-end));
+    /* 64 px, the bar of the mockup (docs/mockup/mobile, frame 6). */
+    /* The minimum scales with text before ResizeObserver delivers the new row height. */
+    --phone-bar-size: max(var(--space-16), var(--measured-phone-bar, var(--space-16)));
+    --phone-bar-block-size: calc(var(--phone-bar-size) + var(--safe-block-end));
     /* 15 px, the mockups' size for tabs, chips and rows that a thumb taps. */
     --text-phone-row: calc((var(--text-md) + var(--text-lg)) / 2);
   }
@@ -142,19 +151,32 @@ select {
   --titlebar-block-size: var(--control-md);
 }
 
-:root[data-titlebar="frameless"]:has([data-code-band]) {
+:root[data-titlebar="frameless"]:has([data-code-band]:not([data-workspace][hidden] *, .pages[inert] *)) {
   --titlebar-block-size: 0px;
+}
+
+/* Desktop VNC uses the entire page column below any native window controls.
+   On macOS the empty part of the tab strip takes over window dragging. */
+@media (min-width: 768px) {
+  :root .shell.vnc > main[data-shell-shift] {
+    padding: var(--titlebar-block-size) 0 0;
+  }
+
+  :root[data-titlebar="overlay"] .shell.vnc > .drag {
+    display: none;
+  }
 }
 
 /* On a Mac the window draws under its title bar (tauri.macos.conf.json). The three window buttons sit at the start of
    the bar's top row: 16 px in, 12 px each, 8 px apart, then a gap. The collapsed bar is the same rail on every page:
    its top row keeps room for the window buttons alone, and its mark opens it (`lib/nav/Nav.svelte`). */
 :root[data-titlebar="overlay"] {
-  --titlebar-buttons-inline-size: var(--space-16);
+  /* Native window buttons keep their physical spacing when page text grows. */
+  --titlebar-buttons-inline-size: 64px;
 }
 
 :root[data-titlebar="overlay"][data-nav="icons"] {
-  --nav-inline-size: calc(var(--space-3) * 2 + var(--titlebar-buttons-inline-size));
+  --nav-inline-size: max(var(--rail-size), calc(var(--space-3) * 2 + var(--titlebar-buttons-inline-size)));
 }
 
 /* The operator's typeface choice (UI-020): `lib/typeface` sets the data attributes; IBM Plex Mono is the token default. */

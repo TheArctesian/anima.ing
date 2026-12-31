@@ -1,11 +1,9 @@
-//! The frame of a call on the private socket of the tools of a tree (THR-127): the credential of
+//! The frame of a call on the private socket of the tools of a thread (THR-127): the credential of
 //! one thread, the length of the call in four bytes (big end first) and the call in JSON. The
 //! reply is a length and JSON. A length is read, never trusted: it is checked against the most
 //! bytes before any byte is kept, and a frame with bytes after its call is refused.
 
 use serde_json::Value;
-
-use super::tools::{BadCall, TreeCall};
 
 /// The bytes of the credential of one thread.
 pub const TOKEN_BYTES: usize = 32;
@@ -28,8 +26,6 @@ pub enum FrameError {
     Length,
     #[error("the call is not JSON")]
     Json,
-    #[error("{0}")]
-    Call(#[from] BadCall),
 }
 
 /// The length that a head of four bytes gives, checked against `most`.
@@ -44,13 +40,13 @@ pub fn length(head: [u8; 4], most: usize) -> Result<usize, FrameError> {
     Ok(length)
 }
 
-/// The frame of `call` with the credential `token`.
+/// The frame of the JSON of a `call` with the credential `token`; `None` past `most` bytes.
 #[must_use]
-pub fn call_frame(token: &Token, call: &TreeCall) -> Option<Vec<u8>> {
-    let json = serde_json::to_vec(&call.wire()).ok()?;
+pub fn seal(token: &Token, call: &Value, most: usize) -> Option<Vec<u8>> {
+    let json = serde_json::to_vec(call).ok()?;
     let head = u32::try_from(json.len())
         .ok()
-        .filter(|_| json.len() <= MOST_CALL_BYTES)?;
+        .filter(|_| json.len() <= most)?;
     let mut frame = Vec::with_capacity(TOKEN_BYTES + 4 + json.len());
     frame.extend_from_slice(token);
     frame.extend_from_slice(&head.to_be_bytes());
@@ -58,32 +54,41 @@ pub fn call_frame(token: &Token, call: &TreeCall) -> Option<Vec<u8>> {
     Some(frame)
 }
 
-/// The credential and the call of one whole frame.
+/// The credential and the JSON of the call of one whole frame.
 ///
 /// # Errors
-/// [`FrameError`] for a short frame, a length past the most or not equal to the rest, JSON that
-/// does not read, or a call that does not fit.
-pub fn read_call(frame: &[u8]) -> Result<(Token, TreeCall), FrameError> {
+/// [`FrameError`] for a short frame, a length past `most` or not equal to the rest, or JSON that
+/// does not read.
+pub fn open(frame: &[u8], most: usize) -> Result<(Token, Value), FrameError> {
     if frame.len() < TOKEN_BYTES + 4 {
         return Err(FrameError::Short);
     }
     let (token, rest) = frame.split_at(TOKEN_BYTES);
     let (head, body) = rest.split_at(4);
     let head: [u8; 4] = head.try_into().map_err(|_| FrameError::Short)?;
-    if length(head, MOST_CALL_BYTES)? != body.len() {
+    if length(head, most)? != body.len() {
         return Err(FrameError::Length);
     }
-    let value: Value = serde_json::from_slice(body).map_err(|_| FrameError::Json)?;
     let token: Token = token.try_into().map_err(|_| FrameError::Short)?;
-    Ok((token, TreeCall::from_wire(&value)?))
+    let call = serde_json::from_slice(body).map_err(|_| FrameError::Json)?;
+    Ok((token, call))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{FrameError, MOST_CALL_BYTES, TOKEN_BYTES, call_frame, read_call};
+    use super::{FrameError, MOST_CALL_BYTES, TOKEN_BYTES, Token, open, seal};
     use crate::tree::{LetterKind, TreeCall};
     use proptest::prelude::*;
     use uuid::Uuid;
+
+    fn call_frame(token: &Token, call: &TreeCall) -> Option<Vec<u8>> {
+        seal(token, &call.wire(), MOST_CALL_BYTES)
+    }
+
+    fn read_call(frame: &[u8]) -> Result<(Token, TreeCall), FrameError> {
+        let (token, call) = open(frame, MOST_CALL_BYTES)?;
+        Ok((token, TreeCall::from_wire(&call).expect("a call of a tree")))
+    }
 
     #[test]
     fn thr_127_a_frame_reads_back_and_a_lying_length_is_refused() {
@@ -116,7 +121,9 @@ mod tests {
     proptest! {
         #[test]
         fn thr_127_any_bytes_read_as_a_call_or_an_error_and_never_panic(bytes in proptest::collection::vec(any::<u8>(), 0..512)) {
-            let _ = read_call(&bytes);
+            if let Ok((_, call)) = open(&bytes, MOST_CALL_BYTES) {
+                let _ = TreeCall::from_wire(&call);
+            }
         }
 
         #[test]

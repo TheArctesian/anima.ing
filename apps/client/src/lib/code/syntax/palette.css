@@ -1,0 +1,12 @@
+.syntax {
+  --shiki-foreground: var(--text);
+  --shiki-token-keyword: var(--status-maintenance-text);
+  --shiki-token-function: var(--accent);
+  --shiki-token-link: var(--accent);
+  --shiki-token-string: var(--status-up-text);
+  --shiki-token-string-expression: var(--status-up-text);
+  --shiki-token-comment: var(--text-secondary);
+  --shiki-token-constant: var(--status-warning-text);
+  --shiki-token-parameter: var(--text);
+  --shiki-token-punctuation: var(--text-secondary);
+}

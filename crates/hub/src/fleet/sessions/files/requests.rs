@@ -1,4 +1,5 @@
-//! K4 Section 9: the device's transfer flags are read again at each request.
+//! K4 Section 9: the device's transfer flags, and for an upload its operating system, are read
+//! again at each request.
 
 use std::sync::Arc;
 
@@ -11,26 +12,28 @@ use super::{
     protocol::{self, DevicePath, Refusal, Request},
     relay::{Active, Done, Relay, Stage},
     transfer::{Direction, Outcome, Transfer},
+    windows_names,
 };
 use crate::{
     fleet::{
-        devices::{self, TransferPolicy},
+        devices::{self, Device, OperatingSystem},
         sessions::end::{Cause, unreadable},
     },
     ids::DeviceId,
 };
 
-async fn flags(db: &PgPool, device: DeviceId) -> Result<Option<TransferPolicy>, Broken> {
+/// The device as it is now; `None` when it was removed.
+async fn current(db: &PgPool, device: DeviceId) -> Result<Option<Device>, Broken> {
     match devices::get(db, device).await {
-        Ok(device) => Ok(Some(device.transfer)),
+        Ok(device) => Ok(Some(device)),
         Err(devices::Error::NotFound(_)) => Ok(None),
         Err(_) => Err(Broken::Devices),
     }
 }
 
 async fn readable(db: PgPool, device: DeviceId, remote: Arc<Remote>, path: DevicePath) -> Done {
-    let open: Asked<(Handle, u64)> = match flags(&db, device).await {
-        Ok(Some(flags)) if flags.download => remote.open_download(&path).await,
+    let open: Asked<(Handle, u64)> = match current(&db, device).await {
+        Ok(Some(device)) if device.transfer.download => remote.open_download(&path).await,
         Ok(Some(_)) => Ok(Err(Refusal::DownloadOff)),
         Ok(None) => Ok(Err(Refusal::Denied)),
         Err(broken) => Err(broken),
@@ -38,10 +41,16 @@ async fn readable(db: PgPool, device: DeviceId, remote: Arc<Remote>, path: Devic
     Done::Readable(open)
 }
 
+/// The transfer flag is checked before the name: with uploads off, every upload is `UPLOAD_OFF`.
 async fn created(db: PgPool, device: DeviceId, remote: Arc<Remote>, path: DevicePath) -> Done {
-    let create: Asked<Handle> = match flags(&db, device).await {
-        Ok(Some(flags)) if flags.upload => remote.create(&path).await,
-        Ok(Some(_)) => Ok(Err(Refusal::UploadOff)),
+    let create: Asked<Handle> = match current(&db, device).await {
+        Ok(Some(device)) if !device.transfer.upload => Ok(Err(Refusal::UploadOff)),
+        Ok(Some(device))
+            if device.os == OperatingSystem::Windows && windows_names::refuses(path.as_str()) =>
+        {
+            Ok(Err(Refusal::NameNotAllowed))
+        }
+        Ok(Some(_)) => remote.create(&path).await,
         Ok(None) => Ok(Err(Refusal::Denied)),
         Err(broken) => Err(broken),
     };

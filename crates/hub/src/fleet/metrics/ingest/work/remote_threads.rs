@@ -40,10 +40,15 @@ const COMMANDS: &str = "/work/v1/commands";
 const COMMAND_RESULT: &str = "/work/v1/command-result";
 
 mod profile;
+mod tools;
+
+pub(super) use tools::Tools;
+pub use tools::{LaunchTools, ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed};
 
 pub(super) fn routes() -> Router<DaemonState> {
     Router::new()
         .route(profile::PATH, post(profile::serve))
+        .route(tools::PATH, post(tools::serve))
         .route(DISPATCH, post(dispatch))
         .route(EVIDENCE, post(evidence))
         .route(CONTROL, post(control))
@@ -154,7 +159,10 @@ pub(super) fn response(error: &Error) -> Response {
         "NOT_HOLDER" | "LAUNCH_CONFLICT" | "CONTROL_REVISION_CONFLICT" | "target_unavailable" => {
             StatusCode::CONFLICT
         }
-        "LAUNCH_UNKNOWN" | "COMMAND_UNKNOWN" | "THREAD_NOT_FOUND" => StatusCode::NOT_FOUND,
+        "LAUNCH_UNKNOWN" | "COMMAND_UNKNOWN" | "THREAD_NOT_FOUND" | "THREAD_UNKNOWN" => {
+            StatusCode::NOT_FOUND
+        }
+        "RATE_LIMITED" => StatusCode::TOO_MANY_REQUESTS,
         "MALFORMED" => StatusCode::BAD_REQUEST,
         _ => StatusCode::SERVICE_UNAVAILABLE,
     };

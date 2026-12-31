@@ -1,15 +1,20 @@
 //! Compose the hub routes under the shared network and origin policy.
 mod atlas;
 mod graphql;
+mod lead_tools;
 pub(crate) use graphql::follow::{HttpPost, RawPage};
 #[cfg(unix)]
 mod retained;
 mod sign_in_copies;
 pub mod web_client;
 
-use std::{path::Path, sync::Arc};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use axum::{Router, middleware};
+use futures_util::future::BoxFuture;
 use sqlx::PgPool;
 
 pub use graphql::{BODY_LIMIT, router, router_at};
@@ -30,6 +35,7 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         vault,
         sources,
         session_reads,
+        thread_arrivals,
         sign_in_copies,
         runner,
         file_turns,
@@ -49,20 +55,23 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         ),
     )
     .layer(axum::Extension(session_reads.clone()))
+    .layer(axum::Extension(thread_arrivals.clone()))
     .layer(axum::Extension(Arc::new(sign_in_copies::BotSignIns {
         book: sign_in_copies.clone(),
         runner: runner.clone(),
     })
         as Arc<dyn fleet::metrics::SignInCopies>))
+    .layer(lead_tools::layer(dependencies))
     .layer(axum::Extension(
         fleet::compute::policy::model_budget as crate::work::jobs::ModelPolicy,
     ))
     .layer(axum::Extension(
         fleet::compute::policy::pool_share as crate::work::jobs::PoolPolicy,
     ))
-    .layer(axum::Extension(crate::work::jobs::LocalPolicy(
-        fleet::compute::policy::local_share,
-    )))
+    .layer(axum::Extension(crate::work::jobs::LocalPolicy {
+        share: fleet::compute::policy::local_share,
+        standing: fleet::compute::policy::standing,
+    }))
     .layer(axum::Extension(
         fleet::compute::copies::runtimes::note as crate::work::jobs::ReportNote,
     ))
@@ -173,6 +182,8 @@ fn all_routes_with_devices(
         Some(service) => routes.layer(axum::Extension(service)),
         None => routes,
     };
+    // The claim route writes it and `/graphql` reads it (K10 Section 4, version 0.12).
+    let routes = routes.layer(axum::Extension(crate::work::jobs::GraphicsClaims::default()));
     let routes = if link_mode {
         routes.layer(fleet::access::loopback_names_layer(
             &CLIENT_ORIGINS,
@@ -206,7 +217,11 @@ fn beside_graphql(
     tunnels(dependencies)
         .merge(devices)
         .merge(logged(atlas::routes(dependencies, origin)))
-        .merge(exposition(pool.clone(), clock.clone()))
+        .merge(exposition(
+            pool.clone(),
+            clock.clone(),
+            dependencies.config.link_control.clone(),
+        ))
         .merge(connect_github(dependencies, origin))
         .merge(schema::engine_routes(dependencies))
         .merge(web_fallback(web_root, origin))
@@ -253,16 +268,47 @@ pub fn connect_github(
 }
 
 /// `GET /metrics` for scrapers (INT-001, D-24): the checks' exposition behind a bearer token of
-/// READ scope or more, in a logged span (K3, WP-43 A-9). A refused scrape gets 401 and starts
+/// READ scope or more, in a logged span (K3, WP-43 A-9), with the link families when `link`
+/// names the control socket of the hub link (LNK-019). A refused scrape gets 401 and starts
 /// no build. The layer wraps the route only, never the fallback, so a merge cannot put the
 /// bearer check on unknown paths. Merge it before the NET-002 layer, which then covers it.
-pub fn exposition(db: PgPool, clock: Arc<dyn clock::Clock>) -> Router {
-    let scrapes = fleet::checks::exposition_router(db.clone(), clock.clone());
+pub fn exposition(db: PgPool, clock: Arc<dyn clock::Clock>, link: Option<PathBuf>) -> Router {
+    let scrapes =
+        fleet::checks::exposition_router(db.clone(), clock.clone(), link.map(link_counts));
     logged(scrapes.route_layer(fleet::access::bearer_layer(
         db,
         clock,
         fleet::access::Scope::Read,
     )))
+}
+
+/// Reads the path and the bytes of each link address from the hub link at `control`, for the
+/// link families of `/metrics` (LNK-019): the checks do not read the link themselves.
+#[must_use]
+pub fn link_counts(control: PathBuf) -> fleet::checks::LinkCounts {
+    use fleet::{
+        checks::{CountedPath, LinkCount},
+        link::{LinkPath, Traffic},
+    };
+    let count = |device: Traffic| LinkCount {
+        address: device.address,
+        path: match device.path {
+            LinkPath::None => CountedPath::None,
+            LinkPath::Direct => CountedPath::Direct,
+            LinkPath::Relayed => CountedPath::Relayed,
+        },
+        sent: device.sent,
+        received: device.received,
+    };
+    Arc::new(
+        move || -> BoxFuture<'static, Result<Vec<LinkCount>, &'static str>> {
+            let control = control.clone();
+            Box::pin(async move {
+                let counted = fleet::link::traffic(&control).await?;
+                Ok::<_, &'static str>(counted.into_iter().map(count).collect::<Vec<_>>())
+            })
+        },
+    )
 }
 
 /// The session tunnels, each logged by its template only (K4 Sections 8, 9): `/terminal` for

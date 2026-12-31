@@ -6,10 +6,11 @@ use async_graphql::{Context, Error as GraphQlError, ID, Object, Result};
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
-use super::{Error, WakeSent, audit, refusal::sentence, wake};
+use super::{Error, WakeRoute, WakeSent, WakeStores, audit, wake};
 use crate::{
     api_errors::{ErrorCode, coded, internal, invalid, schema_dependency},
     clock::Clock,
+    config::Config,
     fleet::{
         access::Authenticated,
         credentials::Vault,
@@ -27,9 +28,9 @@ pub struct Mutation;
 /// Merged into the root `Mutation`.
 #[Object(name = "WakeMutation")]
 impl Mutation {
-    /// Sends a Wake-on-LAN packet for the device from its site's wake relay, and writes the
-    /// audit entry `device.wake` for the attempt on a known device, sent or not (RA-031,
-    /// LOG-005, LOG-013).
+    /// Sends a Wake-on-LAN packet for the device through a device of the link on its network,
+    /// else from its site's wake relay, and writes the audit entry `device.wake` for the attempt
+    /// on a known device, sent or not (RA-031, TRL-004, LOG-005, LOG-013).
     #[graphql(guard = "Authenticated")]
     async fn wake_device(&self, ctx: &Context<'_>, device_id: ID) -> Result<WakeSent> {
         let device = device_id
@@ -41,13 +42,15 @@ impl Mutation {
             at: schema_dependency::<Arc<dyn Clock>>(ctx)?.now(),
         };
         let db = schema_dependency::<PgPool>(ctx)?;
-        let stores = (
+        let config = ctx.data_opt::<Arc<Config>>();
+        let stores = WakeStores {
             db,
-            schema_dependency::<Vault>(ctx)?,
-            schema_dependency::<AddressPolicy>(ctx)?,
-            schema_dependency::<Bus>(ctx)?,
-        );
-        let sent = wake(stores, device, by.operator.actor.kind(), by.at).await;
+            vault: schema_dependency::<Vault>(ctx)?,
+            policy: schema_dependency::<AddressPolicy>(ctx)?,
+            bus: schema_dependency::<Bus>(ctx)?,
+            link: config.and_then(|config| config.link_control.as_deref()),
+        };
+        let sent = wake(&stores, device, by.operator.actor.kind(), by.at).await;
         if matches!(sent, Err(Error::NotFound(_))) {
             return sent.map_err(to_graphql);
         }
@@ -66,8 +69,13 @@ impl WakeSent {
         self.sent_at
     }
 
+    /// The device that sent the packet: the device of the link or the wake relay of the site.
     async fn relay_name(&self) -> &str {
         &self.relay_name
+    }
+
+    async fn route(&self) -> WakeRoute {
+        self.route
     }
 }
 
@@ -79,15 +87,16 @@ fn to_graphql(error: Error) -> GraphQlError {
     };
     let message = match &error {
         Error::NotFound(device) => format!("No such {}.", Missing::Device(*device)),
-        other => sentence(other).to_owned(),
+        other => other.sentence(),
     };
     coded(message, code)
 }
 
 /// What the operator can fix is `CONFLICT`; a relay that does not answer or a command that
 /// fails is `UNAVAILABLE`; `None` for a store failure.
-const fn code(error: &Error) -> Option<ErrorCode> {
+fn code(error: &Error) -> Option<ErrorCode> {
     match error {
+        Error::AfterLink(relayed) => code(relayed),
         Error::NotFound(_) => Some(ErrorCode::NotFound),
         Error::NoMacAddress | Error::NoRelay | Error::RelayIsDevice => Some(ErrorCode::Conflict),
         Error::NotSent => Some(ErrorCode::Unavailable),

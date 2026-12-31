@@ -1,7 +1,8 @@
 //! Fixed Claude CLI login subprocess with one human reply and a bounded lifetime.
 use super::{Event, Group, emit};
-#[path = "claude_challenge.rs"]
-mod protocol;
+#[path = "claude_replies.rs"]
+mod replies;
+use agent_threads::managed::provider_login::challenge;
 use rustix::process::Pid;
 use std::{io, process::Stdio, time::Duration};
 use tokio::{
@@ -42,7 +43,7 @@ pub(super) async fn session() -> io::Result<()> {
         .stdin
         .take()
         .ok_or_else(|| io::Error::other("missing provider input"))?;
-    let mut replies = protocol::replies();
+    let mut replies = replies::receiver();
     let deadline = tokio::time::sleep(Duration::from_secs(600));
     tokio::pin!(deadline);
     let mut buffer = Zeroizing::new(Vec::new());
@@ -80,7 +81,7 @@ async fn consume(
         return Err(io::Error::other("provider output exceeded limit"));
     }
     buffer.extend_from_slice(bytes);
-    if !*announced && let Some(url) = protocol::challenge(buffer) {
+    if !*announced && let Some(url) = challenge::claude(buffer) {
         emit(&Event::PasteChallenge {
             verification_url: &url,
         })

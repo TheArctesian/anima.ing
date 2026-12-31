@@ -73,7 +73,7 @@ it('MCP-018: explains the server in plain words, with the command and the token 
 it('MCP-019: one group for each tool set, with its counts in words, and one row for each tool', async () => {
   const target = await open();
   const labels = [...target.querySelectorAll('h3 button .label')].map((each) => each.textContent);
-  expect(labels).toEqual(['Devices: 1 allow, 0 ask, 2 off', 'Checks: 1 allow, 0 ask, 1 off', 'VPN: 1 allow, 0 ask, 0 off']);
+  expect(labels).toEqual(['Devices: 1 allow, 0 ask, 2 off; 2 changed from default', 'Checks: 1 allow, 0 ask, 1 off; 1 changed from default', 'VPN: 1 allow, 0 ask, 0 off']);
   expect(target.querySelectorAll('li')).toHaveLength(6);
   expect(target.textContent).toContain('anima_check_update');
   expect(target.textContent).toContain('Check update');
@@ -178,8 +178,7 @@ it('MCP-019: a group with a sign-in tool says once, in view, what Needs sign-in 
 it('MCP-019: a group header says how many tools differ from the default, when any do', async () => {
   const target = await open();
   const header = () => target.querySelector('h3 button .label')?.textContent;
-  expect(header()).not.toContain('changed');
-  await click(radio('Device create', 'Ask'));
+  expect(header()).toContain('; 2 changed from default');
   await click(button('Ask for all, Devices tools'));
   expect(header()).toContain('; 3 changed from default');
 });
@@ -231,13 +230,14 @@ it('MCP-020: "Read-only (turn off all changes)" makes the panel read-only at onc
   expect(checked('Device get', 'Ask')).toBe(true);
 });
 
-it('MCP-020: "Reset" returns every tool to its default', async () => {
+it('MCP-020: "Reset" asks first, because it allows every tool', async () => {
   await open();
-  await click(button('Allow all, Devices tools'));
-  await click(button('Allow every Devices tool'));
   await click(button('Reset, all tools'));
-  expect(shell.writes.at(-1)).toEqual({ type: 'reset' });
-  expect(checked('Device create', 'Off')).toBe(true);
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Reset to the default?');
+  expect(shell.writes).toHaveLength(0);
+  await click(button('Reset every tool'));
+  expect(shell.writes).toEqual([{ type: 'reset' }]);
+  expect(checked('Device create', 'Allow')).toBe(true);
   expect(checked('Device get', 'Allow')).toBe(true);
 });
 
@@ -301,7 +301,37 @@ it('MCP-021: when the file cannot be read, the section says so without a path an
   expect(target.textContent).not.toContain('config.json');
   expect(target.querySelectorAll('li')).toHaveLength(0);
   shell.readProblem = null;
-  await click(button('Retry'));
+  await click(button('Try again'));
   expect(target.querySelectorAll('li')).toHaveLength(6);
   expect(HUB).toBe(mocks.hub.address.origin);
+});
+
+function askSwitch(): HTMLButtonElement {
+  const found = document.querySelector<HTMLButtonElement>('.listed [role="switch"]');
+  if (found === null) throw new Error('no switch');
+  return found;
+}
+
+it('MCP-025: "Ask before destructive actions" is off for a new user; on saves it at once and each destructive tool asks', async () => {
+  const target = await open();
+  const label = document.getElementById(askSwitch().getAttribute('aria-labelledby') ?? '');
+  expect(label?.textContent).toBe('Ask before destructive actions');
+  expect(askSwitch().getAttribute('aria-checked')).toBe('false');
+  await click(askSwitch());
+  expect(shell.writes).toEqual([{ type: 'askDestructive', on: true }]);
+  expect(askSwitch().getAttribute('aria-checked')).toBe('true');
+  expect(checked('Device delete', 'Ask')).toBe(true);
+  expect(checked('Device create', 'Off')).toBe(true);
+  expect(target.querySelector('[role="status"]')?.textContent).toBe('Saved. Ask before destructive actions: on.');
+});
+
+it('MCP-025: "Allow all" and "Reset" turn the switch off', async () => {
+  await open();
+  for (const [action, confirm] of [['Allow all, all tools', CONFIRM], ['Reset, all tools', 'Reset every tool']] as const) {
+    await click(askSwitch());
+    expect(askSwitch().getAttribute('aria-checked')).toBe('true');
+    await click(button(action));
+    await click(button(confirm));
+    expect(askSwitch().getAttribute('aria-checked')).toBe('false');
+  }
 });

@@ -10,12 +10,14 @@
   "documentation_url": "https://docs.anythingllm.com/installation-docker/local-docker",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "anything-llm",
         "image": "mintplexlabs/anythingllm@sha256:7e2815041a52827b60144367091d8d1277548e8ecfb5accd88b1b81f70f26f86",
         "tag": "1.21.0",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -26,6 +28,7 @@
     "generated": ["JWT_SECRET", "SIG_KEY", "SIG_SALT"],
     "needs": {"memory_mib": 2048, "disk_gib": 10, "gpu": "optional"},
     "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-19"},
+    "sign_in": { "kind": "first-visit", "note": "The first visit sets a password or makes the admin account. Until then it is open." },
     "test": {
       "service": "anything-llm",
       "port": 3001,

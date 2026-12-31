@@ -5,6 +5,7 @@ mod overrides;
 mod parity;
 mod placement;
 mod plan;
+mod shown;
 
 use serde_json::{Value, json};
 
@@ -27,7 +28,7 @@ const DIGEST: &str = "sha256:000000000000000000000000000000000000000000000000000
 
 fn refused() -> Value {
     json!({ "refusal": "INSTALL_NOT_BUILT", "reason": REASON, "needsOpenToNetwork": false,
-            "apply": null })
+            "apply": null, "shownOnce": [] })
 }
 
 fn listed() -> Value {
@@ -221,7 +222,7 @@ async fn h60_catalogue_install_prints_the_queued_apply_and_how_to_follow_it() {
         data(json!({ "installCatalogueEntry": {
             "refusal": null, "reason": null, "needsOpenToNetwork": false,
             "apply": { "id": apply, "applicationId": "0190a000-0000-7000-8004-000000000004",
-                       "state": "waiting" } } })),
+                       "state": "waiting" }, "shownOnce": [] } })),
     );
     let run = anima(
         &hub,

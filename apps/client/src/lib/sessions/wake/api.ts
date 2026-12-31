@@ -7,6 +7,7 @@ const WakeDevice = graphql(`
     wakeDevice(deviceId: $deviceId) {
       sentAt
       relayName
+      route
     }
   }
 `);

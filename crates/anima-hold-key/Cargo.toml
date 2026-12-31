@@ -1,0 +1,28 @@
+[package]
+name = "anima-hold-key"
+description = "A key that a person holds in any application of a Mac to speak (VOC-001)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The keys of the whole computer have C interfaces, so `native.rs` holds the unsafe calls.
+[lints.rust]
+warnings = "deny"
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+mod_module_files = "deny"
+too_many_lines = "deny"
+too_many_arguments = "deny"
+cognitive_complexity = "deny"
+excessive_nesting = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+[dependencies]
+thiserror.workspace = true
+
+[build-dependencies]
+cc = "1"

@@ -2,33 +2,107 @@
 //! An API key may ask for the install of a tested entry (R-234), but not of a shell (OD-HOST-54) or of a generated entry with no passed test on a machine.
 //! An install that no refusal stops queues a managed apply, which needs an operator session.
 
-use async_graphql::{Context, ID, Object, Result};
+use std::sync::Arc;
 
-use super::files_of;
+use async_graphql::{Context, ID, Object, Result};
+use catalogue::gpu::Backend;
+
+use super::environment::files_with_shown;
+use super::form::{Form, Reason, Said, choose, usable};
 use super::model::{EntryClass, Tier, protocol_names};
 use super::parts::{
-    EntryNeeds, EntryPaidHosting, GeneratedFrom, NetworkPort, OptionalPart, Port, Stream,
+    EntryNeeds, EntryPaidHosting, EntrySignIn, GeneratedFrom, NetworkPort, OptionalPart, Port,
+    Stream,
 };
 use super::profiles::{HardwareProfile, hardware_profiles};
+use super::shown::Shown;
 use super::{Ask, EntryKind, Install, Listed, MarkKind, Refusal, entries, entry, install};
 use crate::{
-    api_errors::{FieldError, internal, invalid},
-    fleet::access::{Authenticated, Identity},
+    api_errors::{FieldError, internal, invalid, pool, schema_dependency},
+    clock::Clock,
+    fleet::access::{Authenticated, Identity, person_only},
     ids::DeviceId,
-    work::containers::graphql::{ApplicationApplyRequest, queue_new},
+    work::{
+        containers::graphql::{ApplicationApplyRequest, queue_new},
+        jobs::GraphicsClaims,
+    },
 };
 
-/// The answer to an install: the refusal, or the apply that the hub queued (K1
-/// `CatalogueInstall`).
+/// `shown` for a person who signed in, with the answer marked `no-store`; none for an API key or
+/// a builder token, whose values are dropped and zeroed here (task H288). The queue refuses an AI
+/// agent before this.
+fn shown_to_person(ctx: &Context<'_>, shown: Vec<Shown>) -> Vec<Shown> {
+    if shown.is_empty() || person_only(ctx).is_err() {
+        return Vec::new();
+    }
+    ctx.insert_http_header("cache-control", "no-store");
+    shown
+}
+
+/// The answer to an install: the refusal, or the apply that the hub queued with the values that
+/// a person types (K1 `CatalogueInstall`).
 pub struct Installed {
     install: Install,
     apply: Option<ApplicationApplyRequest>,
+    shown: Vec<Shown>,
 }
 
 /// True when the request is a person signed in to the Anima app in a browser (OD-HOST-54).
 fn in_browser(ctx: &Context<'_>) -> bool {
     ctx.data_opt::<Identity>()
         .is_some_and(Identity::is_person_in_browser)
+}
+
+fn device_of(device_id: &ID) -> Result<DeviceId> {
+    device_id
+        .parse::<DeviceId>()
+        .map_err(|_| invalid(&[FieldError::new("deviceId", "That device id is not valid.")]))
+}
+
+/// The file that an install of `listed` on `device` takes now (task H281): the newest claim of
+/// the device whose `applications` is `on` and its hardware, read here, then [`choose`]. The plan
+/// and the install both ask it.
+async fn form_on(ctx: &Context<'_>, listed: &Listed, device: DeviceId) -> Result<Form> {
+    let forms = listed.form_backends();
+    let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
+    let member = ctx
+        .data_opt::<GraphicsClaims>()
+        .and_then(|claims| claims.fresh(device, now));
+    let said = Said::of(member);
+    let hardware = if forms.is_empty() || said != Said::On {
+        None
+    } else {
+        let mut conn = pool(ctx)?.acquire().await.map_err(internal)?;
+        crate::fleet::metrics::hardware_for(&mut conn, device)
+            .await
+            .map_err(internal)?
+    };
+    Ok(choose(&forms, said, &usable(hardware.as_ref())))
+}
+
+/// Which Compose file an install takes, and why (K1 `CatalogueInstallForm`).
+pub struct InstallForm(Form);
+
+#[Object(name = "CatalogueInstallForm")]
+impl InstallForm {
+    /// `compose.yaml`, `compose.cuda.yaml` or `compose.rocm.yaml`.
+    async fn file(&self) -> &'static str {
+        self.0.file()
+    }
+
+    /// `cuda` or `rocm`; null for `compose.yaml`.
+    async fn backend(&self) -> Option<&'static str> {
+        self.0.backend.map(Backend::name)
+    }
+
+    async fn code(&self) -> Reason {
+        self.0.reason
+    }
+
+    /// The fixed text of the code, for a person.
+    async fn reason(&self) -> &'static str {
+        self.0.reason.text()
+    }
 }
 
 #[derive(Default)]
@@ -69,7 +143,9 @@ impl Mutation {
     /// but that app, a passed test on a machine with that image, and an entry with a database
     /// waits for task H6. An install that none of these stops queues the Compose file of the
     /// entry as a new managed application of the device, with a new value for each generated
-    /// variable (task H60).
+    /// variable (task H60), in the file that `CatalogueEntry.installForm` names at that time
+    /// (task H281). A person who signed in gets the values that the entry names one time
+    /// (task H288).
     #[graphql(guard = "Authenticated")]
     #[expect(
         clippy::too_many_arguments,
@@ -82,25 +158,26 @@ impl Mutation {
         device_id: ID,
         digest: Option<String>,
     ) -> Result<Installed> {
-        let device = device_id
-            .parse::<DeviceId>()
-            .map_err(|_| invalid(&[FieldError::new("deviceId", "That device id is not valid.")]))?;
+        let device = device_of(&device_id)?;
         let ask = Ask {
             in_browser: in_browser(ctx),
             digest: digest.as_deref(),
         };
         let listed = entry(&entry_id);
         let answer = install(listed, ask);
-        let apply = match (listed, answer.refusal) {
+        let (apply, shown) = match (listed, answer.refusal) {
             (Some(listed), None) => {
-                let files = files_of(listed).map_err(internal)?;
-                Some(queue_new(ctx, "installCatalogueEntry", device, files).await?)
+                let form = form_on(ctx, listed, device).await?;
+                let (files, shown) = files_with_shown(listed, form.backend).map_err(internal)?;
+                let apply = queue_new(ctx, "installCatalogueEntry", device, files).await?;
+                (Some(apply), shown_to_person(ctx, shown))
             }
-            _ => None,
+            _ => (None, Vec::new()),
         };
         Ok(Installed {
             install: answer,
             apply,
+            shown,
         })
     }
 }
@@ -125,6 +202,12 @@ impl Installed {
     /// The managed apply that the hub queued; null with a refusal.
     async fn apply(&self) -> Option<&ApplicationApplyRequest> {
         self.apply.as_ref()
+    }
+
+    /// The generated values that the entry names for a person to type, one time; empty with a
+    /// refusal and for an API key or an agent (OD-HOST-127, task H288).
+    async fn shown_once(&self) -> &[Shown] {
+        &self.shown
     }
 }
 
@@ -273,6 +356,7 @@ impl Listed {
         Installed {
             install: install(Some(self), ask),
             apply: None,
+            shown: Vec::new(),
         }
     }
 
@@ -291,6 +375,11 @@ impl Listed {
         self.entry.anima.needs.as_ref().map(EntryNeeds)
     }
 
+    /// How a person first signs in (HOST-072); null for a generated entry that nobody read.
+    async fn sign_in(&self) -> Option<EntrySignIn<'_>> {
+        self.entry.anima.sign_in.as_ref().map(EntrySignIn)
+    }
+
     /// The licence of the upstream project; null when nobody read it (HOST-059).
     async fn paid_hosting(&self) -> Option<EntryPaidHosting<'_>> {
         self.entry.anima.paid_hosting.as_ref().map(EntryPaidHosting)
@@ -302,5 +391,12 @@ impl Listed {
             .iter()
             .map(|form| form.backend.name())
             .collect()
+    }
+
+    /// Which Compose file an install of this entry on the device takes now, and why (task H281);
+    /// `installCatalogueEntry` takes the file by the same rule at the time of the install.
+    async fn install_form(&self, ctx: &Context<'_>, device_id: ID) -> Result<InstallForm> {
+        let device = device_of(&device_id)?;
+        Ok(InstallForm(form_on(ctx, self, device).await?))
     }
 }

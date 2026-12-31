@@ -85,7 +85,7 @@ it('H100 shows the exact keep request separately from unknown persistence and th
 it('HSE-013: a hub with no copy says so and how to get one', async () => {
   calls.copies = [];
   await open();
-  expect(text('p.empty')[0]).toContain('No machine has a model.');
+  expect(text('p.empty')[0]).toContain('No models installed through Anima.');
 });
 
 async function openFound(): Promise<CopiesStore> {

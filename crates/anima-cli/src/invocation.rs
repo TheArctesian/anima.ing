@@ -8,7 +8,7 @@ use crate::contexts::config::{Config, ConfigError};
 use crate::contexts::select::{Selection, select};
 use crate::environment::Environment;
 use crate::failure::Failure;
-use crate::hub::{Hub, Origin, Token};
+use crate::hub::{Hub, Origin, Renewal, Token, TokenKind};
 use crate::output::Output;
 use crate::prompt::Prompter;
 
@@ -56,12 +56,15 @@ pub struct Invocation {
 impl Invocation {
     #[must_use]
     pub fn new(environment: Environment, globals: Globals) -> Self {
+        let messages = environment.look(environment.terminals.stderr);
         let output = Output::new(
             globals.json,
             environment.terminals.stdout,
-            environment.no_colour,
+            environment.look(environment.terminals.stdout),
+            messages,
         );
-        let prompter = Prompter::new(environment.terminals.stdin, globals.no_input, globals.yes);
+        let prompter = Prompter::new(environment.terminals.stdin, globals.no_input, globals.yes)
+            .drawing(messages);
         Self {
             environment,
             globals,
@@ -176,6 +179,25 @@ impl Invocation {
     /// As [`Invocation::signed_in`].
     pub fn hub(&self) -> Result<Hub, Failure> {
         self.signed_in().map(|(hub, _)| hub)
+    }
+
+    /// [`Invocation::hub`] for a run that lasts longer than a sign-in: a stored login token that
+    /// the hub refuses gives way to the one stored since then (MCP-001). `ANIMA_TOKEN` stays.
+    ///
+    /// # Errors
+    /// As [`Invocation::signed_in`].
+    pub fn lasting_hub(&self) -> Result<Hub, Failure> {
+        let (hub, source) = self.signed_in()?;
+        let login = hub
+            .token()
+            .is_some_and(|token| token.kind() == TokenKind::Login);
+        if source != TokenSource::Store || !login {
+            return Ok(hub);
+        }
+        let (store, origin) = (self.token_store(), hub.origin().clone());
+        // A store that cannot be read leaves the hub's refusal, which asks for a new sign-in.
+        let renewal = Renewal::new(move || store.read(&origin).ok().flatten());
+        Ok(hub.renewing(renewal))
     }
 
     fn variable_token(&self) -> Result<Option<Token>, Failure> {

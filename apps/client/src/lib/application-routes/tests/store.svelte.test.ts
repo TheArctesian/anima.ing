@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { RoutesStore } from '../store.svelte';
-import { NO_SECOND_FACTOR, NO_SUCH_ROUTE, NOT_LINUX_ERROR, NOW, ROUTES, fakeCalls, route } from './routes.fixture';
+import { KEY_REFUSED, NO_SECOND_FACTOR, NO_SUCH_ROUTE, NOT_LINUX_ERROR, NOW, ROUTES, fakeCalls, route } from './routes.fixture';
 
 const make = (calls = fakeCalls()) => ({ calls, store: new RoutesStore(calls, true, () => NOW) });
 
@@ -77,4 +77,68 @@ it('H113: only a fresh read confirms that the exact route was removed', async ()
   expect(store.pendingRemovals.has('route-vault')).toBe(false);
   expect(store.removalNote).toBe('Removed the route for vault.example.com (route-vault).');
   expect(store.routes.map((route) => route.id)).toEqual(expect.arrayContaining(['route-tracks', 'route-replacement']));
+});
+
+it('H113: a second confirmation cannot submit the same ID, and refusal allows a deliberate retry', async () => {
+  const { calls, store } = make();
+  await store.open();
+  const requested: string[] = [];
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => { release = resolve; });
+  calls.remove = async id => {
+    requested.push(id);
+    await waiting;
+    return { ok: false, error: KEY_REFUSED };
+  };
+  const first = store.remove('route-vault');
+  const duplicate = store.remove('route-vault');
+  expect(requested).toEqual(['route-vault']);
+  expect(store.removing.has('route-vault')).toBe(true);
+  release();
+  expect(await first).toEqual({ ok: false, error: KEY_REFUSED });
+  expect(await duplicate).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
+  expect(store.removing.has('route-vault')).toBe(false);
+  await store.remove('route-vault');
+  expect(requested).toEqual(['route-vault', 'route-vault']);
+});
+
+it('H113: a stale removal read cannot discard a newly added route or its selection', async () => {
+  const { calls, store } = make();
+  await store.open();
+  const snapshot = calls.list();
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => { release = resolve; });
+  calls.list = async () => {
+    await waiting;
+    return snapshot;
+  };
+  const read = store.load(true);
+  const created = route({ id: 'new', name: 'new.example.test' });
+  store.added({ route: created, sameSiteAsHub: true });
+  release();
+  await read;
+  expect(store.shown).toEqual(created);
+  expect(store.sameSiteAsHub.has(created.id)).toBe(true);
+  calls.routes = [...calls.routes, created];
+  calls.list = () => Promise.resolve({ ok: true, value: { routes: calls.routes, deviceNames: store.deviceNames } });
+  await store.load(true);
+  expect(store.routes.filter(item => item.id === created.id)).toHaveLength(1);
+});
+
+it('H113: only a transport failure can retain a ready inventory during removal verification', async () => {
+  const { calls, store } = make();
+  await store.open();
+  store.select('route-tracks');
+  calls.listFails = { code: 'unreachable', message: 'No answer.' };
+  await store.remove('route-vault');
+  expect(store.status).toBe('ready');
+  expect(store.shown?.id).toBe('route-tracks');
+  expect(store.removalNote).toContain('Showing the last inventory');
+  expect((await store.remove('route-vault')).ok).toBe(false);
+  expect(calls.removed).toEqual(['route-vault']);
+  calls.listFails = KEY_REFUSED;
+  await store.load(true);
+  expect(store.status).toBe('failed');
+  expect(store.problem).toBe(KEY_REFUSED.message);
+  expect(store.removalNote).not.toContain('Showing the last inventory');
 });

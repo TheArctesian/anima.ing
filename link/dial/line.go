@@ -3,12 +3,17 @@
 // The hub link writes "open <port> <id>" on the reverse port; the device answers on the open port with
 // "<id> ok" and the bytes, or "<id> refused" or "<id> closed". The hub's dial socket takes
 // "dial <link address> <port>" and answers "ok" and the bytes, or one word. An id is not logged.
+//
+// A wake (TRL-004): the dial socket takes "wake <link address> <mac>" and answers one word, then closes. The hub
+// link writes "wake <id> <mac>" on the reverse port; the device sends the Wake-on-LAN packet and answers on the
+// open port with "<id> ok" or "<id> refused", then closes. An older device ignores the line.
 package dial
 
 import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"github.com/TheArctesian/anima/link/wake"
 	"github.com/TheArctesian/anima/link/workspaceauth"
 	"github.com/TheArctesian/anima/link/workspacepreview"
 	"io"
@@ -72,8 +77,10 @@ type Request struct {
 	Exit     string
 	Provider *workspaceauth.Login
 	Preview  *workspacepreview.Open
-	Port     uint16
-	id       string
+	// Wake is the computer of a Wake-on-LAN request (TRL-004).
+	Wake *wake.MAC
+	Port uint16
+	id   string
 }
 
 // ParseRequest reads a line of the hub on the reverse port, without its newline.
@@ -84,6 +91,10 @@ func ParseRequest(line string) (Request, bool) {
 	}
 	if len(fields) == 3 && fields[0] == "exit" && validID(fields[1]) && len(fields[2]) == 72 && strings.HasPrefix(fields[2], "nodekey:") {
 		return Request{Exit: fields[2], id: fields[1]}, true
+	}
+	if len(fields) == 3 && fields[0] == "wake" && validID(fields[1]) {
+		mac, valid := wake.ParseMAC(fields[2])
+		return Request{Wake: &mac, id: fields[1]}, valid
 	}
 	if len(line) <= maxLine && len(fields) == 3 && fields[0] == "provider" && validID(fields[1]) {
 		login, err := workspaceauth.Decode(fields[2])
@@ -122,6 +133,17 @@ func parseDial(line string) (netip.Addr, uint16, bool) {
 	device, err := netip.ParseAddr(fields[1])
 	port, valid := parsePort(fields[2])
 	return device, port, err == nil && valid
+}
+
+// parseWake reads the dial socket's "wake <link address> <mac>".
+func parseWake(line string) (netip.Addr, wake.MAC, bool) {
+	fields := strings.Split(line, " ")
+	if len(fields) != 3 || fields[0] != "wake" {
+		return netip.Addr{}, wake.MAC{}, false
+	}
+	device, err := netip.ParseAddr(fields[1])
+	mac, valid := wake.ParseMAC(fields[2])
+	return device, mac, err == nil && valid
 }
 
 // Word is the word that the dial socket says for an error of Open; any other error is a timeout.

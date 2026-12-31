@@ -52,6 +52,10 @@ fn messages_and_rectangles_a_device_may_not_send_end_the_session() {
         refusal(&rfb::update(&three_screens)),
         Some(Malformed::TooManyPixels)
     );
+    assert_eq!(
+        refusal(&rfb::fence(1 << 31, &[0; 65])),
+        Some(Malformed::LongFence)
+    );
     let two_sizes = [rfb::desktop_size(20, 10), rfb::desktop_size(30, 10)];
     assert_eq!(refusal(&rfb::update(&two_sizes)), Some(Malformed::BadSize));
 }
@@ -181,6 +185,27 @@ fn an_over_long_clipboard_text_is_skipped_across_reads() {
         events.extend(device.receive(piece, &mut screen).expect("read"));
     }
     assert_eq!(events, [Event::Bell]);
+}
+
+#[test]
+fn the_same_new_size_twice_in_one_update_is_one_resize() {
+    let small = Area {
+        x: 0,
+        y: 0,
+        width: 20,
+        height: 10,
+    };
+    let update = rfb::update(&[
+        rfb::desktop_size(20, 10),
+        rfb::desktop_size(20, 10),
+        rfb::raw(small, &[5; 600]),
+    ]);
+    let mut screen = screen();
+    let events = Device::default()
+        .receive(&update, &mut screen)
+        .expect("TigerVNC sends this after a change of size inside the desktop");
+    assert_eq!(events, [Event::Resized, Event::Updated]);
+    assert_eq!((screen.width(), screen.height()), (20, 10));
 }
 
 #[test]

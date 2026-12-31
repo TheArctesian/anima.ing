@@ -1,7 +1,7 @@
 {
   "id": "calibre-web",
   "name": "calibre-web",
-  "description": "calibre-web is a web app providing a clean interface for browsing, reading and downloading eBooks using an existing Calibre database.",
+  "description": "A web page for the e-books of a Calibre library: browse, read and download them, and edit their details. It needs a library that Calibre made, with its metadata.db file, in the books volume.",
   "version": "0.6.27-ls410",
   "author": "LinuxServer.io",
   "tags": [
@@ -11,8 +11,9 @@
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
   "documentation_url": "https://github.com/linuxserver/docker-calibre-web",
-  "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/calibre-web-icon.png",
+  "icon_url": null,
   "anima": {
+    "revision": 1,
     "class": "application",
     "origin": {
       "from": "linuxserver",
@@ -26,7 +27,11 @@
         "service": "calibre-web",
         "image": "lscr.io/linuxserver/calibre-web@sha256:adb69d75b9c252e580fc691096f858833b901b5d106ae4080fb476bab104d946",
         "tag": "0.6.27-ls410",
-        "resolved": "2026-11-21"
+        "resolved": "2026-11-21",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
       }
     ],
     "marks": [],
@@ -51,6 +56,10 @@
       }
     ],
     "generated": [],
+    "sign_in": {
+      "kind": "fixed-password",
+      "note": "Sign in as admin with the first password in its documentation, then change it."
+    },
     "test": {
       "service": "calibre-web",
       "port": 8083,

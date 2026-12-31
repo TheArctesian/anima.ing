@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmptyState from '$lib/states/EmptyState.svelte';
   import { onMount, untrack } from 'svelte';
   import type { CardDevice } from '$lib/devices/api';
   import LogsPanel from '$lib/events/panel/LogsPanel.svelte';
@@ -20,6 +21,10 @@
   import DeviceGrid from '../card/DeviceGrid.svelte';
   import DeviceTable from '../card/DeviceTable.svelte';
   import PhoneHead from '../phone/PhoneHead.svelte';
+  import { phoneAttention } from '../phone/watch.svelte';
+  import { inbox } from '../phone/attention';
+  import { statusNow } from '../status/clock.svelte';
+  import JobHistory from '../phone/jobs/JobHistory.svelte';
   import PhoneRows from '../phone/PhoneRows.svelte';
   import type { ListQuery } from '../query';
   import Toolbar from '../toolbar/Toolbar.svelte';
@@ -37,13 +42,14 @@
   import Skeleton from './Skeleton.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import PageHeader from '$lib/page/PageHeader.svelte';
-  import { resolve as entrance } from '$lib/motion/roles/resolve';
   import Tally from '../list/Tally.svelte';
   import { grouped, tallyOf, type Tally as Counts } from '../list/look';
 
   interface Props {
     /** The query in the URL. */
     query: ListQuery;
+    listVersion?: number;
+    active?: boolean;
     onQueryChange: (query: ListQuery) => void;
     onAddDevice: () => void;
     onConnect: (device: CardDevice, protocol: SessionProtocol, button: HTMLElement) => void;
@@ -57,10 +63,18 @@
     clock?: LoadingClock;
   }
 
-  const { query, onQueryChange, onAddDevice, onConnect, onOpenWeb, wake, screenSharing, clock = browserClock }: Props = $props();
+  const { query, active = true, listVersion = 0, onQueryChange, onAddDevice, onConnect, onOpenWeb, wake, screenSharing, clock = browserClock }: Props = $props();
   const hub = useHub();
   // A hosted hub in a browser: the application adds a computer, so the empty list says so (HMD-066).
   const offersApplication = !capabilities().keyStore && hubIsHosted(hub.address.origin);
+  let inventoryPanel: HTMLDivElement;
+
+  function clearFilters(event: MouseEvent): void {
+    // The button disappears with the empty state. Leave the keyboard closed after a tap.
+    if (event.detail === 0) inventoryPanel.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+    onQueryChange(withoutFilters(query));
+  }
+
   // The clock is fixed for the life of the screen.
   // svelte-ignore state_referenced_locally
   const listing = new Listing(hub, clock);
@@ -77,6 +91,9 @@
       ? { ...device, readings: { ...device.readings, diskPercent: localDisk.percent, diskMount: null, otherDrives: 0 } }
       : device,
   ) ?? []);
+  const readAttention = phoneAttention(hub);
+  const pending = $derived(readAttention());
+  const items = $derived(pending && inbox(pending, new Map(shownDevices.map(({ id, name }) => [id, name])), statusNow()));
   const mapShown = $derived(map && !phoneLayout());
   const inventory = $derived(mapShown && scope !== null ? shownDevices.filter((device) => scope?.includes(device.id)) : shownDevices);
   onMount(() => {
@@ -103,7 +120,7 @@
   );
 
   /** Which face the results show; a change of face cross-fades, a change inside one does not. */
-  const face = $derived(listing.skeleton ? 'skeleton' : list === null ? 'none' : phoneLayout() ? 'phone' : query.view);
+  const face = $derived(phoneLayout() ? 'phone' : query.view);
 
   /** The counts are of every device: while a count filters the list, they keep the last unfiltered ones (D18). */
   const NO_COUNTS: Counts = { total: 0, parts: [] };
@@ -114,31 +131,36 @@
   });
 
   $effect(() => {
-    void listing.load(query);
+    const next = query;
+    const version = listVersion;
+    untrack(() => void listing.load(next, version));
   });
   $effect(() => {
     listing.start();
+    return () => listing.stop();
+  });
+  $effect(() => {
+    void listVersion;
     void tags.load();
     void sites.load();
-    return () => {
-      listing.stop();
-    };
   });
 </script>
 
 <div class="devices-workspace" class:map={mapShown}>
-<!-- The phone layout has its own head and rows (mockup 4): one add button, the counts, the search, and no menus. -->
+<div class="inventory" bind:this={inventoryPanel}>
+<!-- The phone layout has its own head and rows (mockup 4): one add button, the search, the counts, and no menus. -->
 {#if phoneLayout()}
-  <PhoneHead tally={tally ?? NO_COUNTS} {query} {onQueryChange} {onAddDevice} />
+  <PhoneHead {items} tally={tally ?? NO_COUNTS} {query} {onQueryChange} {onAddDevice} />
 {:else}
-<div class="head" {@attach entrance()}>
+<div class="head">
   <PageHeader title="Devices">
     <!-- The counts sit in the title row, so the list starts one row higher. -->
     {#snippet actions()}
-      <Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />
+      {#if !mapShown}<Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />{/if}
       <FormButton tone="primary" icon="carbon:add" onclick={onAddDevice}>Add device</FormButton>
     {/snippet}
   </PageHeader>
+  {#if mapShown}<Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />{/if}
   <Toolbar {query} tags={tags.names} tagsNote={tags.note} sites={sites.options} sitesNote={sites.note} {onQueryChange} mapOpen={map}
     onMapToggle={() => { map = !map; scope = null; }} />
 </div>
@@ -161,17 +183,14 @@
       onclick={() => {
         void listing.retry();
       }}
-      {@attach press()}>Retry</button
+      {@attach press()}>Try again</button
     >
   </div>
 {/if}
 
-<!-- One layer for each face: the skeleton, the list, the grid or the phone rows. A new face cross-fades over the old one
+<!-- One layer per view, including its loading state. A new face cross-fades over the old one
      in the same place (5.7.3, Loading); data that changes in a face stays in its layer and moves by its rows. -->
-{#if mapShown}
-  <DeviceAtlas devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
-{/if}
-<div class="results" class:table={query.view === 'table'} aria-busy={listing.skeleton}>
+<div class="results" class:phone={phoneLayout()} class:table={query.view === 'table'} aria-busy={listing.skeleton}>
   {#key face}
     <div class="layer" transition:crossFade>
       {#if listing.skeleton}
@@ -179,30 +198,21 @@
       {:else if list === null}
         <!-- Nothing has loaded yet, and the skeleton waits for its threshold. -->
       {:else if inventory.length === 0 && scope !== null && map}
-        <div class="empty"><p>No matching devices at this location</p><button type="button" onclick={() => { scope = null; }}>Show all locations</button></div>
+        <EmptyState icon="carbon:search" title="No matching devices at this location" line="Show all locations to see your other devices.">
+          {#snippet action()}<FormButton onclick={() => { scope = null; }}>Show all locations</FormButton>{/snippet}
+        </EmptyState>
+      {:else if list.devices.length === 0 && isFiltered(query)}
+        <EmptyState icon="carbon:search" title="No devices match" line="Clear the filters to see all your devices.">
+          {#snippet action()}<FormButton onclick={clearFilters}>Clear filters</FormButton>{/snippet}
+        </EmptyState>
       {:else if list.devices.length === 0}
-        <div class="empty">
-          {#if isFiltered(query)}
-            <p>No devices match</p>
-            <button
-              type="button"
-              tabindex="0"
-              onclick={() => {
-                onQueryChange(withoutFilters(query));
-              }}
-              {@attach press()}>Clear filters</button
-            >
-          {:else}
-            <p>No devices yet</p>
-            {#if offersApplication}
-              <!-- HMD-066: a browser may be the first sign-in of an account, and a hosted hub gets its computers from the application. -->
-              <p class="how">Install the Anima.ing application on a computer and sign in there. The computer then shows here.</p>
-            {/if}
-            <button type="button" tabindex="0" onclick={onAddDevice} {@attach press()}>Add device</button>
-          {/if}
-        </div>
+        <!-- HMD-066: the application adds the computer on a hosted hub. -->
+        <EmptyState icon="carbon:screen" title="Let’s connect your first device"
+          line={offersApplication ? 'Install the Anima.ing application on a computer and sign in there. The computer then shows here.' : 'Add a computer or server to see its status here.'}>
+          {#snippet action()}<FormButton onclick={onAddDevice}>Add device</FormButton>{/snippet}
+        </EmptyState>
       {:else if phoneLayout()}
-        <PhoneRows devices={shownDevices} beats={listing.beats} {query} {onConnect} charges={listing.charges} memory={listing.memory} />
+        <PhoneRows counts={items?.counts} devices={shownDevices} beats={listing.beats} {query} {onConnect} charges={listing.charges} memory={listing.memory} />
       {:else if query.view === 'table'}
         <DeviceTable devices={inventory} {currentId} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
       {:else}
@@ -222,18 +232,31 @@
           >
         </div>
       {/if}
+      {#if phoneLayout() && items}
+        <JobHistory names={items.fleetNames} historyReady={tally !== null || listing.error !== null} />
+        {#if items.incomplete}
+          <p role="status">Some requests could not be checked.</p>
+        {/if}
+      {/if}
     </div>
   {/key}
 </div>
-
 </div>
+
+<!-- The workspace reserves the map area. Only a resolved list can say how many devices are mapped. -->
+{#if mapShown && list !== null}
+  <DeviceAtlas {active} devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
+{/if}
 
 <!-- In the phone layout the logs are a page of the bar, not a panel over the list (MOB-013). -->
 {#if !phoneLayout()}
-  <div class="clearance" aria-hidden="true"></div>
+  {#if !mapShown}<div class="clearance" aria-hidden="true"></div>{/if}
   <!-- The panel starts as its one line, with the newest event on it, so the list has the page (R-224). -->
-  <LogsPanel devices={list?.devices ?? []} start={COLLAPSED} />
+  <div class:logs-beside={mapShown}>
+    <LogsPanel devices={list?.devices ?? []} start={COLLAPSED} />
+  </div>
 {/if}
+</div>
 
 <style>
   .head {
@@ -263,13 +286,16 @@
     margin-block-start: var(--space-2);
   }
 
+  .results.phone :global(.empty button) {
+    min-block-size: var(--target-min-touch);
+  }
+
   .layer {
     grid-area: 1 / 1;
     min-inline-size: 0;
   }
 
   .notice,
-  .empty,
   .more {
     display: flex;
     align-items: center;
@@ -279,22 +305,8 @@
   }
 
   .notice p,
-  .empty p,
   .more p {
     margin: 0;
-  }
-
-  .empty {
-    flex-direction: column;
-    padding: var(--space-12);
-    color: var(--text-secondary);
-    font-size: var(--text-lg);
-  }
-
-  .empty .how {
-    max-inline-size: calc(var(--space-16) * 6);
-    font-size: var(--text-md);
-    text-align: center;
   }
 
   .more {
@@ -306,7 +318,7 @@
     min-block-size: var(--target-min-desktop);
     padding: 0 var(--space-3);
     border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     background: var(--surface-overlay);
     color: var(--text);
     font: inherit;

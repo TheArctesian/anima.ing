@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef",
+    "path": "/2026",
+    "entries": [
+      {
+        "name": "Summer",
+        "path": "/2026/Summer",
+        "kind": "dir",
+        "bytes": 0
+      },
+      {
+        "name": "beach.jpg",
+        "path": "/2026/beach.jpg",
+        "kind": "file",
+        "bytes": 4182213
+      },
+      {
+        "name": "latest",
+        "path": "/2026/latest",
+        "kind": "symlink",
+        "bytes": 0
+      }
+    ],
+    "next": null
+  }
+}

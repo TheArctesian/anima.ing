@@ -34,8 +34,8 @@ function turned(size: Size): Size {
  * The layout with the trackpad under the display. A remote that is wider than it is high keeps its whole height and
  * grows until the trackpad is `PAD` high; its sides are then out of the screen, and the view follows the pointer to them.
  * Each remote grows at least until the screen takes `SCREEN_SHARE` of the pane, also when its whole height does not
- * then show. The growth stops at one CSS px for each remote pixel, as a fitted VNC display does (`displayScale` in
- * `../fit`); the screen keeps its share, and the display is in the middle of it.
+ * then show. The growth stops at one CSS px for each remote pixel, or at the scale it was given when that is larger
+ * (`displayScale` in `../fit`); the screen keeps its share, and the display is in the middle of it.
  */
 function padBelow(pane: Size, remote: Size, scale: number): TouchLayout {
   const least = pane.height * SCREEN_SHARE;

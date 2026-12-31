@@ -244,4 +244,12 @@
   .follow:disabled {
     opacity: var(--opacity-disabled);
   }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .workspace-files { overflow: auto; }
+    .file-actions { --code-control-dense: var(--target-min-touch); }
+
+    .entry,
+    .follow { min-block-size: var(--target-min-touch); }
+  }
 </style>

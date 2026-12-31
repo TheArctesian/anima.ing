@@ -1,12 +1,18 @@
+//! The integration tests of the hub.
+//! The release form of the whole schema needs the same limit as the crate (`src/lib.rs`).
+#![recursion_limit = "256"]
+
 mod acceptance;
 mod agent_usage;
 mod api_keys;
 mod bearer;
+mod bench;
 mod bots;
 mod browser;
 mod builds;
 mod catalogue;
 mod checks;
+mod cloud_servers;
 mod compute;
 mod containers;
 mod contract;
@@ -55,3 +61,4 @@ mod vpn;
 mod web_client;
 mod web_interfaces;
 mod wiring;
+mod workstreams;

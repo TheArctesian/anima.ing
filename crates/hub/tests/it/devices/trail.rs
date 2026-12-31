@@ -89,7 +89,7 @@ fixture_test! {
             "vnc": { "enabled": false, "port": 5900, "username": null },
             "macAddress": null, "metricsSource": "none",
             "transfer": { "upload": true, "download": true, "copy": true, "paste": true },
-            "sessionLimit": null,
+            "sessionLimit": null, "qualityPreset": "balanced",
         }));
     }
 
@@ -105,6 +105,23 @@ fixture_test! {
         let vars = json!({ "id": PVE_01, "input": { "sessionLimit": 0 } });
         let (_, audit) = traced(&pool, query, vars).await;
         assert_eq!(audit["change"], json!({ "sessionLimit": null }));
+    }
+
+    async fn ra_069_an_update_records_the_new_quality_preset(pool: PgPool) {
+        let query = "mutation($id: ID!, $input: UpdateDeviceInput!) { updateDevice(id: $id, input: $input) { qualityPreset } }";
+        let vars = json!({ "id": PVE_01, "input": { "qualityPreset": "LOW" } });
+        let (_, audit) = traced(&pool, query, vars).await;
+        assert_eq!(audit["change"], json!({ "qualityPreset": "low" }));
+    }
+
+    async fn a_changed_keep_awake_setting_is_recorded(pool: PgPool) {
+        let query = "mutation($id: ID!, $mode: KeepAwakeMode) { setDeviceKeepAwake(deviceId: $id, mode: $mode) { effective } }";
+        let vars = json!({ "id": PVE_01, "mode": "ON_MAINS" });
+        let (event, audit) = traced(&pool, query, vars).await;
+        assert_who_and_when(&event, &audit);
+        assert_eq!(event["message"], "Device pve-01 keep awake setting changed.");
+        assert_eq!((audit["action"].clone(), audit["target_id"].clone()), (json!("update"), json!(PVE_01)));
+        assert_eq!(audit["change"], json!({ "keepAwake": "on_mains" }));
     }
 
     async fn log_005_update_records_only_the_fields_that_were_sent(pool: PgPool) {

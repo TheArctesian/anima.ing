@@ -1,11 +1,23 @@
 //! The complete announcements and buffered points for one push.
 
+use std::sync::atomic::Ordering;
+
 use chrono::{DateTime, TimeDelta, Utc};
 
 use super::{Pusher, inventory};
-use daemon_core::wire::{Announcements, Batch, ContainerUsageBatch, DaemonBuild, Updater};
+use daemon_core::wire::{
+    Announcements, Batch, BatchMachineCheck, BatchOsUpdate, ContainerUsageBatch, DaemonBuild,
+    Updater,
+};
 
 const SAMPLE_AHEAD: TimeDelta = TimeDelta::seconds(60);
+
+/// What the image of Anima OS says of its updater and of its checks.
+#[derive(Default)]
+pub(super) struct OsReports {
+    pub(super) update: Option<BatchOsUpdate>,
+    pub(super) checks: Option<BatchMachineCheck>,
+}
 
 impl Pusher {
     pub(crate) fn runtime_target(&self) -> crate::runtime::HubTarget {
@@ -14,6 +26,8 @@ impl Pusher {
             device: self.device,
             origin: self.credential.hub.clone(),
             tokens: self.store.clone(),
+            #[cfg(unix)]
+            keeps_grok: self.keeps_grok.clone(),
         }
     }
 
@@ -78,8 +92,10 @@ impl Pusher {
     /// change, so that it does not sink the batches after it (K8 Section 4).
     pub(super) fn forget_malformed(&mut self, keep_inventory: bool) {
         self.clear_announcements(keep_inventory);
-        self.os_update = None;
+        self.os_reports = OsReports::default();
         self.usage.done();
+        // An older hub in place of the one that named Grok; its next answer says it again.
+        self.keeps_grok.store(false, Ordering::Relaxed);
         #[cfg(unix)]
         self.revised.drop_refused();
     }
@@ -91,6 +107,15 @@ impl Pusher {
             .is_none_or(|waiting| sample.at > waiting.at || waiting.at - sample.at > SAMPLE_AHEAD)
         {
             self.containers = Some(sample);
+        }
+    }
+
+    /// The two reports go in every batch, because the hub reads an absent one as "none". Only the
+    /// daemon of Anima OS sends them; from any other they are `MALFORMED`.
+    pub(super) fn include_os_reports(&self, batch: &mut Batch) {
+        if self.updater == Updater::AnimaOs {
+            batch.os_update.clone_from(&self.os_reports.update);
+            batch.machine_check.clone_from(&self.os_reports.checks);
         }
     }
 
@@ -113,7 +138,9 @@ impl Pusher {
         let announced = Announcements {
             agent_usage: self.usage.outgoing(),
             #[cfg(unix)]
-            agent_threads: self.thread_summaries.outgoing(self.marks.as_ref()),
+            agent_threads: self
+                .thread_summaries
+                .outgoing(self.marks.as_ref(), self.keeps_grok.load(Ordering::Relaxed)),
             ..self.announced.clone()
         };
         let mut batch = signed(
@@ -124,6 +151,7 @@ impl Pusher {
             ),
             self.updater,
         );
+        batch.keep_awake = self.keep_awake.member();
         if let Some(keys) = &self.keys {
             batch = batch.with_keys(keys.held());
         }
@@ -131,10 +159,7 @@ impl Pusher {
         if let Some(updates) = &self.updates {
             batch = batch.with_update(updates.member());
         }
-        // Only the daemon of Anima OS sends the report; from any other it is `MALFORMED`.
-        if self.updater == Updater::AnimaOs {
-            batch.os_update.clone_from(&self.os_update);
-        }
+        self.include_os_reports(&mut batch);
         #[cfg(unix)]
         {
             batch.session_references = self.revised.session_references.outgoing();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FileEntry } from './link/codec';
-import { fraction, joinPath, parentPath, saveName, sizeText, sortedEntries, timeText } from './paths';
+import { fraction, joinPath, parentPath, saveName, shownName, sizeText, sortedEntries, timeText } from './paths';
 
 describe('RA-032: joinPath', () => {
   it('joins a plain name to a directory with one slash', () => {
@@ -47,6 +47,18 @@ describe('RA-032: saveName', () => {
     ['name. . ', 'name'],
   ])('%j is saved as %j', (name, saved) => {
     expect(saveName(name)).toBe(saved);
+  });
+});
+
+describe('RA-032: shownName', () => {
+  it.each([
+    ['a\u202Etxt.exe', 'atxt.exe'],
+    ['\u2067report\u2069\u200E.pdf', 'report.pdf'],
+    ['\u202A\u202B\u202C\u202D\u200F\u061C\u2066\u2068name', 'name'],
+    ['قائمة.txt', 'قائمة.txt'],
+    ['zero\u200Bwidth\u0007', 'zero\u200Bwidth\u0007'],
+  ])('shows %j as %j', (name, shown) => {
+    expect(shownName(name)).toBe(shown);
   });
 });
 

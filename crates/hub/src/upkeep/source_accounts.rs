@@ -12,7 +12,11 @@ use anima_hub::{
         runs::{self, RUNS_EVERY, Running, Starter},
     },
     schema::Dependencies,
-    work::{checkout, projects},
+    work::{
+        checkout,
+        projects::{self, LivePulls},
+        workstreams::lead::waking::{WAKES_EVERY, Waking, wake_leads},
+    },
 };
 use ring::rand::{SecureRandom as _, SystemRandom};
 use tokio::task::JoinHandle;
@@ -25,15 +29,26 @@ fn os_random() -> Option<[u8; 16]> {
     Some(bytes)
 }
 
+/// The leads of the workstreams of this hub (WKS-012).
+fn waking(dependencies: &Dependencies) -> Waking {
+    Waking {
+        db: dependencies.pool.clone(),
+        bus: dependencies.bus.clone(),
+        clock: dependencies.clock.clone(),
+    }
+}
+
 /// The runs of the bots, with the facts of the nodes and the reads of GitHub of `scheduling`.
 fn bot_runs(dependencies: &Dependencies, scheduling: sources::Scheduling) -> JoinHandle<()> {
     let running = Running {
         pool: dependencies.pool.clone(),
         bus: dependencies.bus.clone(),
         link: dependencies.runner.clone(),
+        arrivals: dependencies.thread_arrivals.clone(),
         vault: dependencies.vault.clone(),
         forge: Arc::new(runs::Live { scheduling }),
         nodes: dependencies.bot_nodes.clone(),
+        leads: Arc::new(waking(dependencies)),
         clock: dependencies.clock.clone(),
         random: os_random,
     };
@@ -41,7 +56,7 @@ fn bot_runs(dependencies: &Dependencies, scheduling: sources::Scheduling) -> Joi
 }
 
 /// Starts each loop that reads through the source accounts.
-pub fn spawn(dependencies: &Dependencies) -> [JoinHandle<()>; 5] {
+pub fn spawn(dependencies: &Dependencies) -> [JoinHandle<()>; 6] {
     let (pool, bus, clock) = (&dependencies.pool, &dependencies.bus, &dependencies.clock);
     let scheduling = sources::Scheduling::new(
         (pool.clone(), bus.clone(), clock.clone()),
@@ -64,6 +79,11 @@ pub fn spawn(dependencies: &Dependencies) -> [JoinHandle<()>; 5] {
             EVENTS_EVERY,
         ),
         bot_runs(dependencies, scheduling.clone()),
+        wake_leads(
+            waking(dependencies),
+            Arc::new(LivePulls(scheduling.clone())),
+            WAKES_EVERY,
+        ),
         checkout::spawn(scheduling),
     ]
 }

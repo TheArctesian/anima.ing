@@ -15,7 +15,7 @@ use crate::{
 use super::super::{refusals, routes::DaemonState};
 use super::{
     ClientAddr,
-    remote_threads::{self, Holder},
+    remote_threads::{self, Holder, LaunchTools},
 };
 
 #[derive(Deserialize)]
@@ -30,6 +30,8 @@ pub(super) struct ThreadOffer {
     missing_tools: Vec<String>,
     #[serde(default)]
     native_profile: i16,
+    #[serde(default)]
+    lead_tools: bool,
     types: Vec<String>,
     kinds: Vec<String>,
 }
@@ -61,6 +63,8 @@ pub(super) struct ClaimDispatch {
     pub(super) private_output: bool,
     pub(super) policy: Option<jobs::ModelPolicy>,
     pub(super) negotiation: Negotiation,
+    pub(super) graphics: Option<jobs::GraphicsClaims>,
+    pub(super) tools: Option<remote_threads::Tools>,
 }
 
 pub(super) struct Negotiation {
@@ -89,6 +93,8 @@ async fn issue(
         private_output,
         policy,
         negotiation,
+        graphics,
+        tools,
     }: ClaimDispatch,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
@@ -100,6 +106,7 @@ async fn issue(
         return Err(Error::Refused("MALFORMED"));
     }
     let (mut tx, at) = holder.locked(state).await?;
+    let publish = graphics.map(|claims| claims.pending(holder.device, &base, state.clock.now()));
     let (configuration_v1, follow) = negotiation.confirm(&mut tx, holder.device).await?;
     let enabled = offer.enabled();
     if !restrict_source_image(&mut base, private_output) {
@@ -136,14 +143,48 @@ async fn issue(
         (Claimed::Model(work), _) => refusals::json(StatusCode::OK, &*work),
         (Claimed::Off, _) if !enabled => refusals::answer(RefusalCode::WorkOff),
         (Claimed::Nothing, Some((owner, launch, _))) => {
-            let thread = remote::claim(&mut tx, owner, launch, at).await?;
-            refusals::json(StatusCode::OK, &thread)
+            take(&mut tx, tools.as_ref(), (owner, launch), at).await?
         }
         _ => StatusCode::NO_CONTENT.into_response(),
     };
     let answer = review(&mut tx, &holder, (&base, &offer), answer).await?;
     tx.commit().await?;
+    // Only a committed claim sets the setting that the catalogue reads (K10 Section 4).
+    if let Some(publish) = publish {
+        publish();
+    }
     Ok(answer)
+}
+
+/// The answer that gives the launch to the computer. The launch of a lead whose workstream is gone is
+/// refused, and the computer never sees it (WKS-050).
+async fn take(
+    conn: &mut sqlx::PgConnection,
+    tools: Option<&remote_threads::Tools>,
+    (owner, launch): (remote::Owner, Uuid),
+    at: chrono::DateTime<chrono::Utc>,
+) -> Result<Response, Error> {
+    let given = given(conn, tools, launch).await?;
+    if given == LaunchTools::Gone {
+        remote::refuse_unclaimed(conn, (owner, launch)).await?;
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
+    let thread = remote::claim(conn, (owner, launch), given.word(), at).await?;
+    Ok(refusals::json(StatusCode::OK, &thread))
+}
+
+/// The tools that the hub gives to the thread of `launch`. A failure stops the claim, and the
+/// launch waits: a lead never starts with no tools.
+async fn given(
+    conn: &mut sqlx::PgConnection,
+    tools: Option<&remote_threads::Tools>,
+    launch: Uuid,
+) -> Result<LaunchTools, Error> {
+    let Some(tools) = tools else {
+        return Ok(LaunchTools::None);
+    };
+    let given = tools.of_launch(conn, launch).await;
+    given.map_err(|_logged| Error::Refused("UNAVAILABLE"))
 }
 
 impl Negotiation {
@@ -245,7 +286,12 @@ async fn offer_thread(
     remote::replace_targets(
         conn,
         owner,
-        (offered, offer.enabled(), &offer.thread_models),
+        (
+            offered,
+            offer.enabled(),
+            &offer.thread_models,
+            offer.lead_tools,
+        ),
         at,
     )
     .await?;

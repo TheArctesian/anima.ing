@@ -58,10 +58,10 @@ fn file_parts(found: FileRead) -> Result<(Option<github::File>, CodeFileContent,
         FileRead::Binary(file) => Ok((Some(file), CodeFileContent::Binary, None)),
         FileRead::TooLarge(file) => Ok((file, CodeFileContent::TooLarge, None)),
         FileRead::Directory => Err(wrong_kind("That path is a directory, not a file.")),
-        FileRead::Symlink => Err(wrong_kind(
+        FileRead::Symlink { .. } => Err(wrong_kind(
             "That path is a link the hub does not follow, not a file.",
         )),
-        FileRead::Submodule => Err(wrong_kind("That path is a submodule, not a file.")),
+        FileRead::Submodule { .. } => Err(wrong_kind("That path is a submodule, not a file.")),
     }
 }
 

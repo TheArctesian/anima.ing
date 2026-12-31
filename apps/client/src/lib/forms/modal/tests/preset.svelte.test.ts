@@ -36,6 +36,12 @@ function open(props: Record<string, unknown> = {}): { onClose: () => void; opene
   return { onClose, opener };
 }
 
+it.each([undefined, false, true])('MAT-003: compact reflow is opt-in (%s)', reflow => {
+  open({ reflow });
+  const frame = document.querySelector('[role="dialog"]')?.parentElement;
+  expect(frame?.hasAttribute('data-form-reflow')).toBe(reflow === true);
+});
+
 it.each([
   ['sm', '6'],
   ['md', '8'],

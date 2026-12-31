@@ -22,6 +22,7 @@ const SELF_RELOAD_CHECK_MS = 60 * 1000;
 export class WebBuild {
   /** The build the hub serves when it differs from this page's build. */
   offered = $state<string | null>(null);
+  #closedFor = $state<string | null>(null);
   readonly #ports: WebBuildPorts;
   #hiddenSince: number | null = null;
   #checking = false;
@@ -32,7 +33,12 @@ export class WebBuild {
   }
 
   get notice(): string | null {
-    return this.offered === null ? null : noticeText(this.offered);
+    return this.offered === null || this.offered === this.#closedFor ? null : noticeText(this.offered);
+  }
+
+  /** Hiding the offer leaves the idle reload safeguards unchanged. */
+  close(): void {
+    this.#closedFor = this.offered;
   }
 
   reload(): void {

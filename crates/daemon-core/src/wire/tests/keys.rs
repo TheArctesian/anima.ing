@@ -6,8 +6,9 @@ use zeroize::Zeroizing;
 
 use super::{assert_malformed, checked};
 use crate::wire::{
-    BatchKeys, FetchedKey, KeyValue, KeyVersion, MAX_KEYS, PushAccepted, ScreenSharingAsk,
-    VncOutcome, VncPassword, VncReport, is_key_name,
+    Batch, BatchKeepAwake, BatchKeys, FetchedKey, KeepAwakeMode, KeepAwakeState, KeyValue,
+    KeyVersion, MAX_KEYS, PushAccepted, ScreenSharingAsk, VncOutcome, VncPassword, VncReport,
+    is_key_name,
 };
 
 assert_not_impl_any!(KeyValue: Debug, Display, Clone, PartialEq);
@@ -138,4 +139,47 @@ proptest! {
             prop_assert!(text.as_bytes()[0].is_ascii_lowercase());
         }
     }
+}
+
+#[test]
+fn a_keep_awake_mode_that_cannot_be_read_keeps_the_rest_of_accepted() {
+    for (text, mode) in [
+        ("never", KeepAwakeMode::Never),
+        ("on_mains", KeepAwakeMode::OnMains),
+        ("always", KeepAwakeMode::Always),
+    ] {
+        let told = PushAccepted {
+            keep_awake: Some(mode),
+            ..PushAccepted::default()
+        };
+        let written = serde_json::to_value(&told).unwrap();
+        assert_eq!(written, serde_json::json!({ "keepAwake": text }));
+        let read: PushAccepted = serde_json::from_value(written).unwrap();
+        assert_eq!(read, told);
+    }
+    for member in [r#""sometimes""#, "7", "null", "{}"] {
+        let text = format!(r#"{{"keys":{{"current":[]}},"keepAwake":{member}}}"#);
+        let told: PushAccepted = serde_json::from_str(&text).unwrap();
+        assert_eq!(told.keep_awake, None, "{member}");
+        assert!(told.keys.is_some(), "{member}");
+    }
+}
+
+#[test]
+fn a_batch_hands_over_its_keep_awake_state_and_drops_one_it_cannot_read() {
+    let sent = |member: &str| {
+        let mut batch = serde_json::to_value(super::example()).unwrap();
+        batch["keepAwake"] = serde_json::from_str(member).unwrap();
+        serde_json::from_value::<Batch>(batch).unwrap().keep_awake
+    };
+    let held = BatchKeepAwake {
+        state: KeepAwakeState::HeldIdle,
+    };
+    assert_eq!(sent(r#"{"state":"held_idle"}"#), Some(held));
+    for later in [r#"{"state":"later"}"#, r#""held""#, "[]"] {
+        assert_eq!(sent(later), None, "{later}");
+    }
+    let accepted = checked(|batch| batch.keep_awake = Some(held)).unwrap();
+    assert_eq!(accepted.keep_awake, Some(KeepAwakeState::HeldIdle));
+    assert_eq!(checked(|_| {}).unwrap().keep_awake, None);
 }

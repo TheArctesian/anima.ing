@@ -2,6 +2,7 @@
 
 mod aliases;
 mod reads;
+mod speech;
 mod widening;
 
 use std::sync::atomic::{AtomicUsize, Ordering};

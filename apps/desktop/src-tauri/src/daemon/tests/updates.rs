@@ -260,6 +260,27 @@ fn hmd_055_a_new_copy_whose_unit_does_not_start_gives_way_to_the_copy_of_before(
 }
 
 #[test]
+fn hmd_055_a_sign_in_that_no_copy_can_use_is_its_own_error() {
+    // The status that `anima-daemon install` ends with when its stored sign-in does not read.
+    let (rig, old, _) = installed(OLD, NEW, "[ \"$1\" = install ] && exit 83; exit 0");
+
+    assert_eq!(update(&rig), Err(DaemonError::SignIn));
+
+    assert_eq!(copy_text(&rig), old, "the copy of before is back in place");
+}
+
+#[test]
+fn hmd_055_when_the_copy_of_before_does_not_start_either_the_error_says_so() {
+    let (rig, _, _) = installed(OLD, NEW, "[ \"$1\" = install ] && exit 1; exit 0");
+    let old = stand_in(&rig, "old", OLD, "exit 1");
+    write_program(&rig.installed(), &old);
+
+    assert_eq!(update(&rig), Err(DaemonError::Down));
+
+    assert_eq!(copy_text(&rig), old);
+}
+
+#[test]
 fn hmd_055_an_update_cut_between_its_renames_puts_the_copy_of_before_back_first() {
     let (rig, old, _) = installed(NEW, NEW, "exit 0");
     fs::rename(rig.installed(), previous(&rig.installed())).expect("moved aside");

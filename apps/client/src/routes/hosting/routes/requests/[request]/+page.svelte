@@ -86,7 +86,7 @@
   <section class="route-review" aria-labelledby={titleId}>
     <h2 id={titleId}>Private route request unavailable</h2>
     <p>Sign in to the Hub as the operator who owns the request.</p>
-    <FormButton onclick={() => { readRevision += 1; }}>Read again</FormButton>
+    <FormButton reflow onclick={() => { readRevision += 1; }}>Read again</FormButton>
   </section>
 {:else}
   {@const request = view.request}
@@ -123,7 +123,7 @@
             <label for={codeId}>Authenticator code</label>
             <Input id={codeId} type="text" autocomplete="one-time-code" inputmode="numeric" pattern={'[0-9]{6}'} maxlength={6} bind:value={code} required mono />
           </div>
-          <FormButton tone="primary" type="submit" {busy}>Approve pending route</FormButton>
+          <FormButton reflow tone="primary" type="submit" {busy}>Approve pending route</FormButton>
         </div>
       </form>
     {:else if request.state === 'EXPIRED'}
@@ -133,7 +133,7 @@
     {/if}
 
     {#if problem !== ''}
-      <p role="alert">{problem} <FormButton size="sm" onclick={() => { readRevision += 1; }}>Read again</FormButton></p>
+      <p role="alert">{problem} <FormButton reflow size="sm" onclick={() => { readRevision += 1; }}>Read again</FormButton></p>
     {/if}
     <footer>
       <span>Request <code>{request.id}</code></span>
@@ -141,3 +141,31 @@
     </footer>
   </section>
 {/if}
+
+<style>
+  .route-review [role='alert'] {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-2);
+    border-inline-start: var(--border-focus) solid var(--status-warning);
+    font-size: var(--text-sm);
+  }
+
+  @media (max-width: 767.98px) {
+    .route-review {
+      grid-template-columns: minmax(0, 1fr);
+      padding: var(--space-2);
+    }
+
+    .route-review a {
+      display: grid;
+      align-content: center;
+      min-block-size: var(--target-min-touch);
+    }
+  }
+
+  @container (max-width: 20rem) {
+    .route-review h2 { font-size: var(--text-lg); }
+  }
+</style>

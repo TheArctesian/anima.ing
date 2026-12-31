@@ -220,27 +220,30 @@ pre.wire { margin: 0; padding: var(--space-4); background: var(--surface-sunken)
           </div>
           <div class="main">
             <h2 class="page">Studio</h2>
-            <p class="muted">Agents on this device</p>
+            <p class="muted">Agents</p>
+            <p class="muted">Threads of an agent start here after you confirm its terms once.</p>
             <div class="card">
               <div class="row">
-                <div><strong>Claude Code</strong><div class="muted">installed, signed in (subscription)</div></div>
-                <span class="muted">needs confirmation</span>
+                <div><strong>Claude Code</strong> <span class="muted">Not confirmed</span><div class="muted">Restricted by its terms · <a href="#terms">Anthropic’s terms</a>, checked 29 Nov 2026</div></div>
+                <button class="btn" type="button">Confirm</button>
               </div>
               <div class="row">
-                <div><strong>Codex</strong><div class="muted">installed, signed in (subscription)</div></div>
-                <span class="muted">needs confirmation</span>
+                <div><strong>Codex</strong> <span class="muted">Confirmed</span><div class="muted">Restricted by its terms · <a href="#terms">OpenAI’s terms</a>, checked 29 Nov 2026</div></div>
+                <button class="btn" type="button">Withdraw</button>
               </div>
               <div class="row">
-                <div><strong>Grok</strong><div class="muted">installed, signed in</div></div>
-                <span class="muted">needs confirmation</span>
+                <div><strong>Grok</strong> <span class="muted">Not confirmed</span><div class="muted">Allowed by its terms · <a href="#terms">xAI’s terms</a>, checked 29 Nov 2026</div></div>
+                <button class="btn" type="button">Confirm</button>
               </div>
             </div>
             <div class="dialog" role="dialog" aria-labelledby="confirm-title">
               <h3 id="confirm-title">Use Claude Code on Studio?</h3>
-              <p>Anima.ing will start Claude Code on this device with the account signed in here. Please confirm that:</p>
+              <p>Anima.ing will start Claude Code on this device with the account signed in here.</p>
+              <p><strong>Your messages, attached files and what Claude Code reads on this device go to Anthropic.</strong></p>
+              <p>Please confirm that:</p>
               <ul>
-                <li>this is your own Claude account, and only you use it through Anima.ing;</li>
-                <li>you’ll use it within Anthropic’s terms for your plan. Claude plans are meant for one person’s ordinary use; for heavy or unattended runs, Anthropic recommends an API key.</li>
+                <li>This is your own Claude account, and only you use it through Anima.ing.</li>
+                <li>You’ll use it within Anthropic’s terms for your plan. Claude plans are meant for one person’s ordinary use; for heavy or unattended runs, Anthropic recommends an API key.</li>
               </ul>
               <p>Anima.ing shows the limits Claude Code reports. If you use reset credits, Anima.ing also reads Claude Code’s saved sign-in on this device to ask Anthropic for them; Anthropic’s terms restrict other apps from doing that. The sign-in stays on this device.</p>
               <p><a href="#terms">Anthropic’s terms (checked 29 Nov 2026)</a></p>
@@ -252,7 +255,7 @@ pre.wire { margin: 0; padding: var(--space-4); background: var(--surface-sunken)
           </div>
         </div>
       </div>
-      <figcaption>Frame 3. Device agent list and the one-time confirmation (THR-233, THR-234, BOT-024, BOT-038). Confirm and Not now each write an audit entry with no token and no email (LOG-007, THR-235). If the first thread starts with no confirmation, this same dialog opens. Proposed; OD-THR116 is open.</figcaption>
+      <figcaption>Frame 3. Device agent list and the one-time confirmation (THR-233, THR-234, BOT-024, BOT-038). Confirm and Not now each write an audit entry with no token and no email (LOG-007, THR-235). If the first thread starts with no confirmation, this same dialog opens. Built with task TH157.</figcaption>
     </figure>
 
     <figure>

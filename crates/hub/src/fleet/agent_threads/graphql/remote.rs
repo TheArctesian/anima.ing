@@ -19,7 +19,10 @@ use self::shape::{
     AgentThreadLaunchProgram, AgentThreadLaunchReceipt, AgentThreadStopKind,
     AgentThreadStopTargetInput,
 };
-use super::super::remote::{self, Caller, Error, Owner, Pair, Payload, Program, Start};
+use super::super::{
+    remote::{self, Caller, Error, Owner, Pair, Payload, Program, Start},
+    terms,
+};
 use crate::{
     api_errors::{internal, pool, schema_dependency},
     fleet::{
@@ -150,6 +153,16 @@ impl RemoteMutation {
             account: account(ctx)?,
             device: uuid(&input.device)?,
         };
+        let program = match input.program {
+            AgentThreadLaunchProgram::ClaudeCode => Program::ClaudeCode,
+            AgentThreadLaunchProgram::Codex => Program::Codex,
+        };
+        terms::graphql::admit(
+            ctx,
+            (owner.account, uuid(&input.launch)?),
+            (Some(owner.device.into()), program.into()),
+        )
+        .await?;
         let row = remote::start(
             pool(ctx)?,
             owner,
@@ -158,10 +171,7 @@ impl RemoteMutation {
                 pair: Pair {
                     project: uuid(&input.project.into())?,
                     folder: input.folder,
-                    program: match input.program {
-                        AgentThreadLaunchProgram::ClaudeCode => Program::ClaudeCode,
-                        AgentThreadLaunchProgram::Codex => Program::Codex,
-                    },
+                    program,
                 },
                 access: input.access,
                 shared_source: input

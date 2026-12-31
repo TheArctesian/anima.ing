@@ -168,6 +168,7 @@ impl Loads {
             settings: &settings,
             reserve_bytes: kept.reserve_bytes,
             keep: Some(kept.keep),
+            voice: false,
         };
         let Ok(mut on_node) = self.on_node(&ask, kept.keep, at) else {
             // A check of a load fails: the mark ends (Section 11.1).
@@ -204,7 +205,12 @@ impl Loads {
         let mut waiting = Vec::new();
         let mut failed = Vec::new();
         for (copy, kept) in &self.kept {
-            if !kept.displaced || !kept.keep.pinned || self.copies.contains_key(copy) {
+            // Voice control loads its own copy again.
+            if !kept.displaced
+                || !kept.keep.pinned
+                || self.copies.contains_key(copy)
+                || self.is_voice(*copy)
+            {
                 continue;
             }
             let Some(server) = kept.server.filter(|server| at.routers.contains_key(server)) else {
@@ -220,6 +226,7 @@ impl Loads {
                 settings: &settings,
                 reserve_bytes: kept.reserve_bytes,
                 keep: Some(kept.keep),
+                voice: false,
             };
             match self.on_node(&ask, kept.keep, at) {
                 Ok(on_node) => waiting.push(Displaced {

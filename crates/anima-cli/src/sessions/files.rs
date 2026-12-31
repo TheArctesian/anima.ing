@@ -69,6 +69,10 @@ pub fn describe(error: &FilesError, path: &str) -> Failure {
             message: format!("There is no such file or folder on the device: {path}."),
             hint: None,
         },
+        FilesError::Refused(codec::Refusal::NameNotAllowed) => Failure::Usage {
+            message: format!("Windows does not allow this name: {path}."),
+            hint: None,
+        },
         FilesError::Refused(codec::Refusal::Exists) => Failure::Conflict {
             message: format!(
                 "{path} already exists on the device; an upload never replaces a file."

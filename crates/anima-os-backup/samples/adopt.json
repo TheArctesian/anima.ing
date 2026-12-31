@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "place": {
+      "id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11",
+      "name": "Copies of attic",
+      "kind": "usb_drive",
+      "state": "ready",
+      "access": "read_only",
+      "drive": {
+        "fileSystem": "3f1c9a52-0b7e-4a55-9d0c-6e2f1b8a7d43",
+        "model": "Samsung T7",
+        "sizeBytes": 2000000000000,
+        "freeBytes": 1610000000000,
+        "seenAt": 1798514100
+      },
+      "recoveryKey": {
+        "state": "checked",
+        "checkedAt": 1798513200,
+        "pending": false
+      },
+      "addedAt": 1798513200,
+      "lastCopyAt": 1798427700,
+      "test": {
+        "state": "waiting",
+        "at": null,
+        "nextAt": null,
+        "things": []
+      },
+      "cleanup": {
+        "state": "scheduled",
+        "reason": null,
+        "lastAt": null,
+        "nextAt": null
+      },
+      "serverCanErase": true
+    },
+    "server": {
+      "name": "attic",
+      "copiedAt": 1798427790
+    },
+    "things": [
+      {
+        "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001",
+        "name": "Family photos",
+        "copies": 14,
+        "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef",
+        "at": 1798427700,
+        "bytes": 182000000000,
+        "complete": true
+      },
+      {
+        "thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002",
+        "name": null,
+        "copies": 1,
+        "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+        "at": 1798427700,
+        "bytes": null,
+        "complete": false
+      },
+      {
+        "thing": "server",
+        "name": "Server settings",
+        "copies": 14,
+        "copy": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4",
+        "at": 1798427700,
+        "bytes": 18211,
+        "complete": true
+      }
+    ]
+  }
+}

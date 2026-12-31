@@ -40,20 +40,20 @@ describe('applyChange', () => {
     expect(both.filter((each) => each.state === 'ask').map((each) => each.tool)).toEqual(['anima_check_update']);
   });
 
-  it('MCP-020: reset gives read tools allow and change tools off', () => {
+  it('MCP-020: reset allows every tool', () => {
     const everything = applyChange(FIXTURE_TOOLS, { type: 'bulk', state: 'ask' });
     const next = applyChange(everything, { type: 'reset' });
-    expect(next).toEqual(FIXTURE_TOOLS);
+    expect(next.every((each) => each.state === 'allow')).toBe(true);
   });
 });
 
 describe('confirmation', () => {
-  it('MCP-020: only allowing change tools in bulk asks first', () => {
+  it('MCP-020: allowing change tools in bulk and Reset ask first', () => {
     const [allow, ask, off, reset] = bulkActions().map((action) => action.change);
     expect(needsConfirmation(allow as McpChange)).toBe(true);
     expect(needsConfirmation(ask as McpChange)).toBe(false);
     expect(needsConfirmation(off as McpChange)).toBe(false);
-    expect(needsConfirmation(reset as McpChange)).toBe(false);
+    expect(needsConfirmation(reset as McpChange)).toBe(true);
     expect(needsConfirmation({ type: 'bulk', toolset: 'web', state: 'allow' })).toBe(true);
     expect(needsConfirmation({ type: 'bulk', kind: 'read', state: 'allow' })).toBe(false);
     expect(needsConfirmation({ type: 'choose', names: ['anima_check_update'], state: 'allow' })).toBe(false);
@@ -75,17 +75,19 @@ describe('describeChange', () => {
 });
 
 describe('changes from the default', () => {
-  it('MCP-019: counts the tools that are not in their default state, read tools by allow and change tools by off', () => {
-    expect(countChanged(FIXTURE_TOOLS)).toBe(0);
-    const next = applyChange(FIXTURE_TOOLS, { type: 'bulk', toolset: 'checks', state: 'ask' });
+  it('MCP-019: counts the tools that are not on allow, the default of each tool', () => {
+    const start = applyChange(FIXTURE_TOOLS, { type: 'reset' });
+    expect(countChanged(start)).toBe(0);
+    const next = applyChange(start, { type: 'bulk', toolset: 'checks', state: 'ask' });
     expect(countChanged(next)).toBe(2);
     expect(countChanged(applyChange(next, { type: 'reset' }))).toBe(0);
   });
 
   it('MCP-019: a group header adds the count only when it is above zero', () => {
-    const [devices] = groupTools(FIXTURE_TOOLS);
-    expect(groupLabel(devices as never)).toBe('Devices: 1 allow, 0 ask, 2 off');
-    const [changed] = groupTools(applyChange(FIXTURE_TOOLS, { type: 'choose', names: ['anima_device_create'], state: 'allow' }));
+    const start = applyChange(FIXTURE_TOOLS, { type: 'reset' });
+    const [devices] = groupTools(start);
+    expect(groupLabel(devices as never)).toBe('Devices: 3 allow, 0 ask, 0 off');
+    const [changed] = groupTools(applyChange(start, { type: 'choose', names: ['anima_device_create'], state: 'off' }));
     expect(groupLabel(changed as never)).toBe('Devices: 2 allow, 0 ask, 1 off; 1 changed from default');
   });
 });

@@ -1,5 +1,8 @@
 //! The list of the catalogue in the hub and the refusal of the install (task H38).
 
+mod deprecated;
+mod form;
+
 use catalogue::{
     Recipe,
     entry::{Kind, MachineTest, Mark, Protocol},

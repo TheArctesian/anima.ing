@@ -104,17 +104,17 @@
 
 /* Code fills the window beside Anima's bar edge to edge, its band at the top of the window, with no frame (02 section
    4; decision 1: the band starts at the inbox column's left edge). The page room of the root layout is left out. */
-:root main:has([data-code-page]) {
+:root main:has([data-code-page]:not([data-workspace][hidden] *)) {
   padding: 0;
   padding-block-end: var(--phone-bar-block-size, 0px);
 }
 
 @media (max-width: 767.98px) {
-  :root main:has([data-code-page]) {
+  :root main:has([data-code-page]:not([data-workspace][hidden] *)) {
     padding-block-end: var(--phone-bar-block-size);
   }
 }
 
-:root .pages:has([data-code-page]) {
+:root .pages:has([data-code-page]:not([data-workspace][hidden] *)) {
   padding-inline: 0;
 }

@@ -98,7 +98,7 @@
   The File surface of the right panel (report 05, Section 3): the sub-header with the breadcrumbs and the toolbar,
   the notices, then one viewer and the file explorer beside it. A page part: it reads nothing and saves nothing.
 -->
-<div class="file">
+<div class="file" class:source-only={sourceOnly}>
   {#if !attachment}
     <div class="subheader" class:sheet data-surface-subheader>
       <FileBreadcrumbs {project} {path} {trail} {host} {listing} {onbrowse} onretry={onbrowseretry} {onopen} {onnavigate} />
@@ -128,7 +128,7 @@
       {:else if viewer === 'markdown'}
         <MarkdownView text={ready?.text ?? ''} />
       {:else if viewer === 'source'}
-        <SourceView text={ready?.text ?? ''} {wrap} {line} {reveal} />
+        <SourceView {path} text={ready?.text ?? ''} {wrap} {line} {reveal} />
       {:else}
         <p class="plain">{unsupportedWords(known)}</p>
       {/if}
@@ -205,5 +205,10 @@
     color: var(--code-quiet-text);
     font-size: var(--code-text-body);
     text-align: center;
+  }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    /* Keep source lines reachable under the range form in a short stacked dock. */
+    .source-only { min-block-size: 9rem; }
   }
 </style>

@@ -1,7 +1,8 @@
-# `anima device wake`: which relay sent the Wake-on-LAN packet, and when.
+# `anima device wake`: which device sent the Wake-on-LAN packet, which way, and when (TRL-004).
 mutation DeviceWake($deviceId: ID!) {
   wakeDevice(deviceId: $deviceId) {
     sentAt
     relayName
+    route
   }
 }

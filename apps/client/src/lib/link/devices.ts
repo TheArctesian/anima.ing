@@ -1,5 +1,6 @@
 import type { DeviceLinkStatus } from '$lib/desktop/link/shell';
 import { parseHubAddress, type HubAddress, type HubError } from '$lib/hub/hub';
+import { formatBytes } from '$lib/metrics/units';
 import type { LinkDevice } from './api';
 
 /** How a device reaches the hub, in words (LNK-006). */
@@ -12,6 +13,13 @@ export function pathText(device: Pick<LinkDevice, 'path' | 'relay'>): string {
     case 'NONE':
       return 'Not yet connected';
   }
+}
+
+/** The bytes of a device since the hub link started (LNK-019); null when the hub does not count them. */
+export function trafficText(device: Pick<LinkDevice, 'sentBytes' | 'receivedBytes'>): string | null {
+  const { sentBytes, receivedBytes } = device;
+  if (sentBytes == null || receivedBytes == null) return null;
+  return `${formatBytes(sentBytes)} sent, ${formatBytes(receivedBytes)} received`;
 }
 
 /** A day and a time of day; a dash for a time the client cannot read. */

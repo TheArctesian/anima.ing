@@ -1,3 +1,4 @@
+import { parseCard, type CardOnFile } from '$lib/hosted/card/card';
 import { formatBytes } from '$lib/metrics/units';
 import { amountText, isCurrency, type Money } from './money';
 import { parseMonthly, type MonthlyUsage } from './monthly';
@@ -22,6 +23,10 @@ export interface AccountUsage {
   /** The monthly usage of the account (R-906, HM-T69); `null` from a pool that gives no `budget`, as with its budget switched off. */
   readonly monthly: MonthlyUsage | null;
   readonly owes: boolean;
+  /** The card on file (HM-T71); `null` when not known, as from an older site or through the door. */
+  readonly card: CardOnFile | null;
+  /** Bought in the iPhone or iPad app: Apple charges the plan (mobile plan M5-10). */
+  readonly throughApple: boolean;
 }
 
 export type UsageAnswer =
@@ -109,6 +114,8 @@ export function parseUsage(value: unknown, hubId?: string): AccountUsage | undef
     disk: { limitBytes: hub.limitBytes, usedBytes: hub.usedBytes },
     monthly: parseMonthly(value.budget),
     owes: value.owes === true,
+    card: parseCard(value.card),
+    throughApple: value.paid_through === 'apple',
   };
 }
 
@@ -144,12 +151,16 @@ function monthNames(month: string): readonly [string, string] {
 
 export const FURTHER_HUB = 'This hub draws on your monthly usage.';
 
+export const THROUGH_APPLE = 'Paid through Apple.';
+export const APPLE_BILLS = 'Apple charges your plan. Change or cancel it in the subscriptions of your Apple Account.';
+
 export const PAID_BY_ANOTHER = 'Another Anima.ing account pays for this hub.';
 
 /** How and when the account is billed: one invoice for each month, made after the month ends (the pool's monthly run). */
 export function billingText(usage: AccountUsage): string {
   if (!usage.plan.charged) return NOT_CHARGED;
   if (usage.paidByAnother) return PAID_BY_ANOTHER;
+  if (usage.throughApple) return APPLE_BILLS;
   const [month, next] = monthNames(usage.month);
   return `Billed once a month. The invoice for ${month} comes at the start of ${next}.`;
 }

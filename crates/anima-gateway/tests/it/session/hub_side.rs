@@ -16,6 +16,8 @@ pub(crate) struct HubSide<S> {
     stream: S,
     decoder: Decoder,
     waiting: std::collections::VecDeque<Instruction>,
+    /// The mimetypes of `video` in the handshake.
+    pub(crate) video: &'static [&'static str],
 }
 
 impl<S: AsyncRead + AsyncWrite + Unpin> HubSide<S> {
@@ -24,6 +26,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> HubSide<S> {
             stream,
             decoder: Decoder::new(),
             waiting: std::collections::VecDeque::new(),
+            video: &[],
         }
     }
 
@@ -105,6 +108,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> HubSide<S> {
             timezone: "UTC".to_owned(),
             name: "operator".to_owned(),
             audio: &[],
+            video: self.video,
             values,
         };
         let (mut handshake, select) = Handshake::new(protocol, params);
@@ -133,7 +137,15 @@ impl<S: AsyncRead + AsyncWrite + Unpin> HubSide<S> {
 }
 
 pub(crate) fn session(settings: Settings) -> (HubSide<DuplexStream>, JoinHandle<Ended>) {
-    let (hub, gateway) = duplex(1 << 20);
+    session_over(1 << 20, settings)
+}
+
+/// A session whose hub holds at most `pipe` bytes that it has not read.
+pub(crate) fn session_over(
+    pipe: usize,
+    settings: Settings,
+) -> (HubSide<DuplexStream>, JoinHandle<Ended>) {
+    let (hub, gateway) = duplex(pipe);
     let served = tokio::spawn(async move { serve(gateway, "$test", &settings).await });
     (HubSide::on(hub), served)
 }

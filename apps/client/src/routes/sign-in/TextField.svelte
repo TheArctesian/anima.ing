@@ -70,7 +70,7 @@
     block-size: var(--control-md);
     padding: 0 var(--space-3);
     border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     background: var(--surface-base);
     color: var(--text-tertiary);
   }

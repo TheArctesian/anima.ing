@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connectProtocols, panelPosition, warningLines, webInterfacesOf } from './actions';
+import { connectProtocols, panelPosition, raisedWarnings, warningLines, webInterfacesOf } from './actions';
 
 const KEY = { fingerprintSha256: 'SHA256:abc' };
 
@@ -21,12 +21,11 @@ describe('webInterfacesOf (WEB-003)', () => {
 });
 
 describe('warningLines (RA-020)', () => {
-  it('RA-020: each warning is a sentence, in the hub order', () => {
-    const lines = warningLines(['UNENCRYPTED_VNC', 'IGNORED_CERTIFICATE', 'RDP_SECURITY']);
-    expect(lines).toHaveLength(3);
-    expect(lines[0]).toContain('VNC');
-    expect(lines[1]).toContain('certificate');
-    expect(lines[2]).toContain('RDP');
+  it('RA-020: each warning but unencrypted VNC is a sentence, in the hub order', () => {
+    const lines = warningLines(raisedWarnings(['UNENCRYPTED_VNC', 'IGNORED_CERTIFICATE', 'RDP_SECURITY']));
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain('certificate');
+    expect(lines[1]).toContain('RDP');
   });
 });
 

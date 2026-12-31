@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "voice",
+  "description": "The main window on a Mac: voice control of this Mac (VOC-001 to VOC-005). Read its state, let macOS ask for the microphone, keep the speech model loaded, which takes only the identifier of a copy on this Mac, set the switch and one of three keys, and open one of two panes of System Settings. No command gives audio or words to the page. The bar of voice control (label `voice-bar`) is named by no capability, so it has no IPC.",
+  "webviews": ["main"],
+  "platforms": ["macOS"],
+  "permissions": [
+    "allow-voice-read",
+    "allow-voice-microphone-ask",
+    "allow-voice-speech-on",
+    "allow-voice-talk",
+    "allow-voice-settings-open"
+  ]
+}

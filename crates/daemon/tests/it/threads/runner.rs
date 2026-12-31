@@ -133,8 +133,9 @@ fn runner_home() -> tempfile::TempDir {
     home.expect("a folder")
 }
 
-// The runner authenticates its holder before listening. On macOS the two codesign calls
-// can each take five seconds. Leave room for the runner's first retry after a timeout.
+// The runner authenticates its holder before listening. On macOS a daemon that cannot tell in its
+// own process that it has no Developer ID makes two codesign calls of up to five seconds each.
+// Leave room for the runner's first retry after a timeout.
 const STARTUP: Duration = if cfg!(target_os = "macos") {
     Duration::from_secs(30)
 } else {

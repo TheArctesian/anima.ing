@@ -2,11 +2,21 @@
 let
   package = import ../../packages/session-package.nix { inherit pkgs workspaceRoot; };
   execution = import ../../packages/execution-package.nix { inherit pkgs workspaceRoot; };
+  # The two calls of a restart drain (AOS-046): `ps` gives the ids that run, and `inspect` gives the
+  # name, the restart policy and the label of each. The fixture container has the policy `no` and
+  # no label, so it holds a restart.
   docker = pkgs.writeShellScriptBin "docker" ''
-    test "$*" = "--config /etc/anima/docker-client --host unix:///run/docker.sock ps --quiet"
-    if [ -f /run/anima-maintenance-fixture-docker ]; then
-      ${pkgs.coreutils}/bin/cat /run/anima-maintenance-fixture-docker
-    fi
+    engine="--config /etc/anima/docker-client --host unix:///run/docker.sock"
+    case "$*" in
+      "$engine ps --quiet --no-trunc")
+        if [ -f /run/anima-maintenance-fixture-docker ]; then
+          ${pkgs.coreutils}/bin/cat /run/anima-maintenance-fixture-docker
+        fi ;;
+      "$engine inspect --format "*)
+        shift 7
+        for id in "$@"; do printf '%s\t/fixture\tno\t\n' "$id"; done ;;
+      *) exit 1 ;;
+    esac
   '';
   update = pkgs.writeShellScriptBin "anima-os-update" ''
     if [ "$1" = download ]; then ${pkgs.coreutils}/bin/sleep 2; fi
@@ -39,7 +49,7 @@ let
     send(child,'displays','displays')
     display=read(child)['value'][0]['name']
     send(child,'preview','rotate',dict(output=display,rotation='normal'))
-    assert read(child)['value']['revertSeconds']==15
+    preview=read(child); assert preview.get('value',{}).get('revertSeconds')==15, preview
     send(child,'keep','keep-rotation')
     assert read(child)['ok']
     assert json.load(open('/persist/display.json'))[display]=='normal'

@@ -16,7 +16,8 @@ const PARTS: &str = "query($id: String!) { catalogueEntry(id: $id) { class tier 
     origin { publisher read } reviewedBy reviewedOn streams { port protocols } \
     optionalParts { kind path on needsMachineSetting } digests } }";
 const PLACEMENT: &str = "query($id: String!) { catalogueEntry(id: $id) { \
-    needs { memoryMib diskGib gpu gpuMemoryMib } paidHosting { license allowed note read } } }";
+    needs { memoryMib diskGib gpu gpuMemoryMib } paidHosting { license allowed note read } \
+    signIn { kind variable service note } } }";
 const PROFILES: &str = "{ hardwareProfiles { name vendor pciVendor firmware graphicsPackages \
     reviewed notice } }";
 const CREATE_KEY: &str =
@@ -280,7 +281,7 @@ async fn aos_051_a_read_key_lists_the_three_hardware_profiles_with_their_facts(p
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn host_058_059_an_entry_gives_its_needs_and_its_licence_or_null(pool: PgPool) {
+async fn host_058_059_072_an_entry_gives_its_needs_its_licence_and_its_sign_in(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let answer = hub
         .post(Some(&token), PLACEMENT, json!({ "id": "dawarich" }))
@@ -293,6 +294,8 @@ async fn host_058_059_an_entry_gives_its_needs_and_its_licence_or_null(pool: PgP
     );
     assert_eq!(dawarich["paidHosting"]["license"], "AGPL-3.0");
     assert_eq!(dawarich["paidHosting"]["allowed"], true);
+    assert_eq!(dawarich["signIn"]["kind"], "FIXED_PASSWORD");
+    assert_eq!(dawarich["signIn"]["variable"], Value::Null);
     let answer = hub
         .post(Some(&token), PLACEMENT, json!({ "id": "radarr" }))
         .await;
@@ -302,5 +305,14 @@ async fn host_058_059_an_entry_gives_its_needs_and_its_licence_or_null(pool: PgP
         radarr["paidHosting"],
         Value::Null,
         "a generated entry has none"
+    );
+    let answer = hub
+        .post(Some(&token), PLACEMENT, json!({ "id": "qdrant" }))
+        .await;
+    let sign_in = &answer["data"]["catalogueEntry"]["signIn"];
+    assert_eq!(sign_in["kind"], "SHOWN_ONCE", "{answer}");
+    assert_eq!(
+        sign_in["variable"], "QDRANT_API_KEY",
+        "the value of shownOnce"
     );
 }

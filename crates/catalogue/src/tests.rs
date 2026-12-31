@@ -31,17 +31,20 @@ const ENTRY: &str = r#"{
   "documentation_url": "https://example.org/notes",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "notes",
         "image": "example/notes@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
         "tag": "1.2.3",
-        "resolved": "2026-11-20"
+        "resolved": "2026-11-20",
+        "platforms": ["linux/amd64", "linux/arm64"]
       }
     ],
     "marks": [],
     "volumes": [{ "volume": "notes", "copy": "sqlite" }],
     "generated": ["NOTES_SECRET"],
+    "sign_in": { "kind": "first-visit", "note": "The first account that signs up is the administrator." },
     "test": {
       "service": "notes",
       "port": 8080,

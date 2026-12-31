@@ -2,7 +2,13 @@
 
 mod agent_usage;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
+mod hosting;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod jobs;
+#[cfg(target_os = "linux")]
+pub(crate) use hosting::node::isolated::current as worker_current;
+#[cfg(target_os = "linux")]
+pub use hosting::node::isolated::worker as hosting_worker;
 mod link_wait;
 #[cfg(target_os = "linux")]
 mod managed_code;
@@ -22,6 +28,8 @@ mod sign_ins;
 #[cfg(target_os = "linux")]
 mod source_work;
 mod storage;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod test_builders;
 pub(crate) mod thread_content;
 #[cfg(unix)]
 pub(crate) mod thread_sync;
@@ -29,21 +37,20 @@ mod token_wait;
 #[cfg(target_os = "linux")]
 mod workspaces;
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::{path::PathBuf, sync::Arc};
 
 use chrono::Utc;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, sleep_until};
 use uuid::Uuid;
 
-use std::path::PathBuf;
-
 use crate::config::home::{Home, HomeError};
+pub(crate) use crate::hub::HubTarget;
 use crate::hub::{HubClient, HubError, TIMEOUT};
+use crate::keep_awake::{self, Exchange};
 use crate::keys::{keeper::Keeper, store::KeyStore};
-use crate::push::pacing::RHYTHM;
-use crate::push::{Event, Pusher};
+use crate::push::{Event, Pusher, pacing::RHYTHM};
 use crate::readers::Platform;
 use crate::report;
 #[cfg(target_os = "linux")]
@@ -51,27 +58,6 @@ use crate::screen_sharing::{Host, ScreenSharing};
 use crate::token_store::{Credential, TokenStore, TokenStoreError};
 use agent_usage::{count, counting};
 use link_wait::LinkWatch;
-
-/// One enrolled hub destination, shared by independent publishing and command tasks.
-#[derive(Clone)]
-pub(crate) struct HubTarget {
-    pub(crate) hub: Arc<HubClient>,
-    pub(crate) device: Uuid,
-    pub(crate) origin: crate::config::origin::Origin,
-    pub(crate) tokens: TokenStore,
-}
-
-impl HubTarget {
-    /// The token of this hub, while it is not expired; `None` when it cannot be read.
-    pub(crate) async fn credential(&self) -> Option<Credential> {
-        let tokens = self.tokens.clone();
-        let credential = tokio::task::spawn_blocking(move || tokens.load())
-            .await
-            .ok()?
-            .ok()??;
-        (credential.hub == self.origin && credential.expires_at > Utc::now()).then_some(credential)
-    }
-}
 
 /// Far more than a slow push can build up.
 const CHANNEL_ROOM: usize = 64;
@@ -132,6 +118,8 @@ pub async fn run(
         }
     };
     let (pusher, device, link) = prepare(home, credential).await?;
+    let awake = Exchange::default();
+    let pusher = pusher.with_keep_awake(awake.clone());
     let (sender, receiver) = mpsc::channel(CHANNEL_ROOM);
     let refusal_ends = hosted_hub.is_some();
     #[cfg(target_os = "linux")]
@@ -147,6 +135,7 @@ pub async fn run(
     ));
     let source = sampling::source(hosted_hub);
     let mut sharing = shared_tasks(home, &sender, &pusher);
+    keep_awake::begin(&mut sharing, awake, refusal_ends);
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     let mut managed = managed_tasks(home, pusher.runtime_target());
     let mut sampling = tokio::spawn(sampling::sample(source, sender));
@@ -229,15 +218,20 @@ fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
     tasks.spawn(workspaces::run(home.clone(), target.clone()));
     tasks.spawn(workspaces::handoffs::run(target.clone()));
     tasks.spawn(source_work::run(home.clone(), target.clone()));
+    tasks.spawn(hosting::run(home.clone(), target.clone()));
     tasks.spawn(jobs::run(home.clone(), target.clone()));
     tasks.spawn(managed_transcripts::run(home.clone(), target));
     tasks
 }
 
-/// The tasks of a Mac that take work of the hub: the native jobs (task W4-mac).
+/// The tasks of a Mac that take work of the hub: the native jobs (task W4-mac) and the container
+/// work (task H62).
 #[cfg(target_os = "macos")]
 fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
     let mut tasks = tokio::task::JoinSet::new();
+    #[cfg(target_arch = "aarch64")]
+    tasks.spawn(test_builders::run(home.clone(), target.clone()));
+    tasks.spawn(hosting::run(home.clone(), target.clone()));
     tasks.spawn(jobs::run(home.clone(), target));
     tasks
 }

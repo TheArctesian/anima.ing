@@ -39,7 +39,7 @@
 <section class="cloud" aria-label="Run in the cloud">
   <div class="head">
     <h4>Run in the cloud</h4>
-    <FormButton size="sm" tone="ghost" disabled={checking} onclick={() => void check()}>Refresh</FormButton>
+    <FormButton size="sm" tone="ghost" busy={checking} onclick={() => void check()}>Refresh</FormButton>
   </div>
   <p class="why" role="status">
     {#if checking}Checking cloud places…{:else if message}{message}{:else if placed?.groups.length === 0}No cloud place can take this application.{/if}
@@ -69,7 +69,13 @@
 </section>
 
 <style>
-  .cloud { display: grid; gap: var(--space-2); min-inline-size: 0; }
+  .cloud {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    /* The catalogue inspector clips both edges of focus outlines. */
+    padding-inline: calc(2 * var(--border-focus));
+  }
   .head, .order { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
   .order { justify-content: flex-start; }
   h4, h5, p { margin: 0; }

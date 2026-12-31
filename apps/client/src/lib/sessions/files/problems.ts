@@ -7,6 +7,7 @@ const REFUSALS: Readonly<Record<Refusal, string>> = {
   EXISTS: 'A file with this name exists. Anima.ing never replaces a file.',
   NOT_FOUND: 'The device has no file or folder there.',
   DENIED: 'The device did not allow that.',
+  NAME_NOT_ALLOWED: 'Windows does not allow this name.',
 };
 
 /** The hub's own words are never shown (LOG-007). */

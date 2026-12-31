@@ -80,11 +80,19 @@
               >
                 {#if curve === 'smooth'}
                   {#each plot.bands as points, band (band)}<path class="band" d={bandPath(points)} />{/each}
-                  {#each plot.lines as points, run (run)}<path class="line" d={linePath(points)} />{/each}
                 {:else}
                   {#each plot.bands as points, band (band)}<polygon {points} />{/each}
-                  {#each plot.lines as points, run (run)}<polyline {points} />{/each}
                 {/if}
+                {#each plot.lines as points, run (run)}
+                  {#if !points.includes(' ')}
+                    <!-- A single pair has no segment to paint. A round cap marks the reading without spanning the gap. -->
+                    <path class="sample" d="M{points}h0" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                  {:else if curve === 'smooth'}
+                    <path class="line" d={linePath(points)} />
+                  {:else}
+                    <polyline {points} />
+                  {/if}
+                {/each}
               </g>
             {/each}
           </g>
@@ -116,6 +124,11 @@
     inline-size: 100%;
     block-size: 100%;
     overflow: hidden;
+  }
+
+  .sample {
+    stroke: var(--series);
+    stroke-width: var(--space-1);
   }
 
   polyline,

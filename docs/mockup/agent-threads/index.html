@@ -388,12 +388,15 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .thead h2 { font-size: var(--t-xl); font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v2 .thead .facts { display: flex; gap: var(--space-3); font-size: var(--t-sm); color: var(--text-secondary); flex-wrap: wrap; }
 .v2 .timeline { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-6) var(--space-8); display: flex; flex-direction: column; gap: var(--space-4); max-width: 880px; width: 100%; }
+.v2 .earlier { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-1) 0; border: 0; background: none; color: var(--text-quiet); font-size: var(--t-xs); cursor: pointer; }
+.v2 .earlier:hover { color: var(--text); }
+.v2 .earlier .rule { flex: 1; height: var(--border-thin); background: var(--border-subtle); }
 .v2 .you { align-self: flex-end; max-width: 78%; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-raised); }
 .v2 .you .at { display: block; margin-top: var(--space-1); font-size: var(--t-xs); color: var(--text-tertiary); text-align: right; }
 .v2 .reply { line-height: 1.6; }
 .v2 .reply code, .v2 .call code { font-family: var(--font-mono); font-size: var(--t-sm); }
 .v2 .reason { display: flex; align-items: center; gap: var(--space-2); font-size: var(--t-sm); color: var(--text-tertiary); }
-.v2 .calls { display: flex; flex-direction: column; border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
+.v2 .calls { display: flex; flex-direction: column; border: var(--border-thin) solid var(--border-subtle); border-radius: 12px; overflow: hidden; }
 .v2 .call { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-md); padding: 0 var(--space-3); font-size: var(--t-sm); border-top: var(--border-thin) solid var(--border-subtle); }
 .v2 .call:first-child { border-top: 0; }
 .v2 .call .k { width: 64px; flex: none; color: var(--text-secondary); }
@@ -429,13 +432,41 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .btn.ghost.danger { color: var(--danger); }
 .later { outline: 2px dashed #7E838C; outline-offset: 6px; }
 
+/* A local question and its retained selections after a refusal (THR-030). */
+.v2 .question-card {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.v2 .question-card fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.v2 .question-card label { display: inline-flex; gap: var(--space-1); align-items: center; min-height: var(--control-sm); }
+.v2 .question-card input { accent-color: var(--accent); }
+.v2 .question-card [role="alert"] { color: var(--status-down-text); font-size: var(--t-sm); }
+@media (any-pointer: coarse), (width < 40rem) {
+  .v2 .question-card { --control-sm: var(--target-min-touch); }
+}
+
 /* Inline approval context (THR-216). */
 .v2.approval-detail { box-sizing: border-box; width: min(100%, calc(var(--space-16) * 10)); padding: var(--space-4); }
 .v2 .approval-fragment { display: grid; flex: 1; min-width: 0; gap: var(--space-2); padding-inline-start: var(--space-6); }
 .v2 .approval-fragment .kv { margin: 0; gap: var(--space-1) var(--space-2); }
 .v2 .approval-fragment dd { margin: 0; overflow-wrap: anywhere; }
 .v2 .approval-fragment pre { margin: 0; max-block-size: 10rem; overflow-y: auto; font: inherit; font-family: var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.v2 .approval-fragment pre { background: var(--surface-sunken); }
+.v2 .approval-fragment pre span { display: inline-block; min-inline-size: 100%; box-sizing: border-box; padding-inline: var(--space-2); vertical-align: top; }
+.v2 .approval-fragment .filename { color: var(--text-secondary); }
+.v2 .approval-fragment .hunk { color: color-mix(in srgb, var(--accent), var(--text)); background: var(--accent-tint); }
+.v2 .approval-fragment .removed { color: var(--status-down-text); background: var(--status-down-tint); box-shadow: inset var(--border-focus) 0 var(--status-down); }
+.v2 .approval-fragment .added { color: var(--status-up-text); background: var(--status-up-tint); box-shadow: inset var(--border-focus) 0 var(--status-up); }
 .v2 .approval-fragment .btn.ghost { justify-self: start; }
+@media (any-pointer: coarse), (width < 40rem) {
+  .v2 .approval-fragment .btn { min-height: 44px; min-width: 44px; }
+  .v2 .approval-fragment .answers .waiting { flex-basis: 100%; }
+}
 .v2 .approval-fragment .answers { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .v2 .approval-fragment .waiting { color: var(--status-degraded-text); font-size: var(--t-sm); }
 
@@ -519,11 +550,27 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   .side-fork .fork-frame + .fork-frame { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
 }
 
-.find-sample .timeline { position: relative; min-height: 13rem; }
+.find-sample .timeline { min-height: 13rem; }
+.v2 .return-pill {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+  margin: var(--space-2) auto;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-thin) solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: var(--t-sm);
+}
+@media (any-pointer: coarse), (width < 40rem) {
+  .v2 .return-pill { min-height: 44px; }
+  #chat-summary-review button.btn { min-inline-size: 44px; min-block-size: 44px; }
+}
 .find-sample .search-box {
-  position: absolute;
-  top: .75rem;
-  right: .75rem;
+  flex: none;
+  margin: .75rem .75rem 0 auto;
   width: min(17.5rem, calc(100% - 1.5rem));
 }
 .find-sample .search-row {
@@ -550,7 +597,20 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   padding: .25rem .45rem;
   background: #252a30;
 }
-.find-sample mark { background: #da907c; color: #191b1f; }
+.find-sample mark { background: #d2917c; color: #1b1d21; }
+@media (any-pointer: coarse), (width < 40rem) {
+  #plain-chat-conversation .chat-header button.btn {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+#workspace-files-preview details { padding-inline: var(--space-3); }
+#workspace-files-preview details label { display: grid; gap: var(--space-1); }
+#workspace-files-preview details .change-bar { padding-inline: 0; align-items: end; }
+@media (any-pointer: coarse), (width < 40rem) {
+  #workspace-files-preview summary { line-height: var(--target-min-touch); }
+  #workspace-files-preview .btn { min-height: var(--target-min-touch); min-width: var(--target-min-touch); }
+}
 </style>
 </head>
 <body>
@@ -594,7 +654,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       </div>
       <div class="timeline">
         <p class="sec">12 earlier entries are not shown.</p>
-        <button class="btn sm" type="button" style="align-self: flex-start">Load earlier turns</button>
+        <button class="earlier" type="button"><span class="rule" aria-hidden="true"></span><span>Load earlier turns</span><span class="rule" aria-hidden="true"></span></button>
         <div class="you">The sign-in test fails about one time in five on Linux. Find out why and fix it.<span class="at">10:02</span></div>
         <div class="reason"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>Reasoning, 14 s</div>
         <div class="calls">
@@ -839,7 +899,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </figure>
 <section aria-label="Grok model picker" style="margin:2rem;padding:2rem;border:1px solid currentColor">
 <h2>Code: Grok (TH119)</h2>
-<p>The provider rail offers Claude Code, Codex and Grok.</p>
+<p>The provider rail offers Claude Code, Codex and Grok. The focus ring follows keyboard selection from search into the reasoning levels.</p>
 <div style="display:flex;gap:3rem"><div><h3>Grok</h3><ul><li>Grok default</li><li>Grok 4.7</li><li>Grok 4.7 Fast</li><li>Grok 4.6</li><li>Grok 4.5</li></ul></div>
 <div><h3>Reasoning</h3><ul><li>Low</li><li>Medium</li><li>High</li><li>Extra High</li></ul><p>Only levels reported by the selected model appear.</p></div></div>
 <p>Permissions: Ask or Full access. Change permissions by starting a new thread.</p>
@@ -891,21 +951,21 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </dl>
     <span class="note">Claude Code</span>
     <span class="note">Patch</span>
-    <pre id="approval-patch" tabindex="0" aria-label="Patch">--- a/example.txt
-+++ b/example.txt
-@@ -1,11 +1,11 @@
--Old option
-+New option
-+cfg⟦U+202E⟧txt
- Context line 1
- Context line 2
- Context line 3
- Context line 4
- Context line 5
- Context line 6
- Context line 7
- Context line 8
- Final line</pre>
+    <pre id="approval-patch" tabindex="0" aria-label="Patch"><span class="filename">--- a/example.txt</span>
+<span class="filename">+++ b/example.txt</span>
+<span class="hunk">@@ -1,11 +1,11 @@</span>
+<span class="removed">-Old option</span>
+<span class="added">+New option</span>
+<span class="added">+cfg⟦U+202E⟧txt</span>
+<span> Context line 1</span>
+<span> Context line 2</span>
+<span> Context line 3</span>
+<span> Context line 4</span>
+<span> Context line 5</span>
+<span> Context line 6</span>
+<span> Context line 7</span>
+<span> Context line 8</span>
+<span> Final line</span></pre>
     <button class="btn sm ghost" type="button" aria-expanded="true" aria-controls="approval-patch">Show less</button>
     <div class="answers">
       <span class="waiting">Waiting for approval</span>
@@ -916,6 +976,33 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </section>
 </div>
 <figcaption>Frame 7. An expanded file approval (TC3, THR-216, R-553). The patch scrolls inside its detail area. A hidden mark is rendered as its Unicode code point. Approve and Decline sit below it. When a command, input or patch exceeds 12 lines or 600 characters, the row first shows a preview with Show more.</figcaption>
+</figure>
+
+<figure id="question-retry">
+<div class="v2 approval-detail" data-theme="dark">
+  <section class="question-card" aria-label="Request">
+    <b>Codex asks a question</b>
+    <code class="mono">Release notes</code>
+    <fieldset>
+      <legend>Who will read the notes?</legend>
+      <label><input type="radio" name="audience">Developers</label>
+      <label><input type="radio" name="audience" checked>Everyone</label>
+    </fieldset>
+    <fieldset>
+      <legend>Which sections should I include?</legend>
+      <label><input type="checkbox" checked>Features</label>
+      <label><input type="checkbox" checked>Fixes</label>
+      <label><input type="checkbox">Migration</label>
+    </fieldset>
+    <span class="note">In release, on this computer. The answer goes to the program on this computer only.</span>
+    <span role="alert">The program did not answer.</span>
+    <div>
+      <button class="btn sm primary" type="button">Send the answers</button>
+      <button class="btn sm" type="button">Decline</button>
+    </div>
+  </section>
+</div>
+<figcaption>When a program does not answer, the question keeps the selected options for another attempt. While the request is pending, the selections remain visible and locked.</figcaption>
 </figure>
 
 <figure id="worktree-terminal">
@@ -1127,6 +1214,15 @@ $ </pre>
       </div>
       <section class="changes" aria-label="Workspace files">
         <div class="change-bar"><button class="btn sm" type="button" aria-label="Back to files">←</button><button class="btn sm" type="button" aria-pressed="false">Follow Claude Code</button><button class="btn sm" type="button">Jump to live</button></div>
+        <details open>
+          <summary>Add file lines to draft</summary>
+          <div class="change-bar">
+            <label>First line <input class="btn sm" type="number" min="1" max="2" value="2"></label>
+            <label>Last line <input class="btn sm" type="number" min="1" max="2" value="1"></label>
+            <button class="btn sm" type="button">Add lines</button>
+          </div>
+          <p role="status">Enter a valid range of lines.</p>
+        </details>
         <div class="change-bar"><code>example / src / sign-in.test.ts</code><span class="sec">Read-only file preview</span></div>
         <pre class="out"><code>await expect(continueButton).toBeEnabled();
 await continueButton.click();</code></pre>
@@ -1134,7 +1230,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Go to file in the command palette and its shortcut open Files with the search field focused. Selecting a file shows bounded source text and pauses Follow. Claude Code supplies successful file operations. Codex supplies completed file edits. The frame shows the Claude Code button. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer.</figcaption>
+<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Go to file in the command palette and its shortcut open Files with the search field focused. Selecting a file shows bounded source text and pauses Follow. Claude Code supplies successful file operations. Codex supplies completed file edits. The frame shows the Claude Code button. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer. On touch screens, file rows, search, retry and range controls have at least 44px of height. The stacked preview reserves extra room for source lines while range controls are available. Editing either line clears the previous status. Try again retries the same path after a failed read.</figcaption>
 </figure>
 
 <figure id="side-chat-workspace">
@@ -1173,7 +1269,7 @@ await continueButton.click();</code></pre>
     <button class="btn sm" type="button">Add to parent draft</button>
   </section>
 </div>
-<figcaption>Preview a completed Side Chat reply before adding its text to the parent’s unsent draft.</figcaption>
+<figcaption>Preview a completed Side Chat reply before adding its text to the parent’s unsent draft. In a short stacked pane, place the preview heading beside the source title so both buttons fit below a short reply. Longer quotes scroll within the pane.</figcaption>
 </figure>
 
 <figure id="local-preview-fallback">
@@ -1243,7 +1339,7 @@ await continueButton.click();</code></pre>
     </section>
   </div>
 </div>
-<figcaption>Visual replies (TH151). The gallery opens beside the conversation at wide widths and below it at narrow widths. Its thumbnail strip selects the enlarged image. Charts and dependency diagrams use the same inspector placement. The chart can add selected points to the draft, and the diagram keeps its zoom controls and text source.</figcaption>
+<figcaption>Visual replies (TH151). The gallery opens beside the conversation at wide widths and below it at narrow widths. Its thumbnail strip selects the enlarged image. Charts and dependency diagrams use the same inspector placement. The chart leaves room at both edges for the focus ring. It can add selected points to the draft, and the diagram keeps its zoom controls and text source.</figcaption>
 </figure>
 
 <figure id="side-chat-lineage">
@@ -1291,23 +1387,24 @@ await continueButton.click();</code></pre>
     <div class="thead">
       <div class="row1"><h2>Searchable conversation</h2><button class="btn sm" type="button" aria-label="Find in thread" aria-pressed="true">Find</button></div>
     </div>
-    <div class="timeline">
-      <div class="search-box">
-        <div class="search-row" role="search" aria-label="Find in thread">
-          <input type="search" aria-label="Find in thread" value="MARKER (ONE)" readonly>
-          <span>1/2</span>
-          <button class="btn sm ghost" type="button" aria-label="Previous match">⌃</button>
-          <button class="btn sm ghost" type="button" aria-label="Next match">⌄</button>
-          <button class="btn sm ghost" type="button" aria-label="Close find">×</button>
-        </div>
-        <small>Searches visible text in loaded turns.</small>
+    <div class="search-box">
+      <div class="search-row" role="search" aria-label="Find in thread">
+        <input type="search" aria-label="Find in thread" value="MARKER (ONE)" readonly>
+        <span>1/2</span>
+        <button class="btn sm ghost" type="button" aria-label="Previous match">⌃</button>
+        <button class="btn sm ghost" type="button" aria-label="Next match">⌄</button>
+        <button class="btn sm ghost" type="button" aria-label="Close find">×</button>
       </div>
+      <small>Searches visible text in loaded turns.</small>
+    </div>
+    <div class="timeline">
       <p>Earlier build log</p>
       <p><mark>Marker (one)</mark></p>
     </div>
+    <button type="button" class="return-pill">↓ Scroll to end</button>
   </section>
 </div>
-<figcaption>Find in thread (TH49). The search box opens at the end of the transcript. Enter advances, Shift+Enter goes back, and Escape closes it. The selected match is highlighted. The search covers visible text in loaded turns.</figcaption>
+<figcaption>Find in thread (TH49). The search box sits above the transcript so the first match stays visible. Enter advances, Shift+Enter goes back, and Escape closes it. The selected match is highlighted. The search covers visible text in loaded turns.</figcaption>
 </figure>
 <figure id="open-pull-request-page">
 <div class="v2 side-fork" data-theme="dark">
@@ -1430,41 +1527,66 @@ await continueButton.click();</code></pre>
       <p>Compact before switching if this conversation already uses 80% of the new context window.</p>
     </div>
   </section>
-  <section id="plain-chat-conversation" class="fork-frame" aria-label="Plain model Chat">
-    <header class="fork-band"><h2>Chat</h2></header>
-    <div class="fork-conversation" style="padding:var(--space-4)">
-      <aside aria-label="Conversations">
-        <button class="btn sm">New chat</button> <input type="search" aria-label="Search conversations" placeholder="Search all chats">
-        <p><button class="btn sm">Computer specifications</button> <button class="btn sm">Pin</button> <button class="btn sm">Archive</button></p>
-      </aside>
-      <div class="reply" style="background:var(--surface-raised);border:var(--border-thin) solid var(--border-subtle);border-radius:var(--radius-lg)">
-        <h3 style="margin:0;padding:var(--space-3)">Computer</h3>
-        <dl style="display:grid;grid-template-columns:1fr 2fr;margin:0;padding:var(--space-2) var(--space-3);border-block-start:var(--border-thin) solid var(--border-subtle)">
-          <dt style="color:var(--text-secondary)">Memory</dt><dd style="margin:0">16 GB</dd>
-        </dl>
-      </div>
-      <p role="status">Preparing the model. The first start can take several minutes.</p>
-      <details><summary>Reply statistics</summary>First text · Elapsed time · Estimated tokens per second · Context window</details>
-      <details><summary>Review conversation summary</summary><p>The full chat stays here.</p><button class="btn sm">Cancel</button> <button class="btn sm">Use summary</button></details>
-      <form aria-label="Chat composer" style="display:grid; gap:var(--space-2); margin-block-start:var(--space-4)">
-        <button type="button" class="btn sm">Attach files</button>
-        <details><summary>Share chat with another model?</summary>
-          <button class="btn sm">Cancel</button> <button class="btn sm">Share and send</button>
-        </details>
-        <details><summary>Chat settings</summary><label>System prompt <textarea></textarea></label><label>Temperature <select><option>Default</option><option>0.7</option></select></label></details>
-        <div style="display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center">
-          <button class="btn sm" type="button">Model · @ollama/lab/qwen:7b</button>
-          <button class="btn sm" type="button">Refresh models</button>
-          <button class="btn sm ghost" type="button" style="margin-inline-start:auto">Clear chat</button>
+  <section id="plain-chat-conversation" class="fork-frame" aria-label="Plain model Chat" style="display:grid; grid-template-columns:16rem 1fr">
+    <aside aria-label="Conversations" style="padding:var(--space-2); border-inline-end:var(--border-thin) solid var(--border-subtle)">
+      <button class="btn sm ghost">New chat</button>
+      <p><input type="search" aria-label="Search conversations" placeholder="Search all chats"> <button class="btn sm ghost" aria-label="Filter chats">≡</button></p>
+      <h3>Today</h3>
+      <p><button class="btn sm ghost">Computer specifications</button> <button class="btn sm ghost" aria-label="Options for Computer specifications">⋯</button></p>
+    </aside>
+    <div>
+      <header class="fork-band chat-header">
+        <h2>Computer specifications</h2>
+        <span class="note">Cloud · Anthropic</span>
+        <button class="btn sm ghost" aria-label="Chat options">⋯</button>
+      </header>
+      <div class="fork-conversation" style="padding:var(--space-4)">
+        <p style="margin-inline-start:auto; inline-size:fit-content; padding:var(--space-3); border-radius:var(--space-4); background:var(--surface-raised)">What is in this computer?</p>
+        <div class="reply" style="background:var(--surface-raised);border:var(--border-thin) solid var(--border-subtle);border-radius:var(--radius-lg)">
+          <h3 style="margin:0;padding:var(--space-3)">Computer</h3>
+          <dl style="display:grid;grid-template-columns:1fr 2fr;margin:0;padding:var(--space-2) var(--space-3);border-block-start:var(--border-thin) solid var(--border-subtle)">
+            <dt style="color:var(--text-secondary)">Memory</dt><dd style="margin:0">16 GB</dd>
+          </dl>
         </div>
-        <div role="textbox" aria-label="Message" aria-multiline="true" contenteditable="true"
-          style="min-block-size:var(--space-8); padding:var(--space-2); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md); background:var(--surface-raised)">A restored draft</div>
-        <button class="btn sm" type="button" style="justify-self:end">Cancel reply</button>
-      </form>
+        <details><summary>@ollama/lab/qwen:7b · Reply statistics</summary>First text · Elapsed time · Estimated tokens per second · Context window</details>
+        <p role="status">Preparing the model. The first start can take several minutes.</p>
+        <button type="button" class="return-pill">↓ Scroll to end</button>
+        <form aria-label="Chat composer" style="margin-block-start:var(--space-4); padding:var(--space-3); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--space-4); background:var(--surface-raised)">
+          <div role="textbox" aria-label="Message" aria-multiline="true" contenteditable="true" style="min-block-size:var(--space-8)">A restored draft</div>
+          <div style="display:flex; gap:var(--space-2); align-items:center">
+            <button type="button" class="btn sm ghost" aria-label="Attach files">+</button>
+            <button type="button" class="btn sm ghost" aria-label="Chat settings">⚙</button>
+            <button type="button" class="btn sm ghost" style="margin-inline-start:auto">@ollama/lab/qwen:7b</button>
+            <button type="button" class="btn sm" aria-label="Send">↑</button>
+          </div>
+        </form>
+        <p>Chat options: Refresh models, Clear chat, Rename or move, Pin, Archive, Delete. Chat settings: System prompt, Temperature, in one panel on the surface of the message box; it opens under its button when there is room. With no model, one line under the message box says why, with Refresh models at its end and Connect a local model, which opens the help and the link to Hosting → Models. The model menu has a Local group and a Cloud group (Claude and ChatGPT, through the sign-ins of the person). A cloud chat shows its provider, for example “Cloud · Anthropic”, at its title and at each reply, and asks “Send to Anthropic?” or “Send to OpenAI?” before the first message to that provider. Stop takes the place of Send while a reply comes. A new chat shows its composer near the middle, under “What can I help with?”.</p>
+        <details><summary>Share chat with another model?</summary><button class="btn sm">Cancel</button> <button class="btn sm">Share and send</button></details>
+        <details id="chat-summary-review" style="background:var(--surface-raised);padding:var(--space-3)">
+          <summary>Review conversation summary</summary>
+          <p>This summary will replace the first exchange in the model’s context. The full chat stays here.</p>
+          <pre style="white-space:pre-wrap">Disk usage remained stable. No outages were recorded.</pre>
+          <button class="btn">Cancel</button> <button class="btn primary">Use summary and send</button>
+        </details>
+      </div>
     </div>
   </section>
 </div>
 <figcaption>The permanent desktop top band places Chat on the left and Code on the right in one group. The filled segment marks the current mode. Chat automatically registers an enrolled computer on first use. The connection details explain how to recover when setup fails. See Section 6.0.5 of the Code proposal.</figcaption>
+</figure>
+<figure id="clear-chat-retry">
+<div class="v2" data-theme="light" style="max-inline-size:390px;padding:var(--space-2)">
+  <section aria-label="Clear this chat?" style="background:var(--surface-raised);padding:var(--space-3);border-radius:var(--space-3)">
+    <strong>Clear this chat?</strong>
+    <p>Remove this conversation, its settings and its draft from this computer.</p>
+    <p style="color:var(--status-down-text)">Chat could not clear this conversation. Nothing was removed. Try again or cancel.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:var(--space-1)">
+      <button class="btn" style="flex:auto;min-block-size:44px">Cancel</button>
+      <button class="btn danger" style="flex:auto;min-block-size:44px">Clear chat</button>
+    </div>
+  </section>
+</div>
+<figcaption>Clear chat on a phone. Cancel receives focus first. If another window changes the draft, only Cancel remains and receives focus. The person can then reload to review the newer version.</figcaption>
 </figure>
 <figure id="composer-context">
 <div class="v2 w4" data-theme="dark">

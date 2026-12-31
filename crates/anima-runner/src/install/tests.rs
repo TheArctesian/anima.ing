@@ -124,6 +124,7 @@ fn k12_6_the_sha256_argument_and_the_script_size_are_checked() {
 
 fn installer(folder: &Path) -> Installer {
     Installer {
+        one: tokio::sync::Mutex::default(),
         children: Children {
             program: PathBuf::from("/nonexistent"),
             switch: false,

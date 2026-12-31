@@ -69,7 +69,9 @@ async fn a_stop_during_the_migration_ends_the_migration_and_then_the_database() 
 async fn a_migration_that_runs_past_its_limit_is_stopped_and_the_run_fails() {
     let mut rig = rig();
     rig.set("migrate-slow", "");
-    rig.plan.limits.migration = Duration::from_millis(300);
+    // macOS checks a new script at its first start, which can take half a second; the script must
+    // be able to note its stop by then.
+    rig.plan.limits.migration = Duration::from_secs(3);
     let (_ask, stop) = never_asked();
 
     let ended = rig.run_with(stop, || {}).await.unwrap();

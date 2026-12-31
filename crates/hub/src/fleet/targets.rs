@@ -18,7 +18,7 @@ use ipnet::IpNet;
 pub use link_port::LinkPort;
 pub use public::public_unicast;
 pub(crate) use reached::os_update;
-pub use reached::{Reached, connect, on_link, preview, provider_login};
+pub use reached::{Reached, connect, on_link, preview, provider_login, wake_through};
 
 /// The default refuses loopback, link-local, cloud metadata and the other addresses the hub
 /// never touches, in each IPv6 form.

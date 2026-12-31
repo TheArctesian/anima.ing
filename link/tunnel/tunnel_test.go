@@ -3,8 +3,13 @@ package tunnel_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
 	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -169,5 +174,79 @@ func TestAHubNeedsAnAdmitFunctionAndItsKeys(t *testing.T) {
 	}
 	if _, err := tunnel.StartHub(ctx, tunnel.HubConfig{Admit: admitAll}); err != tunnel.ErrNoIdentity {
 		t.Errorf("no keys: err = %v, want ErrNoIdentity", err)
+	}
+}
+
+func TestLNK019TheHubCountsTheBytesOfEachDeviceAndItsHandshake(t *testing.T) {
+	hub := startHub(t, newIdentity(t), admitAll)
+	serveEcho(t, hub)
+	key := tunnel.NewPrivateKey()
+	device := newDevice(t, hub, key)
+	echo(t, dial(t, device), strings.Repeat("counted ", 4096))
+
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		peer := hub.Peers()[key.Public()]
+		if peer.Sent >= 32768 && peer.Received >= 32768 && !peer.Handshake.IsZero() {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("after 32 KiB each way the hub has %+v for the device", peer)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// namedRelay is the relay of the test bed under a host name that a relay map can hold, and that map.
+func namedRelay(t *testing.T, name string) (tunnel.Relay, string) {
+	t.Helper()
+	text, err := json.Marshal(testbed.StartRelay(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var region struct {
+		Nodes []struct{ DERPPort int }
+	}
+	if err := json.Unmarshal(text, &region); err != nil || len(region.Nodes) == 0 {
+		t.Fatalf("the relay of the test bed: %s, %v", text, err)
+	}
+	var relay tunnel.Relay
+	if err := json.Unmarshal(bytes.ReplaceAll(text, []byte(`"HostName":"127.0.0.1"`), []byte(`"HostName":"localhost"`)), &relay); err != nil {
+		t.Fatal(err)
+	}
+	node := fmt.Sprintf(`{"Name":"7a","RegionID":7,"HostName":"localhost","DERPPort":%d}`, region.Nodes[0].DERPPort)
+	relayMap := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"Regions":{"7":{"RegionID":7,"RegionCode":"loc","RegionName":"`+name+`","Nodes":[`+node+`]}}}`)
+	}))
+	t.Cleanup(relayMap.Close)
+	return relay, relayMap.URL
+}
+
+func TestTRL002ARelayedDeviceShowsTheNameOfTheRelayFromTheRelayMap(t *testing.T) {
+	testbed.ForceRelay(t)
+	relay, mapURL := namedRelay(t, "Loopback City")
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	hub, err := tunnel.StartHub(ctx, tunnel.HubConfig{
+		Key: tunnel.NewPrivateKey(), PresharedKey: tunnel.NewPresharedKey(), Relay: relay, RelayMapURL: mapURL, Admit: admitAll,
+	})
+	if err != nil {
+		t.Fatalf("StartHub: %v", err)
+	}
+	t.Cleanup(func() { hub.Close() })
+	serveEcho(t, hub)
+	key := tunnel.NewPrivateKey()
+	echo(t, dial(t, newDevice(t, hub, key)), "through the named relay")
+
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		path := hub.Paths()[key.Public()]
+		if path.Kind == tunnel.PathRelayed && path.Relay == "Loopback City" {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the hub reports %+v for the device, want relayed through Loopback City", path)
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }

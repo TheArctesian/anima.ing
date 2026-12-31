@@ -1,0 +1,25 @@
+Anima.ing gateway lab
+Parts of the container images in this folder are from two other projects.
+
+    Warpgate (https://github.com/warp-tech/warpgate), read at commit
+    da7a82eaf10299ba338aa4caa9a7acc05d54504e
+    Copyright 2022 Warpgate contributors
+    Licensed under the Apache License, Version 2.0 (see LICENSE-Warpgate.txt).
+
+        tests/images/rdp-server/Dockerfile       -> rdp-server/Dockerfile
+        tests/images/rdp-server/entrypoint.sh    -> rdp-server/entrypoint.sh
+        tests/images/vnc-server/Dockerfile       -> vnc-server/Dockerfile
+        tests/images/vnc-server/entrypoint.sh    -> vnc-server/entrypoint.sh
+
+    OpenScreens (https://github.com/burakgon/OpenScreens), read at commit
+    0be57b6ffe564cfa2d00c1050141e99267449d67
+    Copyright (c) 2026 Burak Goncu
+    Licensed under the MIT License (see LICENSE-OpenScreens.txt).
+
+        scripts/compat-lab/Dockerfile            -> compat-lab/Dockerfile
+        scripts/compat-lab/start.sh              -> compat-lab/start.sh
+
+Anima.ing changed each of these files in 2026; the head of each file says what changed.
+The other files of this folder, and the tests in ../it/lab/, are of Anima.ing and are under its
+licence (AGPL-3.0-or-later). These files are used only to test the gateway; Anima does not ship
+them.

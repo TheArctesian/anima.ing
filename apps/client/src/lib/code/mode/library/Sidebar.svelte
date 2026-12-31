@@ -1,177 +1,208 @@
 <script lang="ts">
-  import FormButton from '$lib/forms/FormButton.svelte';
-  import Modal from '$lib/forms/modal/Modal.svelte';
-  import type { Details, Entry } from './catalog';
+  import CodeIcon from '../../icons/CodeIcon.svelte';
+  import Menu from '../../kit/Menu.svelte';
+  import type { MenuEntry } from '../../kit/menu';
+  import { rowMotion } from '../../inbox/rows/motion.svelte';
+  import TopBand from '../../shell/TopBand.svelte';
+  import ChatRow from './ChatRow.svelte';
+  import type { Entry } from './catalog';
+  import { grouped } from './groups';
 
-  const { entries, active, open, change, remove, problem }: {
-    entries: Entry[]; active: Entry; open: (next: string) => void;
-    change: (changes: Partial<Details>) => boolean; remove: () => boolean; problem: string;
+  const { entries, active, open, act, problem }: {
+    entries: readonly Entry[]; active: string; open: (next: string) => void;
+    act: (action: string, entry: Entry) => void; problem: string;
   } = $props();
 
   let query = $state('');
   let archived = $state(false);
-  let folder = $state('');
-  let title = $state('');
-  let destination = $state('');
-  let editing = $state(false);
-  let deleting = $state(false);
-  let failed = $state(false);
+  let chosenFolder = $state('');
   const folders = $derived([...new Set(entries.map((entry) => entry.details.folder).filter(Boolean))].sort());
+  const folder = $derived(folders.includes(chosenFolder) ? chosenFolder : '');
   const needle = $derived(query.trim().toLowerCase());
   const visible = $derived(entries.filter((entry) =>
     (!folder || entry.details.folder === folder) &&
     (needle ? entry.text.includes(needle) : entry.details.archived === archived)));
+  const groups = $derived(grouped(visible, new Date()));
+  /** Each heading and row in its order; a title that changes does not change it. */
+  const order = $derived(JSON.stringify(groups.map((group) => [group.label, ...group.entries.map((entry) => entry.key)])));
+  const view = $derived(JSON.stringify([needle, archived, folder]));
+  /** Chats come, go and move as Code's threads do, with their headings; another search, filter or folder shows at once. */
+  const motion = rowMotion(() => order, () => view);
+  const filters = $derived<MenuEntry[]>([
+    { kind: 'choice', id: 'saved', label: 'Chats', ...(archived ? {} : { icon: 'check' }) },
+    { kind: 'choice', id: 'archived', label: 'Archived', ...(archived ? { icon: 'check' } : {}) },
+    ...(folders.length ? [
+      { kind: 'line' } as const,
+      { kind: 'group', label: 'Folder' } as const,
+      ...['', ...folders].map((name): MenuEntry => ({
+        kind: 'choice', id: 'folder:' + name, label: name || 'All folders', ...(folder === name ? { icon: 'check' } : {}),
+      })),
+    ] : []),
+  ]);
 
-  function edit(): void {
-    title = active.title;
-    destination = active.details.folder;
-    failed = false;
-    editing = true;
-  }
-
-  function save(event: SubmitEvent): void {
-    event.preventDefault();
-    failed = !change({ title: title.trim(), folder: destination.trim() });
-    if (!failed) {
-      editing = false;
-      folder = '';
-    }
+  function filter(id: string): void {
+    if (id.startsWith('folder:')) chosenFolder = id.slice('folder:'.length);
+    else archived = id === 'archived';
   }
 
   function create(): void {
     query = '';
-    folder = '';
+    chosenFolder = '';
     archived = false;
     open('');
   }
 </script>
 
-<aside aria-label="Conversations">
-  <FormButton size="sm" onclick={create}>New chat</FormButton>
-  <input type="search" aria-label="Search conversations" placeholder="Search all chats" bind:value={query} />
-  <div class="filters">
-    {#if folders.length}
-      <select aria-label="Chat folder" bind:value={folder}>
-        <option value="">All folders</option>
-        {#each folders as name (name)}<option value={name}>{name}</option>{/each}
-      </select>
+<aside aria-label="Conversations" data-switch-room>
+  <TopBand />
+  <div class="head">
+    <button type="button" class="new" onclick={create}><CodeIcon name="square-pen" />New chat</button>
+    <div class="search">
+      <CodeIcon name="search" />
+      <input type="search" aria-label="Search conversations" placeholder="Search all chats" bind:value={query} />
+      <Menu label="Filter chats" face={{ icon: 'list-filter' }} entries={filters} side={{ side: 'below', align: 'end' }} onChoose={filter} />
+    </div>
+    {#if !needle && (archived || folder)}
+      <p class="scope">{[archived ? 'Archived' : '', folder].filter(Boolean).join(' · ')}</p>
     {/if}
-    <label><input type="checkbox" bind:checked={archived} disabled={!!needle} /> Archived</label>
   </div>
   <nav aria-label="Saved chats">
-    {#each visible as entry (entry.key)}
-      <button type="button" aria-label={'Open chat ' + entry.title} aria-current={active.key === entry.key ? 'true' : undefined} onclick={() => open(entry.key)}>
-        <strong>{entry.details.pinned ? '★ ' : ''}{entry.title}</strong>
-        {#if entry.details.archived}<small>Archived</small>{/if}
-        {#if entry.model}<small>{entry.model}</small>{/if}
-        {#if entry.model && entry.details.updated}<small>{new Date(entry.details.updated).toLocaleString()}</small>{/if}
-      </button>
-    {:else}
-      <p>No matching chats</p>
-    {/each}
+    <div class="list" {@attach motion}>
+      {#each groups as group (group.label)}
+        <ul>
+          <li class="heading" data-thread={'group:' + group.label}><h2>{group.label}</h2></li>
+          {#each group.entries as entry (entry.key)}
+            <ChatRow {entry} current={active === entry.key} open={() => open(entry.key)} act={(action) => act(action, entry)} />
+          {/each}
+        </ul>
+      {:else}
+        <p class="none">{needle ? 'No matching chats' : archived ? 'No archived chats' : 'No chats here'}</p>
+      {/each}
+    </div>
   </nav>
-  <div class="tools" role="group" aria-label="Current conversation">
-    <strong>{active.title}</strong>
-    <FormButton size="sm" onclick={edit}>Rename</FormButton>
-    <FormButton size="sm" onclick={() => change({ pinned: !active.details.pinned })}>{active.details.pinned ? 'Unpin' : 'Pin'}</FormButton>
-    <FormButton size="sm" onclick={() => change({ archived: !active.details.archived })}>{active.details.archived ? 'Unarchive' : 'Archive'}</FormButton>
-    <FormButton size="sm" tone="ghost" onclick={() => { deleting = true; failed = false; }}>Delete</FormButton>
-  </div>
-  {#if problem}<p role="alert">{problem}</p>{/if}
+  {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 </aside>
 
-<Modal open={editing} title="Rename or move chat" preset="sm" onClose={() => editing = false}>
-  <form onsubmit={save}>
-    <label>Title<input data-autofocus bind:value={title} maxlength="120" /></label>
-    <label>Folder<input bind:value={destination} maxlength="60" placeholder="No folder" /></label>
-    {#if failed}<p role="alert">{problem}</p>{/if}
-    <FormButton onclick={() => editing = false}>Cancel</FormButton>
-    <FormButton type="submit" tone="primary" disabled={!title.trim()}>Save</FormButton>
-  </form>
-</Modal>
-
-<Modal open={deleting} title="Delete this chat?" preset="sm" onClose={() => deleting = false}>
-  <p>Delete “{active.title}” and its draft from this computer? This cannot be undone.</p>
-  {#if failed}<p role="alert">{problem}</p>{/if}
-  {#snippet footer()}
-    <FormButton data-autofocus onclick={() => deleting = false}>Cancel</FormButton>
-    <FormButton tone="danger" onclick={() => {
-      failed = !remove();
-      deleting = failed;
-      if (!failed) folder = '';
-    }}>Delete chat</FormButton>
-  {/snippet}
-</Modal>
-
 <style>
-  aside, nav, button, form label {
+  aside {
     display: flex;
+    flex: none;
     flex-direction: column;
-    gap: var(--space-1);
-    min-inline-size: 0;
+    box-sizing: border-box;
+    inline-size: var(--code-inbox);
+    min-block-size: 0;
+    border-inline-end: var(--border-thin) solid var(--border-subtle);
+    font-size: var(--code-text-body);
   }
 
-  aside {
-    inline-size: min(25%, 17rem);
-    padding: var(--space-3);
+  .head {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: 0 var(--code-inbox-inset) var(--space-2);
+  }
+
+  .new,
+  .search {
+    display: flex;
     gap: var(--space-2);
-    border-inline-end: var(--border-thin) solid var(--border-subtle);
-    font-size: var(--text-sm);
-    overflow: auto;
+    align-items: center;
+    box-sizing: border-box;
+    block-size: var(--code-slim);
+    padding-inline: var(--code-row-pad-inline);
+    border-radius: var(--radius-md);
+    color: var(--code-quiet-text);
+  }
+
+  .new {
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+  }
+
+  .new:hover,
+  .search:hover {
+    background: var(--surface-hover);
+  }
+
+  .search {
+    padding-inline-end: var(--space-1);
+  }
+
+  .search:focus-within {
+    background: var(--surface-raised);
+  }
+
+  .new:focus-visible,
+  .search:has(input:focus-visible) {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(var(--border-focus) * -1);
+  }
+
+  input {
+    flex: 1;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    appearance: none;
+  }
+
+  input::placeholder {
+    color: var(--code-quiet-text);
+    opacity: 1;
   }
 
   nav {
     flex: 1;
-    min-block-size: 5rem;
+    min-block-size: 0;
+    padding: 0 var(--code-inbox-inset) var(--space-3);
     overflow: auto;
+    scrollbar-width: thin;
   }
 
-  button, input:not([type='checkbox']), select {
-    font: inherit;
-    color: var(--text);
-    padding: var(--space-2);
-    border-radius: var(--radius-md);
-    border: var(--border-thin) solid var(--border-subtle);
-    background: var(--surface-raised);
-    min-inline-size: 0;
+  /* The fading copy of a row that left is placed in it. */
+  .list { position: relative; }
+
+  h2,
+  .scope,
+  .none {
+    margin: 0;
+    padding: var(--space-3) var(--code-row-pad-inline) var(--space-1);
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-meta);
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
   }
 
-  button {
-    background: transparent;
-    border-color: transparent;
-    text-align: start;
-    cursor: pointer;
+  .scope { padding-block: var(--space-1) 0; }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  button:hover, button[aria-current] { background: var(--surface-raised); }
-  button[aria-current] { border-color: var(--border-subtle); }
-
-  small, strong {
-    display: block;
-    inline-size: 100%;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .problem {
+    margin: 0;
+    padding: var(--space-3);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+    color: var(--status-down-text);
+    font-size: var(--code-text-small);
+    overflow-wrap: anywhere;
   }
-
-  small { color: var(--text-secondary); }
-
-  .filters, .tools {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-
-  form label { margin-block-end: var(--space-3); }
-  p { overflow-wrap: anywhere; }
 
   @media (width <= 48rem) {
     aside {
-      inline-size: auto;
-      max-block-size: 33%;
-      border-inline-end: none;
-      border-block-end: var(--border-thin) solid var(--border-subtle);
+      inline-size: 100%;
+      border-inline-end: 0;
     }
   }
 </style>

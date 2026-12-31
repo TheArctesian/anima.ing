@@ -30,7 +30,9 @@ export function followVisualTop(root: HTMLElement, area: VisibleArea | null | un
   const update = (): void => {
     root.style.setProperty('--visual-block-start', `${String(Math.max(0, area.offsetTop))}px`);
     root.style.setProperty('--visual-block-size', `${String(area.height)}px`);
-    if (page === undefined) return;
+    // The Android plugin owns data-keyboard once it has reported the system bars.
+    // A split-screen resize can look like an IME opening, or reset the tallest height mid-entry.
+    if (page === undefined || root.style.getPropertyValue('--android-bottom') !== '') return;
     if (area.width !== tallest.width) tallest = { width: area.width, height: area.height };
     else if (area.height > tallest.height) tallest = { ...tallest, height: area.height };
     open = keyboardOpen(area.height, tallest.height);

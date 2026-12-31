@@ -4,7 +4,7 @@ use super::{
     Route, Router, State, StatusCode, Stop, Turn, Utc, asked, busy, client_of, post, unmounted,
     within,
 };
-use crate::work::jobs::PoolPolicy;
+use crate::work::jobs::{LocalPolicy, PoolPolicy};
 use daemon_core::model_work::memory::pool::{Offer, RELEASE};
 
 const PATH: &str = "/work/v1/model-pool";
@@ -74,10 +74,7 @@ async fn paired(
 const PERMIT: &str = "/work/v1/model-permit";
 
 async fn renew(State(state): State<DaemonState>, request: Request) -> Response {
-    let policy = request
-        .extensions()
-        .get::<crate::work::jobs::LocalPolicy>()
-        .map(|local| local.0);
+    let policy = request.extensions().get::<LocalPolicy>().copied();
     within(state.deadlines.answer, async move {
         served!(state, request, Route::WorkClaim, permission, policy)
     })
@@ -91,19 +88,27 @@ struct Permission {
 }
 
 /// A local pin can return without another job. Apply the same work switch,
-/// maintenance and capacity rules as a pool lease, without creating a pair.
+/// maintenance and capacity rules as a pool lease, without creating a pair. Version 2 gives the limits that the
+/// daemon applies by itself for voice models, also while the hub is away (VOC-044).
 async fn permission(
     state: &DaemonState,
     request: (&HeaderMap, Body),
-    (address, _, policy): (Turn<IpAddr>, ClientAddr, Option<PoolPolicy>),
+    (address, _, policy): (Turn<IpAddr>, ClientAddr, Option<LocalPolicy>),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let a = asked::<Permission>(state, request, address, (PERMIT, 128, now)).await?;
-    let Some(check) = policy.filter(|_| a.signer.is_some() && a.body.version == 1) else {
+    let Some(check) = policy.filter(|_| a.signer.is_some() && matches!(a.body.version, 1 | 2))
+    else {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
     let _permit = state.turns.request().await.ok_or(Stop::Busy)?;
-    let share = check(&state.db, a.device, now)
+    if a.body.version == 2 {
+        let standing = (check.standing)(&state.db, a.device)
+            .await
+            .map_err(|_| Stop::Busy)?;
+        return Ok(axum::Json(standing).into_response());
+    }
+    let share = (check.share)(&state.db, a.device, now)
         .await
         .map_err(|_| Stop::Busy)?;
     Ok(match share {

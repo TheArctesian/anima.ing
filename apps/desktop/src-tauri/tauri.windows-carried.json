@@ -14,7 +14,8 @@
       "database/": "database/",
       "../../../LICENSE": "licences/LICENSE",
       "../../../crates/shortening/NOTICE": "licences/NOTICE",
-      "../../../crates/shortening/LICENSE-APACHE": "licences/LICENSE-APACHE"
+      "../../../crates/shortening/LICENSE-APACHE": "licences/LICENSE-APACHE",
+      "../../../crates/session-video/LICENSE-OpenH264": "licences/LICENSE-OpenH264"
     }
   }
 }

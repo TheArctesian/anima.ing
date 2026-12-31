@@ -76,12 +76,12 @@ pub(super) fn token_in(query: &str) -> Option<&str> {
         .find_map(|pair| pair.strip_prefix("token="))
 }
 
-/// The upgrade, when it is one and offers `subprotocol`, with the size caps of K4 Section 8.5.
+/// The upgrade, when it is one and offers one of `subprotocols`, with the size caps of K4 Section 8.5.
 pub(super) fn offering(
     upgrade: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
-    subprotocol: &'static str,
+    subprotocols: &[&'static str],
 ) -> Option<WebSocketUpgrade> {
-    let upgrade = upgrade.ok()?.protocols([subprotocol]);
+    let upgrade = upgrade.ok()?.protocols(subprotocols.iter().copied());
     upgrade.selected_protocol()?;
     Some(
         upgrade

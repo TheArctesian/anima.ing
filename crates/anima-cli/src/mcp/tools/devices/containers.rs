@@ -1,8 +1,10 @@
-//! Docker reads of a device (HOST-001, HOST-013, HOST-019 to HOST-021). No tool returns a
+//! Docker reads of a device (HOST-001, HOST-013, HOST-019 to HOST-021) and the skip of one update
+//! (HOST-056). No tool returns a
 //! container's log or details: a log, a command or a label can hold a secret (MCP-004, HOST-017).
 
 mod actions;
 mod prune_plan;
+mod skips;
 mod volume;
 
 use rmcp::model::JsonObject;
@@ -46,6 +48,9 @@ pub fn definition_of(tool: DeviceTool) -> Definition {
         DeviceTool::ContainerUpdates => updates_definition(),
         DeviceTool::ContainerAction => actions::queue_definition(),
         DeviceTool::ContainerActionStatus => actions::status_definition(),
+        DeviceTool::ContainerUpdateSkip => skips::skip_definition(),
+        DeviceTool::ContainerUpdateUnskip => skips::unskip_definition(),
+        DeviceTool::ContainerUpdateSkips => skips::list_definition(),
         _ => definition(),
     }
 }
@@ -67,6 +72,9 @@ pub async fn call(
         DeviceTool::ContainerUpdates => updates(hub, arguments).await,
         DeviceTool::ContainerAction => actions::queue(hub, arguments).await,
         DeviceTool::ContainerActionStatus => actions::status(hub, arguments).await,
+        DeviceTool::ContainerUpdateSkip => skips::skip(hub, arguments).await,
+        DeviceTool::ContainerUpdateUnskip => skips::unskip(hub, arguments).await,
+        DeviceTool::ContainerUpdateSkips => skips::list(hub, arguments).await,
         _ => list(hub, arguments).await,
     }
 }
@@ -201,14 +209,15 @@ fn updates_definition() -> Definition {
          the digest of that tag now, with no account. It changes nothing on the device and \
          pulls or updates nothing. The read can take up to 40 seconds. A device with no SSH \
          credential in Anima, or with no Docker, is refused with the reason. Next: \
-         anima_device_get.",
+         anima_device_get, or anima_container_update_skip to skip one newer image.",
     )
     .returns(&[
         (
             "updates",
             "array",
             "One entry per container: containerId, container, image, state (UP_TO_DATE, \
-             NEWER_IMAGE or NOT_KNOWN), reason (null, or PINNED_DIGEST, OTHER_REGISTRY, \
+             NEWER_IMAGE, SKIPPED (a newer image skipped with anima_container_update_skip) or \
+             NOT_KNOWN), reason (null, or PINNED_DIGEST, OTHER_REGISTRY, \
              NO_NAME, NO_LOCAL_DIGEST, NOT_AT_REGISTRY, REGISTRY_NOT_READ), localDigest, \
              registryDigest.",
         ),

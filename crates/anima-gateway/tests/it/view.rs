@@ -1,6 +1,8 @@
+mod moves;
+
 use anima_gateway::frames::{Formats, frame};
 use anima_gateway::screen::{Area, BYTES_PER_PIXEL, Screen};
-use anima_gateway::view::View;
+use anima_gateway::view::{Moves, View};
 use proptest::prelude::*;
 
 use crate::drawn::Drawn;
@@ -42,8 +44,8 @@ fn two_halves() -> Screen {
 
 fn send(view: &mut View, device: &mut Screen, client: &mut Drawn) -> usize {
     let before = client.wire_bytes;
-    let (shown, changes) = view.take_changes(device);
-    client.receive(&frame(shown, &changes, Formats::default(), 1).expect("a frame"));
+    let (shown, changes) = view.take_changes(device, Moves::Exact);
+    client.receive(&frame(shown, &changes, Formats::default()).expect("a frame"));
     client.wire_bytes - before
 }
 
@@ -108,10 +110,7 @@ fn only_the_part_that_changed_is_sent_again() {
     let mut view = View::new(&device, (200, 100));
     let mut client = Drawn::default();
     let first = send(&mut view, &mut device, &mut client);
-    assert_eq!(
-        send(&mut view, &mut device, &mut client),
-        "4.sync,1.1;".len()
-    );
+    assert_eq!(send(&mut view, &mut device, &mut client), 0);
 
     fill(
         &mut device,
@@ -134,28 +133,6 @@ fn only_the_part_that_changed_is_sent_again() {
         (pixel(155, 55), pixel(140, 55), pixel(155, 70)),
         (&[0, 200, 0][..], &BLUE[..], &BLUE[..])
     );
-}
-
-#[test]
-fn moved_pixels_reach_a_smaller_picture_too() {
-    let mut device = two_halves();
-    let mut view = View::new(&device, (200, 100));
-    let mut client = Drawn::default();
-    send(&mut view, &mut device, &mut client);
-    device
-        .move_area(
-            Area {
-                x: 0,
-                y: 0,
-                width: 200,
-                height: 200,
-            },
-            200,
-            0,
-        )
-        .expect("inside");
-    send(&mut view, &mut device, &mut client);
-    assert_eq!(client.rgb, RED.repeat(200 * 100));
 }
 
 #[test]
@@ -203,6 +180,20 @@ fn a_pointer_in_the_picture_is_over_the_device_pixel_it_shows() {
         let shown = (real_x * width / 4104, real_y * height / 3404);
         assert_eq!(shown, (x.min(width - 1), y.min(height - 1)));
     }
+}
+
+#[test]
+fn trl_012_each_edge_of_a_smaller_picture_reaches_the_edge_of_the_device() {
+    let device = Screen::new(4104, 3404).expect("a valid size");
+    let view = View::new(&device, (1440, 900));
+    let (width, height) = view.size(&device);
+    assert_eq!(view.to_device((0, 0), &device), (0, 0));
+    assert_eq!(view.to_device((width - 1, 0), &device), (4103, 0));
+    assert_eq!(view.to_device((0, height - 1), &device), (0, 3403));
+    assert_eq!(
+        view.to_device((width - 1, height - 1), &device),
+        (4103, 3403)
+    );
 }
 
 #[test]

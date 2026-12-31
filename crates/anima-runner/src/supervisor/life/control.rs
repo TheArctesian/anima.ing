@@ -6,21 +6,17 @@
 //!
 //! A payload comes from the network: it is parsed with each unknown member refused, and an ID or
 //! a prompt over its bound is refused. The run answers no request by itself (THR-275, THR-031);
-//! only a person's `answer` does. A request maps to the offer as in the daemon (K10 Section 6.5):
-//! rules have the selectors `s0`, `s1` …, choices `c0`, `c1` ….
-
-mod request;
+//! only a person's `answer` does. [`agent_threads::offer`] maps a request to the offer.
 
 use agent_threads::drive::{
     Answer as ProgramAnswer, ClaudeInput, CodexInput, CodexTurn, DriveEvent, Prompt, Request,
     TurnSettings,
 };
+use agent_threads::offer::{self, Answer, Request as Offered};
 use anima_runner_channel::message::Program;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
-
-use self::request::{Answered, offered, program_answer};
 
 /// The longest prompt of a command (K10 Section 6.5 D: 64 KiB, as `startAgentThread`).
 pub const PROMPT_MOST: usize = 64 * 1024;
@@ -40,7 +36,7 @@ enum Payload {
         process: String,
         revision: i64,
         request: String,
-        answer: Answered,
+        answer: Answer,
     },
     Stop {
         target: Target,
@@ -173,17 +169,21 @@ impl Control {
             && (self.program == Program::ClaudeCode || self.thread.is_some())
     }
 
+    fn offered(&self) -> Vec<Offered> {
+        offer::requests(
+            self.open
+                .iter()
+                .filter(|open| !open.answering)
+                .map(|open| (open.id.clone(), &open.request)),
+        )
+    }
+
     fn body(&self) -> Value {
         let mut actions = vec!["stop"];
         if self.takes_prompt() {
             actions.push("prompt");
         }
-        let requests: Vec<Value> = self
-            .open
-            .iter()
-            .filter(|open| !open.answering)
-            .filter_map(|open| offered(&open.id, &open.request))
-            .collect();
+        let requests = self.offered();
         if !requests.is_empty() {
             actions.push("answer");
         }
@@ -259,18 +259,23 @@ impl Control {
         Applied::write(line)
     }
 
-    fn answer(&mut self, (process, revision, id): (&str, i64, &str), answer: &Answered) -> Applied {
+    fn answer(&mut self, (process, revision, id): (&str, i64, &str), answer: &Answer) -> Applied {
         if process != self.process || revision != self.revision {
             return Applied::refused(Some("target_stale"));
         }
         let program = self.program;
+        let offered = self.offered().iter().any(|request| request.id() == id);
         let Some(open) = self.open.iter_mut().find(|open| open.id == id) else {
             return Applied::refused(Some("request_unknown"));
         };
         if open.answering {
             return Applied::refused(Some("request_resolved"));
         }
-        let Some(mapped) = program_answer(&open.request, answer) else {
+        // Nobody saw a request that waits for room in the offer.
+        if !offered {
+            return Applied::refused(Some("request_unknown"));
+        }
+        let Some(mapped) = answer.for_program(&open.request) else {
             return Applied::refused(Some("invalid_answer"));
         };
         let line = match program {

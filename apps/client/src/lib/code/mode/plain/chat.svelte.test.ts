@@ -22,7 +22,7 @@ vi.mock('$lib/desktop/model-chat', () => calls);
 const LOCAL = 'https://local.example.test';
 let app: ReturnType<typeof mount> | undefined;
 beforeEach(() => {
-  window.matchMedia = (query: string) => ({ matches: false, media: query }) as MediaQueryList;
+  window.matchMedia = (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList;
   Element.prototype.animate ??= () => ({ cancel: () => undefined, finished: Promise.resolve() }) as unknown as Animation;
   localStorage.clear();
   vi.resetAllMocks();
@@ -54,7 +54,7 @@ function type(text: string): void {
 }
 
 function button(name: string): HTMLButtonElement {
-  return [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === name) ?? expect.fail(`Missing ${name}`);
+  return [...document.querySelectorAll('button')].find((each) => (each.getAttribute('aria-label') ?? each.textContent.trim()) === name) ?? expect.fail(`Missing ${name}`);
 }
 
 function picker(): HTMLButtonElement {
@@ -127,7 +127,7 @@ it('keeps a cancelled or failed prompt and discards its fragments before the nex
   initial.receive('Partial answer');
   await vi.waitFor(() => expect(document.body.textContent).toContain('Partial answer'));
 
-  button('Cancel reply').click();
+  button('Stop generation').click();
   flushSync();
   expect(calls.cancelChat.mock.calls).toEqual([[initial.input.requestId]]);
   expect(draft()).toBe('First line\nSecond line');
@@ -168,7 +168,7 @@ it('shows an unavailable catalog with retry and isolates unsent drafts by origin
   await vi.waitFor(() => expect(alert()).toContain('Could not load local models'));
   button('Refresh models').click();
   await vi.waitFor(() => expect(document.body.textContent).toContain('No chat models are available'));
-  expect(document.querySelector('details.setup')?.textContent).toContain('anima model address register --device <device-id>');
+  expect(document.querySelector('.setup details')?.textContent).toContain('anima model address register --device <device-id>');
   expect(calls.listChatModels.mock.calls).toEqual([[LOCAL], [LOCAL]]);
   type('Unsent note');
   if (app !== undefined) await unmount(app);

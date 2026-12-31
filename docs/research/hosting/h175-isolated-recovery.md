@@ -10,6 +10,7 @@
 | Needs of the row | H19 (built), R-689 (K10 version 0.6), HOST-054 of [hosted-applications-stage-2.md](../../proposals/hosted-applications-stage-2.md), the storage owner. The storage owner has not read this record: that read is now a need of task H189 and of task H61. |
 | Scope | R-906 and R-907: review and disposable tests. No live operation, no Docker, no contract change, no migration. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
+| Tests removed | 2026-12-30, by decision of the operator, before the real checks land: the whole model `isolated_recovery` and its tests. This record still cites them as the evidence of its review. Commit `ea201dfb4a` holds them. |
 
 ## 1. Result in short
 
@@ -47,7 +48,7 @@
     `data` true (test `k10_6_4_9_a_way_back_with_data_or_outside_its_limits_is_not_queued` in
     [going_back.rs](../../../crates/hub/src/work/jobs/tests/going_back.rs)). K1 has no `data` input.
   - Daemon: `Work::read` refuses an item with `data` true as `member_unknown`
-    ([back.rs](../../../crates/daemon/src/runtime/source_work/hosting/apply/back.rs)). No test that
+    ([back.rs](../../../crates/daemon/src/runtime/hosting/apply/back.rs)). No test that
     runs by default covers this refusal: the daemon harness tests of hosting are ignored.
   - Applications program: no copy step. The disk check of an apply compares the free disk with the
     limit only when `pull` is true, with no volume size
@@ -342,7 +343,7 @@ gives the detail.
 ## 10. Tests
 
 Disposable tests only. They are in
-[isolated_recovery.rs](../../../crates/anima-applications/tests/isolated_recovery.rs) and its
+`isolated_recovery.rs` and its
 folder. They test the model of Section 3, with its assumptions. They run no part of the
 applications program and no Docker. Delete them when the tests of the real plan and executor land
 (H61, H190).

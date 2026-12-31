@@ -111,4 +111,14 @@
     font-size: var(--text-md);
     font-weight: var(--weight-medium);
   }
+
+  @container (max-width: 43rem) {
+    .pane > :global(button) {
+      inline-size: 100%;
+      min-block-size: var(--target-min-touch);
+      block-size: auto;
+      white-space: normal;
+      padding-block: var(--space-2);
+    }
+  }
 </style>

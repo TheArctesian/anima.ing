@@ -127,7 +127,7 @@ impl SourceTool {
                 Access::Login,
                 Effect::Removes,
                 "Removes a source account and its stored key, and keeps or deletes what it \
-                 imported (`records`, no default). Ask the operator first; confirm must be the \
+                 imported (`records`, no default). `confirm` must be the \
                  account's exact label. Returns the removed account's id.",
             )
             .returns(&[("removed", "string", "The id of the removed account.")]),

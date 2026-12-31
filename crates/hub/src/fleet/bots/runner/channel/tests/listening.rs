@@ -190,12 +190,12 @@ async fn k12_4_3_a_newer_runner_ends_the_channel_of_the_one_before() {
 fn k12_11_the_event_of_a_refused_protocol_names_both_versions_and_no_more() {
     let refusal = Refusal::Protocol {
         version: Version::new("2.0.0").expect("v"),
-        protocol: 2,
+        protocol: 1,
     };
     let hub = Version::new("0.9.3").expect("v");
     let message = listen::refusal_message(&refusal, Some(&Version::new("2.0.0").expect("v")), &hub);
     assert_eq!(
         message,
-        "runner.refused: protocol (runner 2.0.0 protocol 2, hub 0.9.3 protocol 1)"
+        "runner.refused: protocol (runner 2.0.0 protocol 1, hub 0.9.3 protocol 2)"
     );
 }

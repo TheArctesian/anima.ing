@@ -23,6 +23,7 @@
 <Tooltip text={face.tip}>
   <button
     type="button"
+    tabindex="0"
     class="send"
     aria-label={face.label}
     aria-disabled={face.disabled}

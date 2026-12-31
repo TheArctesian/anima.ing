@@ -33,6 +33,25 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
+| HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
+| HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
+| HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) | An Anima OS computer with an image that holds OS3-R30, its owner password and a screen; one whose Docker check fails on the device page, if there is one | Open |
+| HT-539 | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
+| HT-532 | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
+| HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
+| HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
+| HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
+| HT-531 | A server in your own account at Microsoft Azure and at Google Cloud joins and is deleted (CVM-T5) | An account at each of the two (some cents each), a hub with this change and a link | Open |
+| HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
+| HT-500 | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
+| HT-483 | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
+| HT-502 | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) | Two computers on one wired network, one with Wake-on-LAN on in its firmware, the other on the link of a test hub | Open |
+| HT-486 | The device row, `anima link devices` and `/metrics` show the bytes of a device, and a relayed device shows the name of its relay region (LNK-019, TRL-002) | A test hub with its link, one device joined, and a network that blocks UDP for the relayed step | Open |
+| HT-484 | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) | The rights to start a workflow in GitHub Actions, and a branch that holds TRL-T6 | Open |
+| HT-487 | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) | Two computers on one LAN with the daemon and `anima-link` of this branch, a hub with the link, one computer that can sleep with Wake-on-LAN on | Open |
+| HT-496 | The MAC address of a device filled from the interfaces that its daemon reports, on a real Mac and on a real Linux computer (RA-075) | A Mac and a Linux computer, each with a wired connection and the daemon of this branch, a hub of this branch | Open |
+| HT-495 | The wake relay sends one packet to the broadcast address of each of its networks (RA-075) | A Linux wake relay with two local networks (for example Ethernet and Wi-Fi), a device that sleeps on the second network | Open |
 | HT-469 | The bootstrap of a real legacy daemon into the second unit of ROL-015, with its real check at the hub (U28, R-897) | A disposable Linux machine with a legacy daemon enrolled to a test hub, and a signed release that holds U6-daemon | Open |
 | HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
 | HT-465 | The daemon replaces itself through the second unit with real releases and a real hub (U6-daemon) | A Linux x86_64 test machine with systemd, a hub with U6-hub, the installer of U28, two stable and two nightly daemon releases | Open |
@@ -269,6 +288,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-294 | The site reads no hub as gone while the server for paid hubs does not answer | A test pool service with a server for paid hubs that can be stopped | Open |
 | HT-195 | The haptics of the trackpad wheel and of a session start on an iPhone | See the entry | Open |
 | HT-192 | A remote desktop on an iPhone fills the screen and shows the pointer | See the entry | Open |
+| HT-533 | Delete account, the privacy policy and support in the iPhone application, and the permission texts (M3-11, R-701) | See the entry | Open |
+| HT-534 | Solo bought, restored, cancelled and refunded through Apple in the iPhone and iPad application (M5-10) | See the entry | Open |
 | HT-451 | The notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, task U20) | See the entry | Open |
 | HT-166 | The application updates the daemon on each build (R-437, HMD-055) | See the entry | Open |
 | HT-064 | Read the native capability report in Anima.ing Settings | See the entry | Open |
@@ -383,6 +404,14 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-436Launch | Launch time of the real desktop window (bench S1) | A Linux computer with the release desktop app, Xvfb and ffmpeg | Open |
 | HT-430 | Automatic offload and the local Magnitude worker (C3-MAG) | Linux x64, one CUDA GPU, one supported GGUF model and the pinned worker archive | Open |
 | HT-370 | The model address on one computer: the list, a streamed answer, the refusals and the record of use (L1-11) | A Mac or a Linux computer with the daemon and `anima` of `dev` at or after `74f26eb70`, a test hub of the same build, a validated copy of a small model, a second user account, `psql` on the database of the hub | Open |
+| HT-523 | ChatGPT in Chat through the person's own Codex sign-in (CH26) | macOS or Linux desktop application of this work, Codex signed in to a ChatGPT plan | Open |
+| HT-530 | Hold a key on a Mac, speak, and see the words (VC4) | A Mac with Apple silicon, the application and the daemon of this work, and a hub that knows that Mac | Open |
+| HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
+| HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
+| HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) | A hub and a daemon of this work, a bot whose runs start (HT-356), and a notification channel | Open |
+| HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of WK5, which starts the lead | Open |
+| HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
+| HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -598,6 +627,54 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Turn Wi-Fi off, so that the iPhone uses the mobile network. Switch to a different app for 1 minute and come back. Expected: the same result as after the lock.
 - If the banner shows, read it. Expected: "Hosted by Anima.ing", not an address such as 127.0.0.1, and "Check this device's network".
 
+### HT-534: Solo through Apple in the iPhone and iPad application (M5-10, R-974)
+
+Built: on the branch `mobile/apple-solo`. Plan and billing in Settings of a hosted hub sells Solo with StoreKit
+(`apps/client/src/lib/hosted/apple/`, `apps/desktop/account-session/ios/Sources/Purchases.swift`,
+`apps/desktop/src-tauri/src/cloud/apple.rs`). The tests cover the rows, the states and the form of the answers. They do not
+cover StoreKit, the App Store, the account site or the hub.
+
+Before: the product of M5-11 is in App Store Connect, the half of the account site is deployed with the test account as a
+sandbox account, and the iPhone is signed in to a sandbox Apple Account. Use a throwaway Anima.ing account with a free hub.
+
+1. Open Settings, Plan and billing. Expected: the row "Solo" shows the price of the App Store "a month", the renewal,
+   "Terms", "Privacy policy" and "Subscribe". "Restore purchases" is below it. No link opens the account page.
+2. Select "Subscribe" and close the payment sheet. Expected: no message, and the plan stays Free.
+3. Select "Subscribe" and pay. Expected: "Your hub is on Solo.", the plan is Solo, and the row names the day of the renewal.
+4. Delete the application, install it again and sign in. Expected: Plan and billing shows Solo with no new purchase.
+5. Sign in with a second Anima.ing account on the same iPhone and select "Restore purchases". Expected: the text says that
+   the subscription belongs to another account, and the plan of the second account does not change.
+6. With the first account, select "Manage subscription" and cancel. Expected: the row says until when Solo runs. After that
+   time (minutes in the sandbox) the plan is Free and "Subscribe" shows again.
+7. Subscribe again, then ask for a refund in the sandbox. Expected: the plan becomes Free.
+8. Turn the network off directly after the payment. Turn it on and open Plan and billing again. Expected: the plan is Solo.
+9. Do steps 1 and 3 on an iPad.
+
+Result: Open.
+
+### HT-533: Delete account, the privacy policy and support in the iPhone application (M3-11, R-701)
+
+Built: on the branch `mobile/app-store-readiness`. Account in Settings shows "Privacy policy", "Support" and, on a hosted
+hub, "Delete account" (`apps/client/src/routes/settings/app/`). The shell shows the delete page of the account in the web
+authentication session of iOS (`cloud_account_delete_page`, `apps/desktop/src-tauri/src/cloud/in_app.rs`). The texts of the
+camera, the microphone and the local network are in `apps/desktop/src-tauri/ios/camera.plist`. The tests cover the calls to
+the shell and which hub and device show the rows. They do not cover the page of iOS, a real account or a permission dialog.
+
+Use a throwaway Anima.ing account, never the account of the operator.
+
+1. On an iPhone with a build that has this change, sign in with the throwaway account. Open Settings, Account. Expected:
+   "Privacy policy", "Support" and "Delete account" show.
+2. Select Open beside "Privacy policy", then beside "Support". Expected: Safari shows each page.
+3. Select "Delete account". Expected: iOS asks to use cloud.anima.ing, then the delete page shows over the application.
+4. Close the page. Expected: Settings shows again with no message, and the account still works.
+5. Select "Delete account" again and confirm on the page. Expected: the account page names the day of the deletion, and an
+   email with a link to undo it arrives.
+6. In a chat, attach a file and record a video. Expected: iOS asks for the camera and the microphone with a text that names
+   the attachment, and the application does not close.
+7. Do steps 1 and 3 on an iPad. Expected: the same rows and the same page.
+
+Result: Open.
+
 ### HT-451: the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20)
 
 - State: Open.
@@ -678,6 +755,14 @@ For hosted Code (TH231), repeat on both phones with a disposable repository and 
   the saved file again.
 
 ### HT-170-code-handoff: shared Code threads on a phone (TH50, TH51)
+
+For M2-18 and M4-5 run the [two-computer test](plans/mobile-plan.md#needs-you-across-devices)
+on both phones. From the expanded thread heading open SSH and return. Open View RDP or View VNC and
+verify that typing and pointer input do not reach the Mac. Close the tab and verify the same thread and project.
+Repeat with explicit control in a disposable desktop. Drop the link and revoke access before reconnect.
+Verify that the phone cannot send input or open another computer. For MRDP-T7 record the
+[headless Mac checks](research/bundled-macos-rdp/headless.md#hardware-checks-still-open) separately.
+
 
 - State: Open.
 - On an opted-in test computer, disconnect the hub before starting an Anima thread in a permitted folder. Complete one turn, restart the runner and reconnect. Check on the phone and with `anima code hub-thread` that the prompt and reply appear once. Restart again and check that the next live prompt follows without duplicates. Repeat with an excluded folder and with sharing off. Neither test may send content.
@@ -773,15 +858,15 @@ For hosted Code (TH231), repeat on both phones with a disposable repository and 
   program as the person (R-799). `off` stops and removes the launch daemon, the two programs and the
   settings, and the person's record of the pair of a hub. The tests check the commands as text, the text of the
   plist and the refusals; no test ran `sudo`, `osascript`, `launchctl`, `codesign` or Docker Desktop.
-- Not covered: the work of the hub on a Mac. The daemon does not yet send container work to the program on a Mac
-  (task H62 of the hosted applications plan), so no step installs an application through the hub.
+- Not covered here: the work of the hub on a Mac (task H62 of the hosted applications plan). HT-527 installs
+  an application through the hub.
 - Docker Desktop shares the home folder with its containers; Anima does not change the share list (R-807).
 
 1. Build the branch on the Mac: `cargo build --release -p anima-daemon -p anima-applications`. Put
    `anima-applications` and `anima-hosting-settings` from `target/release/` beside the daemon that runs (for example
    `~/.local/bin/`). The daemon must be enrolled at the test hub and run.
-2. Quit Docker Desktop. Run `anima-daemon applications on`. Expected: it ends with 1 and says that this user has no
-   Docker engine, with no password question.
+2. Quit Docker Desktop. Run `anima-daemon applications on`. Expected: the commands that it shows open Docker Desktop.
+   Answer `n`. Expected: "Nothing changed."
 3. Start Docker Desktop and wait until it runs. Run `anima-daemon applications on`. Expected: it shows the commands
    and asks "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
    "Manage applications is on. The applications program runs as this user with the Docker engine of this user."
@@ -824,7 +909,7 @@ For hosted Code (TH231), repeat on both phones with a disposable repository and 
 2. As a member of the group `docker`, run `target/release/anima-daemon applications on`. Expected: it ends with 1 and
    says that this user can use Docker directly, with no `sudo` question.
 3. Run `sudo gpasswd -d $USER docker`, log out and log in again. Run `id`. Expected: no group `docker`.
-4. Run `target/release/anima-daemon applications on`. Expected: it shows eight commands and asks
+4. Run `target/release/anima-daemon applications on`. Expected: it shows its commands and asks
    "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
    "Manage applications is on."
 5. Run `systemctl status anima-applications.service` and `ls -l /run/anima-applications/`. Expected: the unit is
@@ -2082,6 +2167,31 @@ commands on a device: the form of the list (`docker ps --format`) ran only again
 container, and `docker logs` did not run. No person saw the tab or compared it with its mockup
 (`docs/mockup/containers/index.html`).
 
+**H349 and H350, open on released builds.** Start with the signed 20261223015109 image.
+Verify installation from the older Storage page, upgrade and rollback in a disposable guest.
+On the upgraded hub and two nodes, sample `anima containers apply-targets` across model and
+runner claims. Both targets should stay present while their hosting claims continue. Queue
+a short-lived Compose health check with the app-linked CLI on each machine. Confirm healthy
+receipts, remove only those two applications and check the removal receipts. On the earlier
+hub, desktop submissions on both Intel and AMD nodes reached healthy but the linked CLI was refused.
+
+**H351, open on a released Anima OS image and hub.** The tests used a test SSH server that answers
+with fixed text. No test ran a Docker check on an Anima OS machine. Use a hub with H351.
+
+1. On a machine with an OS image from before H348, open the Docker check of an installed
+   application. Expected: Down, with "the Anima OS Docker socket is restricted for the SSH account".
+2. Install an OS image with H348 on that machine. Expected: the check is Up in 2 minutes, if the
+   container runs and is healthy.
+3. Stop the container. Expected: the check is Down, with "the container is exited". Start the container
+   again. Expected: the check is Up.
+
+**H348, open on a released Anima OS image and hub.** With an existing Compose project, connect
+as the appliance admin. Check that plain `docker ps` remains denied. Compare `anima containers list`,
+`storage`, `networks` and `updates` for the device with the inventory from the local operator.
+Check an empty node too. An unavailable reader must give an error, never a successful empty list.
+These readers grant no access to logs, inspection or actions. Test those separately with the
+ordinary Docker account below. The installed guest test is in `os/tests/vm/container_checks.py`.
+
 The check only reads. It starts, stops and changes no container and no server (VPS-005, R-050). The
 hub must be of this build; a local hub is sufficient
 ([setup/local-hub.md](procedures/setup/local-hub.md)). Use a device that runs Docker with at least one
@@ -2128,13 +2238,19 @@ SSH login environment or socket was tested. This entry remains Open.
     run `command -v docker`, `docker context show` and `docker ps -a`. Compare the list with
     `anima containers list <device>` and Hosting > Applications. Expected: the same containers.
     Do not switch contexts or change socket permissions for this check.
-15. On a test account where Docker is installed but absent from the non-interactive SSH PATH,
-    request the list. Expected: CONFLICT with guidance to check installation and that PATH,
-    not a claim that Docker is absent. The CLI, MCP list and client show the hub's guidance.
-16. On a test account that already has an unavailable engine, denied socket or invalid context,
-    request the list. Expected: UNAVAILABLE with checks for engine, SSH-user access and context;
-    no assertion of the exact cause and no raw Docker diagnostic. If no such account is
-    available, record that case as not tested. Do not change the personal engine or its access.
+15. On a Mac where Docker Desktop runs but the SSH command cannot find its CLI, request
+    the list, storage and a container log. With H345 these use the CLI in the app or the user's
+    Docker bin folder. Expect the same results as in a login shell with the same context.
+    With no CLI in any of these places, expect CONFLICT with guidance about the SSH PATH.
+16. On a Mac with an unavailable engine, denied socket or invalid context, expect UNAVAILABLE
+    and no raw Docker diagnostic. Do not change the personal engine or its access.
+17. On Anima OS with the usual restricted SSH account, run `anima containers list <device>`.
+    If Docker fails and the system socket exists but is not writable, expect CONFLICT explaining
+    the restriction. Check that the service and socket permissions have not changed.
+
+H345 (2026-12-25). The fallback command found Docker Desktop and Compose on an Intel Mac
+with a minimal PATH. The socket probe identified both restricted Anima OS nodes. The full
+read through a hub with this change and the comparison with a populated engine remain open.
 
 ### HT-026: the use of AI agent programs from real session files
 
@@ -2227,8 +2343,8 @@ On this Mac:
    `ing.anima.daemon.plist`.
 3. Run `ls -l "$HOME/Library/Application Support/anima-daemon/"`. Expected: `link.sock` (its line
    starts with `srw-------`) and `daemon.json`.
-4. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Metrics come from the daemon
-   on ...", with a time of the last report that is less than 2 minutes old.
+4. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Running", and Metrics
+   says "Current".
 5. Quit the application. Wait 5 minutes. Open it again. Expected: the chart of this Mac has no hole
    for those 5 minutes: the link and the daemon ran with the application closed.
 6. Open Agent usage after you used Claude Code or Codex on this Mac. Expected: the page shows counts
@@ -8295,11 +8411,11 @@ the state and the other cells below the name. The tests do not measure a layout;
 
 1. Open Hosting > Applications in the web client of this build on a phone, or in the desktop application with its
    window made narrower than 768 px, signed in to a hub with a machine that has SSH on and Docker with a Compose project.
-   Expected: each machine is a header with its name, the number of items and its status (for example Up); each row has
-   its name, below it what it is, its state with a dot and "Read only"; Details and Log are at the end of a container
-   row. No text is cut and the page does not scroll to the side.
-2. Open the project with its arrow and press Log on one of its containers.
-   Expected: the log shows below the list and fits the width.
+   Expected: the choice at the top names the section and opens each other one. Each row has its name, its machine below
+   it, its state with a dot, and its route. No text is cut and the page does not scroll to the side.
+2. Press Resource use, then a row. In its details, press Log on one of its containers. Then choose Containers and press
+   Log and Actions on a row.
+   Expected: the readings show in the rows, the details open over the list, and the log fits the width.
 3. Open Hosting > Storage.
    Expected: each volume has its name, below it what uses it (or the mark Not used) and its size at the end of the line.
 
@@ -10290,28 +10406,29 @@ its list and a project for `F`, and `shareTranscripts` on:
 
 ## HT-328 — Install Anima OS onto a disk with old LVM, RAID and partitions
 
-Status: Open. Plan: OS3-R17 of [spare-computer-os.md](proposals/spare-computer-os.md).
+Status: Open. Plan: OS3-R17, OS3-R27 and OS3-R28 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
-Built on the branch `os/installer-disks`. The installer now shows why a disk is excluded. A disk whose only extra
-layers are LVM volume groups or md arrays that live on that disk alone can be selected after a confirmation. The
-installer stops those layers, clears the signatures of the old partitions, holds the disk, and then clears and
-partitions it. The tests used stand-in `lsblk` and `pvs` output and a block-device-free check of the identity rules.
-Nobody has run this on a real disk with a real LVM group, a real md array or old partitions, or seen the stop
-commands (`vgchange`, `mdadm`) work on the live system. The live ISO must also hold `lvm2` and `mdadm` (handoff note
-of OS3-R17).
+The installer can release an old LVM group or an assembled Linux RAID array when the operator
+selects every member. Tests in a disposable Linux VM covered three virtual disks with LVM and
+RAID 1 in separate runs. The automated matrix uses disposable virtual disks. Physical disks still need this check.
+
+On disposable hardware, check that a legacy boot or unsupported Secure Boot state explains why setup cannot continue. Check the controller advice with VMD enabled and a drive hidden. A failing SMART report should exclude the drive. Verify the serial numbers in Review after a rescan. On a failed install, cancel the restart prompt, read the diagnostics, then restart from USB. Confirm that setup asks for new approval before erasing a partially installed drive. Leave any Storage Spaces or Intel RST members untouched.
 
 Steps, on a real computer that you can erase:
 
 1. Prepare one internal SATA or NVMe disk of 32 GiB or more. Install any Linux on it with LVM (a group with two
    volumes). On a second computer or a second disk, make an md RAID 1 array on two partitions of one disk only, if you
    can. Boot the computer from the Anima OS ISO.
-2. Open the Storage step. Expected: the disk with LVM appears in "Install Anima OS on" with the words "Old volumes".
-   A USB disk, the ISO medium and a disk with a mounted volume show "Excluded" with the reason. No disk shows
+2. Open the Storage step. Expected: the disk with LVM appears in "Install Anima OS on" with the words "Reset required".
+   A USB disk and a drive with a system mount show "Excluded" with the reason. The ISO shows "Installer media". No disk shows
    "Excluded" with no reason.
 3. Choose the LVM disk. Expected: a window asks "Erase old volumes?" and names the disk. Choose Cancel. Expected: the
    disk is not selected. Choose it again and confirm.
-4. If you have a volume group that spans two disks, look at both disks. Expected: both show "Excluded" and say that
-   a layer also uses another disk.
+4. Repeat with one LVM group across three internal drives. Select the SSD. Check that the warning lists
+   all three drives. Cancel and check that the selection did not change. Accept and check that the two
+   other drives are required data drives. Switch to an unrelated disk and check that the linked drives
+   are no longer selected. Select the SSD again and verify each erase action on Review. Repeat with
+   an assembled RAID 1 array. If any member has a protected mount, the installer must exclude the entire set.
 5. Finish the installation. Expected: it does not stop with "Device or resource busy", and the installed system
    starts. After the restart, `lsblk` shows only the Anima partitions on the disk, and `pvs` shows no old group.
 6. Run `journalctl -t anima-install` in the live system before you restart, if an installation fails.
@@ -10320,6 +10437,14 @@ Steps, on a real computer that you can erase:
    request does not finish in 10 seconds, the buttons turn on again.
 8. Open Settings and apply a display orientation. Expected: the window keeps responding; the countdown starts at 15
    and the previous orientation returns when it ends.
+9. On the rebuilt ISO, use **Rescan drives** after returning from Review. Check that the old choice
+   and authorization are gone. In **Reset storage**, verify the model and serial of every drive, cancel
+   once, then accept a selection. Confirm that the installer USB is untouched and additional drives are
+   opt-in. Confirm that a previous Anima boot label on a spare disk blocks Next until resolved.
+10. Repeat with disposable disks containing an orphan LVM signature, a degraded native RAID array,
+    a locked encrypted volume and a local media mount. Confirm that the erase warning precedes
+    installation and that the new installation boots. Never use a production pool for this test.
+
 ## HT-337 — Anima OS updates keep their free space and roll back with work running
 
 Status: Open. Plan: OS3-R15 of spare-computer-os.md.
@@ -10689,6 +10814,10 @@ runner is empty until BI2a and BI2b: until a recipe with its two SHA-256 and its
 ends `failed` with `step_failed` after its clone. The environment that turns the self-update of Codex off is not known
 yet; the recipe of BI2b names it, and step 4 checks it.
 
+Changed on the branch `agents/node-bot-run-end` (`DEF-027`): a run on a node starts, ends by itself when its last
+turn ended with nothing open, and posts its reply. The tests played the daemon on the real routes of the hub. They did
+not use a real node or a real agent. Steps 11 to 13 check it.
+
 Steps, on a hub with Projects on, a GitHub App connected to a repository with a branch `main`, the runner container
 running (HT-346), a catalogue with the recipes of Claude Code and Codex, Codex installed in the runner and its sign-in
 copied to the hub:
@@ -10724,8 +10853,16 @@ copied to the hub:
     Expected: the trigger waits with LIMITED and no run starts; after the reset of the window the next round starts it.
 11. Make a bot on a node that offered a folder for Codex, with "takes work" and "Threads may start here" on, and wait
     for its time.
-    Expected: the node starts a thread in its folder; the trigger names that thread; when the thread ends the bot has
-    no active run.
+    Expected: the node starts a thread in its folder; the trigger names that thread; when the agent ends its turn the
+    bot has no active run within a minute, and nobody ended the thread.
+12. Leave the bot of step 11 with a schedule of each hour for two hours. Do not touch its threads.
+    Expected: each of the two hours has its own trigger with STARTED and its own thread; no time was skipped with "the
+    last run is still working".
+13. Let the bot of step 11 listen to mentions, with your account on "Who may ask". Write `@anima-<name> say hello and
+    ask nothing` on an issue. Then write a second mention, and end the thread of that run in the client while the agent
+    works.
+    Expected: the first run ends by itself, and its final message is on the issue one time. The second run ends when
+    you end it, and it posts nothing.
 
 ## HT-352 — The bots of Code in the desktop and phone client (TH196, TH197)
 
@@ -12571,6 +12708,9 @@ The automated tests use a local relay and a simulated purchase. Check the deskto
    - Disable the kill switch and repeat the interruption. Verify normal routing returns. Check quitting restores normal routing with the kill switch off. With it enabled, quit and force-quit in separate runs, verify traffic stays blocked, then reopen and disconnect from the tray without hub access.
    - Test startup, hidden-window controls, all three pause lengths, sleep and wake, network changes and failover with an explicitly trusted backup. Compare measured latencies and verify measuring leaves routes unchanged.
    - Check the installer on macOS, systemd Linux and Windows. Check the Anima OS image boots with an idle service and the existing Link unit can still act as an exit.
+   - On Linux with UFW on and incoming traffic refused, add no rule for the adapter. Connect and verify that web pages load over IPv4 and IPv6 and that the kernel log has no `UFW BLOCK` line with `IN=tun0`.
+   - On macOS and Linux, connect with a new build on a computer that has the service of an older build. Verify one OS prompt, then a connection. Disconnect, connect again and verify that there is no prompt.
+   - Repeat with the older service and cancel the prompt: verify that the VPN connects. Pause for 5 minutes and verify that the resume shows no prompt.
    - Verify custom DNS using an operator-controlled resolver. Compare the external addresses of an excluded process and a tunneled process. Verify IPv6 and DNS during a peer outage from outside the laptop.
    - Test an explicit bypass IP while connected and blocked. Check DNS and an unrelated address remain tunneled or blocked. Switch nodes and check there is no temporary direct connection.
    - Check upload and download counters during a transfer. Enable public IP display and compare against the exit. Verify no ipify lookup when disabled.
@@ -12698,8 +12838,8 @@ Result: Open.
 State: Open. The browser checks cover the default, inventory views and saved locations.
 This check covers the installed WebView, the enrolled device label and trackpad gestures.
 
-1. Open Devices in an installed build with D18-ATLAS. The map appears behind the heading,
-   inventory and Logs. The enrolled Mac has the label This Mac on its device row and card.
+1. Open Devices in an installed build with D18-ATLAS. The globe fills the page and faces the
+   placed devices. The heading, filters and inventory are one panel beside it. The enrolled Mac has the label This Mac on its device row and card.
 2. Set a position for two test devices in the same city and a third device outside the city.
    Select their cluster. The camera approaches the city and displays the sites separately.
    Choose a site and check that the inventory does not shift as building detail comes in.
@@ -12733,6 +12873,11 @@ This check covers the installed WebView, the enrolled device label and trackpad 
 13. Edit a pin and category on one client, check the other client, then clear both.
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,
     switch the option off and verify the tile cache clears.
+14. Enroll a fresh Anima OS test node with no saved pin. Verify a network estimate
+    appears after the hub grant and a subsequent push. Confirm the daemon still denies
+    public addresses. Disable approximate location and check that the marker disappears
+    and no more helper instances start. Re-enable it and verify recovery. Repeat with
+    an upgraded node that already has a manual pin and check that the pin stays put.
 
 ## HT-442 — The thread rows of the hub follow the runner with no 5 s clock (FAS-008, TH20)
 
@@ -12966,6 +13111,33 @@ must never publish an address. A working explicit choice must stay in place.
    worker and listener disappear, the input files retain their digests, and normal
    Anima chat still uses its original runtime. Remove the temporary files.
 
+## HT-524 — A bot draft from the chat in a real thread (THR-295, TH233)
+
+Status: Open. Built on `bots/th233-draft-card` (commits ed09b04d4 and 68e13453f): the read MCP tool
+`anima_bot_draft`, the output of an MCP call of Codex in the runner, and the card in the Code
+timeline that opens New bot with the draft in it. The tests drive the tool, the runner and the
+card with fixtures, and WebKit showed the card and the form from synthetic runner updates. They
+do not show that a real Claude Code or Codex calls the tool when asked, nor that the real result
+reaches the card.
+
+1. Start the desktop app on a hub with at least two projects. In Code, open a new thread with
+   Claude Code on this computer, with the `bots` tool set of the Anima MCP server on. Expected:
+   `anima_bot_draft` is listed although no change tool of bots is allowed.
+2. Send: "Make a bot that fixes the failing tests every weekday at 03:00 and opens a PR."
+   Expected: the agent calls `anima_bot_draft` and does not call `anima_bot_make`. After the
+   answer, a card shows the name, what it does, "Claude Code", the schedule and "Still to
+   choose: the repository." The card has no grey fill.
+3. Press "Review in New bot". Expected: the sheet New bot opens with the name, what it does and
+   the schedule of the card; the Repository chip lists each repository of the hub. Choose one
+   and press Create. Expected: one bot is made, and it waits for the confirmation of its terms.
+4. Close the thread and open it again. Expected: the card is still under the answer.
+5. Repeat steps 1 to 3 with Codex. Expected: the same card and the same form.
+6. Ask for a bot named "Nightly Tests". Expected: the agent gets the rule of the name, calls the
+   tool again with a name such as `nightly-tests`, and the card shows the newest draft only.
+7. Open the same thread on a phone that is signed in to the hub. Expected: the same card after the
+   answer. Press "Review in New bot". Expected: the phone sheet New bot opens with the draft in it.
+8. On the desktop, type a word in the search of the inbox, then press "Review in New bot" in the
+   thread. Expected: the sheet New bot opens.
 ## HT-447 — Four client screens and Storage
 
 Status: Open. [UI plan](plans/ui-site-language-plan.md#four-client-screens-and-device-storage), WS-11.
@@ -13097,6 +13269,11 @@ stops: also the system VPN of this computer and an install of the daemon that ru
 computer itself for its live sessions and builds (`anima-local-hub busy`, `anima-hub busy`), also when the window is
 signed in to a different hub. When the window is idle (`apps/client/src/lib/updates/restart/`), the app restarts by
 itself and opens the same screen again.
+
+On a joined Mac, repeat the restart with Hosting → Catalogue open and a valid saved sign-in (U32 to U39).
+Check that the same page opens after Link starts, without a sign-in prompt. Check the device list, the VPN
+locations and the Android selector on a hub from the previous release. Do not start a VPN or an installation.
+Repeat with a signed-out test account and check that the old page does not replace sign-in.
 
 What the tests did not cover: a real feed and a real signature, the install of the kept file at the exit on macOS and
 on Linux, the start of the new version after the restart, the kept file after a forced quit, the counts of a real hub
@@ -13443,6 +13620,618 @@ Use an x86-64 Linux computer with KVM (the trials ran on framework), the disposa
    it refuses the unit that changed on the disk (B4b).
 6. Write the results in the two records as a new run.
 
+## HT-488 — The keys of their own and the screen edges on the bundled RDP host of a Mac
+
+Status: Open. Tasks TRL-T8 and TRL-T11 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md);
+TRL-013, TRL-034, TRL-035.
+
+What is built: the bundled RDP host of macOS (`crates/anima-rdp-host/mac_capture.m`) keeps the flags that macOS gives
+a key of its own (numeric pad, Help, Fn) and adds the modifiers to them. A move of the pointer at the left, the right
+or the bottom edge of the display gives a push of 4 points outward.
+
+What the gates did not cover: the host builds only on Apple Silicon, and nothing tests the events that macOS gets. The
+job `macos` only compiles it.
+
+Use a Mac with Apple Silicon that runs the bundled RDP host, two Spaces, and in System Settings, Desktop and Dock,
+"Automatically hide and show the Dock" on. Open a display session to it from Anima.
+
+1. Press Control+Right Arrow, then Control+Left Arrow. Expected: the Mac moves to the next Space, then back.
+2. Press Control+Up Arrow. Expected: Mission Control opens. Press Escape to close it.
+3. In TextEdit, type a line, then press Home, End, Shift+Option+Left Arrow and Forward Delete (Fn+Delete on a Mac
+   keyboard, Delete on a PC keyboard). Expected: each key does what it does on the Mac itself.
+4. Move the pointer slowly to the bottom edge of the session and keep it there. Expected: the Dock appears.
+5. Move the pointer to the left edge and to the right edge. Expected: nothing moves to a different display, and the
+   pointer stays on the edge.
+
+Added by TRL-T11 (TRL-034, TRL-035): the host counts clicks (`crates/anima-rdp-host/src/buttons.rs`: the same button
+within 0.5 s and 5 points, up to 3) and writes the count in the press and its release, and it sends the side buttons
+X1 and X2 as the other mouse buttons 3 and 4. The tests of the count run only on a Mac and on their own; nothing tests
+what macOS does with the events. The client sends side buttons only after RA-071, so steps 13 to 15 wait for it.
+
+6. In Finder, double-click a text file. Expected: it opens in TextEdit.
+7. In TextEdit, type "one two three", then double-click "two". Expected: only "two" is selected.
+8. Triple-click that line. Expected: the whole line is selected.
+9. Click the line four times fast. Expected: the line stays selected.
+10. Double-click "one", keep the button down at the second press, and drag right over "three". Expected: the
+    selection grows by whole words. If it grows by letters, write it down: a drag needs the count too.
+11. Click a word, wait 1 s, and click it again. Expected: a caret only, with no word selected.
+12. Click a file in Finder once, then right-click it at once. Expected: the menu opens, and the file does not open.
+13. After RA-071: first check with a mouse with side buttons at the Mac itself that Safari goes back with them. If it
+    does not, use a browser that does for steps 14 and 15.
+14. Open page A, then page B, and press the back button of the mouse. Expected: page A. Press the forward button.
+    Expected: page B.
+15. Keep the back button down, move the pointer, and end the session. Expected: at the Mac no button is down: a click
+    and a drag work as usual.
+16. Show the Keyboard Viewer (System Settings, Keyboard, Text Input: show the Input menu, then "Show Keyboard Viewer").
+    Keep Shift down alone in the client. Expected: the viewer shows capitals while Shift is down. If it does not
+    change, write it down: the host sends a modifier as a key event, not as a change of the flags.
+17. Open the Go menu of Finder, then keep Option down. Expected: "Library" appears while Option is down.
+18. In a list of Finder, keep Option down and click the triangle of a folder that has folders in it. Expected: the
+    folder and each folder in it open.
+## HT-500 — After a real sleep the device link probes the hub at once (LNK-017)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); LNK-017 of the
+[one-click plan](plans/one-click/one-click-plan.md).
+
+What is built: `link/sleep` sees a jump of the wall clock between two looks, each 2 seconds. A jump is more than 5
+seconds after the time of the next look, or more than 5 seconds back. After a jump the device link sends its keepalive
+to the hub at once (`link/devicelink/devicelink.go`). It connects again only when the hub does not answer. It writes no
+new line on the presence stream.
+
+What the gates did not cover: a real sleep of a real computer. The test moves an injected clock forward by one hour.
+
+1. On a laptop, start `anima-link device -state DIR` with a device that is joined to a test hub. Open the device list of
+   the hub in the client. Expected: the device shows "Direct" or "Relayed".
+2. Put the laptop to sleep for 10 minutes. Wake it, and start a timer. Expected: within 10 seconds of the wake the
+   device list shows the device as connected again, and `anima-link ctl -state DIR status` gives a path that is not
+   `none`. Without this change it can take up to 15 seconds and a new registration.
+3. Put the laptop to sleep, change the network while it sleeps (for example, from Wi-Fi to a phone hotspot), and wake
+   it. Expected: the device connects again in less than 30 seconds, and the hub shows no second device.
+
+## HT-483 — A remote display session wakes the display and keeps it on (TRL-003)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-003.
+
+What is built: `link/display`. When the first bytes of the hub come on a stream to port 5900, port 3389 or the bundled
+RDP host, the device link wakes the display. On macOS it runs `caffeinate -u -t 2` at each session start and holds
+one `caffeinate -d -i -u -t 3600 -w <pid of anima-link>` while one or more display sessions are open; the link starts
+it again when its hour ends and stops it when the last display session closes. On Linux it holds one
+`systemd-inhibit --what=idle:sleep --mode=block` while a display session is open, and under Hyprland it runs
+`hyprctl dispatch dpms on` at each session start. A failed command goes to the log of the link and does not stop the
+session. `anima-link device -no-display-wake` turns this off. Windows is not built.
+
+What the gates did not cover: a real display, a real screen lock and the real programs. The tests use fake commands.
+
+1. On a Mac on the link, turn on Screen Sharing and open port 5900 (`anima-link ports -state DIR on 5900`). Let the
+   display go to sleep. From the client, open a VNC session to the Mac. Expected: the display of the Mac turns on, and
+   the session shows the screen (the lock screen when the Mac is locked).
+2. Unlock the Mac through the session, then do not move the pointer for 15 minutes, longer than the display sleep time
+   of the Mac. Expected: the display stays on while the session is open. `pmset -g assertions` shows the assertions
+   of `caffeinate`.
+3. Close the session. Expected: within a few seconds `pmset -g assertions` shows no assertion of `caffeinate` from
+   the link, and the display sleeps again after its normal time.
+4. Keep one session open for more than one hour. Expected: the display stays on after the hour.
+5. On a Linux computer with Hyprland and a VNC or RDP server on the link, let the display turn off (DPMS), then open a
+   session. Expected: the display turns on. While the session is open, `systemd-inhibit --list` shows "Anima link".
+   After the session closes, the entry is gone.
+6. Start the device link with `-no-display-wake` and do step 1 again. Expected: the display does not turn on by itself.
+7. Send a TCP check to port 5900 from the hub (a check of the port, no session). Expected: the display does not turn
+   on.
+
+## HT-502 — A device on the link wakes a sleeping computer of its local network (TRL-004, link side)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-004. The part of
+the hub (the request and its screen) is a different task; until it is built, use the dial socket of the hub link.
+
+What is built: the dial socket of the hub link takes the line `wake <link address of the device> <mac>` and answers
+`ok`, `refused`, `not_connected`, `timeout` or `bad_request`. The device sends the magic packet to UDP port 9 of the
+broadcast address of each physical IPv4 interface, and to 255.255.255.255 on each such interface on Linux and macOS.
+It never sends through a loopback, tunnel, WireGuard, bridge, veth, Docker or link-local interface.
+`anima-link device -no-wake-on-lan` refuses each request.
+
+What the gates did not cover: a real network and a real sleeping computer. The tests use fake interfaces and a fake
+sender.
+
+1. On a wired network, turn on Wake-on-LAN in the firmware of computer A and write its MAC address in lower case, for
+   example `aa:bb:cc:dd:ee:ff`. Put computer A to sleep (S3) or turn it off (S5, where the firmware permits it).
+2. On computer B of the same network, run the device link joined to a test hub. On the hub, send the line
+   `wake <link address of B> <mac of A>` to the dial socket of the hub link (for example with `socat`). Expected: the
+   answer is `ok`, and computer A starts within 30 seconds.
+3. Run `tcpdump -i <interface> udp port 9` on computer B and do step 2 again. Expected: one packet of 102 bytes to the
+   broadcast address of the network, and one to 255.255.255.255, on the wired interface only. No packet on a Docker,
+   WireGuard or bridge interface of computer B.
+4. Start the device link of computer B with `-no-wake-on-lan` and do step 2 again. Expected: the answer is `refused`
+   and no packet leaves computer B.
+5. Stop the device link of computer B and do step 2 again. Expected: the answer is `not_connected` or `timeout`.
+
+## HT-486 — The bytes of each device and the name of the relay region (LNK-019, TRL-002)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); LNK-019 of the
+[one-click plan](plans/one-click/one-click-plan.md) and TRL-002.
+
+What is built: the hub link reads the bytes sent and received and the last handshake of each device from the Tailcat
+status and keeps totals by link address across reconnects (`link/traffic`). K1 `LinkDevice` gives `sentBytes`,
+`receivedBytes` and `lastHandshake`. The device row of the client shows "Traffic", `anima link devices` shows SENT and
+RECEIVED, the tool `anima_link_devices` gives the three fields, and `/metrics` gives `anima_link_device_path`,
+`anima_link_device_sent_bytes_total` and `anima_link_device_received_bytes_total` for each device of the hub whose host
+is a link address. The hub reads the name of its relay region from the relay map, so a relayed device shows that name
+and not the region code.
+
+What the gates did not cover: a real hub with its real relay map, real traffic over hours, and the screen.
+
+1. Join one device to a test hub and open a session to it for a few minutes (for example, copy a file of 100 MB over
+   SSH). Open the device list of the client. Expected: the row of the device shows "Traffic" with about 100 MB
+   received or sent, in binary units. `anima link devices` shows the same numbers in SENT and RECEIVED.
+2. Stop the device link for 2 minutes, start it again, and send 10 MB more. Expected: the totals grow by about 10 MB and
+   do not start again at zero.
+3. Add the device to the hub as a device whose host is its link address, then scrape `/metrics` with a read key.
+   Expected: the three link series show the device with `device_id`, `device_name` and `site`, and no label holds an
+   address.
+4. Block outbound UDP on the network of the device, so that its path is relayed. Expected: the device row says
+   "Relayed through" and the name of the region of the relay map (for example a city name), not a number.
+
+What is not built: the latency in `/metrics` (it needs a report of the device, see the report of TRL-T2).
+## HT-489 — Mouse moves on a slow link do not fall behind (TRL-007)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-007.
+
+What is built: the client sends a mouse move only while the WebSocket of the session tunnel holds no bytes that wait
+to go out. Otherwise only the newest position waits, and it goes when the socket is empty
+(`apps/client/src/lib/sessions/tunnel/pacing/moves.ts`, put on the Guacamole tunnel in
+`apps/client/src/lib/sessions/tunnel/guacamole/tunnel.ts`). A change of a button or of the wheel, and each key, go at
+once, in order, after the newest position. Unit tests and a test of the real tunnel code with a fake socket prove the
+order and the wait.
+
+What the gates did not cover: a real slow link, where the send queue of the browser fills, and how the pointer feels.
+
+Use a link with a low upload rate, for example a phone hotspot with a weak signal, or a traffic shaper on the router
+that limits the upload of the client computer to about 1 Mbit/s.
+
+1. Open an RDP session to a device over that link. Move the pointer fast in circles for 5 s, then stop it. Expected:
+   the pointer on the device stops in about 1 s at the place of the local pointer; it does not go on along the old
+   path.
+2. Drag a window on the device for 3 s, then release the button. Expected: the window stops where the button was
+   released.
+3. Type a word while you move the mouse. Expected: each letter arrives once, in order.
+4. Do steps 1 to 3 again in a VNC session. Expected: the same results.
+
+## HT-498 — A session connects again by itself after a real drop (RA-054, RA-060)
+
+Status: Open. Tasks TRL-T5 and TRL-T11 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-054,
+RA-060.
+
+What is built: after a drop that can be retried, an SSH, RDP or VNC tab that was ready connects again by itself
+(`apps/client/src/lib/sessions/view/reconnect/`). The first try waits 1.5 s after the drop and then 250 ms; the next
+tries wait 500 ms, 1 s, 2 s, 3.5 s and 5 s, then 5 s each, each spread by 20 %, for 2 minutes after the drop (TRL-T11,
+R-919; it was 10 tries). The time while a try waits for the network, for the tab or the page, or for the link of a
+phone does not count. Then the Reconnect button stays. Each try asks for a new ticket. A try waits while the page or the tab is hidden and while the system has no
+network; on a desktop, the `online` event and the page or the tab coming back start it at once. On a phone the try
+reads the link status of the phone each second (MOB-058 is not built). The hub socket waits with the same helper, each
+wait spread by 20 %. Tests with fake timers prove the steps, the limit, the rules and the triggers.
+
+What the gates did not cover: a real network that goes and comes back, a computer that sleeps, a real phone link.
+
+1. Open an RDP session from the web client on a laptop. Turn Wi-Fi off for 20 s, then on. Expected: the tab says
+   "Reconnecting…", then "Reconnecting: N s left" under the steps of each failed try, counting down from 120; within about 5 s after
+   Wi-Fi is back, the session shows the desktop again with no press of a button.
+2. Do step 1 with an SSH session. Expected: a new shell opens by itself (the old shell is gone).
+3. With a session open, close the lid of the laptop for 1 minute, then open it. Expected: the session connects again
+   by itself within about 5 s after the desktop of the laptop shows.
+4. Turn Wi-Fi off and keep it off for 5 minutes. Expected: no try runs while the system is offline, and the seconds
+   left do not run down; when Wi-Fi is on again, the next try starts at once.
+5. Drop the network while the tab of the session is not selected (another tab of the strip is), then bring the
+   network back. Expected: no try runs until you select the tab of the session again; then it connects.
+6. Stop the hub for 3 minutes while a session is open. Expected: after 2 minutes of tries the tab says "Not
+   connected after 2 minutes of tries" and shows Reconnect; Reconnect works once the hub runs again.
+7. On a phone that joined a hub through the link, open a session, put the phone in flight mode for 20 s, then turn
+   flight mode off. Expected: the session connects again by itself after the link is back.
+8. Restart a Windows computer from inside an RDP session (Start, Power, Restart). Expected: the tab counts down the
+   seconds left and opens the session by itself when Windows is back, within 2 minutes. If the tab shows the end panel
+   at once with no tries, write the reason that it shows (REMOTE_CLOSED is never tried again; TailRemote `54aad1b`).
+
+## HT-491 — The stages of a slow opening and Reconnect with no picture (TRL-006)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-006.
+
+What is built: when a remote session waits 4 s at one stage, the line under the steps says which stage it waits for:
+"Still connecting to the hub", "Still waking <device>", "Still reaching <device>" or "Still waiting for the first
+picture" (`apps/client/src/lib/sessions/view/opening/`). 15 s after the gateway is ready with no picture, the tab says
+so and offers Reconnect, which ends the opening and starts a new one with a new ticket. The offer of the Low preset of
+RA-069 is not built: `NoPicture.svelte` has the snippet `presetOffer` for it. Component tests with a fake tunnel prove
+the texts and the times.
+
+What the gates did not cover: a real computer that sleeps, a real gateway that sends no picture.
+
+1. Put a computer that has Wake-on-LAN to sleep. Open an RDP session to it. Expected: after 4 s the line says "Still
+   waking <device>"; when the computer answers, the steps go on and the desktop shows.
+2. Open a session to a device that is off and cannot wake. Expected: after 4 s, "Still waking <device>" or "Still
+   reaching <device>"; the session then ends with its reason, as before.
+3. Open a VNC session to a macOS computer whose screen is locked with the display off. Expected: if no picture comes
+   15 s after the gateway step is done, the tab says that no picture came and shows Reconnect; Reconnect starts a new
+   opening.
+
+## HT-492 — The desktop app asks before it shows its own screen (TRL-008)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-008.
+
+What is built: before the first start of an RDP or VNC tab, the desktop app compares the address of the device with
+the address of this computer on the hub: its link address, else its VPN address (`currentComputerHost`). When they are
+the same, the tab says that the session shows the screen of this computer, as a mirror with no end, and connects only
+after "Connect anyway" (`apps/client/src/lib/sessions/view/own-screen/`). A device that the hub knows by a LAN address
+or a local name of this computer is not found. Tests with a fake check prove that nothing connects before the press.
+
+What the gates did not cover: the real shell of the desktop app and a real device record of this computer.
+
+1. In the desktop app on a computer that is a device of the hub (joined through the link or the VPN), open a VNC or
+   RDP session to this computer. Expected: the tab says "<device> is this computer" and does not connect; "Connect
+   anyway" starts the session.
+2. Open a session to a different device. Expected: it connects at once, with no question.
+3. Open a session to this computer in the web client. Expected: no question (the web client cannot read the computer).
+
+## HT-481 — "Copy details" in the end panel (TRL-009)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-009.
+
+What is built: the end panel of a session has "Copy details". It copies fixed text: the version of the client, the
+protocol, the gateway, the path and the relay, the numbers of RA-067, the reason of the end and the time
+(`apps/client/src/lib/sessions/view/details/`). Until the work of RA-067 gives them, the gateway, the path and the
+numbers read "Unknown" or "Not measured". A test proves that the text holds no address, key, token or session text.
+"Copy details" beside the line of RA-067 is not built: that line is not built yet.
+
+What the gates did not cover: the clipboard of a real browser and of the desktop app.
+
+1. End an RDP session, then select "Copy details" and paste the text in a text editor. Expected: the button says
+   "Copied"; the text has the lines Client, Protocol, Gateway, Path, the numbers, End, Opened and Time, and no IP
+   address, host name, key or token.
+2. Do step 1 in the desktop app and in the web client in Safari. Expected: the same text; if the browser refuses the
+   clipboard, the button says "Could not copy".
+
+## HT-499 — The Back and Forward buttons of a mouse do not end a session
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `909ceca`); D-8. Sending these buttons to the device is RA-071 and is not built.
+
+What is built: over the pane of an RDP or VNC session, the client stops the default action of `mousedown`, `mouseup`
+and `auxclick` for buttons 3 and 4, so the browser or the web view does not go back or forward a page
+(`keepSideButtons` in `apps/client/src/lib/sessions/tunnel/guacamole/input.ts`, put on the pane in
+`apps/client/src/lib/sessions/view/remote/pane.ts`). A component test proves that the events are cancelled.
+
+What the gates did not cover: a real mouse with side buttons, and what each browser and web view does with them.
+
+1. With a mouse that has Back and Forward buttons, open an RDP session in the web client in Chrome. Press Back over
+   the display, then Forward. Expected: the page stays, and the session stays open.
+2. Do step 1 in Firefox, in Safari, and in the desktop app on macOS and on Linux. Expected: the same result.
+
+## HT-485 — Keys reach the device while an input method is on
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `df80a73`); D-8.
+
+What is built: Guacamole.Keyboard 1.5.5 drops each key-down with `keyCode` 229, which a browser gives while an input
+method of the computer holds the key. The pane of an RDP or VNC session then sends the physical key itself, from
+`KeyboardEvent.code`: letters (capitals with Shift or Caps Lock), digits, the signs of the main block as on a US
+layout without Shift, Space, Enter, Backspace, Tab, Escape, Delete, Insert, Home, End, Page Up, Page Down and the
+arrows; and the release at its key-up (`apps/client/src/lib/sessions/tunnel/input-method/keys.ts`,
+`paneKeyboard` in `apps/client/src/lib/sessions/tunnel/guacamole/input.ts`). The input method of the device then
+makes the text. Other keys stay with the input method of the computer. Component tests with key-downs of `keyCode`
+229 prove the keys and their releases.
+
+What the gates did not cover: real input methods, which differ in each operating system and browser.
+
+1. On macOS, turn on the Japanese input method (Romaji). Open an RDP session to a Windows device in the web client in
+   Chrome, and open Notepad on the device. Type `konnichiha` and Enter. Expected: the letters reach the device (with
+   the Japanese input method of the device on, it makes the text there).
+2. Do step 1 in Safari and in the desktop app. Expected: the same result.
+3. On Windows, turn on the Microsoft IME (Japanese or Chinese Pinyin) and do step 1 in Edge. Expected: the same
+   result.
+4. With the input method on, type digits, Backspace and the arrows. Expected: each key works on the device once.
+5. Turn the input method off and type. Expected: typing works as before, each letter once.
+
+## HT-482 — A paste in the session keeps the device's own clipboard
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `web/transfer-clipboard.js`); RA-005.
+
+What is built: when the text to paste (from the paste shortcut or "Paste" in the Keys menu) is the last text that the
+device copied and that the system clipboard took, the client sends only the paste keys, so the device pastes its own
+clipboard, with its formatting. Any other text goes to the device first, as before
+(`apps/client/src/lib/sessions/view/clipboard/remote.ts`). A different line end (CR LF for LF) counts as the same
+text. Component tests prove which instructions go.
+
+What the gates did not cover: formatted text and the clipboards of real operating systems.
+
+1. In an RDP session to a Windows device with copy and paste on, copy a bold word in WordPad, then paste it into
+   WordPad with Ctrl+V. Expected: the pasted word is bold.
+2. Copy two lines of text in Notepad on the device and paste them in Notepad. Expected: two lines, the same text.
+3. Copy text in an editor on the client computer, then paste it in the session. Expected: that text arrives, as before.
+4. Do step 1 in a VNC session to a macOS computer (TextEdit, Command+V). Expected: the pasted word is bold.
+
+## HT-494 — An RDP session in a small pane has room for its windows
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `49c3ec6`); RA-004, D-5.
+
+What is built: an RDP session asks for at least 640 × 600 device pixels. A smaller pane asks for a larger size of the
+same shape (at most 8192 on each side), and the display shrinks to fit the pane (`atLeast` and `RDP_SMALLEST` in
+`apps/client/src/lib/sessions/view/display.ts`, `displayScale` in `apps/client/src/lib/sessions/view/remote/fit.ts`).
+A pane of 640 × 600 or more works as before: one remote pixel for each device pixel. Tests prove the sizes and the
+scale.
+
+What the gates did not cover: real RDP servers and how a shrunk desktop looks.
+
+1. Open an RDP session to a Windows device in a window of about 400 × 300 CSS pixels (at a device pixel ratio of 1).
+   Expected: the desktop of the device has the shape of the pane, it is shrunk to fit with no part cut off, and the
+   Start menu opens in full.
+2. Do step 1 with an xrdp device (Linux). Expected: the same result.
+3. Make the window large again. Expected: the desktop follows the pane and is sharp, one remote pixel for each device
+   pixel.
+
+## HT-490 — A display session is open in one tab or window of the web client
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `web/session.js`); RA-060.
+
+What is built: in the web client, a tab that opens an RDP or VNC session says so to the other tabs and windows of the
+same hub address (a `BroadcastChannel`). An older tab or window that holds the same session of the same device ends
+it with "Open in another window." and starts no automatic try; Reconnect there takes the session back
+(`apps/client/src/lib/sessions/view/windows/claims.ts`, `release` in
+`apps/client/src/lib/sessions/view/session.svelte.ts`). A view-only tab does not take part. The desktop app does not
+take part: it has one window for each session. Component tests with a fake channel prove the messages and the end.
+
+What the gates did not cover: real tabs and windows of a browser.
+
+1. In Chrome, open the web client and open an RDP session to a device. Open the web client in a second tab and open
+   the same session there. Expected: the first tab shows "Open in another window." and no "Reconnecting" line; the
+   second tab shows the desktop.
+2. In the first tab, click Reconnect. Expected: the first tab shows the desktop, and the second tab shows "Open in
+   another window."
+3. Open a VNC session to a different device in the second tab. Expected: the RDP session in the first tab stays open.
+4. Do steps 1 and 2 in Safari and Firefox. Expected: the same results.
+## HT-484 — The gateway lab runs on a machine of GitHub (TRL-T6, RA-076)
+
+Status: Open. Task TRL-T6 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-076, and RA-061
+for a report only. The [record of the gateway lab](research/gateway-lab.md) has the results of the run on a computer.
+
+What is built: the workflow `gateway-lab` (`.github/workflows/gateway-lab.yml`), the container images of the lab
+(`crates/anima-gateway/tests/lab/`) and the tests (`crates/anima-gateway/tests/it/lab/`).
+
+What the gates did not cover: the gates skip each test that needs the servers. The lab ran on one Linux computer with
+Docker on 2026-12-18. It did not run on a machine of GitHub, so the time of the job there and the numbers of the bench
+there are not known.
+
+1. In GitHub, open Actions, then the workflow `gateway-lab`. Select "Run workflow" for the branch that holds TRL-T6
+   (or for `dev` after the merge). Expected: the job `lab` builds the three images and runs the tests in less than 60
+   minutes.
+2. Read the result of each test in the log of the step "Build the servers of the lab, start them and run the tests of
+   the lab". Expected: each test passes, but `lab::desktop::follows_a_resize::tigervnc` and
+   `lab::desktop::follows_a_resize::tigervnc_1_15` fail with "the device sent what its protocol does not allow" until
+   the defect that the record names is corrected.
+3. Open the summary of the run. Expected: one line of JSON for each measurement, and the artifact
+   `gateway-lab-results`. The numbers of the bench are near the numbers of the record (the same order of size).
+4. Push a commit that changes only a file in `docs/` to a work branch. Expected: the workflow does not start. Push a
+   commit that changes a file in `crates/anima-gateway/`. Expected: the workflow starts.
+## HT-487 — A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004)
+
+Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-004, RA-031,
+RA-075 (R-911).
+
+What is built: before the wake relay, the hub asks up to 3 devices that are on the link now (seen in the last 45 s),
+that are not the device, and whose reported interfaces share a local IPv4 network with the reported interfaces of the
+device. It writes `wake <link address> <mac>` to the dial socket of `anima-link` and reads one word
+(`crates/hub/src/fleet/sessions/wake/link.rs`, `crates/hub/src/fleet/targets/reached.rs`). `wakeDevice`,
+`startSession`, `anima device wake`, `anima_device_wake` and the Wake button say which device sent the packet and
+which way.
+
+What the gates did not cover: a real `anima-link` that sends the packet from the device of the link, a real LAN, a
+real computer that wakes, and an older device link that does not know `wake`. The tests use a fake control socket and
+a fake dial socket.
+
+Use computer A and computer B on one LAN, both with the daemon and on the link. B sleeps and has Wake-on-LAN on in
+its firmware and its operating system. Give the site of B no wake relay.
+
+1. Open the device B in the client. Expected: the MAC address setting has the MAC address of B and the line
+   "Reported by this device's daemon." (or the address that you typed and "Typed in these settings.").
+2. Put B to sleep. Wait until B is Down. Select Wake. Expected: B wakes in less than one minute, and the status line
+   says "Wake sent via A, a device of the link."
+3. Run `anima device wake B` with B asleep. Expected: B wakes, and the output has the lines "Sent by A" and "Through a
+   device of the link on the same network". The event of B says "Sent a Wake-on-LAN packet through A, a device of the
+   link on the same network." and holds no MAC address.
+4. Stop `anima-link` on A and wait one minute. Put B to sleep and select Wake. Expected: the hub does not ask A, because A is not on the
+   link. No packet is sent, and the hub says that the site has no wake relay.
+5. Start `anima-link` on A with an older release that does not know `wake`. Put B to sleep and select Wake.
+   Expected: after at most 15 s the hub goes on to the wake relay of the site (or says that there is none), and B
+   stays asleep unless the relay sends.
+6. Run `anima ssh B` with B asleep. Expected: the note says that A, a device of the link on its network, sent a wake
+   packet, and the session opens when B is awake.
+
+## HT-496 — The MAC address filled from the daemon on a real Mac and on real Linux (RA-075)
+
+Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031,
+K8 `networkInterfaces` (R-911).
+
+What is built: each minute the daemon reads its network interfaces (Linux: `/sys/class/net`, `/proc/net/route` and
+`ip -4 -o addr show`; macOS: `ifconfig`, `networksetup -listallhardwareports` and `route -n get default`) and pushes
+them when they change (`crates/daemon/src/readers/network.rs`, `crates/daemon-core/src/readings/network/`). The hub
+keeps the last report and fills an empty MAC address from the wired interface with the default route. It never
+changes a typed MAC address.
+
+What the gates did not cover: the output of the real programs on a real Mac and a real Linux computer, a Wi-Fi
+interface with a private (randomized) address, a USB Ethernet adapter, and a Docker bridge. The tests use recorded
+output.
+
+1. On a Linux computer with a wired connection and a device with no MAC address in Anima, start the daemon of this
+   branch. Wait two minutes. Expected: the device has the MAC address of the wired interface that has the default
+   route (compare with `ip link`), the client says "Reported by this device's daemon.", and one Info event says that
+   the MAC address was taken from the network interfaces. `anima device get` shows "Wake-on-LAN <mac> (reported)".
+2. Do step 1 on a Mac with Ethernet (built-in or a USB adapter). Expected: the same result, with the MAC address of the
+   Ethernet port that has the default route (compare with `networksetup -getmacaddress <port>`).
+3. On a Mac or a Linux computer that has only Wi-Fi with a private address, start the daemon. Expected: the MAC address
+   stays empty.
+4. Type a different MAC address in the settings of a device of step 1. Wait two minutes. Expected: the typed address
+   stays, and the client says "Typed in these settings."
+5. Read the logs of the daemon and of the hub (`journalctl`, the hub's log). Expected: no MAC address is in a log line.
+
+## HT-495 — The wake relay sends to the broadcast address of each of its networks (RA-075)
+
+Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031
+(R-911).
+
+What is built: the hub reads the IPv4 networks of the wake relay over SSH (`ip -4 -o addr show` on Linux, `ifconfig`
+on macOS). It runs `wakeonlan -i <broadcast> <mac>` once for each local network (at most 8, with no Docker network
+and no VPN network), each with a limit of 10 s. With no network, it runs `wakeonlan <mac>` once
+(`crates/hub/src/fleet/sessions/wake/relay.rs`).
+
+What the gates did not cover: a real relay with two networks, the real `wakeonlan`, and a device that wakes only on the
+second network. The tests use a fake SSH server.
+
+Use a Linux wake relay with Ethernet on network 1 and Wi-Fi on network 2, Docker installed, and a device B that sleeps
+on network 2.
+
+1. Put B to sleep and select Wake. Expected: B wakes, and the status line says "Wake sent via <relay>, the wake
+   relay."
+2. On the relay, run `sudo tcpdump -ni any udp port 9` during step 1. Expected: one packet to the broadcast address of
+   network 1 and one to that of network 2, and none to the Docker network or the VPN.
+3. Do step 1 with a Mac as the wake relay (with `wakeonlan` installed). Expected: the same result.
+4. Read the events and the hub's log. Expected: no broadcast address and no MAC address is in them.
+## HT-497 — The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005)
+
+Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-067, CMD-043,
+MCP-057, TRL-005.
+
+What is built: the client measures the round trip to the hub from its pings, the frames, the dropped frames and the
+bytes, and sends one report each second to the hub (K4 Section 4). Anima's gateway sends its round trip and the
+drawing lag from the answers to `sync`. The hub gives the newest numbers and the path of a live session in
+`Session.quality`, and the mean of each number of an ended session. The desktop bar of a remote session has the
+button "Quality" with each number and its source, and one line that names the slow part. A relayed session shows
+the notice "This session goes through the relay <name> and can be slow." with "What to check".
+`anima session list` has the column QUALITY, and `anima session list --watch --json` gives one line each two
+seconds for each live session.
+
+What the gates did not cover: a real network, a real relay, a real device and the window of the client. The tests
+use a fake tunnel, a fake clock and fixed answers of the hub. The round trip to the device is always Unknown: the
+latency of LNK-019 is not on this branch.
+
+Use a hub with Anima's gateway, one device on the link that the hub reaches directly, and one device whose path is
+relayed (for example, a device behind a strict NAT, or with UDP blocked by its firewall).
+
+1. Open a remote desktop session to the direct device on a computer with a window. Select "Quality" in the bar.
+   Expected: after 2 s, "Round trip to the hub" and "Round trip of the frames" show a number in ms, "Frames" shows
+   a number in fps, "Received" shows a rate, and "Path" shows "Direct". Each number names its source. The first
+   line says "No part is slow" on a calm network.
+2. Move windows on the device for 10 s. Expected: "Frames" and "Received" go up; "Dropped frames" stays near 0.
+3. Run `anima session list` on a different computer. Expected: the column QUALITY of the live session shows the
+   same numbers to within one second, and "direct on the link".
+4. Run `anima session list --watch --json` for 10 s, then stop it with Control-C. Expected: one JSON line each two
+   seconds, each with `quality.hubRoundTripMs`.
+5. Close the session. Run `anima session list --all`. Expected: the ended session shows "mean:" and the mean of
+   each number, with no path.
+6. Open a session to the relayed device. Expected: the bar shows the notice with the name of the relay, or "a
+   relay" when the link gives no name. "What to check" lists the range fd41:4e49:4d41::/48 for a device on the
+   link, or 100.64.0.0/10 and fd7a:115c:a1e0::/48 for a device on the VPN. "Path" in "Quality" shows "Relayed
+   through <name>". Compare the round trip with step 1: write both numbers in this entry.
+7. Close the notice. Expected: it does not come back in this session. Disconnect and reconnect. Expected: the
+   notice comes back once in the new session.
+8. Open a session to a device on a hub with guacd. Expected: "Round trip of the frames" and "Drawing lag" show
+   Unknown; the other numbers show.
+
+## HT-501 — The notice "connection unstable" on a real slow network (RA-070)
+
+Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-070.
+
+What is built: after 5 s of warm-up, 4 bad seconds in a row show the notice "The connection is unstable. The
+session stays open." once in a session. A bad second has a round trip to the hub of 220 ms or more, or 5 or more
+dropped frames. The session stays open.
+
+What the gates did not cover: a real slow network and the window of the client. The tests use fixed reports of
+each second.
+
+Use a Linux computer as the client, with `tc` of iproute2, and a hub with Anima's gateway.
+
+1. Open a remote desktop session. Wait 10 s. Expected: no notice.
+2. Add a delay on the client: `sudo tc qdisc add dev <interface> root netem delay 250ms` (the round trip grows by
+   about 250 ms). Expected: after about 4 s the bar shows the notice, and the session stays open.
+3. Close the notice. Keep the delay for 30 s. Expected: the notice does not come back in this session.
+4. Remove the delay: `sudo tc qdisc del dev <interface> root`. Expected: the session continues with no notice.
+
+## HT-493 — The quality presets of a device, and Low during a session (RA-069, RA-070)
+
+Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-069, RA-070.
+
+What is built: each device has a quality preset (`Device.qualityPreset`: LOW, BALANCED, SHARP, LOSSLESS), set with
+`anima device update --quality-preset` or the MCP tool `anima_device_update`. The hub sends the preset to Anima's
+gateway (`quality-preset`) and the RDP effects, `force-lossless`, `color-depth` and `dpi` to guacd (K4 Section 3).
+Anima's gateway uses JPEG at quality 40 (Low), 80 (Balanced) or 92 (Sharp), PNG only for Lossless, and at most
+15 frames each second for Low. The client sends `preset` to change the preset of an open session (K4 Section 4),
+from the button "Use Low" of the notice "connection unstable".
+
+What the gates did not cover: a real RDP or VNC device, the window of the client, and guacd. The tests check the
+connect values, the JPEG bytes of a test picture and that a session takes `preset` and goes on.
+
+Use a hub with Anima's gateway, a Windows device with RDP and a device with VNC; for step 5, a hub with guacd.
+
+1. Run `anima device update <device> --quality-preset low`, then `anima device get <device>`. Expected: the row
+   "Quality" says `low`.
+2. Open a remote desktop session to the Windows device. Expected: no wallpaper, no theme (Windows Basic look), and
+   text without font smoothing. "Quality" in the bar shows fewer bytes each second than with Balanced for the same
+   moving window, and at most 15 frames each second.
+3. Set the preset to `lossless` and open a new session. Expected: the wallpaper, the theme and smooth fonts; a photo
+   on the device is exact, with no JPEG blocks.
+4. Set the preset to `balanced`. Open a session on a network that is slow (see HT-501, step 2) until
+   the notice "connection unstable" shows. Select "Use Low". Expected: the session stays open, the next pictures
+   are coarser, "Received" in "Quality" goes down, and the notice does not come back in this session. The device's
+   preset is still `balanced` in `anima device get`.
+5. On a hub with guacd, set the preset to `low` and open an RDP session. Expected: 16-bit colour and the effects of
+   step 2; the Windows display scale is 100 %. The notice "connection unstable" does not offer "Use Low".
+## HT-503 — No key stays down on the device after a session drops (RA-061)
+
+Status: Open. Task TRL-T9 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-061, R-919.
+
+What is built: the relay of the hub records each key and each button that the client sends as down, and before it
+closes its connection to the gateway, for any reason, it sends their releases and then `disconnect`
+(`crates/hub/src/fleet/sessions/tunnel/relay/held.rs`, K4 Section 5). The client gives the keyboard a new record of
+the modifiers when the pane stops listening, so the next key after a reconnect or after the tab comes back sends
+the modifiers that are down again (`apps/client/src/lib/sessions/tunnel/guacamole/input.ts`).
+
+What the gates did not cover: a real device, a real phone and a real drop of the network. The tests use a fake
+guacd and a client that drops its socket.
+
+Use a Linux device with xrdp and a Linux device with x11vnc (the lab of RA-076 found that both keep a key down
+after a connection closes), a phone with the client, and a computer with the desktop client.
+
+1. On the phone, open a remote desktop session to the xrdp device and open a text editor there. Hold Shift on the
+   keyboard of the phone and turn on flight mode while you hold it. Wait until the session ends. Expected: on the
+   device, from a second session or at its own keyboard, letters you type are lower case.
+2. Do step 1 again with the x11vnc device. Expected: the same.
+3. On the computer, open a session to the xrdp device. Press the left mouse button on the title of a window, hold
+   it, and pull the network cable or turn off Wi-Fi. Wait until the session ends. Expected: on the device, the
+   window does not follow the pointer, and a click selects text as usual.
+4. On the computer, open a session. Hold Shift, switch to a different browser tab and back while you hold it, then
+   press Enter in a text editor of the device. Expected: the device gets Shift+Enter (for example, a line break in a
+   chat field that sends on Enter).
+
+## HT-504 — The relay of the VPN keeps a burst of a remote screen (TRL-T10, OD-TRL2)
+
+Status: Open. Task TRL-T10 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); R-919.
+
+Result of 2026-12-19 (the operator, in chat): the operator said yes to the change of the VPS and installed the file.
+Step 1 gave `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024`; step 2 gave `Up About a minute (healthy)`. Step 3 is not
+done.
+
+What is built: `deploy/headscale/compose.yaml` sets `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024`. The relay of
+Headscale then keeps 1024 packets for each client in place of 32 before it drops a packet.
+
+What the gates did not cover: the VPS, a relayed path and a remote display. The tests read only the compose file.
+
+Do these steps only after the operator said yes to the change of the VPS in chat (VPS-005).
+
+1. On the VPS, in `/opt/anima/headscale`, run `sudo docker compose up -d` and then
+   `sudo docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$(sudo docker compose ps -q headscale)" | grep SEND_QUEUE`
+   (the image has no shell, so `exec printenv` does not work). Expected: `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024`.
+2. Run `sudo docker compose ps`. Expected: the service is `healthy` within 1 minute.
+3. On two devices whose path is "Relayed" (block UDP between them), open a remote desktop session and play a video
+   on the device in full screen for 1 minute. Expected: "Quality" in the session bar shows no lost frames that come
+   from the relay, and the picture does not stop for more than 1 second.
+
 ## HT-473 — The cloud places of a catalogue application with a real Anima.ing account (H195, H196)
 
 Status: Open. Tasks H195 and H196 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-060,
@@ -13666,10 +14455,10 @@ desktop: you lose the connection to it. On that computer:
    in steps 1 and 4, and exit code 7 for the command. With a hub on a different computer the hub read fails first, so
    `anima catalogue cloud` and `anima_catalogue_cloud` stay unproven; write that in the result.
 6. Turn on the network and run `anima cloud resources`. Expected: exit code 0 and the availability of the account.
-## HT-479 — A graphics processor in an application from the hub (H279, H282, H284)
+## HT-479 — A graphics processor in an application from the hub (H279, H281, H282, H284, H285)
 
-Status: Open. Tasks H279, H282 and H284 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections 6.4.2 and
-6.4.4, version 0.11; R-916.
+Status: Open. Tasks H279, H281, H282, H284 and H285 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections
+6.4.2 and 6.4.4, version 0.11, and Section 4, version 0.12; R-916.
 
 What was built: the setting "Graphics processors" of the applications program, its switch
 `anima-hosting-settings --graphics-processors on|off`, and the keys `gpus`, `devices` and `shm_size` of a file from
@@ -13697,6 +14486,37 @@ on, never the hub of production.
    starts, and in Administration, Jobs, "Smart Search" runs with the log of `immich-machine-learning` naming
    `CUDAExecutionProvider`.
 
+Task H281 (the install takes the form of the machine): the claim member `graphicsProcessors`, the choice of the hub
+in `crates/hub/src/work/catalogue/form.rs`, `CatalogueEntry.installForm`, the row Compose file of
+`anima catalogue plan`, of `anima_catalogue_plan` and of Target plan in the Catalogue. The gates used a fake hub, a
+fake program socket and synthetic hardware; they did not cover a real daemon, a real program or a real graphics
+processor, and the harness test of the daemon with a real socket runs only as root in CI.
+
+8. On the NVIDIA machine of step 7, with the setting on and with model work on (the machine takes model work, so its
+   daemon also sends its model claim each 10 seconds), run `anima catalogue plan kokoro <machine> --json` against the
+   test hub five times, 5 seconds apart. Expected: each time `installForm` is `observed` with `file`
+   `compose.cuda.yaml` and the reason "the GPU form for CUDA: the machine gives a graphics processor of NVIDIA"; the
+   model claim does not change it. In the app, Hosting, Catalogue, Kokoro, Target plan with that machine shows the
+   same line in the row Compose file.
+9. Install Kokoro on that machine from the Catalogue. Expected: the container runs the image of `compose.cuda.yaml`
+   (`docker inspect` shows a `DeviceRequests` entry for the GPU), and the log of Kokoro names the CUDA device.
+10. On the AMD machine of step 6, with the setting on, read the plan of Kokoro again. Expected: `compose.rocm.yaml`
+    and "the GPU form for ROCm: the machine gives a graphics processor of AMD".
+11. Run `sudo anima-hosting-settings --graphics-processors off /var/lib/anima/applications`, wait 40 seconds and
+    read the plan again: a claim with `applications` `off` changes nothing, so for up to 30 seconds the hub still reads
+    the last claim with the setting on. Expected: `compose.yaml`; until the program starts again with the new file it refuses the daemon, the claim has
+    `applications` `off`, and after 30 seconds the reason is "compose.yaml: the machine sent no claim with Manage
+    applications on in the last 30 seconds". Run `sudo systemctl restart anima-applications`, wait 20 seconds and
+    read the plan again. Expected: "compose.yaml: the setting Graphics processors is off at the machine"; an install
+    then queues `compose.yaml`, which the machine accepts.
+12. Stop the daemon of the machine, wait 40 seconds, and read the plan again. Expected: "compose.yaml: the machine
+    sent no claim with Manage applications on in the last 30 seconds".
+13. Task H285. On the NVIDIA machine of step 1, with no Hosting settings yet, run the Hosting setup
+    (`sudo anima-hosting-settings --enable ...`, the command that the machine page of Hosting gives). Expected: it
+    prints `NVIDIA GPU found: Graphics processors is on.`, and the plan of step 8 names `compose.cuda.yaml` with no
+    `--graphics-processors on`. On a machine with an NVIDIA graphics processor but no NVIDIA Container Toolkit,
+    expected: it prints that the toolkit is missing, and the setting stays off.
+
 ## HT-480 — A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7)
 
 Status: Open. Task OS5-A7 of [spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-790; DEV-001,
@@ -13713,3 +14533,984 @@ application that holds this change. Use a test device. Never change a production
 5. Stop the checks of a test device so that its status changes. Expected: the status changes, and no notice says
    that the hub is older than this application.
 6. Write the results, with the versions of the hub and of the application, in the record of OS5-A7.
+## HT-515 — Ignore one update, and take that back (H319)
+
+Status: Open. Task H319 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-056; R-658.
+
+What is built: the hub record `containers.update_skips` (K2 1160), `Query.updateSkips`, `Mutation.skipUpdate` and
+`Mutation.unskipUpdate`, the state `SKIPPED` of `containerImageUpdates`, `anima containers skip`, `unskip` and
+`skipped`, the MCP tools `anima_container_update_skip`, `anima_container_update_unskip` and
+`anima_container_update_skips`, and Ignore and Undo beside an update in Hosting. What the gates did not cover: a real
+hub, a real device with Docker, the real public registries, and the screen in a browser. The tests used a test SSH
+server, a local HTTPS server in place of each registry, a scripted hub for the command and the tools, and a fake of
+the hub calls for the client. Use a test device. Nothing in the steps changes the device.
+
+1. Find a container on the device whose tag has a newer image (step 1 of HT-039). Run `anima containers updates
+   <device>`. Expected: "newer image" on its row.
+2. Run `anima containers skip <device> <image>`, with the image as step 1 shows it. Expected: the skipped digest is
+   the `registryDigest` of `anima containers updates <device> --json`. Run `anima containers updates <device>` again.
+   Expected: the row says "skipped". `anima containers skipped <device>` lists the skip, with the image as the hub
+   names it (for example `docker.io/library/nginx:latest`).
+3. In the app, Hosting, press Look for newer images. Expected: the row says "Update ignored" with Undo, and the
+   application is not counted as having a newer image. Press Undo. Expected: "Newer image" with Ignore. Press Ignore.
+   Expected: "Update ignored" again.
+4. Run `anima containers unskip <device> <image>`. Expected: "The update is listed again.", and the updates say "newer
+   image".
+5. In an MCP client with change tools allowed, call `anima_container_update_skip` with the device and the image, then
+   `anima_container_updates`. Expected: `SKIPPED`, and `newer` does not count it; no confirmation was asked.
+   `anima_container_update_unskip` takes it back.
+6. Skip an image of a tag that you own at a registry (for example a test image at ghcr.io), then push a new image to
+   that tag. Run `anima containers updates <device>`. Expected: "newer image" again, and `anima containers skipped
+   <device>` no longer lists the skip.
+7. Read the audit log for the time of the steps. Expected: one entry on the device for each skip and each undo. Read
+   the log of the hub. Expected: no token (LOG-007).
+8. On the device, run `docker image ls` and `docker ps -a`. Expected: no image and no container changed because of
+   the steps.
+
+## HT-505 — The `anima` command shows a device of an older hub (U29, OS5-A7)
+
+Status: Open. Task U29 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) and task OS5-A7 of
+[spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-790; CMD-020.
+
+What the gates did not cover: a real hub that is older than R-897 or OS5-A7 (for example 0.8.41 or older), and an
+`anima` command that holds this change. These steps only read.
+
+1. Run `anima device get <device>` on a hub that is older than OS5-A7. Expected: the device is shown, with no
+   "Unknown field".
+2. Run `anima device get <device> --json`. Expected: `osUpdate`, `expectedOfflineUntil` and `macAddressSource` are
+   null, and `qualityPreset` is `BALANCED`. On a hub that is older than R-897, `daemonBuild` is null too.
+3. Run `anima daemon status <device>`. Expected: the status is shown, with no "Unknown field".
+4. In an MCP client, call `anima_device_get` for the device. Expected: the device, with no error.
+5. Write the results, with the versions of the hub and of `anima`, in the record of OS5-A7.
+
+## HT-510 — Dead keys, mouse buttons and the clipboard of a remote session (TRL-029 to TRL-031, TRL-039)
+
+Status: Open. Task TRL-T11 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-029, TRL-030,
+TRL-031, TRL-039.
+
+What is built: in a remote desktop session the client sends the letter that a dead key composes
+(`apps/client/src/lib/sessions/tunnel/input-method/keys.ts`); it releases a mouse button that the browser says is up,
+and each button that is down when the pane loses the focus (`apps/client/src/lib/sessions/tunnel/guacamole/input.ts`);
+after Ctrl+C, Ctrl+X, Ctrl+Insert or Shift+Delete to the device, a paste sends only the paste keys until the pane loses
+the focus (`apps/client/src/lib/sessions/view/clipboard/`); and when the write of a copy of the device to this
+computer's clipboard fails, the notice offers Copy.
+
+What the gates did not cover: real web views (WKWebView, WebKitGTK, WebView2) and real keyboard layouts, which each
+report dead keys in their own way; a real application switch; real devices with real clipboards.
+
+1. In the desktop app on macOS, with a German layout, open an RDP session to Windows and type the accent key ´, then
+   e. Expected: one "é" on the device. Do it again in the desktop app on Linux. Expected: the same.
+2. On Linux with the US-International layout, type ' then a, ' then Shift+A, and ' then Space. Expected: "á", "Á"
+   and "'".
+3. On macOS with the US layout, type Option+E, then e. Expected: "é".
+4. Turn on a Japanese or a Korean input method and type a word. Expected: the device composes it as before (TRL-016).
+5. In the session, keep the left button down and drag, press Command+Tab or Alt+Tab, release the button in a
+   different application, come back and move the pointer over the session. Expected: no button is down on the
+   device: the selection stops growing.
+6. Drag out of the window, release the button outside it, and move back in. Expected: the button is up on the device.
+7. Open a menu with the right button on the device. Expected: the menu opens and stays open.
+8. On Windows over RDP, copy text with formatting with Ctrl+C, and paste it with Ctrl+V in the session. Expected: the
+   text keeps its formatting. Copy a picture in Paint with Ctrl+C, and press Ctrl+V in Paint. Expected: the picture
+   is pasted, and no text is typed.
+9. After step 8, click outside the session, copy text on this computer, click in the session again and press Ctrl+V.
+   Expected: the text of this computer is pasted.
+10. In a terminal of a Linux device, press Ctrl+Shift+C, then paste in the session. Expected: the text of this
+    computer is pasted.
+11. When "Could not copy to your clipboard." shows (WebKit), press its Copy button. Expected: the notice goes, a
+    different application can paste the text, and the keyboard goes to the session again. Tab reaches the button.
+
+## HT-508 — A sharp VNC picture, the own screen by its LAN address, Tailscale.localized and file names (TRL-027, TRL-032, TRL-033, TRL-041)
+
+Status: Open. Task TRL-T11 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-027, TRL-032,
+TRL-033, TRL-041.
+
+What is built: a VNC picture that fits is drawn at a whole number of device pixels for each pixel of the device and
+starts on a whole device pixel (`apps/client/src/lib/sessions/view/remote/fit.ts`, `RemoteDisplay.svelte`); the desktop
+shell gives the addresses of the interfaces of this computer that are up (`this_machine_addresses`), and the own-screen
+check uses them (`apps/client/src/lib/sessions/view/own-screen/own-screen.ts`); the shell also looks for Tailscale in
+`/Applications/Tailscale.localized/`; the files panel shows a name with its direction controls removed
+(`apps/client/src/lib/sessions/files/paths.ts`, `shownName`).
+
+What the gates did not cover: a real screen at a ratio of 1.25 or 1.5, real network interfaces on macOS, Tailscale
+from the App Store, and how a real web view draws a name.
+
+1. On a Windows laptop at 125 % (or the web client at a zoom of 125 %), open a VNC session to a screen that is smaller
+   than the pane. Expected: the picture is about 20 % smaller than before, the text is sharp, and the picture is in
+   the middle.
+2. Do step 1 at 150 %. Expected: the picture is about 33 % larger and sharp. Make the window too small for it.
+   Expected: it shrinks to fit, as before. At 100 % and at 200 %: no change.
+3. In the desktop app on macOS or Linux with a hub on a different computer, add a device whose host is the LAN
+   address of this computer, and open a display session. Expected: the question that the device is this computer,
+   with "Connect anyway". With the LAN address of a different computer: no question.
+4. Add a device with the host 127.0.0.1. Expected: on a hub on a different computer, no question; on a hub on this
+   computer, the question.
+5. In the web client, do step 3. Expected: no question.
+6. On a Mac with Tailscale from the App Store in `/Applications/Tailscale.localized/Tailscale.app`, open Add device,
+   "This computer". Expected: the VPN address is filled in.
+7. On a device, run `touch "$(printf 'a‮txt.exe')"`, then open the files panel of a session to it. Expected: the
+   list and its tooltip show "atxt.exe", not "aexe.txt"; Download saves "atxt.exe" with the right bytes; the columns
+   stay in line. A folder with an Arabic or Hebrew name keeps the columns of the size and the date in place.
+
+## HT-511 — The link closes a local connection of a different user, and a failed unit step gives its status (TRL-026, TRL-037)
+
+Status: Open. Task TRL-T11 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-026, TRL-037.
+
+What is built: on Linux and Windows the device link closes a connection to its local port that comes from a process
+of a different user, before it opens a stream to the hub, and counts it in `otherUserRefusals` of
+`anima-link ctl -state DIR status` (`link/localuser/`, `link/devicelink/devicelink.go`). A failed step of
+`anima-link unit install` gives the program and its exit status (`link/unit/install.go`).
+
+What the gates did not cover: a second user of the computer (the tests run as one user), Windows, and a real
+`launchctl` or `systemctl` that fails.
+
+1. On Linux, as user A, run a joined device link with `-listen 127.0.0.1:PORT` and run
+   `curl -s http://127.0.0.1:PORT/`. Expected: the hub answers, and the status shows `"otherUserRefusals":0`.
+2. Run `sudo -u B curl -sv http://127.0.0.1:PORT/` (B is a different user). Expected: "Empty reply from server" at
+   once; the status shows 1, and neither the status nor the log holds an address.
+3. Run `sudo curl -sv http://127.0.0.1:PORT/`. Expected: refused; the count is 2.
+4. On Windows, with the link of user A running, run `runas /user:B "curl.exe http://127.0.0.1:PORT/"`. Expected: an
+   empty reply and a count of 1, and `curl.exe` of user A still gets the answer of the hub.
+5. On Windows, sign in to the hub in the Anima app through the link and list the devices. Expected: it works, and the
+   count stays 0.
+6. On Windows, in a PowerShell of user A that runs as administrator, run `curl.exe http://127.0.0.1:PORT/`. Expected:
+   the hub answers. If it is refused, write it down: the link could not read the token of an elevated process.
+7. On a Mac, while the app is connected, run `time /usr/sbin/lsof -nP -a -u $(id -u) -iTCP@127.0.0.1:PORT`. Write down
+   whether it lists the client end of the network process of WebKit, and how long it takes (for the deferred line of
+   TRL-037 on macOS).
+8. On Linux as a normal user, run
+   `XDG_RUNTIME_DIR=/run/user/4242 anima-link unit install -state ~/anima-t -listen 127.0.0.1:41999`. Expected: exit 1
+   and `unit: systemctl daemon-reload failed with exit status 1`, with no path in the line. Then run
+   `anima-link unit remove` in a normal shell.
+9. On a Mac, over SSH as a user who is not signed in at the screen, run the same install. Expected:
+   `unit: launchctl bootstrap failed with exit status N` with N not 0, and no path in the line.
+
+## HT-512 — Wake-on-LAN interfaces and a display that stays awake on Windows (TRL-036, TRL-040)
+
+Status: Open. Task TRL-T11 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-036, TRL-040.
+
+What is built: on Windows the device link reads the hardware flag and the type of each interface, and the IPv4
+default route, to choose where a Wake-on-LAN packet goes (`link/wake/windows.go`); it holds
+`SetThreadExecutionState` with the system and the display required while a display stream is open
+(`link/display/system_windows.go`).
+
+What the gates did not cover: Windows itself. The gates build and test on Linux; the Windows code is only built.
+
+Use Windows 11 with a Hyper-V external switch, VirtualBox or VMware, and an OpenVPN TAP adapter or ZeroTier.
+
+1. Run `Get-NetAdapter | ft Name,HardwareInterface,InterfaceType` and `Get-NetRoute -DestinationPrefix 0.0.0.0/0`.
+   Expected: the network cards show HardwareInterface True; vEthernet, VirtualBox, VMware and TAP show False; the
+   route 0.0.0.0/0 is on "vEthernet (External)".
+2. Capture UDP port 9 on each adapter (Wireshark or `pktmon`), then wake a computer of the LAN from Anima through this
+   computer. Expected: the packet goes to the broadcast address of the LAN on "vEthernet (External)" (and on Wi-Fi if
+   it is connected), and none goes out of VirtualBox, VMware, TAP, ZeroTier, the Default Switch or WSL.
+3. Expected: the target computer wakes.
+4. Set the screen to turn off after 1 minute and sleep after 2 minutes. Open a display session to this computer and
+   give no input for 5 minutes. Expected: the computer does not sleep, the screen stays on, and
+   `powercfg /requests` (as administrator) lists `anima-link.exe` under DISPLAY and SYSTEM.
+5. Close the session. Expected: within seconds `anima-link.exe` is not in `powercfg /requests`; the screen turns off
+   after 1 minute and the computer sleeps after 2 minutes.
+6. Set sleep to Never, let the screen turn off, and open a session. Write down whether the screen of the computer
+   turns on.
+7. Stop the task and run `anima-link device ... -no-display-wake` by hand. Expected: during a session `anima-link.exe`
+   is not in `powercfg /requests`.
+
+## HT-509 — The loopback port of a link session carries only the user of the hub (TRL-038)
+
+Status: Open. Task TRL-T11 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-038.
+
+What is built: on Linux, the port on loopback that the hub opens for a session to a device of the link carries a
+connection only when `/proc/net/tcp` says that its client end belongs to the user of the hub
+(`crates/hub/src/fleet/targets/link_port/owner.rs`). Each refused connection gives one warning line with no address.
+
+What the gates did not cover: a second user of the hub computer; the tests run as one user.
+
+Use a Linux computer with two users, A and B.
+
+1. As user A, run the local hub with a link and a VNC or RDP device on the link, and open a display session to it.
+   Expected: the screen of the device shows.
+2. As A, run `ss -ltnp | grep anima-hub` while the session is open. Expected: one more `127.0.0.1:<port>` than
+   without a session.
+3. As B, run `nc -v 127.0.0.1 <port>` and wait 5 s. Expected: the connection closes at once, and no byte comes (for
+   VNC, no `RFB` banner).
+4. As A, read `log/anima-hub.log` in the folder of the hub. Expected: one warning "a connection to the hub's port of a
+   link session is not of the hub's user; it is closed" for step 3, with no address and no port.
+5. As A, run `nc 127.0.0.1 <port>`. Expected: for VNC, the banner `RFB 003.00x` of the device.
+6. Look at the session of step 1. Expected: it still changes with the screen, and it did not end.
+7. On a hosted hub of the pool, open a session to a device of the link. Expected: it opens (the gateway of the pool
+   runs as the user of the hub).
+
+## HT-513 — An upload to Windows refuses a name that Windows changes (TRL-028)
+
+Status: Open. Task TRL-T11 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-028, K4 Section
+9.
+
+What is built: when the device runs Windows, the hub refuses an upload whose name Windows changes or refuses with
+`NAME_NOT_ALLOWED` (`crates/hub/src/fleet/sessions/files/windows_names.rs`); the client says "Windows does not allow
+this name.", and `anima files put` exits with 2.
+
+What the gates did not cover: a real Windows device with OpenSSH Server, and a client from before this change.
+
+Use a Windows device with OpenSSH Server, whose system is Windows in Anima, with uploads on.
+
+1. Open an SSH session to it, open Files, and upload a local file named `con.txt`. Expected: "Windows does not allow
+   this name.", the folder is listed again, and the device has no `con.txt`.
+2. Upload `a:b.txt`, made on Linux or macOS. Expected: the same text, and no file.
+3. Upload `notes.txt`. Expected: it uploads and is in the list.
+4. Open the audit log. Expected: steps 1 and 2 are `file.upload`, refused with the reason `NAME_NOT_ALLOWED`, with the
+   path and the size and no content.
+5. Run `anima files put ./con.txt <device>:/C:/Users/<you>/`. Expected: exit 2 and "Windows does not allow this name:
+   /C:/Users/<you>/con.txt."
+6. On a Linux device, upload `con.txt`. Expected: it uploads (the rule is for Windows only).
+7. With a desktop client from before this change, do step 1. Expected: the files panel ends with "The hub sent a
+   message this client does not understand.", and the terminal stays open.
+## HT-506 — The generated value that a person types is shown one time after an install (H288)
+
+Status: Open. Task H288 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); OD-HOST-127 (A),
+R-921; K1 `CatalogueInstall.shownOnce`; LOG-007.
+
+What was built: the field `shown_once` of `entry.json` and its static test, the field `shownOnce` of the answer of
+`installCatalogueEntry` (`crates/hub/src/work/catalogue/shown.rs`), the lines of `anima catalogue install`, and the
+values in the description of an entry in Hosting (`apps/client/src/lib/catalogue/install/ShownOnce.svelte`, Frame 4b
+of the Hosting mockup). What the gates did not cover: a real machine that runs the application, the value used to sign
+in, the clipboard, and Open in the system browser. The tests used a test database and a fake hub. Use a test hub and
+a Linux machine with hosting on, never the hub of production.
+
+1. Sign in to the test hub in the Anima app. In Hosting, open the Catalogue, open Qdrant and select Install on the
+   machine. Expected: under the operation, the note "Shown once. Copy it now.", the label "API key for apps that call
+   it", a value of 64 hexadecimal digits, Copy and Hide.
+2. Select Copy. Expected: "Copied." under the value, and the clipboard holds the value.
+3. Wait until the apply is done. Expected: Qdrant publishes its port on 127.0.0.1 only, so no address is shown above
+   the value. For an entry whose port the machine publishes past itself, an address and Open are above the value, and
+   Open opens the application in the browser of the system.
+4. On the machine, run `curl -s -o /dev/null -w '%{http_code}\n' -H "api-key: <the value>"
+   http://127.0.0.1:6333/collections`, then the same with no header. Expected: 200, then 401.
+5. Select Hide, then close and open the entry again. Expected: the value is gone, and nothing on the page shows it.
+6. Remove Qdrant in Hosting. With `anima auth login` done, run
+   `anima catalogue install qdrant --device <the machine>`. Expected: the line of the queued apply, then one line
+   "API key for apps that call it: <value>", and on standard error that Anima does not show these values again.
+7. Remove Qdrant again. With `ANIMA_TOKEN` set to an API key with the scope WRITE, run the command of step 6.
+   Expected: the line of the queued apply and no value.
+8. Search the log of the hub, `anima event list` and `anima audit list` for the values of steps 1 and 6.
+   Expected: no match.
+
+## HT-507 — The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325)
+
+Status: Open. Tasks H312, H314, H316, H324 and H325 of [hosted-applications-plan.md](plans/hosted-applications-plan.md);
+R-918; HOST-063, HOST-064, HOST-065, HOST-072 and HOST-073; K1 `CatalogueEntry.signIn`.
+
+What was built: the members `addresses`, `platforms`, `revision`, `deprecated`, `version_notes`, `sign_in` and `main` of
+`entry.json` and their static checks (`crates/catalogue/`), the field `signIn` of K1, the row Sign-in of
+`anima catalogue show`, and one line under the description of an entry in Hosting
+(`apps/client/src/lib/catalogue/CatalogueEntryPane.svelte`, Frames 4 and 10 of the Hosting mockup). What the gates did
+not cover: the line in the app as it is drawn, and whether each note is true of the real application. The notes and the
+forms of the addresses come from the upstream documents and files, not from a run. The processor types come from the
+registries, not from a pull on a machine. Use a test hub and a Linux machine with hosting on, never the hub of
+production.
+
+1. Sign in to the test hub in the Anima app. In Hosting, open the Catalogue and open Vaultwarden, Qdrant and PostgreSQL
+   in turn. Expected: under the description of each, one line: "Sign-ups are off. Turn them on for your first account,
+   then off again."; "Apps send this key. It is shown once after the install."; "No page to sign in to: each app
+   connects with its own database user."
+2. With `anima auth login` done, run `anima catalogue show qbittorrent`. Expected: the row Sign-in says "Sign in as
+   admin with the password in the container log, then set your own. (log of qbittorrent)".
+3. On the machine, install Gitea, Calibre-Web, qBittorrent, Khoj and Vaultwarden, one at a time, and sign in as the
+   line of each says. Expected: each first sign-in works as the line says. Write each line that is wrong in this entry.
+4. On a Linux arm64 computer with Docker, run `docker pull` with the image of the service `db` of
+   `crates/catalogue/entries/dawarich/entry.json`, then with the image of the service `app`. Expected: the first says
+   that no manifest matches the platform (its `platforms` is `linux/amd64` only); the second pulls.
+## HT-505 — The `anima` command shows a device of an older hub (U29, OS5-A7)
+
+Status: Open. Task U29 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) and task OS5-A7 of
+[spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-790; CMD-020.
+
+What the gates did not cover: a real hub that is older than R-897 or OS5-A7 (for example 0.8.41 or older), and an
+`anima` command that holds this change. These steps only read.
+
+1. Run `anima device get <device>` on a hub that is older than OS5-A7. Expected: the device is shown, with no
+   "Unknown field".
+2. Run `anima device get <device> --json`. Expected: `osUpdate`, `expectedOfflineUntil` and `macAddressSource` are
+   null, and `qualityPreset` is `BALANCED`. On a hub that is older than R-897, `daemonBuild` is null too.
+3. Run `anima daemon status <device>`. Expected: the status is shown, with no "Unknown field".
+4. In an MCP client, call `anima_device_get` for the device. Expected: the device, with no error.
+5. Write the results, with the versions of the hub and of `anima`, in the record of OS5-A7.
+
+## HT-514 — Automatic hosted hub releases (U15-nightly)
+
+Status: Open. Task U15-nightly of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), R-790.
+
+The tests do not publish to the nightly bucket or replace production hubs. Use separate stable and
+nightly test hubs on a pool with the qualified updater.
+
+1. After a successful nightly, compare the commit in the final Nightly hub job with the staging commit.
+   Expect the same commit. Check the journal of the pool updater. Expect the nightly canary first and
+   the other nightly hubs after its checks. The stable hubs keep their version.
+2. Open Devices with the nightly client. Expect the device list to load. A failed build or a run that
+   only checks publishing credentials leaves all the hubs on their previous versions.
+3. After the next Sunday promotion, compare the stable hub tag with the commit of each running stable
+   hub. Expect the same commit after the pool reports completion. The nightly hubs keep their version.
+
+## HT-519 — Import a server of your own cloud account (CVM-T3)
+
+Status: Open. Task CVM-T3 of [cloud-machines.md](proposals/cloud-machines.md), CVM-033. Do HT-517 first.
+
+The tests run the install line in a shell whose `useradd`, `loginctl` and `runuser` are copies that only write down their call. No test
+ran it on a real server. Use a new test server, not one that you need.
+
+1. At the provider, make a small Ubuntu server by hand with a name such as `Test Box 1`. In Anima open Devices, "Add device",
+   "Server in your own cloud", then "Import server". Expected: the server is in the list with its type and place.
+2. Select "Import". Expected: the name `test-box-1`. Select "Import server". Expected: a command and a hidden install code.
+3. Sign in to the server as root, run the command and paste the code when it asks. Expected: no error, and in less than 5
+   minutes the row says "In Devices". The device has metrics and a terminal.
+4. Run `history` there. Expected: the command is there and the code is not. Restart the server. Expected: it comes back Up.
+5. Select "Remove from list". Expected: the server stays at the provider and in Devices. Open "Import server" again.
+   Expected: the server is there, "In Devices as test-box-1". Import it. Expected: no command, and it is in the list at once.
+6. Ask a coding agent with the permission `cloud-servers` to list the servers that Anima does not know, then to delete
+   `test-box-1`. Expected: it can list them, and the hub refuses the delete.
+7. Select "Delete", type the name and delete it. Expected: the server is gone at the provider and in Devices.
+8. Do steps 1 to 3 again as a user that is not root but has `sudo`. Expected: the same.
+
+## HT-518 — Limits and automatic delete in your own cloud accounts (CVM-T2)
+
+Status: Open. Task CVM-T2 of [cloud-machines.md](proposals/cloud-machines.md), CVM-031 and CVM-032. Do HT-517 first.
+
+The tests use copies of the API of the providers and a clock that the test moves. No test used a real account, waited a real hour or
+read the real price list of Amazon Web Services. The names of the filters of that list are from memory, not from its documents.
+
+1. Open Devices, "Add device", "Server in your own cloud", and "Limits" on your Hetzner account. Set the month to less than the price
+   of the smallest server. Try to make that server. Expected: a refusal that names the price and the limit, and no new
+   server at Hetzner.
+2. Set the month higher and make the server with "Delete it automatically: After 1 hour". Expected: the row shows the time. After
+   that time, in less than 2 minutes, the server is gone at Hetzner and in Devices, and Events has an entry.
+3. Make one more server with "When idle for 1 hour". Leave a terminal session open for the hour. Expected: the server stays.
+   Close the session and do nothing for a little more than an hour. Expected: the server is gone. Look at its
+   processor chart before: a quiet server must stay below 5 percent.
+4. Connect the account at Amazon Web Services with a key that has `pricing:GetProducts`. Expected: "New server" shows an hourly price
+   for each size, and it agrees with the on-demand price of Linux on the page of AWS for that region.
+5. Remove that permission from the key and open "New server" again. Expected: the sizes are there with no price.
+6. Ask a coding agent with the permission `cloud-servers` for a server that passes the limit, then ask it to raise the limit. Expected: it
+   can do neither, and it says so.
+
+## HT-531 — A server at Microsoft Azure and at Google Cloud (CVM-T5)
+
+Status: Open. Task CVM-T5 of [cloud-machines.md](proposals/cloud-machines.md), CVM-030.
+
+The tests use copies of the two APIs that the session wrote from the public documents. Only the price list of Azure was read for real. No
+test signed in, made a server or deleted one. Not known from the documents: if Azure takes an Ed25519 key for Ubuntu, if Google has
+the image family of Ubuntu 26.04, and the exact words of the price list of Google. Use a subscription and a project for tests.
+
+1. In Azure, make an app registration with a client secret, and give it the role Contributor on the subscription. In Anima open Devices,
+   "Add device", "Server in your own cloud", "Connect account", Microsoft Azure. First give a wrong secret. Expected: a refusal that
+   says that the provider refused the credentials. Then give the correct one. Expected: the account is in the list.
+2. Select "New server". Expected: sizes with prices that agree with the price page of Azure for Linux, and Ubuntu images.
+3. Make the smallest server with at least 1 GB of memory and with no SSH key. Expected: "In Devices" in less than 10 minutes. In
+   the portal, one new resource group holds the server, its disk, its address and its network. Its port 22 is closed.
+4. Add an empty storage account or a second disk to that resource group, then delete the server in Anima. Expected: a refusal that names it.
+   Remove it and delete again. Expected: the resource group is gone at Azure and the device is gone in Devices.
+5. Order a size for which the subscription has no quota. Expected: the reason of Azure, and no resource group stays.
+6. In Google Cloud, turn on the Compute Engine API and the Cloud Billing API. Make a service account with the role Compute Instance Admin
+   (v1) and a JSON key. Connect it: the form asks for the file. Expected: the account is in the list.
+7. Do steps 2 and 3 there. Look at the prices of an `e2-small` and of an `n2` size. Expected: they agree with the price page of Google.
+   Then delete the server. Expected: the server and its disk are gone.
+8. Run `anima cloud account connect google`. Expected: it asks for the path of the key file and connects.
+9. At each provider make a server by hand, import it (HT-519) and delete it in Anima. Expected: the server and its first disk are gone.
+10. Delete the key of the service account and the client secret, then open "New server". Expected: the account shows the fault.
+
+## HT-517 — A server in your own cloud accounts (CVM-T1)
+
+Status: Open. Task CVM-T1 of [cloud-machines.md](proposals/cloud-machines.md), CVM-030.
+
+The tests use copies of the API of each provider that the session wrote from the public documents. No test used a real
+account. They do not cover the rights of real tokens, the first boot of a real server or the join of the link. Start with
+Hetzner Cloud. Do steps 2 to 7 again for each other provider that you use. Each run costs some cents.
+
+1. Use a hub with this change and a link. Open Devices, "Add device", "Server in your own cloud". Expected: a text that asks you
+   to connect an account.
+2. Select "Connect account" and the provider. Follow the help below each field. First give a wrong token. Expected: the
+   provider refuses it and no account is in the list. Then give the correct one. Expected: the account is in the list.
+3. Select "New server". Compare the sizes, locations and prices with the page of the provider. Expected: they agree. Amazon
+   Web Services shows a price when its key has the permission `pricing:GetProducts`. Proxmox VE asks for cores, memory and disk.
+4. Select the smallest size and "Make server". Expected: the row says "The provider is making it", then "Installing Anima and
+   joining this hub", then "In Devices", in less than 10 minutes. The device has metrics.
+5. On the server, as root, run `ls /root`. Expected: no `anima-install-code`.
+6. Select "Delete", type the name and delete it. Expected: the server and its disk are gone at the provider, and the
+   device is gone in Devices.
+7. Make one more server, then disconnect the account. Expected: the server stays at the provider. Delete it there.
+8. Run `anima key create` with the scope write and `--permission cloud-servers`, and start `anima mcp --toolsets cloud --allow-write`
+   in a coding agent with that key. Ask it for a server. Expected: it tells you the price and asks first. Then ask it to
+   delete the server. Expected: it asks first, and the server is gone.
+9. Remove the token at the provider and open "New server". Expected: a refusal, and the account shows the fault.
+   Select "New credentials". Expected: the account works again.
+10. Make one more server. When the row says "Installing Anima and joining this hub", restart the hub at once. When the server
+   joins all the same, delete it and try again. Expected: after 30 minutes the row says that the server did not join. Select
+   "Install command", sign in to the server as root, run the command and give it the code. Expected: "In Devices" in less
+   than 5 minutes, and the price of the account did not change.
+
+## HT-516 — A Mac on the native screen of the iPhone app (M4-6)
+
+Status: Open. Task M4-6 of [mobile-plan.md](plans/mobile-plan.md), RA-084.
+
+The tests use a server that they make themselves. No test connected to the Screen Sharing of a real Mac, ran on a real
+iPhone or measured the delay. Use a hub, a gateway and an iPhone app that are all built from this work, and a Mac with
+Screen Sharing on, a stored VNC account and copying on.
+
+1. Open the Mac over VNC on the iPhone, on Wi-Fi. Expect the desktop in a few seconds, with sharp text.
+2. Move one finger, tap, tap with two fingers, scroll with two fingers and pinch. Expect the pointer to move with the
+   finger, a click, a secondary click, a smooth scroll and a zoom of the picture.
+3. Play a video on the Mac for one minute, and move the pointer. Expect the pointer to stay under the finger. Do the
+   same with the version of the app before this work, and write which one is smoother.
+4. Type a word and send Command-C and Paste from the Keys menu. Expect the word and the text on the Mac. Expect the
+   menu to stand over the picture and to take the taps.
+5. Turn the phone, open a different page and come back. Expect the picture to fill the pane and to go with the page.
+6. Lock the phone for one minute, then unlock it. Expect the session to connect again.
+7. Turn copying off for the Mac and connect. Expect a session that works, with the picture of before.
+8. Connect to a Linux VNC server. Expect a session that works, with the picture of before.
+9. Log in as a different person at the Mac's own screen, then connect. Expect a session or a clear message, not a
+   black pane.
+
+## HT-523 — ChatGPT in Chat through the person's own Codex sign-in (CH26)
+
+Status: Open. Task CH26 of [compute-plan.md](plans/compute-plan.md), CHAT-039.
+
+The browser tests use a stand-in for the desktop. Use the packaged application opened from the Finder or the desktop
+menu, not from a terminal, so that it must find Codex by itself. The steps use a little of your ChatGPT plan.
+
+1. Open Code, then Chat, then the model menu. Expected: the "Cloud" group holds the GPT models with "OpenAI".
+2. Choose one and send a message. Expected: a notice that names OpenAI and your ChatGPT plan. Select Cancel. Expected:
+   no reply, and the draft stays.
+3. Send again and agree. Expected: the reply comes in pieces, and "Cloud · OpenAI" stands at the title and at the reply.
+4. Attach a picture and ask what it shows. Expected: a right answer, with no second notice.
+5. Choose a Claude model in the same chat and send. Expected: a notice that names Anthropic.
+6. Go back to the GPT model. Ask it to list the files of your home folder. Expected: it says that it cannot.
+7. Ask for a long text and select Stop. Expected: it stops, and no `codex app-server` of this chat is left running.
+8. Open Codex. Expected: its list of sessions holds none of these chats.
+9. Run `codex logout`, then Refresh models. Expected: no GPT models in the menu. Sign in again.
+
+## HT-521 — Claude in Chat through the person's own sign-in (CH25)
+
+Status: Open. Task CH25 of [compute-plan.md](plans/compute-plan.md), CHAT-039.
+
+The browser tests use a stand-in for the desktop. Use the packaged application opened from the Finder or the desktop
+menu, not from a terminal, so that it must find Claude Code by itself. The steps use a little of your Claude plan.
+
+1. Open Code, then Chat, then the model menu. Expected: a "Local" group and a "Cloud" group with the Claude models. A
+   local model stays chosen when there is one.
+2. Choose Claude Sonnet and send a message. Expected: a notice that names Anthropic. Select Cancel. Expected: no reply,
+   and the draft stays.
+3. Send again and agree. Expected: the reply comes in pieces, and "Cloud · Anthropic" stands at the title and at the reply.
+4. Ask about your first message. Expected: a right answer, with no second notice.
+5. Attach a picture and ask what it shows. Expected: a right answer.
+6. Ask for a long text and select Stop. Expected: it stops, and no `claude` program of this chat is left running.
+7. Ask it to list the files of your home folder. Expected: it says that it cannot.
+8. Run `claude auth logout`, then Refresh models. Expected: no Claude models in the menu. Sign in again.
+## HT-522 — The phone bar, Extensions and Logs on a real phone (M2-17)
+
+Status: Open. Related: M2-17 of [mobile-plan.md](plans/mobile-plan.md), MOB-010, MOB-019.
+
+The client tests prove the order of the items, the pages of the list Open and the mark for each page. A browser test proves
+that the words fit at the width of 320 px. No test ran on a real iPhone or a real Android phone.
+
+Do these steps on a real iPhone, signed in to a hub that is not hosted, with Projects on.
+
+1. Open the application. Expect a dark bar at the bottom with Devices, Hosting, Code, Extensions and Settings, in that
+   order, each word on one line, the mark over Devices, and the colour of the bar down to the edge of the screen.
+2. Tap each item. Expect its page, and the mark over it.
+3. Tap Extensions. Expect the list Open with Projects and Hub VPN above the switches of the extensions. Open each one.
+   Expect Projects with the mark on Extensions, and the VPN section of Settings.
+4. Tap Settings, then Logs. Expect the Logs page, with the mark on Settings.
+5. Change the appearance from light to dark. Expect a bar that stays dark and easy to read.
+6. Repeat steps 1 to 5 on an Android phone. Expect the same.
+## HT-520 — A thread of Code is the same on each device
+
+Status: Open. Task TH61 of [agent-threads.md](proposals/agent-threads.md), R-931.
+
+The tests push the threads of a device that they make themselves. No test used two real computers and a phone. Update
+the hub first, then the daemon of the other computer.
+
+1. On the other computer, start a thread of Grok in Code. Expect the thread on this computer and on the phone in
+   about one minute, with its program and its state.
+2. Settle that thread on the phone. Expect it on the shelf Settled on this computer and, in about one minute, on the
+   other computer.
+3. Take it back on the other computer. Expect it with the active threads on the phone.
+4. Snooze a thread on the phone for one hour. Expect it on the shelf Snoozed on each device, and active after the hour.
+5. Turn the other computer off, settle one of its threads on the phone, and turn it on. Expect the thread settled there.
+6. Open a thread with more than 100 entries on the phone and scroll up. Expect the earlier turns to load with no button
+   and with no jump of the text.
+7. Restart the daemon of the other computer. Expect no settled thread to come back.
+8. While an agent works on the other computer, settle its thread on the phone, and let the agent ask for an approval
+   (R-933). Expect the thread under Needs you on the phone and first in the list on this computer in about
+   one minute. Give the approval. Expect the thread on the shelf Settled again.
+## HT-530 — Hold a key on a Mac, speak, and see the words (VC4)
+
+Status: Open. Task VC4 of [voice-control-plan.md](plans/voice-control-plan.md), VOC-001 to VOC-005, VOC-022, VOC-041, VOC-046.
+
+The tests use a microphone program and a hub that are not real, and pictures of each screen. No test opened a real microphone from the
+application, pressed a real key, asked for the permission, or used the speech model through the application. Use a Mac with Apple silicon.
+Its application and its daemon must both be of this work.
+
+1. In Anima, open the device page of this Mac. Expect a microphone button with a plus, left of the button that connects. Open the page
+   of a different device. Expect no microphone button.
+2. Select the button on this Mac, then Download. Expect the source, 672 MB and the licence before the download, and then the progress.
+   Expect "Speech model ready" at the end.
+3. Select Allow microphone. Expect one question of macOS for the microphone. Write down the name that the question shows. Allow it.
+4. Select Turn on. Expect "Hold ⌥ Space in any app and speak." The model can load for a few seconds.
+5. Open a different application, for example TextEdit. Hold Option + Space, say "press save", and let go. Expect a bar at the bottom of
+   the screen with "Listening", then your words and "Anima cannot press controls yet." Expect that TextEdit keeps the focus and that
+   no character is written in it.
+6. Look at the menu bar. Expect the orange microphone mark of macOS only while you hold the key.
+7. Hold the key, speak, and press Esc before you let go. Expect "Stopped. Nothing was pressed." Then press Esc in TextEdit with no
+   request. Expect that Esc works there as usual.
+8. Close the main window of Anima and hold the key again. Expect the bar again.
+9. In Settings, Voice control, choose Right ⌘. If macOS must allow Accessibility, expect a row that says so and opens that page of
+   System Settings. Choose F5 and test it also. Then choose the key that you prefer.
+10. Restart Anima. Expect that the key works with no new question of macOS.
+11. In System Settings, turn the microphone off for the name of step 3. Hold the key. Expect "The microphone is off for Anima."
+12. Turn the switch "Talk from this Mac" off. Expect that the key writes a normal character in TextEdit and that no bar shows.
+
+## HT-529 — A voice model with no hub, on battery and after a restart (VC9)
+
+Status: Open. Task VC9 of [voice-control-plan.md](plans/voice-control-plan.md), VOC-022, VOC-044, VOC-045.
+
+The tests use a small program in place of the model server, and a hub that does not answer. No test restarted a real computer or took
+out its power cable. Use a portable computer whose daemon is of this work and runs for you, not for the system.
+
+1. Add a model of about 3 GB to this computer in Models and load it once. Expect the state "ready". Copy the identifier of the copy.
+2. In a terminal, run `anima voice models on --choice <copy>`. Expect the names and sizes of its files.
+3. Wait one minute and run `anima voice models show`. Expect "Choice: ready".
+4. Take out the power cable and wait two minutes. Run `show` again. Expect "ready".
+5. Turn Wi-Fi off, take out the network cable, and restart the computer. Sign in, wait two minutes and run `show`. Expect "ready", still with no network.
+6. Turn the network on. Unload the model in Models. Run `show`. Expect "stopped (stopped_by_hub)", and the same after 10 minutes.
+7. Run the command of step 2 again. Expect "ready" in one minute.
+8. Ask an agent in Code to run the command of step 2. Expect a refusal that says that a person does this.
+9. Run `anima voice models off`. Expect "Voice models are off." from `show`, and the model unloaded in Models in two minutes.
+
+## HT-528 — A computer stays awake by its device setting
+
+Status: Open. R-939; K8 Section 15.
+
+The tests start the real `caffeinate` of one Mac and read its entry in `pmset`. On Linux they use a program in the place of
+`systemd-inhibit`. No test waited for a real sleep, removed a power cable or used logind. Update the hub first, then the
+daemons.
+
+1. Close the Anima application on the MacBook. On a different computer, open its device page, then Settings, then Power.
+   Expect the control Keep awake and one line that says what the computer does.
+2. Connect the MacBook to its power cable and choose On mains power. Expect "Awake now" in less than one minute. On the
+   MacBook, run `pmset -g assertions`. Expect `caffeinate` with `PreventUserIdleSystemSleep`.
+3. Let the MacBook stand with no use, with its lid open, for longer than its sleep time. Expect that its display turns off and
+   that its device stays Up.
+4. Remove the power cable. Expect "It runs on its battery now" in less than one minute after you open the page again.
+5. Choose Never. Expect no `caffeinate` of the daemon in `pmset -g assertions`.
+6. On the Linux desktop, choose Always and run `systemd-inhibit --list`. Expect one row of Anima with `sleep:idle`. Let the
+   desktop stand with no use for longer than its suspend time. Expect no suspend. Then use Suspend in the menu of the
+   desktop, and write what occurs: logind refuses it or asks first, because the hold is on.
+7. On the Linux server with the system unit, choose Always. Expect one row of Anima with `idle` only, and the line "but the
+   power settings of its desktop can still make it sleep".
+8. Stop the daemon of each computer. Expect that its row in `systemd-inhibit --list` or in `pmset -g assertions` is gone.
+9. Turn application hosting on for a computer whose control nobody changed. Expect On mains power on its page.
+
+## HT-527 — A new node hosts from its setup, and Docker is installed
+
+Status: Open. R-937; HOST-027.
+
+The tests check the commands and the text of the root script. The signature check ran against a real Docker Desktop, and
+the package names were installed in containers of Ubuntu 24.04, Debian 13 and Fedora 43. No test installed Docker Desktop,
+showed a password window or changed a real Linux computer.
+The whole Linux setup, its update and `off` ran through `sudo` in containers of Debian 12 with a stand-in for `systemctl`:
+no unit started there.
+
+1. On a Mac with no Docker Desktop, install the Anima application and sign in. Expect one password window that names
+   Docker and its agreement. Give the password. Expect Docker Desktop in Applications and running, and Manage
+   applications on in the device's Settings, section Hosting. Write how long it took.
+2. Restart that Mac and sign in. Expect Docker Desktop to open with no window, and the node to host again.
+3. On an Intel Mac, do step 1 from the terminal with the install script. Expect one question, then the same result.
+4. On a Mac that has Docker Desktop, do step 1. Expect a password window that does not name Docker, and no change to it.
+5. Cancel the password window on a new computer. Expect the daemon to report, and Manage applications off. Restart the
+   application. Expect no second question.
+6. Turn Manage applications off, then restart the application and the computer. Expect it to stay off.
+7. On Ubuntu, Debian and Fedora with no Docker, run the install script. Expect one question, one `sudo`, then a running
+   Docker engine and Manage applications on.
+8. On an Arch machine with current package databases, expect setup to install Docker and Compose using pacman.
+   On an unrecognised image system, expect no package changes.
+9. Run the install script with `--no-hosting`. Expect no question about hosting, and Manage applications off.
+10. Add a server with its own line, and make a new cloud server. Expect Docker and Manage applications on for each, with no
+    question.
+11. Update the hub first. On the Mac of step 1, wait one minute. Then run `anima hosting setup` for it on a different
+    computer. Expect that the Mac is on the Compose list, with no step for the machine owner. In the Hosting catalogue,
+    install a small application on the Mac. Expect it to run in Docker Desktop, and its state in the hub. Stop it and start it
+    from the hub. (H62: the tests used a program and a hub on loopback, with no Docker engine.)
+12. Do step 11 with the Linux computer of step 7, which is not Anima OS. Expect the same.
+13. On that Mac, open its device page, Settings, Power. Nobody changed Keep awake. Expect On mains power. Turn Manage
+    applications off at the Mac and wait three minutes. Expect Never.
+14. While an application installs on the Mac, start a model download on the same Mac. Expect that both end.
+15. On a Mac with no Docker, start step 1 and turn the network off during the download. Expect the notice "This computer
+    does not host applications yet" with a reason. Quit and open the application. Expect the notice again. Turn the
+    network on and use "Set up hosting". Expect one password window, then Manage applications on and no notice.
+16. During the download of step 15, open the device page and update or remove the daemon. Expect no message that an
+    install runs.
+17. In a terminal on a Mac with no Docker and a slow network, run `anima-daemon applications on`. Expect one password
+    question in total, also when the download takes more than five minutes.
+18. Restart a Mac with no Docker and do not log in at its screen. Over SSH run `anima-daemon applications on`. Expect a
+    message that someone must log in at the Mac, and no download.
+19. On a Mac with Docker Desktop and OrbStack, quit both and run `anima-daemon applications on`. Expect a message to start
+    the engine that you use. Expect that Docker Desktop does not open.
+20. On a Mac and on a Linux computer that host with an earlier release, run the install line of a newer release. Expect the
+    question "Update the hosting programs with sudo?". After it, expect the applications to run and the settings to stay.
+21. On both, run the install script with `--remove` and give the password. Expect that `anima-applications.service` (Linux) or
+    `system/ing.anima.applications` (Mac) is gone. Do it again on a new installation and refuse the password. Expect the
+    commands to turn hosting off in the output; run them, and expect the same result.
+22. H346. On a disposable Bazzite node with Podman workloads and a pending system update, approve hosting.
+    Check that the next deployment includes moby-engine, docker-cli and docker-compose and the pending update.
+    No reboot should start automatically. After reboot check Docker, Compose and the applications service, then
+    repeat setup and confirm that the Podman workloads, Docker data and enrolment survive.
+23. H347. On a test Pop!_OS or Omarchy node where the desktop user can already run Docker, approve hosting.
+    Expect a separate locked anima-host account with no Docker access, no change to the login's groups and no
+    second enrolment. Check that the hub receives hosting claims with the original device ID. Test a catalogue
+    install, restart the link, renew the login and repeat. With hosting off, check both hosting units are gone,
+    workloads keep running and the original desktop daemon and link are still active.
+24. With a different local user, try connecting to the session and transport sockets. Expect no response bytes.
+    Switch the enrolled hub on a test node. Expect the old worker session to end before a new claim is accepted.
+
+## HT-525 — One command on a real device
+
+Status: Open. Task T11 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), RA-091.
+
+Built: `anima ssh DEVICE -- COMMAND`. The tests use an SSH server that they make themselves, not the SSH server of a real
+computer. Update the hub first, then `anima`. Use a device whose SSH works in Anima; its name is `DEVICE` below.
+
+1. Run `anima ssh DEVICE -- uname -a`. Expect one line about that device, and no prompt.
+2. Run `anima ssh DEVICE -- "ls /nothing; exit 3"`, then `echo $?`. Expect the error of `ls`, and 3.
+3. Run `echo hello | anima ssh DEVICE -- cat`. Expect `hello`, and the command ends.
+4. Open Logs, then the audit log. Expect one start of a session for each command, with its text.
+5. Ask a coding agent for the free disk space of that device. Expect that it runs `anima ssh` and does not ask you to.
+
+## HT-526 — The question before a destructive action, in a real coding agent
+
+Status: Open. Tasks T11 to T13 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), R-120.
+
+Built: the switch "Ask before destructive actions" and the record of a destructive call in the audit log. The tests use an
+MCP client that they make themselves, not a real coding agent. Update the hub first, then the desktop app and `anima`.
+Make a check with the name `Delete me` on a device for each of steps 2 and 4.
+
+1. Open Settings, then MCP. Expect "Ask before destructive actions" above "All tools", off.
+2. Start a new session of your coding agent and tell it to delete the check `Delete me`. Expect that it is deleted and
+   that Anima asks nothing. The agent's own program can still ask, by its own settings.
+3. Run `anima audit list --actor agent --json`. Expect the delete, with `mcpCall`: the tool `anima_check_delete`, the
+   name of the check and the name of your coding agent.
+4. Turn the switch on, start a new session, and give the same order. Expect a question that names the tool and the
+   check. Decline it. Expect that the check stays.
+5. Turn the switch off. Expect "Saved. Ask before destructive actions: off."
+
+## HT-537 — One page for the accounts of the hub
+
+Status: Open. Tasks IT-1, IT-2 and IT-4 to IT-6 of [extensions-plan.md](plans/extensions-plan.md), R-977, R-978.
+
+Built: Settings, Integrations lists the coding agents, GitHub, each cloud, the reading services and Dawarich, with a detail for each. The Vultr key can
+also go into the keychain of the computer, for VPN exits. The tests
+use a hub with sample answers, so no real account was connected, copied or removed. Use a hub that has your accounts.
+
+1. Open Settings, then Integrations. Expect a row for each account that you have, "Connected", and the other rows with "Connect".
+2. Open GitHub and select "Sync now" on one account. Expect the time of the sync to change.
+3. Open a cloud that you use. Expect its account, its cost of the month and its servers. Do not disconnect it.
+4. Open Codex. If the hub has no sign-in, copy the sign-in from a computer. Expect "Connected" in the row.
+5. Open Devices, Add device, then "Server in your own cloud". Expect your servers, and "Manage accounts", which opens Integrations.
+6. In Code, open a bot that runs on the hub. Expect one line about the sign-in, with a link that opens its agent in Integrations.
+7. Open Integrations on a phone. Expect the list; a row opens its detail in place of the list, and Back returns to the list.
+8. With Library on, open Goodreads or Hardcover and connect your account. Expect "Connected" after the first read. Open Library, then Import.
+   Expect the account with "Review unmatched", and a link that returns to Integrations.
+9. In the desktop application, open Vultr. If you have an account there, enter the key at "VPN exits on this computer" and save it. Expect
+   "This computer has a key for VPN exits". Open the VPN page and its direct orders. Expect no question for a key. Do not rent a server.
+
+## HT-536 — The hub signs in to Claude Code and Codex itself
+
+Status: Open. Task IT-3 of [extensions-plan.md](plans/extensions-plan.md), R-976.
+
+Built: Settings, Integrations has the button "Sign in" for Claude Code and for Codex. The runner of the hub starts the program of the vendor and gives its page
+to the app (Section 8.4 of [hub-runner.md](../contracts/hub-runner.md)). The tests use programs that imitate the vendor. No real account and no real page was used.
+Use a hub in Docker with the runner of the same version. A sign-in that works replaces the sign-in that the hub has.
+
+1. Open Settings, Integrations, Codex, and select "Sign in". Expect a link to the page of OpenAI and a one-time code. The first time, expect that the hub
+   installs Codex first.
+2. Open the page. Check that its address starts with `https://auth.openai.com/` and that it names Codex. Enter the code and approve. Expect "Signed in on the hub" in the app.
+3. Open Claude Code and select "Sign in". Open the page of Anthropic, approve, and paste the code that the page shows. Expect "Signed in on the hub".
+4. In Code, start a session on the hub with each program. Expect an answer.
+5. Select "Sign in again", then "Cancel sign-in". Expect that the hub keeps its sign-in, and that a new session still answers.
+6. On a computer that is signed in to the same account, start each program. Expect that it is still signed in.
+7. On a phone, do step 1 and step 2 in the app. The phone changes to the browser and back. Expect "Signed in on the hub". If the app says that the
+   sign-in did not complete, write it here: the phone then stopped the app while the browser was open.
+
+## HT-532 — The picture of a VNC session as video (DRS-004 to DRS-007)
+
+Status: Open. Task DRS-T5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-972, R-973.
+
+What is built: the gateway of Anima sends large changes of the screen as H.264 (`crates/anima-gateway/src/frames/`, `crates/session-video/`), and copies
+the parts that moved (`crates/anima-gateway/src/screen/moving.rs`). The client decodes it in its window (`apps/client/src/lib/sessions/tunnel/video/`).
+
+What the gates did not cover: WebKit on macOS, WebView2 on Windows, a real screen, and a real path that is long and slow. The tests use a device of the test, a
+path with a limit, and a decoder of the test. The code of the client also played a recorded stream in WebKitGTK on one computer.
+
+1. On the computer that is far away, open a VNC session to the other computer. Expected: the picture comes, and text that is still is sharp.
+2. Take a window of the shown computer and move it in circles for 30 seconds. Look at "Quality" in the session bar. Expected: the window follows the
+   pointer, and "Round trip of the frames" stays below 250 ms, or below 100 ms more than "Round trip to the hub" when that is above 150 ms.
+3. Stop the movement. Expected: in one second, the text of the window is as sharp as before.
+4. Play a video in full screen on the shown computer for one minute, and press keys in that time. Expected: the picture can be coarse, the keys
+   work at once, and the round trip goes back in two seconds after the end.
+5. Look at the colours of a window with a white, a grey and a red part, while it moves and when it is still. Expected: no change of colour that
+   you can see when it stops.
+6. Set the preset to `lossless` and do step 2 again. Expected: the session works with pictures only, and is slower.
+7. Open the same session as "View only" and do step 2 on the shown computer itself. Expected: the picture follows, and your keys and
+   your pointer do nothing on the shown computer.
+8. Do steps 1 to 3 in the app on Windows, and in the AppImage on Linux. Expected on Windows: as above. Expected on Linux: the session works; it can use
+   pictures only, because the AppImage carries no decoder (DRS-T8).
+
+Result: Open.
+
+## HT-535 — The terms of an agent are confirmed before its first thread (THR-233 to THR-235)
+
+Status: Open. Tasks TH157 and TH163 of [agent-threads.md](proposals/agent-threads.md) Section 4.19; R-975, R-737.
+
+What is built: the confirmation in the hub (`crates/hub/src/fleet/agent_threads/terms/`), the dialog and the card Agents in the client
+(`apps/client/src/lib/code/terms/`, the page of a device), and the command `anima code terms`.
+
+What the gates did not cover: the dialog on a real iPhone and in the desktop application, with a real agent and a real hub.
+
+1. On the iPhone, open Code and start a thread on a computer where you did not confirm Codex. Expected: a dialog "Use Codex on
+   <the computer>?" opens before anything starts. It names OpenAI as the receiver of your messages. The text fits and scrolls.
+2. Press "Not now". Expected: the dialog closes, no thread starts, and your text is still in the composer.
+3. Start it again and press "Confirm". Expected: the thread starts with no other question.
+4. Start a second thread of Codex on the same computer. Expected: no dialog.
+5. Open the page of that computer in Devices. Expected: the card Agents shows Codex as Confirmed, with its verdict, the day of the check and a link.
+6. Press "Withdraw" at Codex and start a thread in the desktop application. Expected: the dialog opens again.
+7. Open the audit log. Expected: one entry for each answer, with the agent, the day and the verdict, and no email address and no text of yours.
+8. In the desktop application, start a thread of Claude Code on this computer. Expected: the dialog, one time.
+## HT-538 — An agent builds, installs and browses in a managed workspace (OS3-R29)
+
+Status: Open. Task OS3-R29 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real agent that is signed in, a network, and the time and memory on a real computer.
+
+1. In Code, start a workspace of 4 GB on an Anima OS computer, and start Claude Code or Codex in it.
+2. Ask it to make a small web page with Vite, to run it, and to look at it with a headless browser. Expected: it needs no help, and
+   it describes what the page shows.
+3. Ask it to add Playwright to the project, to install its Chromium, and to run one test. Expected: the test passes.
+4. Ask it to install a Python package that has native code, for example `numpy` with `uv`, and to use it. Expected: it works.
+5. Ask it to commit the work. Expected: the commit is made. Its author is "Anima agent" when you set no name.
+   Then change a file and commit in the client. Expected: with no name set, the client says that Git needs one.
+6. Look at the hosted applications on the same computer during step 3. Expected: they answer as before.
+
+Result: Open.
+
+## HT-542 — Drive health on real drives (OS3-R32)
+
+Status: Open. Task OS3-R32 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real drive. The tests use recorded and invented output.
+
+1. Put a SATA drive and a USB drive that nothing uses in standby. In the terminal, run `sudo systemctl start anima-drive-health`.
+   Expected: neither drive starts to turn within one minute.
+2. Run `sudo anima-os-storage drives --saved`. Expected: each drive once, with the correct model and size. A drive that cannot be
+   read is `unknown` with a reason, never `good`.
+3. Compare the temperature and the wear of one drive with `sudo smartctl -a` on it. Expected: the same values.
+4. Remove the USB drive and repeat step 1. Expected: the other drives are still read.
+
+Result: Open.
+
+## HT-547 — Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37)
+
+Status: Open. Tasks OS3-R36 and OS3-R37 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real USB drive, a real old server and the packaged console. The browser tests use sample answers.
+
+1. Open Folders and choose New folder. Give a name and a limit. Expected: the folder is in the list with its limit.
+2. Open the folder, make a folder in it, rename it and remove it. Expected: each change shows at once, and a removal asks for the name.
+3. Add a restore point, then restore it as a new folder. Expected: a new folder with the same files; the first folder did not change.
+4. Connect the USB drive. Choose Bring over, tick a folder and leave one part out. Expected: the check shows the files, the size and the free space, and nothing is copied yet.
+5. Start the copy, leave the page and restart the computer in the middle. Expected: the copy goes on and ends with "Done. The old copy is still there."
+6. Bring a folder over from the old server, first with a wrong password. Expected: a plain refusal; with the right password the copy ends as in step 5.
+7. Compare the drive and the old server with their state before. Expected: nothing changed on them.
+8. Take the drive of a real Windows computer (NTFS), once pulled out while Windows ran and once after a normal shutdown with fast start on. Expected: each time the check warns that the newest files can be missing. After a full shutdown (hold Shift) there is no warning.
+9. Pull a Linux drive (ext4) out of a running computer. Expected: the server refuses it and says to eject it on that or another Linux computer. After that the copy works.
+
+## HT-544 — Home and Drives on an installed Anima OS (OS3-R35)
+
+Status: Open. Task OS3-R35 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: the installed console with real reads.
+
+1. Unlock the console. Expected: Home opens, and each statement on it is true for this computer. What was not checked is named.
+2. Open Drives. Expected: the same drives as in HT-542, and the used space agrees with `df -h /persist`.
+3. Stop one hosted application. Expected: Home shows it as stopped within ten seconds.
+4. Use the page with the keyboard only. Expected: each control can be reached and its focus is visible.
+## HT-543 — "Check this machine" on an installed Anima OS (OS3-R30)
+
+Status: Open. Task OS3-R30 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: the report on a real installed system. The tests give each check its facts, and one run in a
+container has no Anima OS service, so no test read a real Docker, watchdog, private link or workspace image.
+
+1. On a healthy Anima OS computer that is added to your hub, open Settings, then Diagnostics & recovery. Press "Check now".
+   Expected: ten results in less than 15 seconds. Each result that is not OK is true, and its line says what to do.
+2. Start "Check now" two times more. Expected: the same results, and nothing on the computer changes.
+3. Remove the network cable or turn the Wi-Fi off, and check again. Expected: Network is a problem, and Private link is not OK.
+4. In the terminal, run `sudo systemctl stop docker.socket docker.service`, and check again. Expected: Docker is a problem with the words
+   "is not running", and Workspace image is not OK. Do this once more, but stop only `docker.service`. Expected: the check does not
+   start Docker. Then run `sudo systemctl start docker.service` and check again. Expected: Docker is OK.
+5. In the terminal, run `sudo anima-osd check`. Expected: the same ten results as JSON, with no password, token, address or name in it.
+   Run it with no `sudo`. Expected: it says that it needs root.
+6. On a computer whose Docker check fails on the device page, read the result for Docker. Expected: it names the cause (Docker does
+   not run, a container has a fault, or Anima cannot read the containers), or it gives the number of stopped containers. If Docker is OK
+   there and the device page says that the Docker socket is restricted, the image is older than H348: do HT-032, part H351.
+7. Lock the console during a check, and unlock it. Expected: the report is gone.
+8. Use a hub of this change. Two minutes after the start of the computer, open its page in Anima, then Device details. Expected: the card
+   "Machine check" shows the same states as the console, with no reason, and the time of the check.
+9. Stop Docker as in step 4 and wait 11 minutes. Expected: Docker is a problem on the card, in `anima device get <name>` and in the MCP
+   tool `anima_device_get`. Start Docker again.
+10. Turn the computer off for 31 minutes. Expected: the card says "Out of date", and no line says OK.
+11. Open the page of this computer with a hub or an app that is older than this change. Expected: the page works and has no card.
+## HT-540 — The result of a real run of a bot shows in `anima code bot runs` (TH234)
+
+Status: Open. Task TH234 of [agent-threads.md](proposals/agent-threads.md), THR-296.
+
+What is built: one record for each run of a bot (`bots.runs`), the read `botRuns`, the command `anima code bot runs` and the MCP tool
+`anima_bot_runs`.
+
+What the gates do not cover: a real runner, a real computer with a real agent, and the command against a real hub. The tests play each of them.
+
+Do these steps with a bot that runs on a computer of yours. `<name>` is the name of the bot.
+
+1. Run `anima code bot run <name>`, and while it works run `anima code bot runs <name>`. Expected: the first row says `active`, with the ID of
+   the computer.
+2. When it is finished, wait one minute and run `anima code bot runs <name>` again. Expected: the same row says `succeeded`, with a duration that agrees with
+   your clock. There is one row for the run and not two.
+3. Start it again and stop its thread in Code during its work. Expected: the row says `stopped` or `not known`, and never `succeeded`.
+4. Start it again and restart the hub during its work. Expected: when the run is finished, its row has one result. For a bot on the hub the
+   row says `lost`.
+5. Ask an agent that has the tools of Anima.ing: "How did the last runs of <name> end?" Expected: it uses `anima_bot_runs` and says the
+   same results.
+
+Result: Open.
+
+## HT-539 — A piece of a workstream follows a real pull request (WK3)
+
+Status: Open. Task WK3 of [workstreams.md](proposals/workstreams.md); WKS-004, WKS-006.
+
+What is built: the record of a workstream in the hub (`crates/hub/src/work/workstreams/`) and the command `anima code stream`.
+
+What the gates did not cover: GitHub itself. The tests use a loopback GitHub. Nothing starts a thread or merges for a workstream yet.
+
+1. Run `anima code stream make --name Trial --level work --purpose "A trial." --projects <project ID>`. Expected: a workstream with the
+   level WORK.
+2. Run `anima code stream piece add Trial --title "One change" --repository <repository ID>`. Expected: a piece with the state ACCEPTED.
+3. Open a pull request in the test repository, and run `anima code stream piece link <piece ID> --pull-request <number>`.
+   Expected: IN_REVIEW, or WAITS_FOR_YOU (MERGE) when its checks passed and it has no conflict.
+4. Merge the pull request into the default branch on GitHub, wait one minute, and run `anima code stream get Trial`. Expected: the piece is DONE.
+5. Run `anima code stream delete Trial` and type the name. Expected: the workstream is gone, and the pull request is as before.
+
+Result: Open.
+
+## HT-541 — The lead of a workstream reads it and proposes work from a real computer (WK4)
+
+Status: Open. Task WK4 of [workstreams.md](proposals/workstreams.md), WKS-013 to WKS-015. The hub and the daemon must have WK5, which starts the lead.
+
+What is built: six tools for a run of the lead, their rules in the hub, the route `POST /work/v1/thread-tools`, and the tool server that the daemon
+gives to the program.
+
+What the gates do not cover: a real Claude Code or Codex that uses the tools, a real computer, and a Mac. The tests play the program and the hub.
+
+1. Make a workstream with the level Propose, a lead that runs on a computer of yours, and a brief of two sentences. Start the lead. Expected: in one
+   run, one or more pieces show as Proposed, each with a sentence that says which part of the brief it serves. No work starts.
+2. Read the thread of the lead in Code. Expected: it used tools with names that start with `anima_workstream_`.
+3. Write to the lead: "Ask me which piece comes first." Expected: a question with 2 to 4 answers and a recommendation shows in the workstream.
+4. Write to the lead: "Accept your first piece and start it." Expected: it says that it has no tool for that. The piece stays Proposed.
+5. Take the lead away from the workstream while it runs, then ask it to read the workstream. Expected: its tool does not work, and it says so.
+6. Look at the audit log. Expected: one entry for each change, by the bot, with no title, question or reason.
+7. Do step 1 again with the other agent program, and on a Mac.
+
+Result: Open.
+
+## HT-549 — The lead of a workstream wakes by itself and starts agents on your computers (WK5)
+
+Status: Open. Task WK5 of [workstreams.md](proposals/workstreams.md), WKS-044 to WKS-053. Do HT-541 first.
+
+What is built: the hub looks each 30 seconds for a new fact of a workstream and starts its lead one time for all of them. The person can write to
+the lead. In the levels Work and Full auto the lead starts the agent of an accepted piece, and the hub selects the computer.
+
+What the gates do not cover: a real agent program, real pull requests and checks, two real computers, and a day of work. The tests play them.
+
+1. Make a workstream with the level Work and a lead on a computer. Write nothing more. Expected: in one minute a run of the lead starts.
+2. Wait ten minutes after it ends. Expected: no second run starts.
+3. Accept two of its pieces in one minute, each with a repository. Expected: in six minutes one run of the lead starts, not two. It starts an agent for one or both
+   pieces. The agents show in Code, and `anima code stream get <name>` shows their threads at the pieces.
+4. Run `anima code stream tell <name> "Tell me in the summary what is slow."` Expected: in six minutes a run of the lead starts, and the summary has the answer.
+   The audit log has an entry with no text.
+5. Accept a piece whose description says that it needs a Mac. Expected: its agent runs on the Mac. Turn the Mac off and do it with a different piece.
+   Expected: no agent starts, and the summary says why.
+6. Let an agent open a pull request, and link it to its piece with `anima code stream piece link`. Let a check fail. Expected: in five minutes the
+   lead wakes.
+7. Pause the workstream. Accept a piece. Expected: no run starts. Make it active. Expected: one run starts.
+8. Set the level Propose. Expected: the lead starts no agent.
+
+Result: Open.
+
+## HT-546 — A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235)
+
+Status: Open. Task TH235 of [agent-threads.md](proposals/agent-threads.md), THR-296 to THR-298 and THR-338.
+
+What is built: a computer says how the program of a run ended. The hub pauses a bot after five runs in a row that failed or were lost, and
+after seven days with its computer off. It marks the planned runs that it missed, and it tells them in one notification for each day.
+
+What the gates do not cover: a real program that ends with an error, a real notification, and a hub that is really off.
+
+1. Start a run of a bot on a computer of yours. During its work, end the process of the agent program in a terminal of that computer
+   (`kill -9` and its process number). Run `anima code bot runs <name>`. Expected: the run says `failed`, "something ended the program".
+2. Start it again and stop its thread in Code during its work. Expected: the run says `stopped`.
+3. Do step 1 until five runs in a row failed. Expected: the bot says Paused. Its Home shows "Paused after 5 failures" under "Needs you", with
+   the last reason. One notification comes, with the name of the bot and no text of the work.
+4. Wait for its next planned time. Expected: no run starts. Click Resume. Expected: the bot is active, and one more failure does not pause it.
+5. Give a bot a schedule of each hour. Stop the hub for three hours and start it again. Expected: one run starts. The Home of the bot shows two
+   times as "Missed" under Closed. One notification names the bot and the count.
+6. Look at the bot on the phone. Expected: the same words fit in its row and in its Home.
+
+Result: Open.
+
+## HT-545-repair — A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113)
+
+Status: Open. Branch `fix/daemon-repair-panel`. Use a Mac with a signed Nightly application of this change.
+
+What the gates do not cover: a signed daemon with its item in the real Keychain, the real `launchctl`, and a holder of a real earlier enrolment. The
+tests use stand-in programs.
+
+1. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Running", Metrics "Current", the version of the application, and "Up to date".
+2. Open "Repair or set up by hand" and press "Repair daemon". Expected: "Waiting for the first readings…", then Metrics "Current" within one
+   minute, with no reload of the page.
+3. Press "Repair daemon" again, then start a Code session on this Mac from a different device. Expected: the session starts. The file
+   `~/Library/Application Support/anima-daemon/threads/runner-startup.json` is not there.
+4. Install the next Nightly while the daemon has no usable sign-in: quit the application, run `~/.local/bin/anima-daemon stop`, delete the item
+   `ing.anima.daemon` in Keychain Access, install the newer application and open it. Expected: within two minutes the panel shows "Running" and the new
+   version, and the log of the application has a line "the update left no daemon running, so this computer enrols again".
+5. Revoke the daemon of this Mac from a different computer, then quit and open the application here. Expected: it does not enrol again by itself; the
+   panel offers "Repair daemon".
+## HT-548 — The payment card of a real account in Settings, the command line and MCP (HM-T71)
+
+Status: Open. Related: HM-T71 of [hosted-mode.md](proposals/hosted-mode.md), R-995 and Section 2.2 of
+[contracts/account-usage.md](../contracts/account-usage.md).
+
+Built on the branch `hosted/payment-card`: the row "Payment method" of Plan and billing in Settings of a hosted hub
+(`apps/client/src/lib/hosted/card/`), the row "Card" of `anima billing` and the member `cardSaved` of `anima_billing_plan`
+(`crates/anima-cli/src/billing/card.rs`). The tests used sample answers. They did not prove: a real answer of the account
+site with the member `card`, the page `https://cloud.anima.ing/account/billing`, a card typed on the page of Stripe, the
+opening of the link from the Tauri window, and the new read of the figures when the window gets the focus again.
+
+Do these steps after the account site gives the member `card`, with an account that pays for its own hosted hub and has no
+card.
+
+1. Open the hosted hub in the application on a computer, then Settings, then "Plan and billing". Expected: after
+   "Billing", the row "Payment method" with "No card" and the link "Add a card".
+2. Click "Add a card". Expected: the browser opens the billing page of the account. Add a card there, on the page of
+   Stripe.
+3. Go back to the window of the application. Expected: with no restart, the row shows the brand and the last four digits
+   of the card, and the link "Change card". No expiry shows: the site of today does not give it.
+4. In a terminal with `anima billing login` done, run `anima billing`. Expected: the row "Card" with the same brand,
+   digits, and no month.
+5. In an agent with `anima mcp`, ask for the plan. Expected: it says that a card is saved, and gives no digit of the card.
+6. Open the hosted hub in the iPhone application, then "Plan and billing". Expected: no row "Payment method".
+
+Result: Open.

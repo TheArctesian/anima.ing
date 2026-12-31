@@ -41,6 +41,17 @@ export function saveName(name: string): string {
   return `${stem.replace(/[.\s]+$/, '')}${extension}`;
 }
 
+/** The marks that change the direction of the text after them: ALM, LRM, RLM, LRE to RLO, and LRI to PDI. */
+const BIDI_CONTROLS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
+
+/**
+ * A device's name as the list shows it: with no mark that changes the direction of the text, so that "a\u202Etxt.exe"
+ * cannot look like a text file. Each action uses the name as the device gave it.
+ */
+export function shownName(name: string): string {
+  return name.replaceAll(BIDI_CONTROLS, '');
+}
+
 export function sortedEntries(entries: readonly FileEntry[]): FileEntry[] {
   const rank = (entry: FileEntry) => (entry.kind === 'dir' ? 0 : 1);
   return entries.toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));

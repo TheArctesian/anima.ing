@@ -1,4 +1,4 @@
-# `anima session list` (CMD-026): newest first, live and ended.
+# `anima session list` (CMD-026): newest first, live and ended; with the numbers of RA-067 (CMD-043).
 query SessionList($deviceId: ID, $live: Boolean, $first: Int, $after: String) {
   sessions(deviceId: $deviceId, live: $live, first: $first, after: $after) {
     edges {
@@ -13,6 +13,19 @@ query SessionList($deviceId: ID, $live: Boolean, $first: Int, $after: String) {
         endedAt
         endReason
         clientAddr
+        quality {
+          hubRoundTripMs
+          gatewayRoundTripMs
+          processingLagMs
+          deviceRoundTripMs
+          framesPerSecond
+          droppedFramesPerSecond
+          bytesPerSecond
+          path
+          network
+          relay
+          reports
+        }
       }
     }
     pageInfo {

@@ -9,6 +9,7 @@
 //! of its counts is kept (AIS-008, AIS-023). Nothing read is logged.
 
 mod files;
+#[cfg(unix)]
 pub(crate) use files::open_no_link;
 mod git;
 #[cfg(all(test, unix))]

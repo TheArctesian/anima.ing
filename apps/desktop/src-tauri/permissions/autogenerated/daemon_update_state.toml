@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-daemon-update-state"
+description = "Enables the daemon_update_state command without any pre-configured scope."
+commands.allow = ["daemon_update_state"]
+
+[[permission]]
+identifier = "deny-daemon-update-state"
+description = "Denies the daemon_update_state command without any pre-configured scope."
+commands.deny = ["daemon_update_state"]

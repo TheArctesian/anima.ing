@@ -11,7 +11,7 @@ use crate::{
         store,
         uptime::{Resolution, Tally},
     },
-    ids::DeviceId,
+    ids::{CheckId, DeviceId},
     status::Status::{self, Degraded, Down, Up},
 };
 
@@ -84,11 +84,24 @@ fn counted(
     }
 }
 
+/// The sum of the device, which is the sum of its only check.
 async fn read(pool: &PgPool, window: (DateTime<Utc>, DateTime<Utc>)) -> Tally {
     let rows = store::tallies(pool, &[device()], Resolution::Minute, window)
         .await
         .unwrap();
-    rows.first().map_or_default(|(_, tally)| *tally)
+    let of_device = rows.first().map_or_default(|(_, tally)| *tally);
+    let checks: Vec<CheckId> =
+        sqlx::query_scalar("SELECT id FROM checks.checks WHERE device_id = $1::uuid")
+            .bind(DEVICE)
+            .fetch_all(pool)
+            .await
+            .unwrap();
+    let rows = store::check_tallies(pool, &checks, Resolution::Minute, window)
+        .await
+        .unwrap();
+    let of_check = rows.first().map_or_default(|(_, tally)| *tally);
+    assert_eq!((checks.len(), of_check), (1, of_device));
+    of_device
 }
 
 async fn now_of(pool: &PgPool) -> DateTime<Utc> {

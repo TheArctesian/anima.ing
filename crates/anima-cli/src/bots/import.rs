@@ -238,7 +238,7 @@ impl ExportArgs {
         write_new(&path, &with_line_end(file))?;
         invocation
             .output
-            .note(&format!("Wrote {}.", path.display()));
+            .done(&format!("Wrote {}.", path.display()));
         Ok(())
     }
 }

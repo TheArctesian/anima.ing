@@ -8,5 +8,10 @@ mutation CatalogueInstallAsk($entryId: String!, $deviceId: ID!, $digest: String)
       applicationId
       state
     }
+    shownOnce {
+      variable
+      label
+      value
+    }
   }
 }

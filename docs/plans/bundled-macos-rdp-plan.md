@@ -62,16 +62,23 @@ The remote access sweep of 2026-11-28 read the macOS hosts of Airhand and Sunshi
 3. Add the host to the signed bundle and wire local setup and the Link allowlist. Verify deny by default, an occupied port, absent permission, restart, revocation and simultaneous availability of VNC and RDP.
 4. On this Mac, use the same Anima device entry to connect over both protocols. Check RDP drawing and input from another device. Record the live result through the human test list.
 
+Run MRDP-T7 alongside the [mobile inbox](mobile-plan.md#needs-you-across-devices). Compare the current Fit
+control with a virtual display that matches the phone or tablet. Check a Mac without a monitor or dummy plug,
+portrait and landscape, text size, pointer accuracy, rotation and a second viewer. Record whether disconnect,
+host failure and restart restore the original displays and window positions. If a test needs an unsupported API,
+record the gap and keep Fit available. The private API in [deferred work](../deferred.md) needs a separate decision.
+
 ## Tasks
 
 | Task | Work | State |
 | --- | --- | --- |
 | MRDP-T1 | Bundle the Apple Silicon host, connect native capture and input, and add device-local setup and Link admission (MRDP-001 to MRDP-005). | In progress. Implementation is on the task branch and awaits the signed-bundle check. R-594 adds one change: the permission text names the pane that the installed macOS shows (MRDP-007). |
 | MRDP-T2 | Run the signed bundle on a Mac, with VNC and RDP through the same device entry. Record the live result. | Not started. See the bundled macOS RDP entry in the human test list. |
-| MRDP-T3 | Make the capture survive a stop, a change of the displays, sleep, a lock and an unlock, keep the Mac awake during a session, and add the live permission screen (MRDP-006, MRDP-007, R-594). The screen needs its mockup first (PLN-019). | Not started. After MRDP-T2. |
+| MRDP-T3 | Make the capture survive a stop, a change of the displays, sleep, a lock and an unlock, keep the Mac awake during a session, and add the live permission screen (MRDP-006, MRDP-007, R-594). The screen needs its mockup first (PLN-019). The details that TailRemote uses (TRL-T11 of [connectivity-lessons-plan.md](connectivity-lessons-plan.md); `d6061cc`, `09bdecc`; AGPL-3.0, idea only): make the stream again on the wake of the displays, on a change of the displays with the flags add, remove, enable, disable, mirror and unmirror only (not on the call that begins a change), and when the stream stops by itself; wait 300 ms so that several changes give one restart; drop each frame and each stop of a stream that was replaced; send a full frame after each restart. | Not started. After MRDP-T2. |
 | MRDP-T4 | Ask for the macOS permission "Remote Desktop" in addition to Screen Recording (MRDP-008, R-596): the entitlement `com.apple.developer.persistent-content-capture` on `anima-desktop` with its provisioning profile, the release check and procedure changed to admit that one key, the host offered only on macOS 14.4 or later, and the setup and the live list of MRDP-007. | Not started. The operator submits the request to Apple first; the build waits for Apple's approval. |
 | MRDP-T5 | Lock the Mac at the end of the last session and add the privacy screen (MRDP-009, MRDP-010, R-595), and list who is connected (MRDP-011, R-597): the message from the hub with its ruling on the contract (CON-001), the list with Disconnect and Disconnect all, the kind of the holder stored on the session, the lock with its notice and fallback, the local switch, the black window left out of the capture, the Stop panel, the marker on the host's events, and the control in the session toolbar with its mockup (PLN-019). | Not started. After MRDP-T3; it needs the indicator of MRDP-005. |
 | MRDP-T6 | Tests for the known faults of RDP hosts (MRDP-012, R-597): a case for each advisory that MRDP-012 lists and for each advisory of xrdp that applies, in the job `macos`. | Not started. It can start now; it must pass before the first release of the host. |
+| MRDP-T7 | Investigate a phone-sized display on a headless Mac. Document public API support, permissions, macOS compatibility, recovery and the fallback. | In progress. [SDK review and Fit measurements](../research/bundled-macos-rdp/headless.md) complete. Headless hardware checks remain. Research only. |
 
 ## Sources
 

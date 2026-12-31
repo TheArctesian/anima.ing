@@ -4,6 +4,7 @@
 //! A channel's secrets are sealed by `sealing` and never leave the hub (SEC-003, SEC-005).
 
 mod application;
+mod bots;
 mod channels;
 mod decision;
 mod dispatch;
@@ -11,6 +12,7 @@ mod egress;
 mod encode;
 mod expiry;
 pub mod graphql;
+pub mod mobile;
 mod model;
 mod observe;
 mod reminder;
@@ -26,6 +28,7 @@ use sqlx::PgPool;
 use crate::fleet::credentials;
 
 pub use application::{ApplicationFailed, queue_application_failed};
+pub use bots::{BotNotice, queue_bot_notice};
 pub use dispatch::{Sending, spawn_dispatcher};
 pub use expiry::{Expiring, warn_expiring};
 pub use model::{

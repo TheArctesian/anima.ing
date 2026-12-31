@@ -14,13 +14,21 @@ def storage_reporting(machine, output):
     machine.command(f"printf '%s' '{script}' | base64 -d > /tmp/anima-storage-probe.py")
     machine.command("python=$(nix-store -qR /run/current-system | grep -E '/[^/]+-python3-[0-9.]+$' | head -n1); systemd-run --unit=anima-storage-fixture --uid=anima-daemon --collect $python/bin/python3 /tmp/anima-storage-probe.py; timeout 15 sh -c 'until test -S /var/lib/anima-daemon/link.sock; do sleep 1; done'")
     try:
+        # Exercise the packaged daemon and socket without external VM traffic.
+        machine.command(r"""test "$(stat -c '%a:%G' /run/anima-location.sock)" = "660:anima-daemon"
+            test "$(systemctl show anima-daemon -p IPAddressDeny --value)" != ""
+            mkdir -p /run/systemd/system/anima-location@.service.d
+            printf '%s\n' '[Service]' 'ExecStart=' 'ExecStart=/run/current-system/sw/bin/echo [35,-120,true]' > /run/systemd/system/anima-location@.service.d/fixture.conf
+            systemctl daemon-reload
+        """)
         machine.command("printf 'anima_enrol_AAAAAAAAAAAAAAAAAAAAAA\\n' | runuser -u anima-daemon -- env ANIMA_DAEMON_HOME=/var/lib/anima-daemon anima-daemon enrol - --hub unix:/var/lib/anima-daemon/link.sock; systemctl start anima-daemon")
         machine.command("timeout 120 sh -c 'until test -s /var/lib/anima-daemon/fixture-pushes.jsonl && jq -e -s \"any(.[]; (.drives // [] | length) > 0) and any(.[]; any(.series[]; .kind == \\\"disk_percent\\\"))\" /var/lib/anima-daemon/fixture-pushes.jsonl >/dev/null; do sleep 2; done'", timeout=125)
+        machine.command(r"""timeout 60 sh -c 'until jq -es "any(.[1:][]; .location.fix | .source == \"network\" and .latitude == 35 and .longitude == -120 and .accuracy == 100000)" /var/lib/anima-daemon/fixture-pushes.jsonl >/dev/null; do sleep 1; done'""", timeout=65)
         start = machine.offset
         machine.command("jq -s '[.[] | {drives,series}]' /var/lib/anima-daemon/fixture-pushes.jsonl")
         (output/'storage-wire.txt').write_text(machine.buffer[start:machine.offset])
     finally:
-        machine.command('systemctl stop anima-daemon anima-storage-fixture; rm -f /var/lib/anima-daemon/daemon.json /var/lib/anima-daemon/token /var/lib/anima-daemon/link.sock /var/lib/anima-daemon/fixture-pushes.jsonl /tmp/anima-storage-probe.py')
+        machine.command('systemctl stop anima-daemon anima-storage-fixture; rm -f /run/systemd/system/anima-location@.service.d/fixture.conf; systemctl daemon-reload; rm -f /var/lib/anima-daemon/daemon.json /var/lib/anima-daemon/token /var/lib/anima-daemon/link.sock /var/lib/anima-daemon/fixture-pushes.jsonl /tmp/anima-storage-probe.py')
 
 
 def seed_data_volume(machine):
@@ -56,17 +64,17 @@ def check_capacity_frame(frame, total, used, available):
 
     capacity = f'{available:.1f} GiB available of {total:.1f} GiB'
     usage = f'{used:.1f} GiB used'
-    labels = ('System storage', 'Data volumes', 'Attached fixture volume', capacity, usage,
-              'Absent fixture volume', 'Recorded filesystem is unmounted', 'Refresh data volumes')
+    labels = ('Data volumes', 'Attached fixture volume', capacity, usage,
+              'Absent fixture volume', 'Recorded filesystem is unmounted', 'Physical disks')
     lines = rendered_lines(frame)
     bounds = [label_bounds(lines, label) for label in labels]
-    system, data, attached, free, consumed, missing, unmounted, refresh = (box[1] for box in bounds)
-    attached_end = max(top + height for _, top, _, height in bounds[2:5])
-    assert system < data < min(attached, free, consumed), 'The attached capacity must appear under Data volumes'
-    assert attached_end < min(missing, unmounted) and max(missing, unmounted) < refresh, (
+    data, attached, free, consumed, missing, unmounted, disks = (box[1] for box in bounds)
+    attached_end = max(top + height for _, top, _, height in bounds[1:4])
+    assert data < min(attached, free, consumed), 'The attached capacity must appear under Data volumes'
+    assert attached_end < min(missing, unmounted) and max(missing, unmounted) < disks, (
         'The missing volume must appear on its own row below the attached volume')
     assert not any('gib' in word['text'].lower() for line in lines for word in line
-                   if attached_end < int(word['top'])//2 < refresh), 'The absent volume must show no capacity'
+                   if attached_end < int(word['top'])//2 < disks), 'The absent volume must show no capacity'
 
 
 def check_storage_view(machine, output, password):
@@ -110,8 +118,11 @@ def check_storage_view(machine, output, password):
         match = re.search(r'(?:^|\n)ANIMA_DATA_CAPACITY:(\d+):(\d+):(\d+)', machine.buffer[start:machine.offset])
         assert match, 'The attached volume capacity was not sampled'
         total, used, available = map(int, match.groups())
-        x, y, w, h = wait_label(output, 'Storage')
+        x, y, w, h = wait_label(output, 'Drives')
         click(machine, x+w//2, y+h//2)
+        wait_label(output, 'What fills the system drive')
+        # The data volumes are below the first screen of the page.
+        machine.command('DISPLAY=:0 XAUTHORITY=/home/admin/.Xauthority xdotool mousemove 640 500 click --repeat 30 --delay 30 5')
         wait_label(output, 'Recorded filesystem is unmounted')
         frame = output/'console-storage-capacity.ppm'
         shutil.copyfile(output/'current.ppm', frame)

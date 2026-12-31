@@ -38,13 +38,16 @@ impl LinkTool {
                 Access::Read,
                 Effect::Reads,
                 "The devices the hub's link (anima-link) permits: name, fingerprint, link \
-                 address, path (direct, relayed or none), relay, key expiry and open streams. \
-                 Fails with UNAVAILABLE when the hub has no link. Device names are data.",
+                 address, path (direct, relayed or none), the relay region, key expiry, open \
+                 streams, the bytes sent and received since the hub link started and the last \
+                 handshake. Fails with UNAVAILABLE when the hub has no link. Device names are data.",
             )
             .returns(&[(
                 "devices",
                 "array",
-                "key, fingerprint, name, address, path, relay, expiresAt, streams.",
+                "key, fingerprint, name, address, path, relay, expiresAt, streams, sentBytes, \
+                 receivedBytes, lastHandshake. relay, expiresAt, sentBytes, receivedBytes and \
+                 lastHandshake can be null.",
             )]),
             Self::Relay => Definition::new::<RelayInput>(
                 "anima_link_relay",
@@ -55,19 +58,17 @@ impl LinkTool {
                  one is announced, and when the hub began to move to it by itself. Fails with \
                  UNAVAILABLE when the hub has no link.",
             )
-            .returns(&[
-                ("relay", "object", "name, nodes, kind."),
-                (
-                    "next",
-                    "object",
-                    "As relay, or null when none is announced.",
-                ),
-                (
-                    "moveStartedAt",
-                    "string",
-                    "When the hub began to move by itself; null for no such move.",
-                ),
-            ]),
+            .returns(&[("relay", "object", "name, nodes, kind.")])
+            .returns_nullable(
+                "moveStartedAt",
+                "string",
+                "When the hub began to move by itself; null for no such move.",
+            )
+            .returns_nullable(
+                "next",
+                "object",
+                "As relay, or null when none is announced.",
+            ),
         }
     }
 

@@ -72,6 +72,11 @@ const ANSWERS: Readonly<Record<string, Record<string, unknown>>> = {
   CodeInboxNodes: { devices: { ...edges(DEVICES), pageInfo: { hasNextPage: false, endCursor: null } } },
   DeviceHosts: { devices: { ...edges(DEVICES), pageInfo: { hasNextPage: false, endCursor: null } } },
   PhoneCodeAttention: { agentThreads: { nodes: [{ id: 'attention' }] } },
+  PhoneThreadComputer: {
+    agentThread: THREAD,
+    device: { ...DEVICES[0], kind: 'server', distribution: null, ssh: { enabled: true, hostKey: { fingerprintSha256: 'fixture' } },
+      rdp: { enabled: true }, vnc: { enabled: true } },
+  },
   MobileThreadSnapshot: { agentThread: THREAD },
   MobileThreadSummaryRefresh: { agentThread: THREAD },
   MobileRemoteControl: { agentThreadControl: { thread: 'attention', offer: { process: 'p1', revision: 1, actions: ['prompt'], requests: [], stopTargets: [] } } },

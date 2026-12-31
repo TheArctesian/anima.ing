@@ -10,6 +10,7 @@ use std::{net::IpAddr, str::FromStr};
 use async_graphql::Enum;
 use chrono::{DateTime, Utc};
 
+use super::quality::QualityNumbers;
 use crate::ids::{DeviceId, OperatorId, SessionId};
 
 pub use crate::api_errors::FieldError;
@@ -174,6 +175,9 @@ pub struct Session {
     pub started_at: DateTime<Utc>,
     /// `None` while the session is live.
     pub end: Option<SessionEnd>,
+    /// The mean of each quality number, written at the end (CMD-043); `None` while live and
+    /// when the hub heard no number.
+    pub summary: Option<QualityNumbers>,
 }
 
 impl Session {

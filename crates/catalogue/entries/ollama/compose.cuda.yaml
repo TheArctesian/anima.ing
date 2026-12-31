@@ -1,0 +1,21 @@
+# The NVIDIA form: the same release image with --gpus=all, as docs/docker.mdx of v0.40.25 gives it.
+services:
+  ollama:
+    image: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+    gpus: all
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - target: 11434
+        published: 11434
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: ollama
+        target: /root/.ollama
+volumes:
+  ollama:

@@ -2,7 +2,8 @@ import { modelFacts, type ModelFacts } from '../facts';
 import { fitLabel, memoryEstimate, memoryUsage } from '../hardware/memory';
 import { FORMAT } from './openui';
 import { MAX_MODEL } from './record';
-import { cancelChat, listChatModels, sendChat } from '$lib/desktop/model-chat';
+import { cloudModel } from './cloud';
+import { cancelChat, listChatAccounts, listChatModels, sendChat } from '$lib/desktop/model-chat';
 
 export interface Message {
   readonly role: 'system' | 'user' | 'assistant';
@@ -95,6 +96,40 @@ export async function models(origin: string, discover?: Discover): Promise<{ ids
       return { ids: [], problem };
     }
   }
+}
+
+/** The cloud models of the sign-ins of this computer; none when they cannot be read, for Chat works without them. */
+export async function accounts(): Promise<{ ids: string[]; facts: Map<string, ModelFacts> }> {
+  try {
+    const answer = await listChatAccounts();
+    return { ids: modelIds(answer).filter((id) => cloudModel(id) !== undefined), facts: modelFacts(answer) };
+  } catch {
+    return { ids: [], facts: new Map() };
+  }
+}
+
+export type LocalList = Awaited<ReturnType<typeof models>>;
+export type SignIns = Awaited<ReturnType<typeof accounts>>;
+
+/** How long the local models wait for the check of the sign-ins, which starts at the same time. */
+const PATIENCE_MS = 500;
+
+/**
+ * Both lists. When local models are there and `needed` is not a cloud model, a slow check of the sign-ins does not
+ * hold them back: `signIns` is then undefined, and `late` gets the answer when it comes.
+ */
+export async function lists(
+  origin: string, discover: Discover | undefined, needed: () => string | undefined, late: (signIns: SignIns) => void,
+): Promise<{ local: LocalList; signIns: SignIns | undefined }> {
+  const checked = accounts();
+  const local = await models(origin, discover);
+  if (local.ids.length === 0 || cloudModel(needed() ?? '')) return { local, signIns: await checked };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const patience = new Promise<undefined>((resolve) => { timer = setTimeout(() => { resolve(undefined); }, PATIENCE_MS); });
+  const signIns = await Promise.race([checked, patience]);
+  clearTimeout(timer);
+  if (signIns === undefined) void checked.then(late);
+  return { local, signIns };
 }
 
 export function send(

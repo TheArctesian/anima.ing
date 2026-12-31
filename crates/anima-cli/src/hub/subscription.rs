@@ -117,7 +117,7 @@ async fn start<V: serde::Serialize>(
         socket: connect(hub.origin(), &origin).await?,
         origin,
     };
-    link.send(init_message(hub.token(), hub.declares_agent()))
+    link.send(init_message(hub.token().as_ref(), hub.declares_agent()))
         .await?;
     while link.frame().await? != Frame::Ack {}
     let subscribe = json!({ "id": OPERATION_ID, "type": "subscribe", "payload": body });

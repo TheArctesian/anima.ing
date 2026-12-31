@@ -4,11 +4,9 @@ use super::{At, GIB, Loads, OnNode};
 use crate::model::{
     fetch,
     load::{Memory, files},
-    magnitude::{
-        self,
-        gguf::{number, skip, string},
-    },
+    magnitude,
 };
+use daemon_core::model_work::files::gguf::drafts;
 use sha2::{Digest as _, Sha256};
 use std::{io::Read as _, os::unix::fs::MetadataExt as _, time::Duration};
 
@@ -19,36 +17,6 @@ pub(super) struct Scope {
     pub ram: u64,
     pub gpu: u64,
     pub margin: u64,
-}
-
-fn drafts(mut data: &[u8]) -> Option<u8> {
-    if &number::<4>(&mut data)? != b"GGUF" || u32::from_le_bytes(number(&mut data)?) != 3 {
-        return None;
-    }
-    let _tensors = number::<8>(&mut data)?;
-    let count = u64::from_le_bytes(number(&mut data)?);
-    let mut arch = None;
-    let mut head = None;
-    for _ in 0..count.min(4096) {
-        let key = string(&mut data)?;
-        let kind = u32::from_le_bytes(number(&mut data)?);
-        match (key, kind) {
-            ("general.architecture", 8) => arch = Some(string(&mut data)?),
-            ("tokenizer.ggml.tokens", 9) => break,
-            (_, 4) if key.ends_with(".nextn_predict_layers") => {
-                let n = u32::from_le_bytes(number(&mut data)?);
-                if n > 0 {
-                    head = key.strip_suffix(".nextn_predict_layers");
-                }
-            }
-            _ => skip(&mut data, kind)?,
-        }
-    }
-    match arch? {
-        "qwen35" | "qwen35moe" | "qwen4exp" if head == arch => Some(2),
-        "qwen3" | "qwen3moe" | "qwen3next" | "qwen35" | "qwen35moe" | "qwen4exp" => Some(0),
-        _ => None,
-    }
 }
 
 fn shards(path: &std::path::Path) -> Option<Vec<std::path::PathBuf>> {
@@ -174,27 +142,6 @@ impl Scope {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn drafts_require_matching_architecture_and_head() {
-        let word = |s: &str| [(s.len() as u64).to_le_bytes().as_slice(), s.as_bytes()].concat();
-        let mut data = b"GGUF".to_vec();
-        data.extend(3u32.to_le_bytes());
-        data.extend(1u64.to_le_bytes());
-        data.extend(2u64.to_le_bytes());
-        data.extend(word("general.architecture"));
-        data.extend(8u32.to_le_bytes());
-        data.extend(word("qwen35moe"));
-        data.extend(word("qwen35moe.nextn_predict_layers"));
-        data.extend(4u32.to_le_bytes());
-        assert_eq!(drafts(&data), None);
-        data.extend(0u32.to_le_bytes());
-        assert_eq!(drafts(&data), Some(0));
-        let pos = data.len() - 4;
-        data[pos] = 1;
-        assert_eq!(drafts(&data), Some(2));
-        data[0] = 0;
-        assert_eq!(drafts(&data), None);
-    }
     #[test]
     fn counts_all_shards_and_requires_first_file() {
         use std::path::Path;

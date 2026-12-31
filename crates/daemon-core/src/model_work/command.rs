@@ -7,6 +7,9 @@ use super::settings::{GpuLayers, ServerSettings};
 /// The variable that holds the API key of a `llama_server` (never on its command line).
 pub const LLAMA_KEY_VARIABLE: &str = "LLAMA_API_KEY";
 
+/// The same for `anima_speech`.
+pub const SPEECH_KEY_VARIABLE: &str = "ANIMA_SPEECH_KEY";
+
 pub const PARALLEL_SLOTS: u32 = 1;
 
 /// The numbers of [`ServerSettings`] as `llama_server` names them, with no dashes: the keys of a preset
@@ -63,9 +66,22 @@ pub fn llama_arguments(settings: &ServerSettings, port: u16, preset: &Path) -> V
     words
 }
 
+/// An `anima_speech` with the copy in `folder`. It listens on `127.0.0.1` and has no other setting.
+#[must_use]
+pub fn speech_arguments(port: u16, folder: &Path) -> Vec<String> {
+    let folder = folder.display().to_string();
+    ["--port", &port.to_string(), "--model", &folder]
+        .map(str::to_owned)
+        .to_vec()
+}
+
 /// The whole environment of a runtime: nothing else, so no proxy, no token, no `DYLD_*` and no `LD_PRELOAD`.
 #[must_use]
-pub fn environment(temporary: &Path, bin: &Path, key: &str) -> Vec<(String, String)> {
+pub fn environment(
+    temporary: &Path,
+    bin: &Path,
+    (variable, key): (&str, &str),
+) -> Vec<(String, String)> {
     let temporary = temporary.display().to_string();
     vec![
         ("HOME".to_owned(), temporary.clone()),
@@ -75,7 +91,7 @@ pub fn environment(temporary: &Path, bin: &Path, key: &str) -> Vec<(String, Stri
         ("TRANSFORMERS_OFFLINE".to_owned(), "1".to_owned()),
         ("VLLM_NO_USAGE_STATS".to_owned(), "1".to_owned()),
         ("DO_NOT_TRACK".to_owned(), "1".to_owned()),
-        (LLAMA_KEY_VARIABLE.to_owned(), key.to_owned()),
+        (variable.to_owned(), key.to_owned()),
     ]
 }
 

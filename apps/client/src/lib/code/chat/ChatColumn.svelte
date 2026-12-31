@@ -77,8 +77,14 @@
     grid-area: changes;
     min-inline-size: 0;
     min-block-size: 0;
-    border-inline-start: var(--border-thin) solid var(--border-subtle);
     overflow: hidden;
+  }
+
+  /* The separator measures the inner panel. Keep its full requested width available to the tabs. */
+  @container code-workspace (width > 46rem) {
+    .with-changes .canvas {
+      border-inline-end: var(--border-thin) solid var(--border-subtle);
+    }
   }
 
   @container code-workspace (max-width: 46rem) {
@@ -86,8 +92,12 @@
       grid-template: "canvas" minmax(0, 1fr) "changes" minmax(0, 44%) / minmax(0, 1fr);
     }
 
+    /* Leave space for source lines below the touch-sized range controls. */
+    .with-changes:has(:global([data-file-range])) {
+      grid-template-rows: minmax(0, 1fr) minmax(0, clamp(44%, 26rem, 60%));
+    }
+
     .changes {
-      border-inline-start: 0;
       border-block-start: var(--border-thin) solid var(--border-subtle);
     }
   }
@@ -122,5 +132,21 @@
     flex: none;
     padding-inline-end: var(--aside-room);
     transition: padding-inline-end var(--spring-default);
+  }
+  /* At large text sizes the draft can crowd out every match. Keep it mounted while finding. */
+  @container code-workspace (width < 22rem) {
+    .composer:has(+ :global([data-thread-find])) { display: none; }
+  }
+
+  @media (height < 54rem) {
+    @container code-workspace (width < 18rem) {
+      .canvas { --return-gap: calc(var(--space-1) / 2); }
+      .body {
+        --code-timeline-gutter: var(--return-gap);
+        --code-timeline-spacer: var(--return-gap);
+        --code-timeline-row-gap: var(--return-gap);
+        --code-timeline-end-offset: var(--return-gap);
+      }
+    }
   }
 </style>

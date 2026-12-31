@@ -74,7 +74,8 @@
       "events",
       "ssh",
       "trust",
-      "locations"
+      "locations",
+      "link"
     ],
     "ssh": [
       "devices",
@@ -98,7 +99,8 @@
       "artifacts",
       "checkout",
       "rollout",
-      "os_updates"
+      "os_updates",
+      "machine_checks"
     ],
     "notifications": [
       "events",
@@ -123,6 +125,13 @@
       "events",
       "access"
     ],
+    "workstreams": [
+      "access",
+      "agent_threads",
+      "bots",
+      "events",
+      "projects"
+    ],
     "projects": [
       "sources",
       "extensions",
@@ -140,6 +149,13 @@
       "events"
     ],
     "link": [],
+    "cloud_servers": [
+      "credentials",
+      "devices",
+      "events",
+      "link",
+      "rollout"
+    ],
     "agent_threads": [
       "access",
       "devices",
@@ -154,6 +170,7 @@
       "credentials",
       "devices",
       "events",
+      "notifications",
       "projects",
       "sources"
     ],
@@ -250,6 +267,9 @@
       "devices",
       "events",
       "ssh"
+    ],
+    "machine_checks": [
+      "devices"
     ]
   },
   "graphql": {
@@ -261,7 +281,8 @@
       "trust",
       "web_interfaces",
       "rollout",
-      "os_updates"
+      "os_updates",
+      "machine_checks"
     ],
     "checks": [
       "access",
@@ -329,13 +350,16 @@
     ],
     "containers": [
       "access",
+      "catalogue",
       "events",
       "jobs",
       "metrics"
     ],
     "catalogue": [
       "access",
-      "containers"
+      "containers",
+      "jobs",
+      "metrics"
     ],
     "hosting": [
       "access",
@@ -371,6 +395,9 @@
       "access",
       "maintenance",
       "metrics"
+    ],
+    "cloud_servers": [
+      "access"
     ]
   }
 }

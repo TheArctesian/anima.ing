@@ -60,7 +60,7 @@
       {@const to = target(route, store.deviceNames)}
       {@const passed = traffic(route)}
       <li class:need={needsYou(route, now())}>
-        <button type="button" class="row" aria-pressed={store.selected === route.id} onclick={() => { store.select(route.id); }}>
+        <button type="button" class="row" data-route-id={route.id} aria-pressed={store.selected === route.id} onclick={() => { store.select(route.id); }}>
           <span class="cell"><b class="name"><Icon name="carbon:earth" size="sm" />{route.name}</b><span class="sec">{kindAndAccess(route)}</span></span>
           <span class="cell"><span>{to.head}</span><span class="sec target">{to.detail}</span></span>
           <span class="cell"><StatusWord tone={proof.tone} label={proof.label} /><StatusWord tone={certificate.tone} label={certificate.label} /></span>

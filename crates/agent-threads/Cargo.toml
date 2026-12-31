@@ -16,7 +16,9 @@ daemon-core = { path = "../daemon-core" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+url = "2.5"
 uuid = { workspace = true }
+zeroize.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 # The open of a session file with no link in its last part (`O_NOFOLLOW`, THR-007).

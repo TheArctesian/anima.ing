@@ -53,16 +53,34 @@ async function factsOf(parts: SocketParts, message: ClientMessage): Promise<Sock
 /** A subscription answers nothing until a spec pushes an event through `live`. */
 export function serveGraphqlSocket(parts: SocketParts, socket: WebSocketRoute): void {
   let facts: SocketFacts | undefined;
+  const subscriptions = new Map<string, () => void>();
+  socket.onClose((code, reason) => {
+    for (const leave of subscriptions.values()) leave();
+    subscriptions.clear();
+    // Registering a handler disables Playwright's default close acknowledgement.
+    return socket.close({ code, reason });
+  });
   socket.onMessage((raw) => {
     const message = JSON.parse(String(raw)) as ClientMessage;
     if (message.type === 'ping') socket.send(JSON.stringify({ type: 'pong' }));
-    else if (message.type === 'subscribe' && facts !== undefined) {
+    else if (message.type === 'complete' && message.id) {
+      subscriptions.get(message.id)?.();
+      subscriptions.delete(message.id);
+    } else if (message.type === 'subscribe' && facts !== undefined && message.id) {
+      const id = message.id;
       const operation = operationOf(message);
       const leave = parts.live.join({
         operation,
+        end: reason => {
+          subscriptions.delete(id);
+          socket.send(JSON.stringify(reason === undefined
+            ? { type: 'complete', id }
+            : { type: 'error', id, payload: [{ message: reason, extensions: { code: 'CONFLICT' } }] }));
+        },
         deliver: (data) => socket.send(JSON.stringify({ type: 'next', id: message.id, payload: { data } })),
       });
-      socket.onClose(leave);
+      subscriptions.get(id)?.();
+      subscriptions.set(id, leave);
       recordSocket(parts, operation, facts);
     } else if (message.type === 'connection_init') {
       // The callback is not awaited, so a context closed meanwhile is dropped here.

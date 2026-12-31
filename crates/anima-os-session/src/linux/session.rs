@@ -1,13 +1,17 @@
+mod home;
+mod jobs;
 mod operations;
 mod updates;
 
 use super::{
     Error, Result,
     account::Account,
+    backups, bring_over,
     command::run,
-    diagnostics, display, enrollment, network,
+    diagnostics, display, enrollment, folders, network,
     operator_activity::{Action, OperatorActivity},
 };
+pub(super) use home::shape::{DiskHealth, plain};
 use operations::Kind;
 pub(super) use operations::published as published_operations;
 use serde_json::{Value, json};
@@ -19,6 +23,7 @@ pub struct Session {
     mutation: Mutex<()>,
     account: Mutex<Account>,
     rotation: Mutex<Option<Uuid>>,
+    home: home::Reader,
 }
 
 impl Session {
@@ -28,6 +33,7 @@ impl Session {
             mutation: Mutex::default(),
             account: Mutex::default(),
             rotation: Mutex::default(),
+            home: home::Reader::default(),
         }
     }
 
@@ -69,7 +75,10 @@ impl Session {
             | "maintenance-impact"
             | "maintenance-drain-begin"
             | "maintenance-drain-cancel" => maintenance(operation, &args).await,
-            "data-volumes" => super::storage::data_volumes(args).await,
+            "home" | "jobs" | "backup-jobs" => self.overview_operation(operation, &args).await,
+            "data-volumes" | "drives" | "usage" | "folders" => {
+                super::storage::dispatch(operation, &args).await
+            }
             "migration-accounts" => super::migration::accounts(),
             "migration-inventory" => super::migration::inventory(args).await,
             "workloads"
@@ -81,11 +90,12 @@ impl Session {
             "activity" | "code-attention" => {
                 super::diagnostics::activity::read(operation, &self.activity).await
             }
-            "displays" => display::list().await,
-            "rotate" | "keep-rotation" | "revert" => self.display_operation(operation, args).await,
+            "displays" | "rotate" | "keep-rotation" | "revert" => {
+                self.display_operation(operation, args).await
+            }
             "sign-in" | "sign-in-poll" | "cancel-sign-in" | "enroll" | "enroll-install"
             | "enroll-selfhost" => self.account_operation(operation, args).await,
-            "diagnostics" => diagnostics::read().await,
+            "diagnostics" | "machine-check" => diagnosis(operation).await,
             "update-status"
             | "update-check"
             | "update-download"
@@ -93,7 +103,7 @@ impl Session {
             | "update-rollback"
             | "update-schedule-activation"
             | "update-cancel-activation" => updates::dispatch(operation, &args).await,
-            _ => Err(Error::Refused("Unsupported operation.")),
+            _ => Box::pin(owned(operation, args)).await,
         }
     }
 
@@ -106,8 +116,18 @@ impl Session {
         })
     }
 
+    async fn overview_operation(&self, operation: &str, args: &Value) -> Result<Value> {
+        match operation {
+            "home" => self.home.read(args).await,
+            "jobs" => jobs::read(args).await,
+            "backup-jobs" => jobs::backups::read(args).await,
+            _ => Err(Error::Refused("Unsupported overview operation.")),
+        }
+    }
+
     async fn display_operation(&self, operation: &str, args: Value) -> Result<Value> {
         match operation {
+            "displays" => display::list().await,
             "rotate" => {
                 *self.rotation.lock().await = Some(display::preview(args).await?);
                 Ok(json!({"revertSeconds":15}))
@@ -168,6 +188,23 @@ fn confirmed(args: &Value, message: &'static str) -> Result<()> {
         return Err(Error::Refused(message));
     }
     Ok(())
+}
+
+/// The operations of the programs that own the backups, the shared folders and the bring-over.
+async fn owned(operation: &str, args: Value) -> Result<Value> {
+    match operation.split_once('-') {
+        Some(("folder", _)) => folders::dispatch(&folders::INSTALLED, operation, &args).await,
+        Some(("bring", _)) => bring_over::dispatch(&bring_over::INSTALLED, operation, args).await,
+        _ => backups::dispatch(&backups::Program::INSTALLED, operation, args).await,
+    }
+}
+
+async fn diagnosis(operation: &str) -> Result<Value> {
+    if operation == "machine-check" {
+        diagnostics::machine::read().await
+    } else {
+        diagnostics::read().await
+    }
 }
 
 async fn maintenance(operation: &str, args: &Value) -> Result<Value> {

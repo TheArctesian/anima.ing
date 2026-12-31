@@ -104,6 +104,8 @@ fn sent(runner_id: Uuid, revision: i64) -> ThreadSummaries {
             activity_at: now,
             revision,
             repository: None,
+            prompted_at: None,
+            marks: None,
         }],
     }
 }

@@ -1,10 +1,12 @@
-//! The generator changes a recipe that exists only by a new digest or version (SF-244).
+//! The generator changes a recipe that exists only by a new digest or version (SF-244), or by
+//! the description that Anima writes and the icon that the form never writes (OD-HOST-128): no
+//! data of the publisher changes those.
 
 use serde_json::Value;
 
 use crate::{
     Recipe,
-    entry::{Entry, MachineTest, Reviewed},
+    entry::{Entry, MachineTest, Reviewed, SignIn},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -63,6 +65,18 @@ pub fn tested(existing: &Recipe) -> Option<MachineTest> {
     entry(existing).map(|entry| entry.anima.last_test)
 }
 
+/// The sign-in that a person wrote (HOST-072), which the generator writes again unchanged.
+#[must_use]
+pub fn signed_in(existing: &Recipe) -> Option<SignIn> {
+    entry(existing).and_then(|entry| entry.anima.sign_in)
+}
+
+/// The revision (HOST-065), which the generator writes again unchanged.
+#[must_use]
+pub fn revision(existing: &Recipe) -> Option<u32> {
+    entry(existing).map(|entry| entry.anima.revision)
+}
+
 /// Whether the generator may write `made` over `existing`.
 ///
 /// # Errors
@@ -83,6 +97,8 @@ pub fn update(existing: &Recipe, made: &Recipe) -> Result<(), Change> {
     }
     for path in [
         &["version"][..],
+        &["description"],
+        &["icon_url"],
         &["anima", "pinned"],
         &["anima", "origin", "read"],
         &["anima", "images"],

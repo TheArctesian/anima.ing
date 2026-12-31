@@ -4,6 +4,7 @@
   import type { ForgeApi } from '../forge/api';
   import Issues from './Issues.svelte';
   import PullRequests from './PullRequests.svelte';
+  import LocalBuilders from './LocalBuilders.svelte';
   import Runs from './Runs.svelte';
 
   interface Props {
@@ -18,6 +19,9 @@
 <!-- The Work tab (PRJ-031, OD-E14): what is running and failing first, then the pull requests to merge, then the issues. -->
 <RepositoryGate {project} {api}>
   {#snippet children(repository)}
+    {#if !repository.archived && !repository.fork && !repository.gone && !repository.leftOut}
+      <LocalBuilders {api} />
+    {/if}
     <Runs {api} repository={repository.id} defaultBranch={repository.defaultBranch ?? 'main'} {now} />
     <PullRequests {api} repository={repository.id} {now} />
     <Issues {api} repository={repository.id} {now} />

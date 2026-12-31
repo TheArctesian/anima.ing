@@ -27,6 +27,7 @@ use zeroize::Zeroizing;
 
 pub use error::{Code, FieldError, HubError};
 pub use origin::Origin;
+pub use token::renewal::Renewal;
 pub use token::{Token, TokenKind};
 
 /// How long one request may take, connection and answer together.
@@ -39,13 +40,18 @@ const MAX_ANSWER: usize = 32 * 1024 * 1024;
 pub const ACTOR_HEADER: &str = "anima-actor";
 pub const AGENT: &str = "agent";
 
+/// The header that describes an MCP call to the audit log (K7, MCP-026).
+pub const TOOL_CALL_HEADER: &str = "anima-tool-call";
+
 /// `Debug` shows the origin and the token's kind only.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Hub {
     origin: Origin,
     token: Option<Token>,
+    renewal: Option<Renewal>,
     http: Client,
     declares_agent: bool,
+    tool_call: Option<HeaderValue>,
 }
 
 impl Hub {
@@ -67,8 +73,10 @@ impl Hub {
         Ok(Self {
             origin,
             token,
+            renewal: None,
             http,
             declares_agent: false,
+            tool_call: None,
         })
     }
 
@@ -77,6 +85,22 @@ impl Hub {
     pub const fn declaring_agent(mut self) -> Self {
         self.declares_agent = true;
         self
+    }
+
+    /// Repeats a request that the hub refused for its token, once, with the token of `renewal`.
+    #[must_use]
+    pub fn renewing(mut self, renewal: Renewal) -> Self {
+        self.renewal = Some(renewal);
+        self
+    }
+
+    /// The same connection, whose requests describe `call` to the hub's audit log (MCP-026).
+    #[must_use]
+    pub fn describing(&self, call: HeaderValue) -> Self {
+        Self {
+            tool_call: Some(call),
+            ..self.clone()
+        }
     }
 
     #[must_use]
@@ -89,9 +113,13 @@ impl Hub {
         &self.origin
     }
 
+    /// The token of the next request.
     #[must_use]
-    pub const fn token(&self) -> Option<&Token> {
-        self.token.as_ref()
+    pub fn token(&self) -> Option<Token> {
+        self.renewal
+            .as_ref()
+            .and_then(Renewal::newest)
+            .or_else(|| self.token.clone())
     }
 
     #[must_use]
@@ -130,7 +158,27 @@ impl Hub {
         answer::read_raw(status, &answer)
     }
 
-    async fn post(&self, body: Zeroizing<Vec<u8>>) -> Result<(u16, Zeroizing<Vec<u8>>), HubError> {
+    async fn post(&self, body: Bytes) -> Result<(u16, Zeroizing<Vec<u8>>), HubError> {
+        let token = self.token();
+        let first = self.post_as(token.as_ref(), body.clone()).await?;
+        let (Some(renewal), Some(refused)) = (&self.renewal, token) else {
+            return Ok(first);
+        };
+        if !answer::refuses_token(first.0, &first.1) {
+            return Ok(first);
+        }
+        // The hub refuses a token before it runs any part of the request, so nothing runs twice.
+        match renewal.after(&refused).await {
+            Some(newer) => self.post_as(Some(&newer), body).await,
+            None => Ok(first),
+        }
+    }
+
+    async fn post_as(
+        &self,
+        token: Option<&Token>,
+        body: Bytes,
+    ) -> Result<(u16, Zeroizing<Vec<u8>>), HubError> {
         let mut request = self
             .http
             .post(self.origin.graphql())
@@ -139,12 +187,15 @@ impl Hub {
                 ACCEPT,
                 "application/graphql-response+json, application/json",
             )
-            .body(Bytes::from_owner(body));
-        if let Some(token) = &self.token {
+            .body(body);
+        if let Some(token) = token {
             request = request.header(AUTHORIZATION, bearer(token)?);
         }
         if self.declares_agent {
             request = request.header(ACTOR_HEADER, AGENT);
+        }
+        if let Some(call) = &self.tool_call {
+            request = request.header(TOOL_CALL_HEADER, call);
         }
         let mut response = request
             .send()
@@ -179,10 +230,11 @@ impl Hub {
     }
 }
 
-fn encode(body: &impl Serialize) -> Zeroizing<Vec<u8>> {
+/// The memory is wiped when the last copy drops.
+fn encode(body: &impl Serialize) -> Bytes {
     let mut bytes = Zeroizing::new(Vec::with_capacity(8 * 1024));
     serde_json::to_writer(&mut *bytes, body).expect("a GraphQL request body serialises");
-    bytes
+    Bytes::from_owner(bytes)
 }
 
 /// Marked sensitive, so the HTTP stack never shows the token.

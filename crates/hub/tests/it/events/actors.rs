@@ -6,11 +6,15 @@ use axum::{
     body::Body,
     http::{Request, header},
 };
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use anima_hub::fleet::{access, events::ActorKind};
+use anima_hub::fleet::{
+    access,
+    events::{ActorKind, TOOL_CALL_HEADER},
+};
 
 use crate::hub::{Hub, set_operator, start};
 
@@ -279,4 +283,46 @@ async fn log_016_a_socket_declares_in_its_connection_init(pool: PgPool) {
     assert_eq!(socket_kind(&pool, other).await, ActorKind::User);
     let lowered = json!({ "authorization": bearer(&agent_key), "actor": "user" });
     assert_eq!(socket_kind(&pool, lowered).await, ActorKind::Agent);
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn mcp_026_an_agents_entry_holds_the_tool_call_that_its_request_described(pool: PgPool) {
+    set_operator(&pool).await;
+    let hub = Hub::new(&pool, start());
+    let login = hub.token().await;
+    let call = json!({ "tool": "anima_project_group_delete", "client": "claude-code",
+                       "arguments": ["group: \"Old\"", "note: \"password=hunter2\""] });
+    let header_value = URL_SAFE_NO_PAD.encode(call.to_string());
+    for (name, subnet, actor) in [
+        ("by-agent", "10.98.0.0/24", Some("agent")),
+        ("by-user", "10.99.0.0/24", None),
+    ] {
+        let body = json!({ "query": "mutation($name: String!, $subnet: Cidr!) { \
+            createSite(name: $name, subnet: $subnet) { id } }", "variables": { "name": name, "subnet": subnet } });
+        let mut request = Request::post("/graphql")
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::AUTHORIZATION, format!("Bearer {login}"))
+            .header(TOOL_CALL_HEADER, &header_value);
+        if let Some(actor) = actor {
+            request = request.header("Anima-Actor", actor);
+        }
+        let (_, text) = hub
+            .send(request.body(Body::from(body.to_string())).unwrap())
+            .await;
+        assert!(!text.contains("errors"), "{text}");
+    }
+    let query = "{ audit(first: 50) { edges { node { targetType actorKind change } } } }";
+    let answer = post(&hub, &login, (query, json!({})), None).await;
+    let edges = answer["data"]["audit"]["edges"].as_array().unwrap().clone();
+    let change_of = |kind: &str| {
+        let mut nodes = edges.iter().map(|edge| &edge["node"]);
+        let found = nodes.find(|node| node["targetType"] == "site" && node["actorKind"] == kind);
+        found.expect("an entry")["change"].clone()
+    };
+    let agent = change_of("AGENT");
+    assert_eq!(agent["mcpCall"]["tool"], call["tool"], "{agent}");
+    assert_eq!(agent["mcpCall"]["client"], "claude-code");
+    assert_eq!(agent["mcpCall"]["arguments"][0], "group: \"Old\"");
+    assert!(!agent.to_string().contains("hunter2"), "{agent}");
+    assert_eq!(change_of("USER")["mcpCall"], Value::Null);
 }

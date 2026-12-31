@@ -1,6 +1,7 @@
 //! K10 6.5 excludes remote targets and control (private offers), launch and command receipts
 //! (private action lookups), the start of a thread by its K10 input, and answer (trust decisions
-//! and provider input) from MCP. A new session, a prompt and a stop are in `sessions` (TH211,
+//! and provider input) from MCP. So are the marks of a thread, because an agent never hides a thread
+//! from the person, and its earlier entries (MCP-004). A new session, a prompt and a stop are in `sessions` (TH211,
 //! OD-THR152 A).
 //! The `agents` tool set: the sessions of Claude Code and Codex on the computer where
 //! `anima mcp` runs, read from their files as threads (THR-018). Its tools read summaries from a specified connected device and discover managed

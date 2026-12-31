@@ -1,6 +1,6 @@
 //! `anima daemon status` (MET-018, R-122, R-364, R-897).
 
-use super::documents::{DaemonStatus, daemon_status};
+use super::documents::daemon_status;
 use crate::devices::get::resolve;
 use crate::failure::{Failure, Hint};
 use crate::invocation::Invocation;
@@ -23,7 +23,7 @@ impl StatusArgs {
         let hub = invocation.hub()?;
         let id = resolve(&hub, &self.device).await?;
         let device = hub
-            .run::<DaemonStatus>(daemon_status::Variables { id: id.clone() })
+            .read_daemon_status(daemon_status::Variables { id: id.clone() })
             .await?
             .device
             .ok_or_else(|| Failure::NotFound {

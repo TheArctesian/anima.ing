@@ -34,8 +34,10 @@ async function apple(method, endpoint, data) {
   if (response.status === 204) return {};
   const result = await response.json();
   if (!response.ok) {
-    const codes = (result.errors ?? []).map((error) => error.code).join(', ');
-    throw new Error(`App Store Connect ${method} ${url.pathname} returned HTTP ${response.status} (${codes}).`);
+    const reasons = (result.errors ?? [])
+      .map((error) => [error.code, error.detail ?? error.title].filter(Boolean).join(': '))
+      .join('; ');
+    throw new Error(`App Store Connect ${method} ${url.pathname} returned HTTP ${response.status} (${reasons}).`);
   }
   return result;
 }

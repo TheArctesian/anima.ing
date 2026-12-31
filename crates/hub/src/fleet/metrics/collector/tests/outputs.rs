@@ -18,6 +18,8 @@ use daemon_core::{
     },
 };
 
+mod failed;
+
 fn at() -> DateTime<Utc> {
     "2026-11-06T09:00:00Z".parse().unwrap()
 }
@@ -200,46 +202,6 @@ fn met_002_macos_outputs_give_every_field() {
         "a second volume of the container is no lone mount"
     );
     assert!(read.interfaces.iter().any(|one| one.name == "en0"));
-}
-
-#[test]
-fn met_002_a_failed_or_missing_exit_status_leaves_its_source_out() {
-    for (exit_status, cut) in [
-        (Some(1), false),
-        (Some(127), false),
-        (None, false),
-        (Some(0), true),
-    ] {
-        let unusable = CommandOutput {
-            exit_status,
-            cut,
-            ..ok(DF_LINUX)
-        };
-        let read = reading(&with(linux_outputs(), Source::DiskBytes, &unusable), at());
-        assert!(read.disks.is_empty(), "{exit_status:?}, cut: {cut}");
-        assert!(read.memory.is_some(), "{exit_status:?}, cut: {cut}");
-    }
-}
-
-#[test]
-fn met_002_macos_memory_needs_both_sysctl_and_vm_stat() {
-    let failed = CommandOutput {
-        exit_status: Some(1),
-        ..ok(VM_STAT)
-    };
-    let read = reading(&with(macos_outputs(), Source::VmStat, &failed), at());
-    assert_eq!(read.memory, None);
-    assert!(read.load.is_some(), "sysctl still counts");
-    let failed = CommandOutput {
-        exit_status: Some(1),
-        ..ok(SYSCTL)
-    };
-    let read = reading(&with(macos_outputs(), Source::Sysctl, &failed), at());
-    assert_eq!(
-        (read.memory, read.load, read.uptime_seconds),
-        (None, None, None)
-    );
-    assert!(read.cpu.is_some(), "top still counts");
 }
 
 #[test]

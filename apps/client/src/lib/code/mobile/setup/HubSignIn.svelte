@@ -21,7 +21,11 @@
   let choices = $state.raw<SourceChoice[]>([]);
   let pending = $state.raw<SourceChoice | 'remove' | null>(null);
   const blocked = $derived(disabled || busy);
-  const source = $derived(copy && (nodes.get(copy.deviceId) ?? copy.deviceId));
+  function origin(device: string | null): string {
+    return device === null ? 'the hub itself' : nodes.get(device) ?? device;
+  }
+  const own = $derived(copy?.deviceId === null);
+  const source = $derived(copy && origin(copy.deviceId));
 
   async function readSources(): Promise<void> {
     if (loading || busy) return;
@@ -62,7 +66,7 @@
     <div class="body">
       {#if pending !== null}
         {#if pending === 'remove'}
-          <p>Remove the hub’s {name} sign-in? New sessions and bots using {name} on the hub will stop working. The original stays on {source}.</p>
+          <p>Remove the hub’s {name} sign-in? New sessions and bots using {name} on the hub will stop working. {own ? 'The hub deletes its own sign-in.' : `The original stays on ${source ?? 'the computer'}.`}</p>
         {:else}
           <p>{copy ? 'Replace the hub’s copy with' : 'Copy'} the {name} sign-in from {nodes.get(pending.device) ?? pending.device}? The hub keeps an encrypted copy for all its {name} sessions and bots.</p>
         {/if}
@@ -74,7 +78,7 @@
         </div>
       {:else}
         {#if copy}
-          <p>Copied {new Date(copy.copiedAt).toLocaleString()}</p>
+          <p>{own ? 'Signed in' : 'Copied'} {new Date(copy.copiedAt).toLocaleString()}</p>
           <button type="button" class="danger" disabled={blocked} onclick={() => { pending = 'remove'; }}>Remove from hub</button>
         {/if}
         {#if loading}
@@ -109,6 +113,7 @@
   strong { font-weight: var(--weight-medium); flex-shrink: 0; }
   .body { display: grid; gap: var(--space-2); padding-block: var(--space-2) var(--space-3); }
   .actions { display: flex; justify-content: space-between; }
+  .actions button { min-inline-size: var(--target-min-touch); justify-content: center; }
   .source { border-block-start: var(--border-thin) solid var(--border-subtle); }
   p { color: var(--text-secondary); line-height: var(--leading-normal); }
   code { overflow-wrap: anywhere; }

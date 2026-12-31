@@ -16,6 +16,7 @@ pub mod events;
 pub mod graphql;
 pub mod import;
 pub mod model;
+pub mod pauses;
 pub mod runner;
 pub mod runs;
 pub mod schedule;
@@ -30,7 +31,7 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use self::definition::Refusal;
-use self::model::{Bot, Definition, Place, Terms, Trigger, TriggerOutcome};
+use self::model::{Bot, Definition, Place, Run, RunResult, Terms, Trigger, TriggerOutcome};
 use crate::{
     fleet::{
         agent_threads::remote::{self, Pair},
@@ -77,6 +78,8 @@ pub enum Error {
     /// The source names the fault of the key or of the value, never a byte of the sign-in.
     #[error("the copy of the sign-in cannot be sealed or opened")]
     Sealing(#[source] credentials::Error),
+    #[error("the notification of a bot could not be queued")]
+    Notice(#[source] crate::fleet::notifications::Error),
     #[error("database error")]
     Database(#[from] sqlx::Error),
 }
@@ -101,6 +104,15 @@ pub async fn list(db: &PgPool) -> Result<Vec<Bot>, Error> {
 /// `Database` or `Unreadable`.
 pub async fn get(db: &PgPool, id: BotId) -> Result<Option<Bot>, Error> {
     store::get(&mut *db.acquire().await?, id, false).await
+}
+
+/// Whether the bot is paused, or is gone.
+///
+/// # Errors
+/// `Database` or `Unreadable`.
+pub async fn is_paused(conn: &mut PgConnection, id: BotId) -> Result<bool, Error> {
+    let bot = store::get(conn, id, false).await?;
+    Ok(bot.is_none_or(|bot| bot.paused))
 }
 
 /// The bot, locked for the change of this transaction, when its revision is `revision` (any
@@ -226,7 +238,8 @@ pub async fn set_paused(
 /// Stops the active run of a bot (THR-049, THR-279) and gives the bot and the run that it
 /// stopped. A run on the hub gets `stop` with the reason `bot_stopped` (K12 Section 7.5), and its
 /// `ended` clears the active run; with no channel to the runner the run is lost, so the active run
-/// clears at once. With no active run it stops nothing and changes nothing.
+/// clears at once and its record ends as stopped (THR-296). With no active run it stops nothing
+/// and changes nothing.
 ///
 /// # Errors
 /// `NotFound`; `RunnerBusy` when the queue of the channel is full; `NodeRun` for a run on a node,
@@ -235,6 +248,7 @@ pub async fn stop(
     conn: &mut PgConnection,
     id: BotId,
     link: &runner::channel::Link,
+    now: DateTime<Utc>,
 ) -> Result<(Bot, Option<Uuid>), Error> {
     let bot = locked(conn, id, None).await?;
     let Some(run) = bot.active_run else {
@@ -246,7 +260,8 @@ pub async fn stop(
     match link.stop(run, anima_runner_channel::message::StopReason::BotStopped) {
         Ok(()) => Ok((bot, Some(run))),
         Err(runner::channel::Unavailable::NoChannel) => {
-            store::runs::release(&mut *conn, id, run).await?;
+            let reason = model::RunReason::StoppedWithoutRunner;
+            store::active_run::release(&mut *conn, (id, run), reason, now).await?;
             Ok((reread(conn, id).await?, Some(run)))
         }
         Err(_) => Err(Error::RunnerBusy),
@@ -345,8 +360,50 @@ pub async fn triggers(db: &PgPool, query: &TriggerQuery) -> Result<(Vec<Trigger>
     if get(db, query.bot).await?.is_none() {
         return Err(Error::NotFound);
     }
-    let mut page = store::triggers(db, query).await?;
-    let more = page.len() > usize::from(query.first);
-    page.truncate(usize::from(query.first));
-    Ok((page, more))
+    Ok(page(store::triggers(db, query).await?, query.first))
+}
+
+/// The bot whose run `run` is open on `device`; `None` when it ended or runs elsewhere. The record
+/// stays open until the transaction ends.
+///
+/// # Errors
+/// `Database`.
+pub async fn open_run(
+    conn: &mut PgConnection,
+    run: Uuid,
+    device: DeviceId,
+) -> Result<Option<BotId>, Error> {
+    store::active_run::held_open(conn, run, device).await
+}
+
+/// One page of the runs of a bot, newest first (THR-296).
+#[derive(Clone, Debug)]
+pub struct RunQuery {
+    pub bot: BotId,
+    pub result: Option<RunResult>,
+    /// 1 to 100.
+    pub first: u8,
+    /// The start and the ID of the last run of the page before.
+    pub after: Option<(DateTime<Utc>, Uuid)>,
+}
+
+/// The runs of a page with the active one, and whether a page follows.
+///
+/// # Errors
+/// `NotFound` for an unknown bot, `Database` or `Unreadable`.
+pub async fn run_page(db: &PgPool, query: &RunQuery) -> Result<(Vec<Run>, bool), Error> {
+    if get(db, query.bot).await?.is_none() {
+        return Err(Error::NotFound);
+    }
+    Ok(page(
+        store::run_history::runs(db, query).await?,
+        query.first,
+    ))
+}
+
+/// The first `first` of `rows`, and whether more came.
+fn page<T>(mut rows: Vec<T>, first: u8) -> (Vec<T>, bool) {
+    let more = rows.len() > usize::from(first);
+    rows.truncate(usize::from(first));
+    (rows, more)
 }

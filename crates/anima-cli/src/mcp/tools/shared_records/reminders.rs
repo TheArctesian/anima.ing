@@ -102,7 +102,7 @@ impl ReminderTool {
                 Effect::Reads,
                 "Shows one reminder rule; `rule` is null when no rule has this id.",
             )
-            .returns(&[("rule", "object", "The rule, or null.")]),
+            .returns_nullable("rule", "object", "The rule, or null."),
             Self::Add => Definition::new::<RuleInput>(
                 "anima_reminder_add",
                 Access::Write,
@@ -125,7 +125,7 @@ impl ReminderTool {
                 "anima_reminder_remove",
                 Access::Write,
                 Effect::Removes,
-                "Deletes a reminder rule with its firings. Ask the operator first; to stop a \
+                "Deletes a reminder rule with its firings. To stop a \
                  rule for a time, set it off with anima_reminder_set_enabled.",
             )
             .returns(&[("removed", "string", "The id of the rule.")]),
