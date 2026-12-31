@@ -171,6 +171,7 @@ async fn host_076_the_command_asks_for_a_code_only_when_the_hub_does() {
     replaced["after"]["ttl"] = json!(300);
     replaced["after"]["proxied"] = json!(true);
     hub.answer("DnsChange", data(json!({ "dnsChange": replaced })));
+    hub.answer("DnsAccounts", data(json!({ "dnsAccounts": [account()] })));
     let field = json!([{ "field": "totpCode", "message": "Give a new code." }]);
     let asks = json!({ "errors": [{ "message": "Give a new code.",
                        "extensions": { "code": "VALIDATION", "fields": field } }] });
