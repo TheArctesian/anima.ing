@@ -333,8 +333,8 @@ in pkgs.testers.runNixOSTest {
         laptop.succeed(f"printf 'username=%s\\npassword=%s\\n' {shlex.quote(who[0])} {shlex.quote(who[1])} > /tmp/login")
         laptop.succeed(f"mkdir -p /mnt && mount -t cifs //{HOME}/{share} /mnt -o credentials=/tmp/login,vers=3.1.1,soft,cache=none,actimeo=0,echo_interval=2")
         laptop.succeed(f"rm -f /tmp/reads && systemd-run --collect --unit=hold python3 ${hold} /mnt/{file}")
-        reading(5)
         connected.clear()
+        reading(5)
         connected.update(connections())
         assert connected
 
@@ -348,6 +348,8 @@ in pkgs.testers.runNixOSTest {
     def reading(more):
         reads = int(laptop.execute("cat /tmp/reads")[1] or 0)
         laptop.wait_until_succeeds(f"test $(cat /tmp/reads) -gt {reads + more}", timeout=30)
+        # The laptop can connect again between two reads, and then no read fails.
+        assert connected <= connections(), connected
 
     def ended():
         # At the moment of the answer the connection is gone, and no read of the open file succeeds
