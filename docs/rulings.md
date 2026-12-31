@@ -11216,3 +11216,19 @@ It decides:
 
 It does not decide: Section 19.2.1 with CMD-055 to CMD-064 (the reference of MCP-062 to CMD-062 waits for that), OD-CMD13 to
 OD-CMD15, the security review that must come before SC2 merges (Section 19.4), or a release.
+## R-1005 — A server whose sockets did not read once goes on, and the talk key asks for a stopped model
+
+Operator, 2026-12-31, first-hand in the session that records it. The speech model of a Mac stopped with the cause `listener`, probably
+because one read of the process or socket list did not end in 5 seconds, and the next try waited for hours. The session proposed to
+check again before the daemon ends the server, to try again when the person presses the talk key, and to log the exact reason. The
+operator answered: "Make the fix".
+
+It decides, under CON-001:
+
+1. **K11 Section 9.** A socket table that does not read takes the address of the server back at once, and ends the server only when no
+   read worked for 30 seconds. A listener that is off loopback ends the server at once, as before. The cost: while the table does not
+   read, a listener that is off loopback can live for approximately 30 seconds longer than before.
+2. **Section 3 of [voice-models.md](../contracts/compute/voice-models.md).** The talk key asks the daemon to try a model that stopped
+   with `load_failed` or `memory_busy`. It does not start a model that waits for the person or that the hub stopped.
+
+It does not decide a release.

@@ -860,6 +860,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-548 | The payment card of a real account in Settings, the command line and MCP (HM-T71) |
 | HT-NEW-dnsaccount | A real Cloudflare account shows its domains and takes one approved record (H354, H357) |
 | HT-553 | One click connects Claude Code, Codex and GitHub |
+| HT-556 | The talk key starts a speech model that stopped |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
