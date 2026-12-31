@@ -110,7 +110,7 @@ export function checkDocuments(
   all: Document[],
   exists: (path: string) => boolean,
   known: ReadonlySet<string>,
-  changed: (screen: string, commit: string) => number | undefined = () => 0,
+  changed: (screen: string, compared: readonly string[]) => number | undefined = () => 0,
 ): Violation[] {
   const documents = all.filter((document) => CHECKED.test(document.path)).sort((a, b) => (a.path < b.path ? -1 : 1));
   return [

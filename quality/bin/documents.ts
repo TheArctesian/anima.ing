@@ -20,7 +20,7 @@ const documents = paths
 const known = parseKnown(readRepoFile(REPO_ROOT, "quality/duplicate-identifiers.txt"));
 
 const exists = (path: string): boolean => existsSync(join(REPO_ROOT, path));
-const violations = checkDocuments(documents, exists, known, (screen, commit) => layoutChangedSince(REPO_ROOT, screen, commit));
+const violations = checkDocuments(documents, exists, known, (screen, compared) => layoutChangedSince(REPO_ROOT, screen, compared));
 // A file that does not exist is not in the list of `checkDocuments`.
 for (const [path, signal] of [[REGISTER, "register-without-list"], [QUEUE, "queue-without-list"]] as const) {
   if (!exists(path)) violations.push({ path, signal, detail: "the file is missing" });
