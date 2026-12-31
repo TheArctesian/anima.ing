@@ -27,6 +27,7 @@
   let values = $state<Record<string, string>>({});
   let problem = $state<HubError | null>(null);
   let busy = $state(false);
+  let files = $state<Record<string, File | undefined>>({});
   let wanted = $state(false);
   const valueOf = (field: Provider['fields'][number]) => values[field.key] ?? field.choices[0]?.value ?? '';
   const complete = $derived(provider.fields.every((field) => !field.required || valueOf(field).trim() !== ''));
@@ -34,11 +35,13 @@
   async function read(key: string, file: File | undefined): Promise<void> {
     problem = null;
     values[key] = '';
+    files[key] = file;
     if (file === undefined) return;
     try {
-      values[key] = await file.text();
+      const value = await file.text();
+      if (files[key] === file) values[key] = value;
     } catch {
-      problem = { code: 'INTERNAL', message: 'This file cannot be read.' };
+      if (files[key] === file) problem = { code: 'INTERNAL', message: 'This file cannot be read.' };
     }
   }
 
@@ -53,6 +56,7 @@
     busy = false;
     if (answer.ok) {
       values = {};
+      files = {};
       ondone();
     } else problem = answer.error;
   }
@@ -67,11 +71,15 @@
       <Field label={field.required ? field.label : `${field.label} (optional)`}>
         {#snippet children(link)}
           {#if field.choices.length > 0}
-            <Select {...link} value={valueOf(field)} onchange={(event) => { values[field.key] = event.currentTarget.value; }}>
+            <Select wrap {...link} value={valueOf(field)} onchange={(event) => { values[field.key] = event.currentTarget.value; }}>
               {#each field.choices as choice (choice.value)}<option value={choice.value}>{choice.label}</option>{/each}
             </Select>
           {:else if field.file}
-            <input {...link} type="file" onchange={(event) => void read(field.key, event.currentTarget.files?.[0])} />
+            <div class="picker">
+              <span aria-hidden="true">{files[field.key] ? 'Change file' : 'Choose file'}</span>
+              <input {...link} type="file" onchange={(event) => void read(field.key, event.currentTarget.files?.[0])} />
+            </div>
+            {#if files[field.key]}<span class="filename">{files[field.key]?.name}</span>{/if}
           {:else}
             <Input {...link} type={field.secret ? 'password' : 'text'} autocomplete="off" autocapitalize="off" spellcheck="false" value={valueOf(field)} oninput={(event) => { values[field.key] = event.currentTarget.value; }} />
           {/if}
@@ -95,7 +103,50 @@
 </form>
 
 <style>
+  form,
+  .field,
+  form :global(.field.stacked),
+  form :global(.field.stacked > .body) {
+    min-inline-size: 0;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+
+  .picker {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    min-block-size: var(--target-min-touch);
+    padding-block: var(--space-2);
+    border: var(--border-thin) dashed var(--border-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface-base);
+    color: var(--accent);
+    font-weight: var(--weight-medium);
+  }
+
+  .picker:focus-within {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
+  }
+
+  .picker input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .filename {
+    font-size: var(--text-sm);
+    color: var(--text);
+  }
+
   form {
+    container-type: inline-size;
     display: grid;
     gap: var(--space-3);
   }
@@ -123,8 +174,20 @@
   }
 
   .actions {
+    flex-wrap: wrap;
     display: flex;
     gap: var(--space-2);
+  }
+
+  @media (max-width: 767.98px) {
+    .actions :global(button) {
+      min-block-size: var(--target-min-touch);
+      max-inline-size: 100%;
+      block-size: auto;
+      padding-block: var(--space-1);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
   }
 
   [role='alert'] {

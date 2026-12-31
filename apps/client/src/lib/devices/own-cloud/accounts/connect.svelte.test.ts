@@ -33,6 +33,17 @@ it('reads the key file that a provider gives, and a file that is taken away agai
     await settle();
   };
   const text = '{\n  "type": "service_account"\n}';
+  const slow = new File(['old'], 'first.json');
+  let finish!: (contents: string) => void;
+  const pending = new Promise<string>(resolve => { finish = resolve; });
+  vi.spyOn(slow, 'text').mockReturnValue(pending);
+  await choose([slow]);
+  await choose([]);
+  finish('stale');
+  await settle();
+  await submit();
+  expect(connect, 'clearing a pending read invalidates its eventual result').not.toHaveBeenCalled();
+  expect(target.textContent).not.toContain('first.json');
   await choose([new File([text], 'key.json')]);
   await choose([]);
   await submit();

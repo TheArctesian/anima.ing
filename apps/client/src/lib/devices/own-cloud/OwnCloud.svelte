@@ -70,7 +70,7 @@
   <div class="cloud">
     {#if cloud.problem !== null}
       <p role="alert">{cloud.problem.message}</p>
-      <FormButton onclick={() => void load()}>Try again</FormButton>
+      <FormButton reflow onclick={() => void load()}>Try again</FormButton>
     {:else if accounts === null}
       <p role="status">Reading your cloud accounts…</p>
     {/if}
@@ -98,12 +98,12 @@
     {/if}
     {#if accounts !== null}
       <div class="actions">
-        {#if accounts.length > 0}<FormButton tone="primary" onclick={() => { show('order'); }}>New server</FormButton>
-          <FormButton onclick={() => { show('import'); }}>Import server</FormButton>{/if}
+        {#if accounts.length > 0}<FormButton reflow tone="primary" onclick={() => { show('order'); }}>New server</FormButton>
+          <FormButton reflow onclick={() => { show('import'); }}>Import server</FormButton>{/if}
         {#if provider === undefined}
           <a href={resolve('/settings#settings-integrations')} onclick={() => onleave?.()}>{accounts.length > 0 ? 'Manage accounts' : 'Connect account'}<Icon name="carbon:arrow-right" size="sm" /></a>
         {:else if accounts.length > 0}
-          <FormButton onclick={() => { show('connect'); }}>Connect another account</FormButton>
+          <FormButton reflow onclick={() => { show('connect'); }}>Connect another account</FormButton>
         {/if}
       </div>
     {/if}
