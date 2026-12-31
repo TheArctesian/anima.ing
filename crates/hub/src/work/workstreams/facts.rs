@@ -166,16 +166,16 @@ pub(super) async fn activity(
 }
 
 /// One pull request to read again.
-struct Question {
-    of: WorkstreamId,
-    piece: WorkstreamPieceId,
-    repository: RepositoryId,
-    linked: Linked,
+pub(super) struct Question {
+    pub(super) of: WorkstreamId,
+    pub(super) piece: WorkstreamPieceId,
+    pub(super) repository: RepositoryId,
+    pub(super) linked: Linked,
 }
 
 /// The pull requests of `workstream` whose end the hub did not see and that can still change its
 /// record: none of a finished workstream, and none of a piece that the person dropped or finished.
-fn questions(workstream: &Workstream) -> impl Iterator<Item = Question> + '_ {
+pub(super) fn questions(workstream: &Workstream) -> impl Iterator<Item = Question> + '_ {
     let goes_on = workstream.course != Course::Finished;
     let pieces = workstream.pieces.iter().filter(move |piece| {
         goes_on && !matches!(piece.standing, Standing::Dropped | Standing::Done)
@@ -244,7 +244,7 @@ async fn answer(
     let linked = question.linked;
     let read = forge.pull_request(ctx, question.repository, linked.number);
     let seen = match read.await {
-        Ok(seen) => seen.filter(|seen| linked.seen.as_ref() != Some(seen)),
+        Ok(seen) => seen.filter(|seen| is_new(linked.seen.as_ref(), seen)),
         Err(error) if is_fault(&error) => return Err(error),
         Err(_unreadable) => return Ok(None),
     };
@@ -254,6 +254,13 @@ async fn answer(
         seen,
     };
     Ok(Some((question.of, reading)))
+}
+
+/// Whether `now` says more than the stored fact. This read does not count the checks, so an open pull
+/// request with a check that failed stays one until the hub reads its checks again.
+fn is_new(stored: Option<&Seen>, now: &Seen) -> bool {
+    let failed = stored == Some(&Seen::Failed) && *now == Seen::Open { ready: false };
+    stored != Some(now) && !failed
 }
 
 /// Whether the hub itself failed, and not GitHub or the way to it: such an error is never hidden.

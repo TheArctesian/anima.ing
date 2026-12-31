@@ -155,6 +155,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `25efc084193ad15824c0fffcb7d53952e13282ad` (2026-12-29, DS-14). Checked the phone list at 320 and 390 px with saved location sharing and no device link. The label and status wrap separately. The high contrast tick clears Search. Turning sharing off moves focus to the confirmation. Reload keeps sharing off. Verified in Chromium, Firefox and WebKit using a synthetic bridge.
 
+- Compared: `95728a9741dc3a61e3307d2d032c52d34e07d179` (2026-12-30, NAV-001). Compared the labelled sidebar and collapsed rail on Devices at 844 × 360 dark and 844 × 390 light. After Collapse sidebar and a scripted scroll, the Settings icon stays visible in a target at least 44 px square. Tapping opens Settings in Chromium, Firefox and WebKit. These checks use standard text and touch emulation. They leave enlarged text and native swipes open.
+
 - Compared: `ed48f0e45ee0dbe9f7555bb40ea3f7bcc8720fe2` (2026-12-30, HM-T70), by source, after a merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
 
 - Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. This mockup does not draw the card. No new picture was made.
@@ -166,6 +168,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). The mac-mini card pairs Up and 10.40.0.13 with VNC, Web and Wake. The 390 px light phone capture shows that address, Up and Connect VNC above the device Settings tab. The change affects Web interfaces inside Settings. The grid and the Web launch action are unchanged by source and outside these captures.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. Compared the phone Add device entry and cloud order form. At 320 px dark and 390 px light, the full 40 GB capacity remains readable. A location without available sizes hides the size field and disables creation.
+
+- Compared: `79b9565ed79dfb6ef8bf8091a691edb8168ffb05` (2026-12-30, NAV-001), by source after merging dev. The only screen change since `4bcaaa787b78` is the icon rail in Nav.svelte. On a landscape touch display at least 768 px wide, the right gutter absorbs the divider so the rail keeps the full Settings target shown in the caption. The earlier 844 px comparison covers the same rail code. This source check adds no new browser or native evidence.
 
 - Compared: `212d3f36a4ddacc1cbe684597544368b7425b1c7` (2026-12-30, HM-T70), by source, after a second merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
 

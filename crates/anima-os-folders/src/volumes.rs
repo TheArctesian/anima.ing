@@ -1,7 +1,11 @@
 //! What the folders need from the drive.
 use crate::{Result, reserve::Space};
 use rustix::fs::Stat;
-use std::{ffi::CStr, os::fd::BorrowedFd, path::Path};
+use std::{
+    ffi::{CStr, CString},
+    os::fd::{AsRawFd as _, BorrowedFd},
+    path::{Path, PathBuf},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Snapshot {
@@ -16,6 +20,15 @@ pub struct Place<'a> {
     pub name: &'a CStr,
 }
 
+/// The names in a directory, without itself and the one above.
+pub type Names = Box<dyn Iterator<Item = rustix::io::Result<CString>>>;
+
+/// A path to an open directory for a program that takes only paths. No rename or link changes
+/// what it names.
+pub fn path_of(directory: BorrowedFd<'_>) -> PathBuf {
+    format!("/proc/{}/fd/{}", std::process::id(), directory.as_raw_fd()).into()
+}
+
 pub trait Volumes {
     fn create(&self, volume: &Path) -> Result<()>;
     fn snapshot(&self, from: &Path, to: &Path, kind: Snapshot) -> Result<()>;
@@ -25,6 +38,9 @@ pub trait Volumes {
     fn nested(&self, volume: &Path) -> Result<bool>;
     /// Whether a directory is the top of a volume.
     fn is_volume(&self, directory: &Stat) -> bool;
+    /// Read a directory. Btrfs gives the names of this moment: one that comes later, also through a
+    /// move of ours, is not among them.
+    fn names(&self, directory: BorrowedFd<'_>) -> Result<Names>;
     /// Make a volume writable. Its owner can make it read-only, and nothing moves out of or into
     /// another place from a read-only volume.
     fn unlock(&self, volume: BorrowedFd<'_>) -> Result<()>;
@@ -39,8 +55,9 @@ pub trait Volumes {
     fn used(&self, volume: &Path) -> Option<u64>;
     /// Whether the drive counts what each volume holds right. Without that no limit is reliable.
     fn counts_right(&self) -> Result<bool>;
-    /// Give the files account and its group the volume and each new file in it.
-    fn share(&self, volume: &Path) -> Result<()>;
+    /// Give the files account and its group a directory and each new file in it. `top` is the
+    /// directory of the whole folder.
+    fn share(&self, directory: &Path, top: bool) -> Result<()>;
     /// Let the files group pass through the directory above a volume, or only root.
     fn enclose(&self, directory: &Path, open: bool) -> Result<()>;
     fn space(&self) -> Result<Space>;

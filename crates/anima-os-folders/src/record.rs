@@ -22,7 +22,7 @@ const MAX_ACCESS: usize = 64;
 pub struct Record {
     schema: u32,
     pub folders: Vec<Folder>,
-    /// The household accounts. Sharing on the home network fills it; until then it is empty.
+    /// Always empty: `anima-os-sharing` keeps the people and their folders in a record of its own.
     pub people: Vec<Person>,
 }
 
@@ -46,6 +46,9 @@ pub struct Folder {
     pub shares_bytes: bool,
     pub access: Vec<Access>,
     pub points: Vec<Point>,
+    /// The request that made the folder, for a caller that lost the answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<Uuid>,
 }
 
 /// The time in Removed is a count of days that the server saw, not a difference of dates: one
@@ -56,6 +59,9 @@ pub struct Removed {
     pub at: Option<u64>,
     pub last_day: Option<u64>,
     pub days: u32,
+    /// Written before the first thing is erased. The rest is never a whole folder again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub erase_began: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -163,7 +169,7 @@ impl Record {
 
     pub fn add(&mut self, folder: Folder) -> Result<()> {
         if self.folders.len() >= MAX_FOLDERS {
-            return Err(Error::BadRequest("The server holds at most 100 folders."));
+            return Err(Error::TooMany("The server holds at most 100 folders."));
         }
         self.require_free_name(&folder.name, folder.id)?;
         self.folders.push(folder);
@@ -243,6 +249,11 @@ impl Folder {
         } else {
             Err(Error::NotConfirmed)
         }
+    }
+
+    pub fn erase_began(&self) -> bool {
+        let removed = self.removed.as_ref();
+        removed.is_some_and(|removed| removed.erase_began)
     }
 
     pub fn has_apps(&self) -> bool {

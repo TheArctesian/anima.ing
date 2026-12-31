@@ -135,6 +135,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The incoming Settings specimen adds a watch callback without changing the device list. Larger mobile controls apply only inside cloud setup. Devices keeps its existing navigation and search actions.
 
+- Compared: `e667f9f61789f65112d758766105dfd14b2d1fe9` (2026-12-31, RA-036), by source. In Device Settings, Sessions and files, the session limit input fits inside the border shared with the two step buttons. The stepper keeps its original height. The browser checks compare both vertical edges and require full input visibility.
+
 - Compared: `212d3f36a4ddacc1cbe684597544368b7425b1c7` (2026-12-30, HM-T70), by source, after a second merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
 
 - Compared: `4f98d6a13ea599a3e99954cfae3866179143ea4c` (2026-12-31, HM-T70), by source, after a third merge of `dev`. The layout files that differ from `dev` are `DevicesPage.svelte` and the install command of a cloud server, both of this branch and compared in its own line above. `dev` made the cloud dialog solid, with larger controls on a phone; the install command sits inside it, and `cloud-draft.spec.ts` passes on the merged build at 320 and 390 px in Chromium, WebKit and Firefox. The panel of this branch, "Enroll another device", is a different panel, which `dev` did not change. The other changes of `dev` have their own lines. No new picture was made.

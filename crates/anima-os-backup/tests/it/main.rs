@@ -8,5 +8,6 @@ mod program;
 mod real;
 mod samples;
 mod secrets;
+mod sharing;
 mod stopping;
 mod work;

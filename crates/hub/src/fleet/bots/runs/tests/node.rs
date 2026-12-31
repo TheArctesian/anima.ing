@@ -9,6 +9,7 @@ pub(super) fn last_turn(state: &str, outcome: Option<&str>) -> LastTurn {
     LastTurn {
         state: state.to_owned(),
         outcome: outcome.map(str::to_owned),
+        end: None,
         work_after: false,
         child_works: false,
     }
@@ -74,16 +75,19 @@ fn k10_6_5_a_launch_on_a_node_ends_when_it_failed_or_its_thread_ended() {
         up: false,
         takes_work: Some(true),
         threads_here: Some(true),
+        silent_since: None,
     };
     let off = Node {
         up: true,
         takes_work: Some(false),
         threads_here: Some(true),
+        silent_since: None,
     };
     let on = Node {
         up: true,
         takes_work: Some(true),
         threads_here: Some(true),
+        silent_since: None,
     };
     assert!(!choice::node_takes(down) && !choice::node_takes(off) && choice::node_takes(on));
 }

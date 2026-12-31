@@ -4,6 +4,7 @@
 
 use serde_json::Value;
 
+use super::card::{self, CardOnFile};
 use super::money::{Money, currency, price_figure};
 use super::monthly::{self, Monthly};
 
@@ -59,6 +60,8 @@ pub struct Plan {
     /// `budget`, as from a pool with its budget switched off.
     pub monthly: Option<Monthly>,
     pub owes: bool,
+    /// The card on file (HM-T71); `None` when not known, as from an older site.
+    pub card: Option<CardOnFile>,
 }
 
 /// The plan in `answer`; `None` when a member that it uses is missing or of another kind, which
@@ -93,6 +96,7 @@ pub fn parse(answer: &Value) -> Option<Plan> {
         }),
         monthly: answer.get("budget").map(monthly::parse),
         owes: answer.get("owes").and_then(Value::as_bool) == Some(true),
+        card: answer.get("card").and_then(card::parse),
     })
 }
 

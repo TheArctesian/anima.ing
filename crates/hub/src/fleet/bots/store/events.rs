@@ -209,10 +209,69 @@ pub(in crate::fleet::bots) async fn forget(
         .bind(keys)
         .execute(&mut *tx)
         .await?;
-    let triggers = sqlx::query("DELETE FROM bots.triggers WHERE outcome = 'refused' AND at < $1")
-        .bind(refused)
-        .execute(&mut *tx)
-        .await?;
+    let triggers =
+        sqlx::query("DELETE FROM bots.triggers WHERE outcome IN ('refused', 'missed') AND at < $1")
+            .bind(refused)
+            .execute(&mut *tx)
+            .await?;
     tx.commit().await?;
     Ok(events.rows_affected() + triggers.rows_affected())
+}
+
+/// The last trigger of a bot for one workstream.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::fleet::bots) struct LastWake {
+    pub outcome: TriggerOutcome,
+    pub at: DateTime<Utc>,
+    /// Its run was refused before a program started.
+    pub not_started: bool,
+}
+
+/// The outcome and the time of the last trigger of `bot` for the workstream `reference`.
+pub(in crate::fleet::bots) async fn last_wake(
+    conn: &mut PgConnection,
+    bot: BotId,
+    reference: &str,
+) -> Result<Option<LastWake>, Error> {
+    let last: Option<(String, DateTime<Utc>, bool)> = sqlx::query_as(
+        "SELECT wake.outcome, wake.at, EXISTS (SELECT 1 FROM bots.runs AS run \
+             WHERE run.trigger_id = wake.id AND run.result = 'refused') \
+         FROM bots.triggers AS wake WHERE wake.bot_id = $1 AND wake.kind = 'workstream' \
+         AND wake.reference = $2 ORDER BY wake.at DESC, wake.id DESC LIMIT 1",
+    )
+    .bind(bot)
+    .bind(reference)
+    .fetch_optional(conn)
+    .await?;
+    last.map(|(outcome, at, not_started)| {
+        let outcome = TriggerOutcome::parse(&outcome).ok_or(Error::Unreadable)?;
+        Ok(LastWake {
+            outcome,
+            at,
+            not_started,
+        })
+    })
+    .transpose()
+}
+
+/// Writes the trigger of a workstream. It has no repository and no author.
+pub(in crate::fleet::bots) async fn add_wake(
+    conn: &mut PgConnection,
+    (bot, reference): (BotId, &str),
+    (outcome, reason): (TriggerOutcome, Reason),
+    now: DateTime<Utc>,
+) -> Result<(), Error> {
+    sqlx::query(
+        "INSERT INTO bots.triggers (id, bot_id, kind, reference, at, outcome, reason) \
+         VALUES ($1, $2, 'workstream', $3, $4, $5, $6)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(bot)
+    .bind(reference)
+    .bind(now)
+    .bind(outcome.as_str())
+    .bind(reason.as_str())
+    .execute(conn)
+    .await?;
+    Ok(())
 }

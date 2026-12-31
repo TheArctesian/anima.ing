@@ -12,5 +12,7 @@ query BotList {
     workers
     activeRun
     skippedWhilePaused
+    pauseCause
+    pauseReason
   }
 }

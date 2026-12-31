@@ -280,7 +280,7 @@ impl Backup<'_> {
                 manifest: &staged.manifest,
                 manifest_file: &staged.folder.join("manifest.json"),
                 server: &self.server_name(),
-                paths: &[staged.folder.join(FILES)],
+                paths: &staged.paths,
                 limit: HOUR * hours,
             };
             self.watched(running, |running, stop| {

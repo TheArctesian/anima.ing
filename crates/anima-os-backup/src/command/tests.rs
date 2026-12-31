@@ -41,6 +41,9 @@ fn each_command_of_the_contract_is_understood() {
         "cleanup --place ID",
         "cleanup --place ID --agree --job ID",
         "recover",
+        "people COPY",
+        "restore-people COPY",
+        "restore-people COPY --job ID",
     ] {
         assert!(read(line).is_ok(), "{line}");
     }
@@ -68,6 +71,10 @@ fn other_words_are_refused() {
         "cleanup",
         "test",
         "cancel 1",
+        "people",
+        "people server",
+        "restore-people",
+        "restore-people COPY --replace",
     ] {
         assert_eq!(read(line).unwrap_err().reason, Reason::BadRequest, "{line}");
     }

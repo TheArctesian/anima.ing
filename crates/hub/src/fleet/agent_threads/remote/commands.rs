@@ -1,5 +1,9 @@
+mod closing;
 pub(super) mod delivery;
 mod live_stop;
+mod naming;
+mod standing;
+mod trees;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -10,6 +14,8 @@ use uuid::Uuid;
 pub(in crate::fleet) use delivery::{poll, result};
 pub(in crate::fleet) use live_stop::LiveStop;
 pub(super) use live_stop::pick;
+pub(crate) use standing::Stopping;
+pub(in crate::fleet::agent_threads) use standing::stop;
 
 use super::{
     Actor, Error, MutationPace, Owner,
@@ -39,6 +45,9 @@ pub(in crate::fleet) enum Payload {
     Stop {
         target: StopTarget,
     },
+    /// The end of a thread and of each thread below it, also when the thread itself ended before
+    /// (WKS-058). Only the hub makes it, for a launch that the person stopped with its workstream.
+    StopTree,
     /// A stop by the thread alone (R-773): the hub takes the target from the live offer,
     /// so the caller never sees a process ID. Only the request has this form; the command that
     /// the hub stores and delivers is `Stop`.
@@ -52,7 +61,7 @@ impl Payload {
         match self {
             Self::Prompt { .. } => "prompt",
             Self::Answer { .. } => "answer",
-            Self::Stop { .. } | Self::StopLive { .. } => "stop",
+            Self::Stop { .. } | Self::StopTree | Self::StopLive { .. } => "stop",
         }
     }
 
@@ -60,7 +69,7 @@ impl Payload {
         match self {
             Self::Prompt { .. } => Lane::Prompt,
             Self::Answer { .. } => Lane::Answer,
-            Self::Stop { .. } | Self::StopLive { .. } => Lane::Stop,
+            Self::Stop { .. } | Self::StopTree | Self::StopLive { .. } => Lane::Stop,
         }
     }
 
@@ -158,6 +167,9 @@ async fn admit_new(
     let row = control::bound(conn, owner, thread, at)
         .await?
         .ok_or(Error::Refused("thread_unknown"))?;
+    if matches!(payload, Payload::Prompt { .. }) && row.stop_asked_at.is_some() {
+        return Err(Error::Refused("thread_ended"));
+    }
     // The retry identity is the request as the caller sent it, also for a stop by the thread.
     let fingerprint = store::fingerprint(conn, KEY, "command", &(thread, payload)).await?;
     let resolved = live_stop::resolve(conn, (owner, at), row.id, payload).await?;
@@ -165,7 +177,7 @@ async fn admit_new(
     check_offer(conn, (owner, at), row.id, payload).await?;
     store::expire_waiting(conn, owner.device, at).await?;
     if matches!(payload, Payload::Stop { .. }) {
-        delivery::cancel_prompts(conn, owner, row.id).await?;
+        closing::cancel_prompts(conn, owner, row.id).await?;
     }
     store::capacity(
         conn,
@@ -188,7 +200,7 @@ async fn check_offer(
         return Err(Error::Refused(match payload {
             Payload::Prompt { .. } => "thread_unknown",
             Payload::Answer { .. } => "invalid_answer",
-            Payload::Stop { .. } | Payload::StopLive { .. } => "target_stale",
+            Payload::Stop { .. } | Payload::StopTree | Payload::StopLive { .. } => "target_stale",
         }));
     }
     if matches!(payload, Payload::Prompt { .. }) {
@@ -214,7 +226,7 @@ pub(super) fn offered(offer: &control::Offer, payload: &Payload) -> bool {
         Payload::Stop { target } => {
             offer.actions.contains(&Action::Stop) && offer.stop_targets.contains(target)
         }
-        Payload::StopLive { .. } => false,
+        Payload::StopTree | Payload::StopLive { .. } => false,
     }
 }
 

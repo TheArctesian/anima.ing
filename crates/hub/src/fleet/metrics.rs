@@ -40,8 +40,9 @@ pub use daemon_core::{
 pub use feed::Feed;
 pub(crate) use ingest::FollowEnrollments;
 pub use ingest::{
-    AfterCommit, CopiesError, DaemonEnrolment, Error as DaemonError, SignInCopies, ThreadTools,
-    ToolAnswer, ToolAsk, ToolRun, ToolsFailed, daemon_router, enrol_code, spawn_stale_watch,
+    AfterCommit, CopiesError, DaemonEnrolment, Error as DaemonError, LaunchTools, SignInCopies,
+    ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed, daemon_router, enrol_code,
+    spawn_stale_watch,
 };
 pub use model::{
     Battery, BatteryState, DaemonNeed, Gpu, GpuVendor, MetricKind, MetricPoint, MetricRange,
@@ -216,6 +217,15 @@ pub async fn hardware(
 /// `Database` when the query fails.
 pub async fn stale_daemons(db: &PgPool, devices: &[DeviceId]) -> Result<HashSet<DeviceId>, Error> {
     Ok(crate::fleet::devices::stale_reporters(db, devices).await?)
+}
+
+/// Since when the hub knows that the daemon of `device` does not report (MET-018); `None` while it
+/// reports. The hub marks it while it runs, so a time in which the hub was off is not in it.
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn stale_since(db: &PgPool, device: DeviceId) -> Result<Option<DateTime<Utc>>, Error> {
+    Ok(ingest::stale_since(db, device).await?)
 }
 
 /// The devices whose daemon token and its renewal both ended: their daemon must enrol again

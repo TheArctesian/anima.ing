@@ -48,7 +48,7 @@
 /// browser or command-line token only (THR-233, MCP-005).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 178] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 180] = [
     "answerAgentTerms",
     "connectCloudAccount",
     "disconnectCloudAccount",
@@ -243,4 +243,6 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 178] = [
     "orderWorkstreamPieces",
     "linkWorkstreamPiece",
     "decideWorkstreamQuestion",
+    "tellWorkstreamLead",
+    "stopWorkstream",
 ];

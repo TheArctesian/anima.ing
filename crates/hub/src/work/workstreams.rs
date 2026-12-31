@@ -1,10 +1,10 @@
-//! Workstreams: one purpose that stays over many threads (WKS-001 to WKS-043 of
+//! Workstreams: one purpose that stays over many threads (WKS-001 to WKS-057 of
 //! docs/proposals/workstreams.md).
 //!
 //! This domain keeps the record of a workstream and serves its K1 roots (task WK3): the brief, the
 //! projects, the level, the branches of a merge, the pieces and the decisions. The person changes it,
-//! and a run of the lead proposes (WK4). Nothing starts a lead yet, no thread starts and nothing is
-//! merged (WK5, WK10 and WK11).
+//! and a run of the lead proposes (WK4). The hub wakes the lead for a new fact, and the lead starts agents
+//! for accepted pieces (WK5). The person stops all of them at one time (WK9). Nothing is merged yet (WK10 and WK11).
 //!
 //! [`pieces`] gives the state of a piece of work from facts, never from the words of an agent
 //! (WKS-006), and [`facts`] reads those facts. [`merging`] says whether the hub may merge the pull
@@ -32,7 +32,8 @@ mod tests;
 pub mod trail;
 
 pub use self::changes::{
-    Added, Answer, add_piece, change, decide_piece, decide_question, delete, make, order, set_state,
+    Added, Answer, Stopped, add_piece, change, decide_piece, decide_question, delete, make, order,
+    set_state, stop,
 };
 pub use self::links::link;
 

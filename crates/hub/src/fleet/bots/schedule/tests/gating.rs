@@ -50,6 +50,7 @@ fn thr_264_a_switch_of_the_node_that_is_off_refuses_the_time() {
         up: true,
         takes_work: None,
         threads_here: None,
+        silent_since: None,
     };
     assert_eq!(
         verdict(&bot, Some(never_claimed), false),

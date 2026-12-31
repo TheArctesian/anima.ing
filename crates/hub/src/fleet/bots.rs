@@ -16,6 +16,7 @@ pub mod events;
 pub mod graphql;
 pub mod import;
 pub mod model;
+pub mod pauses;
 pub mod runner;
 pub mod runs;
 pub mod schedule;
@@ -77,6 +78,8 @@ pub enum Error {
     /// The source names the fault of the key or of the value, never a byte of the sign-in.
     #[error("the copy of the sign-in cannot be sealed or opened")]
     Sealing(#[source] credentials::Error),
+    #[error("the notification of a bot could not be queued")]
+    Notice(#[source] crate::fleet::notifications::Error),
     #[error("database error")]
     Database(#[from] sqlx::Error),
 }
@@ -101,6 +104,15 @@ pub async fn list(db: &PgPool) -> Result<Vec<Bot>, Error> {
 /// `Database` or `Unreadable`.
 pub async fn get(db: &PgPool, id: BotId) -> Result<Option<Bot>, Error> {
     store::get(&mut *db.acquire().await?, id, false).await
+}
+
+/// Whether the bot is paused, or is gone.
+///
+/// # Errors
+/// `Database` or `Unreadable`.
+pub async fn is_paused(conn: &mut PgConnection, id: BotId) -> Result<bool, Error> {
+    let bot = store::get(conn, id, false).await?;
+    Ok(bot.is_none_or(|bot| bot.paused))
 }
 
 /// The bot, locked for the change of this transaction, when its revision is `revision` (any

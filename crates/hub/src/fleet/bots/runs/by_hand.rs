@@ -84,5 +84,6 @@ async fn node_of(bot: &Bot, nodes: &dyn Nodes) -> Option<Node> {
         up: false,
         takes_work: None,
         threads_here: None,
+        silent_since: None,
     }))
 }

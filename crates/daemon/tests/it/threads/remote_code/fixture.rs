@@ -3,8 +3,8 @@ use rustix::process::Signal;
 
 use super::super::runner::{Client, Kit};
 use super::{
-    Arc, CLAUDE, Claim, Hub, Launch, Mutex, PROJECT, PathBuf, Router, StatusCode, commands,
-    dispatch, evidence, json, k8, post, private_file, protected, publication, report_work,
+    Arc, CLAUDE, Claim, Hub, Launch, Mutex, PROJECT, PathBuf, Router, commands, dispatch, evidence,
+    json, k8, post, private_file, protected, publication, report_work,
 };
 
 pub(super) struct RemoteKit {
@@ -120,6 +120,21 @@ pub(super) async fn fixture_continuing(continued: Continued) -> Fixture {
     fixture_from(setup, continued).await
 }
 
+/// The login shell of the kit finds the programs of the person before those of the computer.
+fn puts_home_programs_first(kit: &Kit) {
+    let shell = kit.path("bin/login-shell");
+    let script = std::fs::read_to_string(&shell).unwrap();
+    std::fs::write(
+        &shell,
+        script.replacen(
+            "export LOGIN_ONLY",
+            "PATH=$HOME/bin:$PATH\nexport PATH\nexport LOGIN_ONLY",
+            1,
+        ),
+    )
+    .unwrap();
+}
+
 async fn fixture_from(setup: Setup, continued: Continued) -> Fixture {
     let Setup {
         grant,
@@ -132,17 +147,7 @@ async fn fixture_from(setup: Setup, continued: Continued) -> Fixture {
     home.ensure().unwrap();
     let folder = kit.path("work").canonicalize().unwrap();
     continued.prepare(&kit.path(""), &home, &folder);
-    let shell = kit.path("bin/login-shell");
-    let script = std::fs::read_to_string(&shell).unwrap();
-    std::fs::write(
-        &shell,
-        script.replacen(
-            "export LOGIN_ONLY",
-            "PATH=$HOME/bin:$PATH\nexport PATH\nexport LOGIN_ONLY",
-            1,
-        ),
-    )
-    .unwrap();
+    puts_home_programs_first(&kit);
     prepare_local_policy(&home, &folder);
     let mut authority = protected::Protected::new(&kit.path(""), home.dir());
     std::fs::write(
@@ -169,6 +174,8 @@ async fn fixture_from(setup: Setup, continued: Continued) -> Fixture {
             refusal: None,
             lost_refusal: None,
             poll_gate,
+            offer: None,
+            stop: super::whole_tree::Stop::default(),
             continued: continued.parameters,
         })),
         grant,
@@ -189,10 +196,7 @@ fn routes(hub: Hub) -> Router {
         .route("/work/v1/thread-launch-evidence", post(evidence))
         .route("/work/v1/commands", post(commands::poll))
         .route("/work/v1/command-result", post(commands::receipt))
-        .route(
-            "/work/v1/thread-control",
-            post(|| async { StatusCode::NO_CONTENT }),
-        )
+        .route("/work/v1/thread-control", post(super::whole_tree::control))
         .with_state(hub)
 }
 

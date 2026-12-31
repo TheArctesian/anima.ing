@@ -22,12 +22,16 @@
           {
             "name": "settings",
             "bytes": null
+          },
+          {
+            "name": "people of the shared folders, with their passwords",
+            "bytes": null
           }
         ],
         "stops": [],
         "leftOut": [
           {
-            "name": "passwords and keys",
+            "name": "passwords and keys of the server",
             "why": "A new server makes its own.",
             "intended": true
           }

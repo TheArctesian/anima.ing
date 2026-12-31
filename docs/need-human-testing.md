@@ -34,6 +34,9 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
+| HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
+| HT-550 | Sharing on the home network with real computers (OS3-R38) | An Anima OS computer with a screen and an image that holds OS3-R38, a Mac, a Windows computer and a phone on the home network, a second Wi-Fi with another router, and a backup drive | Open |
+| HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) | An Anima OS computer with an image that holds OS3-R30, its owner password and a screen; one whose Docker check fails on the device page, if there is one | Open |
 | HT-539 | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
@@ -408,7 +411,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-530 | Hold a key on a Mac, speak, and see the words (VC4) | A Mac with Apple silicon, the application and the daemon of this work, and a hub that knows that Mac | Open |
 | HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
-| HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of this work, and WK5: nothing starts a lead before it | Open |
+| HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) | A hub and a daemon of this work, a bot whose runs start (HT-356), and a notification channel | Open |
+| HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of WK5, which starts the lead | Open |
+| HT-551 | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) | A hub and daemons of this work, HT-549 done, and two computers | Open |
+| HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 
 ### HT-231: Linux MCP startup and connection health
@@ -15348,6 +15354,45 @@ What the gates do not cover: a real drive. The tests use recorded and invented o
 
 Result: Open.
 
+## HT-547 — Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37)
+
+Status: Open. Tasks OS3-R36 and OS3-R37 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real USB drive, a real old server and the packaged console. The browser tests use sample answers.
+
+1. Open Folders and choose New folder. Give a name and a limit. Expected: the folder is in the list with its limit.
+2. Open the folder, make a folder in it, rename it and remove it. Expected: each change shows at once, and a removal asks for the name.
+3. Add a restore point, then restore it as a new folder. Expected: a new folder with the same files; the first folder did not change.
+4. Connect the USB drive. Choose Bring over, tick a folder and leave one part out. Expected: the check shows the files, the size and the free space, and nothing is copied yet.
+5. Start the copy, leave the page and restart the computer in the middle. Expected: the copy goes on and ends with "Done. The old copy is still there."
+6. Bring a folder over from the old server, first with a wrong password. Expected: a plain refusal; with the right password the copy ends as in step 5.
+7. Compare the drive and the old server with their state before. Expected: nothing changed on them.
+8. Take the drive of a real Windows computer (NTFS), once pulled out while Windows ran and once after a normal shutdown with fast start on. Expected: each time the check warns that the newest files can be missing. After a full shutdown (hold Shift) there is no warning.
+9. Pull a Linux drive (ext4) out of a running computer. Expected: the server refuses it and says to eject it on that or another Linux computer. After that the copy works.
+
+## HT-550 — Sharing on the home network with real computers (OS3-R38)
+
+Status: Open. Task OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real Mac, Windows computer or phone, a real router, and the packaged console. The browser tests use sample answers.
+
+1. Open Folders, then Sharing. Expected: "Nobody can open a folder yet", and no address to connect to.
+2. Choose Add a person. Write the suggested password on paper with its hyphens. Give one folder "Can open" and another "Can change". Expected: the person is in the list, and the page says that no home network is chosen.
+3. Choose the home network. Expected: a warning not to choose a network of other people, and the kind and the address of each network. After the choice: "Sharing is on", with the address for Mac, Windows and Linux.
+4. On the Mac, in Finder, choose Go, then Connect to Server, and type the address. Sign in with the name and the password. Expected: only the two folders. A file can be saved in one and not in the other.
+5. On the Windows computer, type the address in File Explorer and sign in. Expected: the same as in step 4. Repeat it with a wrong password. Expected: no access.
+6. On the phone, connect to the same address in the file application. Expected: the same two folders. Write down the application and the result; the page does not promise a phone.
+7. Copy a large file from the Mac. In this time, give another person a new password. Expected: the page said before that connections drop. The copy stops or waits, and the Mac connects again.
+8. Take one folder away from the person. Expected: the warning shows before Save. The folder goes from the Mac and the Windows computer.
+9. Rename a shared folder. Expected: the same warning, and the new name on the computers. Then give it a name with `#`. Expected: its page and Sharing say that it cannot be shared and why.
+10. Connect the phone to the other Wi-Fi and try the address. Expected: no answer.
+11. Connect the server to the other Wi-Fi and remove its cable. Wait one minute. Expected: "The server is not on your home network", and nobody can connect. Connect it at home again. Expected: sharing is on again without a choice.
+12. Choose Stop sharing. Expected: no computer can connect, and the people stay in the list.
+13. Make a backup. On a server with no people, bring the folders back, then open People in this copy. Expected: each person, right and folder name of now. After the restore, the page says that sharing stays off. Choose the network and sign in with the old password. Expected: it works.
+14. Do steps 2 and 3 with the keyboard only, and one time with text of 200%. Expected: each control can be reached and nothing is cut.
+
+Result: Open.
+
 ## HT-544 — Home and Drives on an installed Anima OS (OS3-R35)
 
 Status: Open. Task OS3-R35 of [spare-computer-os.md](proposals/spare-computer-os.md).
@@ -15427,7 +15472,7 @@ Result: Open.
 
 ## HT-541 — The lead of a workstream reads it and proposes work from a real computer (WK4)
 
-Status: Open. Task WK4 of [workstreams.md](proposals/workstreams.md), WKS-013 to WKS-015. **Wait for WK5:** no lead starts before it.
+Status: Open. Task WK4 of [workstreams.md](proposals/workstreams.md), WKS-013 to WKS-015. The hub and the daemon must have WK5, which starts the lead.
 
 What is built: six tools for a run of the lead, their rules in the hub, the route `POST /work/v1/thread-tools`, and the tool server that the daemon
 gives to the program.
@@ -15442,6 +15487,75 @@ What the gates do not cover: a real Claude Code or Codex that uses the tools, a 
 5. Take the lead away from the workstream while it runs, then ask it to read the workstream. Expected: its tool does not work, and it says so.
 6. Look at the audit log. Expected: one entry for each change, by the bot, with no title, question or reason.
 7. Do step 1 again with the other agent program, and on a Mac.
+
+Result: Open.
+
+## HT-551 — Stop everything ends each agent of a workstream, also on a computer that was off (WK9)
+
+Status: Open. Task WK9 of [workstreams.md](proposals/workstreams.md), WKS-029 and WKS-054 to WKS-058. Do HT-549 first.
+
+What is built: `anima code stream stop <name>` pauses a workstream and ends each agent that the hub started for it. The hub keeps the stop for a
+computer that is off, with no end time.
+
+What the gates do not cover: a real agent program that ends in the middle of its work, and a real computer that sleeps for hours.
+
+1. In a workstream of the level Work, let the lead start agents on two computers. While both work, run `anima code stream stop <name>`.
+   Expected: the state is PAUSED and "Stop sent" names each thread. In one minute no agent program of the workstream runs on the two computers.
+2. Run the command again. Expected: each list says none.
+3. Make the workstream active. Expected: a new run of the lead can start, and no old agent goes on.
+4. Let two agents work again. Disconnect one computer from the network, wait one minute and run the command. Expected: "Waits for its
+   computer" names the thread of that computer.
+5. Leave it disconnected for more than 20 minutes, then connect it. Expected: in one minute its agent program ends.
+6. Start a thread yourself at a computer, link it to a piece, let it work and run the command. Expected: "Stop it at its computer" names it,
+   and it goes on.
+
+Not in these steps: the end of the threads below an agent (WKS-058). An agent that the hub starts does not have the tools that start them yet,
+so there is nothing to see. The task that gives it these tools (TH193) adds that step.
+
+Result: Open.
+
+## HT-549 — The lead of a workstream wakes by itself and starts agents on your computers (WK5)
+
+Status: Open. Task WK5 of [workstreams.md](proposals/workstreams.md), WKS-044 to WKS-053. Do HT-541 first.
+
+What is built: the hub looks each 30 seconds for a new fact of a workstream and starts its lead one time for all of them. The person can write to
+the lead. In the levels Work and Full auto the lead starts the agent of an accepted piece, and the hub selects the computer.
+
+What the gates do not cover: a real agent program, real pull requests and checks, two real computers, and a day of work. The tests play them.
+
+1. Make a workstream with the level Work and a lead on a computer. Write nothing more. Expected: in one minute a run of the lead starts.
+2. Wait ten minutes after it ends. Expected: no second run starts.
+3. Accept two of its pieces in one minute, each with a repository. Expected: in six minutes one run of the lead starts, not two. It starts an agent for one or both
+   pieces. The agents show in Code, and `anima code stream get <name>` shows their threads at the pieces.
+4. Run `anima code stream tell <name> "Tell me in the summary what is slow."` Expected: in six minutes a run of the lead starts, and the summary has the answer.
+   The audit log has an entry with no text.
+5. Accept a piece whose description says that it needs a Mac. Expected: its agent runs on the Mac. Turn the Mac off and do it with a different piece.
+   Expected: no agent starts, and the summary says why.
+6. Let an agent open a pull request, and link it to its piece with `anima code stream piece link`. Let a check fail. Expected: in five minutes the
+   lead wakes.
+7. Pause the workstream. Accept a piece. Expected: no run starts. Make it active. Expected: one run starts.
+8. Set the level Propose. Expected: the lead starts no agent.
+
+Result: Open.
+
+## HT-546 — A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235)
+
+Status: Open. Task TH235 of [agent-threads.md](proposals/agent-threads.md), THR-296 to THR-298 and THR-338.
+
+What is built: a computer says how the program of a run ended. The hub pauses a bot after five runs in a row that failed or were lost, and
+after seven days with its computer off. It marks the planned runs that it missed, and it tells them in one notification for each day.
+
+What the gates do not cover: a real program that ends with an error, a real notification, and a hub that is really off.
+
+1. Start a run of a bot on a computer of yours. During its work, end the process of the agent program in a terminal of that computer
+   (`kill -9` and its process number). Run `anima code bot runs <name>`. Expected: the run says `failed`, "something ended the program".
+2. Start it again and stop its thread in Code during its work. Expected: the run says `stopped`.
+3. Do step 1 until five runs in a row failed. Expected: the bot says Paused. Its Home shows "Paused after 5 failures" under "Needs you", with
+   the last reason. One notification comes, with the name of the bot and no text of the work.
+4. Wait for its next planned time. Expected: no run starts. Click Resume. Expected: the bot is active, and one more failure does not pause it.
+5. Give a bot a schedule of each hour. Stop the hub for three hours and start it again. Expected: one run starts. The Home of the bot shows two
+   times as "Missed" under Closed. One notification names the bot and the count.
+6. Look at the bot on the phone. Expected: the same words fit in its row and in its Home.
 
 Result: Open.
 
@@ -15462,5 +15576,29 @@ tests use stand-in programs.
    version, and the log of the application has a line "the update left no daemon running, so this computer enrols again".
 5. Revoke the daemon of this Mac from a different computer, then quit and open the application here. Expected: it does not enrol again by itself; the
    panel offers "Repair daemon".
+## HT-548 — The payment card of a real account in Settings, the command line and MCP (HM-T71)
+
+Status: Open. Related: HM-T71 of [hosted-mode.md](proposals/hosted-mode.md), R-995 and Section 2.2 of
+[contracts/account-usage.md](../contracts/account-usage.md).
+
+Built on the branch `hosted/payment-card`: the row "Payment method" of Plan and billing in Settings of a hosted hub
+(`apps/client/src/lib/hosted/card/`), the row "Card" of `anima billing` and the member `cardSaved` of `anima_billing_plan`
+(`crates/anima-cli/src/billing/card.rs`). The tests used sample answers. They did not prove: a real answer of the account
+site with the member `card`, the page `https://cloud.anima.ing/account/billing`, a card typed on the page of Stripe, the
+opening of the link from the Tauri window, and the new read of the figures when the window gets the focus again.
+
+Do these steps after the account site gives the member `card`, with an account that pays for its own hosted hub and has no
+card.
+
+1. Open the hosted hub in the application on a computer, then Settings, then "Plan and billing". Expected: after
+   "Billing", the row "Payment method" with "No card" and the link "Add a card".
+2. Click "Add a card". Expected: the browser opens the billing page of the account. Add a card there, on the page of
+   Stripe.
+3. Go back to the window of the application. Expected: with no restart, the row shows the brand and the last four digits
+   of the card, and the link "Change card". No expiry shows: the site of today does not give it.
+4. In a terminal with `anima billing login` done, run `anima billing`. Expected: the row "Card" with the same brand,
+   digits, and no month.
+5. In an agent with `anima mcp`, ask for the plan. Expected: it says that a card is saved, and gives no digit of the card.
+6. Open the hosted hub in the iPhone application, then "Plan and billing". Expected: no row "Payment method".
 
 Result: Open.

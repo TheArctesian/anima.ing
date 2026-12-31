@@ -58,6 +58,15 @@ pub async fn at_work(db: &sqlx::PgPool, device: DeviceId) -> Result<bool, sqlx::
     store::at_work(db, device).await
 }
 
+/// Whether the Anima.ing of `device` can give a run the tools of the lead of a workstream (WKS-049), by
+/// its last offer.
+///
+/// # Errors
+/// Returns a store error if the offer cannot be read.
+pub async fn gives_lead_tools(db: &sqlx::PgPool, device: DeviceId) -> Result<bool, sqlx::Error> {
+    remote::tools::gives_lead_tools(db, device.into()).await
+}
+
 /// Whether "Threads may start here" (TH33) was on at the last claim of `device`, with `folder`
 /// of `project` for `program` (the K10 word, `claude_code` or `codex`) in its list: the switch
 /// of a node that a bot of Code needs (THR-264, OD-THR133). `None` when the device never offered a
@@ -109,6 +118,17 @@ pub(in crate::fleet) async fn last_turn(
     device: DeviceId,
 ) -> Result<Option<LastTurn>, sqlx::Error> {
     store::turns::last_turn(db, thread, device).await
+}
+
+/// Whether the thread had a turn, or is not idle.
+///
+/// # Errors
+/// Returns a store error if the thread cannot be read.
+pub(in crate::fleet) async fn began(
+    db: &sqlx::PgPool,
+    thread: uuid::Uuid,
+) -> Result<bool, sqlx::Error> {
+    store::turns::began(db, thread).await
 }
 
 /// The nodes that offer a start of `pair.program` for `pair.project` to `account` now, each once,
@@ -170,6 +190,25 @@ pub async fn sweep_remote(db: &sqlx::PgPool) -> Result<(), sqlx::Error> {
         remote::Error::Database(error) => error,
         _ => sqlx::Error::Protocol("remote thread sweep failed".to_owned()),
     })
+}
+
+pub(crate) use remote::Stopping;
+
+/// Stops `launches` for good (WKS-054, WKS-055): one that no computer claimed never starts, and each other
+/// one ends when its computer shows its process, also after a long time. A repeat keeps the first stop.
+///
+/// # Errors
+/// Returns a store error if a stop cannot be written.
+pub(crate) async fn stop_launches(
+    conn: &mut PgConnection,
+    launches: &[uuid::Uuid],
+) -> Result<Stopping, sqlx::Error> {
+    remote::stop(conn, launches)
+        .await
+        .map_err(|error| match error {
+            remote::Error::Database(error) => error,
+            _ => sqlx::Error::Protocol("the stop of remote threads failed".to_owned()),
+        })
 }
 
 /// Whether the launch on `device` still may run the thread that its holder reserved: the person took

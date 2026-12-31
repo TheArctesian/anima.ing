@@ -106,6 +106,7 @@ impl Scene {
             vault: test_vault(),
             forge: Arc::clone(&github) as Arc<dyn Forge>,
             nodes,
+            leads: Arc::new(nodes::NoLeads),
             clock,
             random: || Some([9; 16]),
         };

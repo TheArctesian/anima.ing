@@ -6,8 +6,8 @@ use anima_os_backup::work::SameJob;
 use anima_os_backup::{
     Failure, Reason,
     answer::{
-        Adopted, CancelAsked, Checked, Cleaned, Copies, Files, NewKey, OnePlace, Places, Plan,
-        RestoreDone, Runs, Status, reply,
+        Adopted, CancelAsked, Checked, Cleaned, Copies, Files, NewKey, OnePlace, PeopleBack,
+        PeopleInCopy, Places, Plan, RestoreDone, Runs, Status, reply,
     },
 };
 use serde::{Serialize, de::DeserializeOwned};
@@ -39,6 +39,8 @@ fn each_sample_is_what_the_program_writes() {
             "files.json" => written::<Files>(&name),
             "job-repeated.json" => written::<SameJob>(&name),
             "place-add.json" | "test.json" => written::<OnePlace>(&name),
+            "people.json" => written::<PeopleInCopy>(&name),
+            "restore-people.json" => written::<PeopleBack>(&name),
             "place-list.json" => written::<Places>(&name),
             "plan.json" => written::<Plan>(&name),
             "recovery-check.json" => written::<Checked>(&name),

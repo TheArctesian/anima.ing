@@ -29,6 +29,9 @@ pub struct Node {
     /// "Threads may start here" (TH33) is on, and its list holds the folder of the bot for its
     /// program and project. `None` when the node never offered a start.
     pub threads_here: Option<bool>,
+    /// Since when the hub knows that the daemon of the node does not report; `None` while it reports. A
+    /// time in which the hub itself was off is not in it (THR-338).
+    pub silent_since: Option<DateTime<Utc>>,
 }
 
 impl Node {
@@ -88,6 +91,12 @@ pub trait Nodes: Send + Sync {
         device: DeviceId,
         program: Program,
     ) -> Result<Vec<Window>, NodeUnreadable>;
+
+    /// Whether the Anima.ing of `device` can give a run the tools of a lead (WKS-049).
+    ///
+    /// # Errors
+    /// [`NodeUnreadable`] when the last offer of the node cannot be read.
+    async fn gives_lead_tools(&self, device: DeviceId) -> Result<bool, NodeUnreadable>;
 }
 
 /// The facts of a test: each node is the same `Node`, and each account has the same windows.
@@ -103,5 +112,9 @@ impl Nodes for Fixed {
 
     async fn windows(&self, _: DeviceId, _: Program) -> Result<Vec<Window>, NodeUnreadable> {
         Ok(self.1.clone())
+    }
+
+    async fn gives_lead_tools(&self, _: DeviceId) -> Result<bool, NodeUnreadable> {
+        Ok(true)
     }
 }

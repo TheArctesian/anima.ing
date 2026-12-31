@@ -10879,6 +10879,105 @@ as an argument, because other users of the computer can read arguments (LNK-008)
 code in it works once and for 10 minutes; the dialog covers the code until the person selects "Show code".
 
 It does not decide: a code that adds more than one computer, a code of an API key or of an MCP tool (R-360 stays), or a release.
+## R-994 — /persist of an Anima OS server moves to simple quotas
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home, on OD-AOS24 of
+[spare-computer-os.md](proposals/spare-computer-os.md). The question: "May Anima OS servers switch to the lighter way of counting used
+space?" The session had said: the server can no longer show how much space a folder shares with its restore points, the count of an existing
+server starts again at the change, and the change is a task of its own with a VM test on an existing installation. The operator chose:
+"Yes, switch"
+
+It decides OD-AOS24 as A: /persist changes from full Btrfs quotas to simple quotas, and the workspace limits of OS3 move with it. No server
+gets the change before a VM test on an existing installation passes.
+
+It does not decide: a change of a running server, a deployment, or a stable release.
+
+## R-992 — The change to simple quotas waits for the kernel
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. After R-994 the session had found that the
+locked kernel, 6.18, lacks two corrections of simple quotas: one fault can turn the whole drive read-only until a person repairs it, and the
+change cannot be undone in practice. The question: "May I put the counting switch on hold until the standard kernel has both fixes?" The other
+choice was to carry the two corrections ourselves. The operator chose: "Yes, wait"
+
+It decides: OS3-R40 of [spare-computer-os.md](proposals/spare-computer-os.md) starts when the kernel that NixOS gives us holds both
+corrections (`f13342e15dea` and `99aacd195141`). Until then servers keep full quotas. OS3-R39 does not wait for OS3-R40: daily points come on
+with full quotas if a VM test shows that the server stays fast enough.
+
+It does not decide: a kernel of our own, a change of a running server, a deployment, or a stable release.
+
+## R-990 — An Anima OS server makes a restore point of each folder every day
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May servers make a daily restore point of every
+folder, removing the oldest when space is low?" The session had said: 7 daily and 4 weekly points are kept, erased files use space until the
+last point that holds them is gone, and a restore point is on the same drive, so it is not a backup. The operator chose: "Yes, every day"
+
+It decides: OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work. The daily run of OS3-R33 is on by default and
+keeps 7 daily and 4 weekly points of each folder. When space is low, the server removes the oldest point first, by itself.
+
+It does not decide: OD-AOS24, restore points of applications, a deployment, or a stable release.
+
+## R-991 — An Anima OS server may share folders on the home network
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May Anima OS servers share folders on the
+home network, off until you share one?" The operator chose: "Yes, allow it"
+
+It decides: OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work. A server may share the folders of OS3-R33 with
+people on the home network. Sharing is off, with no open port, until the operator shares the first folder.
+
+It does not decide: OD-AOS24, restore points that are made each day by default, a share away from home, a guest with no password, a
+deployment, or a stable release.
+
+## R-998 — Taking access away may end the connections of everybody for a moment
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "Is it all right if everyone's connection drops
+briefly when you take away one person's access?" The session had said: a restart of the sharing service is the surest way to cut a person off,
+and a large copy of another person can stop and need a new start; adding people or folders interrupts nobody. The operator chose: "Yes,
+that's fine"
+
+It decides: when OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) takes access away, the server may restart the sharing
+service, so that no open connection stays.
+
+It does not decide: a limit on wrong passwords, the backup of people, a deployment, or a stable release.
+
+## R-997 — The backup of an Anima OS server holds the people of its shares, with their passwords
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "Should backups include people's names and
+folders, but not their passwords?" The session had recommended yes, and had said of the other choice: everyone can sign in again straight
+away, but the backup then holds keys that open the shares, protected only by the encryption of the backup. The operator chose: "Include
+passwords too"
+
+It decides: the encrypted backup of a server (R-987) also holds the people of OS3-R38 of
+[spare-computer-os.md](proposals/spare-computer-os.md), their folders and the stored keys of their passwords. After a restore onto a
+replacement server they sign in with the same passwords.
+
+It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
+choose on that server, a deployment, or a stable release.
+
+## R-996 — Sharing on the home network of Anima OS lands
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R38 on the branch
+`os/server-sharing`, had said that every test on GitHub and every local check passed, that only test computers with Linux had connected and
+that a rule against outgoing connections of the sharing program is not built, and had asked: "May I merge home network sharing into dev?"
+The operator chose: "Yes, merge it"
+
+It decides: OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work and lands in `dev`: people, sharing over SMB 3
+on the chosen home network, the page Sharing, and the people in the encrypted backup.
+
+It does not decide: that daily restore points (OS3-R39) land, sharing away from home, a deployment, or a stable release. The tests by hand
+of HT-550 stay open.
+
+## R-993 — Folders and Bring over of Anima OS land
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R36 and OS3-R37 on the branch
+`os/server-stage-2`, had said that every check passed on the test branch, and had asked: "May I merge Folders and Bring over into dev?"
+The operator wrote: "yes"
+
+It decides: OS3-R36 and OS3-R37 of [spare-computer-os.md](proposals/spare-computer-os.md) are named work and land in `dev`: the page
+Folders with the files of a folder, and Bring over from a drive or from an old server.
+
+It does not decide: that sharing on the home network (OS3-R38) or daily restore points (OS3-R39) land, a deployment, or a stable release.
+The tests by hand of HT-547 stay open.
+
 ## R-988 — The first part of the server home of Anima OS lands
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The session had built OS3-R31 to OS3-R35 on the branch
@@ -10969,3 +11068,58 @@ to start a lead, and the tools are not a wall (WKS-021).
 
 It does not decide: a change of K12, the start of a lead (WK5) and its two new causes (WKS-011), the result of the security read (THR-285), or
 a release.
+
+## R-989 — How a program ended, the pause of a bot that keeps failing, what wakes a lead, and a start on another computer are approved
+
+Operator, 2026-12-30, in chat: "yes, approve all four and start building". The question named four things and the number five for the pause.
+
+It decides, under CON-001:
+
+1. **The end of a program (THR-296).** A computer sends one fixed word with the end of a program: it ended with no error, it ended with an
+   error, something ended it, or a person asked for the end. It never sends the text of an error. A run whose program ended with an error, or
+   that something ended with no request, Failed. It was Not known before. A program that a person ends outside Anima.ing counts as Failed too.
+2. **The pause of a bot (THR-297, THR-298, THR-338, task TH235).** OD-THR163 is A: five runs in a row that Failed or were Lost, the same for
+   each bot, also for the lead of a workstream. The bot shows in "Needs you", one notification is sent, and only the person resumes it. A bot
+   pauses also when its computer was off for seven days. A planned run that the hub did not handle shows as "Missed", with at most one
+   notification for each day.
+3. **What wakes a lead (WKS-011, WKS-012, task WK5).** A piece ends, or stops with nothing to show; a pull request of a piece opens, merges,
+   closes, or its checks finish; the person answers a question, changes the brief or the pieces, or writes to the lead; and its schedule.
+   Events that come together make one run. Nothing runs when nothing changed.
+4. **A start on another computer (WKS-016, task WK5).** The lead says what a piece needs, for example macOS. The hub selects the computer, and
+   only from the computers that are already set up for the project of the piece.
+
+The operator read before the answer that each of the four adds to the contract between the hub, the computers and the application, and that WK5
+has its own security read (THR-285).
+
+It does not decide: a push of the code to GitHub or a merge into `dev`, WK9 to WK11, a change of K12, or a release.
+
+## R-999 — Stop everything in a workstream, with a stop that has no end time
+
+Operator, 2026-12-30, in chat: "yes, approve the stop rule and build Stop everything". Then, after the review of the build: "yes, change the stop rule and end the sub-agents too" (point 4).
+
+It decides, under CON-001:
+
+1. **The stop (K10 Section 6.5 C, WKS-054 to WKS-056).** The hub keeps a stop for a launch until its agent ended. The limit of 10 minutes stays
+   for each other command. A computer that is off gets the stop when it is back. A thread with such a stop gets no new prompt. An older
+   Anima.ing on a computer obeys too.
+2. **`stopWorkstream` (K1, WKS-029, WKS-057)** moves from the proposed text of R-981 to the schema. Only the person calls it, with
+   `anima code stream stop`. No agent and no API key can.
+3. **Limits that the operator read before the answer.** An agent on a computer that the hub cannot reach works until the computer is back. When
+   the person makes the workstream active again, the old agents still stop. The bot of the lead is not paused, because it can lead other
+   workstreams.
+4. **The threads below (WKS-058).** Stop everything also ends each thread that a stopped agent started itself. A computer says in its claim
+   that it can do this (`treeStops`), and the hub then sends the command `stop_tree` in place of the ordinary stop. The stop of one thread does not change. On a computer with an
+   older Anima.ing the threads below continue, and the answer names them.
+
+It does not decide: a push of the code to GitHub or a merge into `dev`, WK10, WK11 or a release. WK9 has its own security read (THR-285).
+
+## R-995 — The application shows the payment card and leads to the page that changes it
+
+Operator, 2026-12-30, in chat: "build it if it isn't already in the app to add in a credit card". The words were relayed to the session that
+built it, not first-hand.
+
+It decides: task HM-T71 of [hosted-mode.md](proposals/hosted-mode.md) can be built (PLN-007). Plan and billing shows the card on file and a
+link to the page of the account where a card is added or changed. The card number is typed only on the page of the payment processor: the
+application, `anima billing` and the MCP tool never take card data.
+
+It does not decide: a different layout of the account panel, the history of charges, or a release.

@@ -42,6 +42,21 @@ export function recordCells(text: string): Cells | undefined {
   return Object.fromEntries(FIELDS.map((field) => [field, found.get(field) ?? ""])) as Cells;
 }
 
+const COMMIT = /`([0-9a-f]{7,40})`/;
+
+/** The commit of a field "Compared", or undefined when it names none. */
+export function comparedCommit(cell: string): string | undefined {
+  return COMMIT.exec(cell)?.[1];
+}
+
+/** The commit of each line "Compared" of a record, in the order of the file; the row of the index shows the last line. */
+export function comparisons(text: string): string[] {
+  return text.split("\n").flatMap((line) => {
+    const match = FIELD.exec(line);
+    return match?.[1] === "Compared" ? (comparedCommit(match[2] ?? "") ?? []) : [];
+  });
+}
+
 export function recordText(cells: Cells): string {
   const name = /\]\(([^)\s#]+)\)/.exec(cells.Mockup)?.[1] ?? cells.Mockup;
   const lines = FIELDS.map((field) => `- ${field}: ${rebased(cells[field], posix.dirname(MOCKUPS), RECORDS)}`);

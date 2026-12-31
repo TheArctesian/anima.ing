@@ -73,8 +73,8 @@ window.AnimaDialog = {
       closing = false;
       if (overlay.hidden) {
         returnFocus = document.activeElement;
-        const {action, page, container, attempt} = returnFocus?.dataset || {};
-        const target = Object.entries({container, attempt}).flatMap(([name, value]) =>
+        const {action, page, container, attempt, key} = returnFocus?.dataset || {};
+        const target = Object.entries({container, attempt, key}).flatMap(([name, value]) =>
           value ? [`[data-${name}="${CSS.escape(value)}"]`] : []).join('');
         returnSelector = action ? `[data-action="${CSS.escape(action)}"]${target}`
           : page ? `[data-page="${CSS.escape(page)}"]` : null;

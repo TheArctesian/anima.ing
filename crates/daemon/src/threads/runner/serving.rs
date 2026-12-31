@@ -138,7 +138,12 @@ impl Runner {
             .collect();
         for id in ids {
             let (back, _receiver) = socket::internal_caller();
-            let _ = self.stop(id, back).await;
+            // No person asked for this end: the sign-in of the program is gone.
+            if self.stop(id, back).await.is_ok()
+                && let Some(thread) = self.threads.get_mut(&id)
+            {
+                thread.row.end = Some(agent_threads::control::ProgramEnd::Error);
+            }
         }
     }
 

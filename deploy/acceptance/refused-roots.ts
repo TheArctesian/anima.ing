@@ -146,6 +146,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   // Only the person makes, changes and decides a workstream (WKS-001, WKS-020, WKS-030).
   "makeWorkstream", "changeWorkstream", "setWorkstreamState", "deleteWorkstream", "addWorkstreamPiece",
   "decideWorkstreamPiece", "orderWorkstreamPieces", "linkWorkstreamPiece", "decideWorkstreamQuestion",
+  "tellWorkstreamLead", "stopWorkstream",
 ];
 
 /**

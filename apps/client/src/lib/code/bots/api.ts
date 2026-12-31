@@ -43,6 +43,8 @@ graphql(`
   fragment CodeBotFields on Bot {
     ...CodeFixedBotFields
     localModel
+    pauseCause
+    pauseReason
     place { anyDevice }
     terms { place { anyDevice } }
   }
@@ -174,7 +176,7 @@ function pick<T, K extends keyof T>(result: HubResult<T>, key: K): HubResult<T[K
 // Before TH221, null deviceId meant the hub. Only apply this conversion to the older selection.
 function fixedBot(bot: CodeFixedBotFieldsFragment): Bot {
   return {
-    ...bot, localModel: null, place: { ...bot.place, anyDevice: false },
+    ...bot, localModel: null, pauseCause: null, pauseReason: null, place: { ...bot.place, anyDevice: false },
     terms: bot.terms === null ? null : { ...bot.terms, place: { ...bot.terms.place, anyDevice: false } },
   };
 }
@@ -189,32 +191,47 @@ function fixedInput(input: BotInput): BotInput {
   return copy;
 }
 
-// Hubs between TH221 and CH23 support automatic placement. Preserve it when reading or
-// changing bots there. Only drop the output selection, never the requested model in variables.
-function withoutModels<T extends DocumentNode>(document: T): T {
+/** The fields that an older hub does not serve, newest first, and the name of the query without them. */
+const LATER = [
+  // Hubs before TH235 do not say why they paused a bot.
+  { query: 'CodeUnpausedBots', fields: ['pauseCause', 'pauseReason'] },
+  // Hubs between TH221 and CH23 support automatic placement. Preserve it when reading or changing bots there.
+  { query: 'CodeAnyBots', fields: ['pauseCause', 'pauseReason', 'localModel'] },
+] as const;
+
+// Only drop the output selection, never the requested model in variables.
+function without<T extends DocumentNode>(document: T, { query, fields }: (typeof LATER)[number]): T {
+  const left: readonly string[] = fields;
   return visit(document, {
-    Field: (field) => field.name.value === 'localModel' ? null : undefined,
-    Name: (name) => name.value === 'CodeBots' ? { ...name, value: 'CodeAnyBots' } : undefined,
+    Field: (field) => left.includes(field.name.value) ? null : undefined,
+    Name: (name) => name.value === 'CodeBots' ? { ...name, value: query } : undefined,
   });
 }
 
 // Keep the working query for this page and hub. Only a successful older read selects fixed placement.
 function destinations(hub: Pick<Hub, 'request'>) {
   let fixedOnly = false;
-  let legacy = false;
+  let older: (typeof LATER)[number] | null = null;
   function selection<T extends DocumentNode>(document: T): T {
-    return legacy ? withoutModels(document) : document;
+    return older === null ? document : without(document, older);
+  }
+  /** The bots with the most fields that this hub serves. */
+  async function newest() {
+    let result = await hub.request(selection(Bots), {});
+    if (older !== null) return result;
+    for (const later of LATER) {
+      if (result.ok || result.error.code !== 'unserved') return result;
+      result = await hub.request(without(Bots, later), {});
+      if (result.ok) older = later;
+    }
+    return result;
   }
   return {
     fixed: () => fixedOnly, selection,
     /** The bots, and the names of the nodes that their rows name. */
     bots: async () => {
       if (!fixedOnly) {
-        let result = await hub.request(selection(Bots), {});
-        if (!legacy && !result.ok && result.error.code === 'unserved') {
-          result = await hub.request(withoutModels(Bots), {});
-          if (result.ok) legacy = true;
-        }
+        const result = await newest();
         if (result.ok) {
           const nodes = new Map(result.value.devices.edges.map(({ node }) => [node.id, node.name]));
           return { ok: true as const, value: { bots: result.value.bots, nodes } };

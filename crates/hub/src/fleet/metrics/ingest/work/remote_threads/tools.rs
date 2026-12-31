@@ -61,15 +61,35 @@ pub enum ToolAnswer {
 #[error("the tools of a run did not answer")]
 pub struct ToolsFailed;
 
+/// The tools of one launch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LaunchTools {
+    /// An ordinary start, with no tools.
+    None,
+    /// The value of the member `tools` of the item.
+    Give(&'static str),
+    /// The hub started it for a workstream that is gone: it never starts (WKS-050).
+    Gone,
+}
+
+impl LaunchTools {
+    pub(in crate::fleet::metrics::ingest) const fn word(self) -> Option<&'static str> {
+        match self {
+            Self::Give(word) => Some(word),
+            Self::None | Self::Gone => None,
+        }
+    }
+}
+
 /// What the claim and the route ask of the owner of the tools (`routing::lead_tools`).
 #[async_trait]
 pub trait ThreadTools: Send + Sync {
-    /// The member `tools` of the claimed item of `launch`; `None` for a launch with no tools.
+    /// The tools of the claimed item of `launch`.
     async fn of_launch(
         &self,
         conn: &mut PgConnection,
         launch: Uuid,
-    ) -> Result<Option<&'static str>, ToolsFailed>;
+    ) -> Result<LaunchTools, ToolsFailed>;
 
     /// Answers what `run` asks, from the address `client`.
     async fn answer(
