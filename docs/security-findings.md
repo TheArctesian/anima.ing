@@ -3977,7 +3977,7 @@ Effect, and who can cause it: a person who finds an open page on a computer that
 
 Mitigation now: the 12 hours; "Sign out"; the end of the session of the gateway at the account page.
 
-The fix (built on the branch `fix/hosted-session-end`; the operator did not yet confirm the reading of HMD-062 in it): only an act of a person is use. A page that is open, or a terminal or a remote desktop that a person only looks at, is no use.
+The fix (built on the branch `fix/hosted-session-end`; the operator confirmed this reading of HMD-062 on 2027-01-01, in answer to "should only touching the page keep someone signed in?"; the answer decides the rule only, not the change of the contracts, the words of the page or a release): only an act of a person is use. A page that is open, or a terminal or a remote desktop that a person only looks at, is no use.
 
 - The web client in a browser hears a key, a click, a touch, a scroll and a pointer that moves (`apps/client/src/lib/hosted/gateway/attendance.ts`; one function decides what is an act). Each request carries the header `Anima-Attended`: `yes` for one minute after an act, and `no` after that. When a person works where the page sends no request, as in a terminal, the page sends one request in a minute.
 - The hub answers a request that says `no`, but does not write it as a use of a token with an idle rule. The check of an open socket and a new socket are no use of such a token. The hub closes the socket when the token had no use for 30 minutes. A login token, an API key and the browser token of a hub that is not hosted do not change.
