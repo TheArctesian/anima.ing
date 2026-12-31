@@ -90,6 +90,29 @@ describe('the remote host controls the bytes (K4 §8.7)', () => {
     await settle();
     expect(open).not.toHaveBeenCalled();
   });
+
+  it('K4 §8.7: a link shows its port and focuses Cancel, then Escape restores terminal focus without sending input', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { field, heard, socket } = await connected();
+    field.focus();
+    expect(document.activeElement).toBe(field);
+    const address = 'https://build.example:8443/logs?project=desk#latest';
+    heard.hooks?.onlink(address);
+    await settle();
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog?.querySelector('[data-host]')?.textContent).toBe('build.example:8443');
+    expect(dialog?.querySelector('[data-address]')?.textContent).toBe(address);
+    const cancel = document.activeElement;
+    expect(dialog?.contains(cancel)).toBe(true);
+    expect(cancel?.textContent).toBe('Cancel');
+    cancel?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    flushSync();
+    await settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(field);
+    expect(open).not.toHaveBeenCalled();
+    expect(socket.typed()).toEqual([]);
+  });
 });
 
 describe('notices (MOT-007, UI-009)', () => {
