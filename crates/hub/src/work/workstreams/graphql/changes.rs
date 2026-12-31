@@ -4,6 +4,9 @@
 //! holds: a change that is stored never fails because GitHub cannot be read.
 
 mod link;
+mod stop;
+
+pub use self::stop::StopMutation;
 
 use std::sync::Arc;
 

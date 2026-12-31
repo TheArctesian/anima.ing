@@ -29,7 +29,7 @@ window.AnimaFolderChanges = {
       throw Error('Type a limit of at least 1 GiB.');
     }
 
-    /** The share of the folder changes with it, and that ends each connection for a moment (R-NEW-sharingcut). */
+    /** The share of the folder changes with it, and that ends each connection for a moment (R-998). */
     function cut(id) {
       const shared = isShared(id);
       return shared === false ? '' : html`<p data-folder-cut>${shared ? `People can open this folder from other computers. ${AnimaSharingWords.CUT}` : AnimaSharingWords.PERHAPS_CUT}</p>`;

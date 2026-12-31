@@ -7,12 +7,12 @@ use sqlx::PgPool;
 
 use super::{DONE, Node, Thread, message, prompt, state, turn_ended, working};
 
-const CHILD: &str = "00000000-0000-4000-8000-000000000041";
+pub(super) const CHILD: &str = "00000000-0000-4000-8000-000000000041";
 const GRANDCHILD: &str = "00000000-0000-4000-8000-000000000042";
 
 /// The entries of a start of the child `child`: the call as Codex names it, and the answer of the
 /// runner.
-fn starts(child: &str) -> [Value; 2] {
+pub(super) fn starts(child: &str) -> [Value; 2] {
     let id = format!("call-{child}");
     [
         json!({"change": "said", "event": {"kind": "tool_call", "id": id, "name": "mcp",
@@ -34,7 +34,7 @@ fn refused_start() -> [Value; 2] {
     ]
 }
 
-fn child(runner: &'static str) -> Thread {
+pub(super) fn child(runner: &'static str) -> Thread {
     Thread {
         launch: String::new(),
         runner,

@@ -191,6 +191,7 @@ struct MaintenanceToSessionsMutation(
     places::graphql::Mutation,
     projects::graphql::Mutation,
     workstreams::graphql::Mutation,
+    workstreams::graphql::StopMutation,
     jobs::graphql::Mutation,
     routes::graphql::Mutation,
     retention::graphql::Mutation,

@@ -17,7 +17,7 @@ window.AnimaSharingWords = (() => {
   const KINDS = {cable: 'Cable', wifi: 'Wi-Fi'};
   const kindOf = network => KINDS[network.kind] ?? 'Network card';
 
-  /** What a person has to know before something is taken away (R-NEW-sharingcut). */
+  /** What a person has to know before something is taken away (R-998). */
   const CUT = 'Everybody’s connection drops for a moment, also the connections of other people. Their computers connect again by themselves, but a copy that runs now can stop.';
   /** The same, when it is not known whether people open the folder. */
   const PERHAPS_CUT = `If people open this folder from other computers, ${CUT[0].toLowerCase()}${CUT.slice(1)}`;

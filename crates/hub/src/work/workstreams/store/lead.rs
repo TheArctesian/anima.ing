@@ -235,14 +235,18 @@ pub(in crate::work::workstreams) async fn know_of_run(
     conn: &mut PgConnection,
     run: Uuid,
     now: DateTime<Utc>,
-) -> Written {
-    sqlx::query(
+) -> Result<bool, Error> {
+    let active = sqlx::query(
         "UPDATE workstreams.workstreams AS one SET known = run.facts \
-         FROM workstreams.lead_runs AS run WHERE run.run = $1 AND one.id = run.workstream_id",
+         FROM workstreams.lead_runs AS run WHERE run.run = $1 AND one.id = run.workstream_id \
+         AND one.state = 'active'",
     )
     .bind(run)
     .execute(&mut *conn)
     .await?;
+    if active.rows_affected() == 0 {
+        return Ok(false);
+    }
     sqlx::query(
         "UPDATE workstreams.messages AS message SET given_at = $2 \
          FROM workstreams.lead_runs AS run WHERE run.run = $1 \
@@ -253,7 +257,7 @@ pub(in crate::work::workstreams) async fn know_of_run(
     .bind(now)
     .execute(conn)
     .await?;
-    Ok(())
+    Ok(active.rows_affected() == 1)
 }
 
 /// No program ran for `run`: its lead knows none of its facts, and its messages wait

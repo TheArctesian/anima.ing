@@ -300,11 +300,6 @@
     opacity: 0;
   }
 
-  /* A Working or Setting up row at 0.7, back to 1 on hover or focus (08 inbox 19). */
-  .busy .main {
-    opacity: var(--code-working-dim);
-  }
-
   /* The tile of a colour mark (UI-014) gives contrast to the colour only: a grey mark has none. */
   .program :global(.tile) {
     opacity: 0;
@@ -324,11 +319,8 @@
     opacity: var(--tile-shown);
   }
 
-  .row:hover .main,
-  .row:has(:focus-visible) .main {
-    opacity: 1;
-  }
-
+  /* Keep working titles quiet without fading their status and controls. */
+  .busy:where(:not(.open, .selected)) .main,
   .recedes .main,
   .settled .main {
     color: var(--code-quiet-text);

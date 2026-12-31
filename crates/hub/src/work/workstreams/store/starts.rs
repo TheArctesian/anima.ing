@@ -56,7 +56,37 @@ pub(in crate::work::workstreams) async fn starts(
     Ok(starts)
 }
 
-/// How many starts of the piece ended with no thread since `since`.
+/// Each launch that the hub made for the workstream: the runs of its lead and the agents of its pieces.
+pub(in crate::work::workstreams) async fn launches(
+    db: impl PgExecutor<'_>,
+    of: WorkstreamId,
+) -> Result<Vec<Uuid>, Error> {
+    let launches = sqlx::query_scalar(
+        "SELECT run FROM workstreams.lead_runs WHERE workstream_id = $1 \
+         UNION SELECT start.launch FROM workstreams.piece_starts AS start \
+         JOIN workstreams.pieces AS piece ON piece.id = start.piece_id WHERE piece.workstream_id = $1",
+    )
+    .bind(of)
+    .fetch_all(db)
+    .await?;
+    Ok(launches)
+}
+
+/// Marks each of `launches` that still waits: the person stopped it, so its end is no failure of its piece.
+pub(in crate::work::workstreams) async fn stop_starts(
+    db: impl PgExecutor<'_>,
+    launches: &[Uuid],
+) -> Result<(), Error> {
+    sqlx::query(
+        "UPDATE workstreams.piece_starts SET stopped = true WHERE launch = ANY($1) AND ended IS NULL",
+    )
+    .bind(launches)
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// How many starts of the piece ended with no thread since `since`, without the ones that the person stopped.
 pub(in crate::work::workstreams) async fn failed_starts(
     db: impl PgExecutor<'_>,
     piece: WorkstreamPieceId,
@@ -64,7 +94,7 @@ pub(in crate::work::workstreams) async fn failed_starts(
 ) -> Result<usize, Error> {
     let failed: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM workstreams.piece_starts \
-         WHERE piece_id = $1 AND ended = 'failed' AND started_at > $2",
+         WHERE piece_id = $1 AND ended = 'failed' AND NOT stopped AND started_at > $2",
     )
     .bind(piece)
     .bind(since)

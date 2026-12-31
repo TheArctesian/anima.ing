@@ -27,6 +27,7 @@ use fixture::{fixture, fixture_with_publication};
 mod holder;
 mod publication;
 mod races;
+mod whole_tree;
 
 const DEVICE: Uuid = Uuid::from_u128(1);
 const LAUNCH: Uuid = Uuid::from_u128(2);
@@ -86,6 +87,9 @@ struct Launch {
     refusal: Option<String>,
     lost_refusal: Option<Value>,
     poll_gate: Option<Arc<commands::PollGate>>,
+    /// The last control offer, and the stop of the whole tree (WKS-058).
+    offer: Option<Value>,
+    stop: whole_tree::Stop,
     /// The members that a continue of a session adds to `parameters` (TH209).
     continued: Value,
 }

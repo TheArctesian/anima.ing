@@ -4,7 +4,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::super::{Actor, Error, Owner, attempt, audit, control, store};
-use super::{Payload, offered};
+use super::{Payload, closing::close_control, offered, standing, trees};
 
 #[derive(Serialize)]
 pub(in crate::fleet) struct Delivered {
@@ -27,10 +27,13 @@ pub(in crate::fleet) async fn poll(
     vault: Option<&dyn crate::fleet::agent_threads::managed::PartCipher>,
 ) -> Result<Vec<Delivered>, Error> {
     store::expire_waiting(conn, owner.device, at).await?;
+    standing::queue(conn, owner, at).await?;
+    trees::queue(conn, owner, at).await?;
     let rows: Vec<InQueue> = sqlx::query_as(
         "SELECT command_id, launch_id, payload, state FROM agent_threads.remote_commands
          WHERE account_id = $1 AND device_id = $2 AND state IN ('waiting','delivered') AND payload IS NOT NULL
-         ORDER BY CASE kind WHEN 'stop' THEN 0 WHEN 'answer' THEN 1 ELSE 2 END, created_at, command_id",
+         ORDER BY CASE kind WHEN 'stop' THEN 0 WHEN 'answer' THEN 1 ELSE 2 END,
+                  kind = 'stop' AND state = 'delivered', created_at, command_id",
     )
     .bind(owner.account)
     .bind(owner.device)
@@ -85,6 +88,14 @@ async fn release(
 ) -> Result<Option<Uuid>, Error> {
     let row = store::launch(conn, owner.account, launch).await?;
     let payload: Payload = serde_json::from_value(body.clone())?;
+    if matches!(payload, Payload::Prompt { .. }) && row.stop_asked_at.is_some() {
+        return Ok(None);
+    }
+    if matches!(payload, Payload::StopTree) {
+        // An Anima.ing that got older since does not know this command, and could read none after it.
+        let goes = !row.withdrawn && trees::can(conn, owner).await?;
+        return Ok(row.runner_id.filter(|_| goes));
+    }
     if state == "delivered" {
         if matches!(payload, Payload::Prompt { .. })
             && (row.withdrawn
@@ -107,7 +118,7 @@ async fn release(
         let cause = match payload {
             Payload::Stop { .. } | Payload::StopLive { .. } => Some("target_stale"),
             Payload::Answer { .. } => Some("request_expired"),
-            Payload::Prompt { .. } => None,
+            Payload::Prompt { .. } | Payload::StopTree => None,
         };
         if let Some(cause) = cause {
             refuse_waiting(conn, (owner, at), (id, cause)).await?;
@@ -179,22 +190,6 @@ pub(super) async fn prompt_on(
     .map_err(Into::into)
 }
 
-pub(super) async fn cancel_prompts(
-    conn: &mut PgConnection,
-    owner: Owner,
-    launch: Uuid,
-) -> Result<(), Error> {
-    sqlx::query(
-        "UPDATE agent_threads.remote_commands SET state = 'refused', cause = 'cancelled_by_stop', payload = NULL, closed_at = clock_timestamp()
-         WHERE account_id = $1 AND launch_id = $2 AND kind = 'prompt' AND state = 'waiting'",
-    )
-    .bind(owner.account)
-    .bind(launch)
-    .execute(conn)
-    .await?;
-    Ok(())
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in crate::fleet) struct CommandResult {
@@ -254,10 +249,17 @@ pub(in crate::fleet) async fn result(
     if state != "delivered" {
         return Ok(());
     }
-    let ended = payload
-        .and_then(|value| value.pointer("/target/kind").cloned())
-        .is_some_and(|kind| kind == "end");
-    if ended && result.outcome == "recorded" {
+    let says = |at: &str, word: &str| {
+        let said = payload.as_ref().and_then(|value| value.pointer(at));
+        said.is_some_and(|said| said == word)
+    };
+    let tree = says("/kind", "stop_tree");
+    // The person can permit the folder again: that end stays asked for, and comes again.
+    if tree && result.cause.as_deref() != Some("folder_not_permitted") {
+        trees::over(conn, (owner, launch), result.outcome == "refused").await?;
+    }
+    let over = result.outcome == "recorded" || result.cause.as_deref() == Some("thread_ended");
+    if (tree || says("/target/kind", "end")) && over {
         close_control(conn, owner, launch).await?;
     }
     sqlx::query(
@@ -282,31 +284,4 @@ pub(in crate::fleet) async fn result(
         ),
     )
     .await
-}
-
-async fn close_control(conn: &mut PgConnection, owner: Owner, launch: Uuid) -> Result<(), Error> {
-    sqlx::query(
-        "UPDATE agent_threads.launches SET control_closed = true WHERE account_id = $1 AND launch_id = $2",
-    )
-    .bind(owner.account)
-    .bind(launch)
-    .execute(&mut *conn)
-    .await?;
-    sqlx::query(
-        "UPDATE agent_threads.control_offers SET offer = NULL
-         WHERE account_id = $1 AND launch_id = $2",
-    )
-    .bind(owner.account)
-    .bind(launch)
-    .execute(&mut *conn)
-    .await?;
-    sqlx::query(
-        "UPDATE agent_threads.remote_commands SET state = 'refused', cause = 'thread_ended', payload = NULL, closed_at = clock_timestamp()
-         WHERE account_id = $1 AND launch_id = $2 AND state = 'waiting'",
-    )
-    .bind(owner.account)
-    .bind(launch)
-    .execute(conn)
-    .await?;
-    Ok(())
 }

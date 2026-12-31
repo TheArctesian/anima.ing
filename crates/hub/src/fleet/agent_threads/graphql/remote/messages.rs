@@ -24,6 +24,7 @@ pub(super) fn message(code: &str) -> &'static str {
         "THREAD_NOT_FOUND" | "thread_unknown" => {
             "Refresh the thread list and select an available thread."
         }
+        "thread_ended" => "This thread was stopped. Start a new one.",
         "MALFORMED" => "Check the identifiers in this request.",
         _ => "Remote thread request refused.",
     }

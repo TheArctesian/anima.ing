@@ -47,7 +47,7 @@ function repository(): string {
 function mockupCheck(root: string): string | undefined {
   const records = [{ path: RECORD, text: readFileSync(join(root, RECORD), "utf8") }];
   const index = { path: MOCKUPS, text: `# Mockups\n\n${mockupTable(records)}\n` };
-  const found = checkMockups([index, ...records], (screen, at) => layoutChangedSince(root, screen, at));
+  const found = checkMockups([index, ...records], (screen, compared) => layoutChangedSince(root, screen, compared));
   return found[0]?.signal;
 }
 

@@ -36,7 +36,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
 | HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
 | HT-NEW-dailypoints | Daily restore points on a real hard drive (OS3-R39) | An Anima OS computer whose system drive is a hard drive, with an image that holds OS3-R39, and about 100,000 files | Open |
-| HT-NEW-homesharing | Sharing on the home network with real computers (OS3-R38) | An Anima OS computer with a screen and an image that holds OS3-R38, a Mac, a Windows computer and a phone on the home network, a second Wi-Fi with another router, and a backup drive | Open |
+| HT-550 | Sharing on the home network with real computers (OS3-R38) | An Anima OS computer with a screen and an image that holds OS3-R38, a Mac, a Windows computer and a phone on the home network, a second Wi-Fi with another router, and a backup drive | Open |
 | HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) | An Anima OS computer with an image that holds OS3-R30, its owner password and a screen; one whose Docker check fails on the device page, if there is one | Open |
@@ -413,6 +413,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
 | HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) | A hub and a daemon of this work, a bot whose runs start (HT-356), and a notification channel | Open |
 | HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of WK5, which starts the lead | Open |
+| HT-551 | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) | A hub and daemons of this work, HT-549 done, and two computers | Open |
 | HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 
@@ -15337,8 +15338,8 @@ What the gates do not cover: a real USB drive, a real old server and the package
 Status: Open. Task OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
 What the gates do not cover: a real hard drive with many files. The VM test `dailyPoints` limits a fast drive to the speed of a hard drive, with 60,000 small files.
-It answered YES in run 52887916039 (commit `85261bd227`) and NO in run 52891379907 (commit `876bbbe848`): the list of the folders took up to
-5.5 s, and the limit is 5. Do this test only with an image whose commit has a YES of `dailyPoints` after that.
+It answered NO in run 52891379907 (commit `876bbbe848`), because the list of the folders took up to 5.5 s and the limit is 5. After the correction it
+answered YES three times, the last time in run 52900970498 (commit `a5fb048302`), with at most 1.7 s. Do this test only with an image that holds that commit.
 
 1. Make a folder and copy about 100,000 files into it. Leave the server on for eight days, and use the folder each day. Expected:
    `sudo anima-os-folders list` shows a time of the last night in `daily.lastAt`, and `missed` is null.
@@ -15348,7 +15349,8 @@ It answered YES in run 52887916039 (commit `85261bd227`) and NO in run 528913799
 4. Run `sudo fallocate -l SIZE /persist/other-files`, with a size that leaves 4 GiB free, and wait 20 minutes. Expected: only the oldest
    daily points are gone, or `room.state` says `other_files`, `kept_points` or `no_more_points`. The newest point of each folder and each point that you
    made are still there. Then run `sudo rm /persist/other-files`. Expected: after 20 minutes `room.state` is `enough`.
-## HT-NEW-homesharing — Sharing on the home network with real computers (OS3-R38)
+
+## HT-550 — Sharing on the home network with real computers (OS3-R38)
 
 Status: Open. Task OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
@@ -15465,6 +15467,30 @@ What the gates do not cover: a real Claude Code or Codex that uses the tools, a 
 5. Take the lead away from the workstream while it runs, then ask it to read the workstream. Expected: its tool does not work, and it says so.
 6. Look at the audit log. Expected: one entry for each change, by the bot, with no title, question or reason.
 7. Do step 1 again with the other agent program, and on a Mac.
+
+Result: Open.
+
+## HT-551 — Stop everything ends each agent of a workstream, also on a computer that was off (WK9)
+
+Status: Open. Task WK9 of [workstreams.md](proposals/workstreams.md), WKS-029 and WKS-054 to WKS-058. Do HT-549 first.
+
+What is built: `anima code stream stop <name>` pauses a workstream and ends each agent that the hub started for it. The hub keeps the stop for a
+computer that is off, with no end time.
+
+What the gates do not cover: a real agent program that ends in the middle of its work, and a real computer that sleeps for hours.
+
+1. In a workstream of the level Work, let the lead start agents on two computers. While both work, run `anima code stream stop <name>`.
+   Expected: the state is PAUSED and "Stop sent" names each thread. In one minute no agent program of the workstream runs on the two computers.
+2. Run the command again. Expected: each list says none.
+3. Make the workstream active. Expected: a new run of the lead can start, and no old agent goes on.
+4. Let two agents work again. Disconnect one computer from the network, wait one minute and run the command. Expected: "Waits for its
+   computer" names the thread of that computer.
+5. Leave it disconnected for more than 20 minutes, then connect it. Expected: in one minute its agent program ends.
+6. Start a thread yourself at a computer, link it to a piece, let it work and run the command. Expected: "Stop it at its computer" names it,
+   and it goes on.
+
+Not in these steps: the end of the threads below an agent (WKS-058). An agent that the hub starts does not have the tools that start them yet,
+so there is nothing to see. The task that gives it these tools (TH193) adds that step.
 
 Result: Open.
 
