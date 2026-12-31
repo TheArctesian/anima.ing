@@ -1859,11 +1859,15 @@ the host key of the device (K4 Section 8.3). Thus the bridge needs no new key an
   many channels at the same time in one connection, and a forward from the program to a port on the loopback address of
   the device. The programs in 19.3 start a server on the device and connect to it, so a terminal alone is not
   sufficient. The bridge must refuse the forward of an agent, of X11, of a remote port and to an address that is not
-  loopback. One connection of a program must count as one session (RA-036), with one audit entry for its start and one
+  loopback. It must carry a command with a terminal, which K4 does not have. One connection of a program must count as one session (RA-036), with one audit entry for its start and one
   for each command (R-936).
 - **CMD-051.** A failure must be clear and quick. The bridge must never wait for input. It must write one line to standard
   error with the cause and the next step, for example "The sign-in ended. Run: anima auth login". It must use the wake of
   the hub for a device that sleeps. It must keep an idle connection alive.
+- **CMD-065.** Speed. The bridge must keep one session of the hub open for each connection of a program, and must open each
+  channel in it. When the two devices can reach each other, the bridge must use the direct path of DRS-012. A command in a
+  connection that is open must add at most one trip to the device. SC0 measured 4 s for each command without this, and 25 s
+  for Herdr to look at a device ([sc0-bridge.md](../research/ssh-programs/sc0-bridge.md)).
 - **CMD-052.** The list stays current with no action. A new device must appear, and a deleted device must go, in at most
   5 minutes while the computer is awake (OD-CMD13). `anima` must write the files only if the content changed.
 - **CMD-053.** A program with its own list. For Claude Code, `anima` must add each device to `sshConfigs` in
@@ -1977,9 +1981,9 @@ review of CMD-056 to CMD-059 is necessary before SC5 or SC6 merges.
 
 | Task | Work | State | Evidence |
 | --- | --- | --- | --- |
-| SC0 | A test with a real device and a prototype of the bridge that does not merge: Codex, Claude Code, Herdr and T3 Code. Record which channels each uses, how many connections it opens, if it accepts `ProxyCommand` and `Include`, and the time to the first answer against plain `ssh`. | Not started | — |
+| SC0 | A test with a real device and a prototype of the bridge that does not merge: Codex, Claude Code, Herdr and T3 Code. Record which channels each uses, how many connections it opens, if it accepts `ProxyCommand` and `Include`, and the time to the first answer against plain `ssh`. | In progress | [sc0-bridge.md](../research/ssh-programs/sc0-bridge.md): the bridge works with no change of the hub, and Herdr reached its installation (2026-12-31). Codex, Claude Code and T3 Code are not run |
 | SC1 | The hub and K4: many channels, SFTP and the loopback forward in one session (CMD-050, CON-001) | Not started | Waits for SC0 and the approval of 19.2 |
-| SC2 | The bridge in `anima` (CMD-049 to CMD-051), with the security review of 19.4 | Not started | Waits for SC1 |
+| SC2 | The bridge in `anima` (CMD-049 to CMD-051, CMD-065), with the security review of 19.4 | Not started | Waits for SC1. The direct path of CMD-065 waits for DRS-T7 of [direct-sessions-plan.md](direct-sessions-plan.md) |
 | SC3 | The files, the names, the default and the commands (CMD-046 to CMD-048, CMD-052 to CMD-054) | Not started | Waits for SC2 and OD-CMD13 |
 | SC4 | The MCP tools (MCP-062), then the switch and the notice in the desktop application | Not started | Waits for SC3 |
 | SC5 | The join opens SSH and sets up the key of the hub, with one approval (CMD-055 to CMD-057), with the security review of 19.4 | Not started | Waits for HM-T70, OD-CMD14 and the approval of 19.2.1 |
