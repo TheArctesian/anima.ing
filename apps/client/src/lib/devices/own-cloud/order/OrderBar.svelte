@@ -37,7 +37,7 @@
     position: sticky;
     /* A page of the phone ends below its tab bar. */
     inset-block-end: calc(var(--phone-bar-block-size, 0px) + var(--space-2));
-    z-index: 1;
+    z-index: var(--layer-sticky);
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;

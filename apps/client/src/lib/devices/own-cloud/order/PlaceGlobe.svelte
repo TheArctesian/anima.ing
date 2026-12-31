@@ -56,6 +56,8 @@
 <style>
   .globe {
     position: relative;
+    /* A pin never comes over the price bar. */
+    isolation: isolate;
     block-size: calc(var(--space-16) * 3);
     overflow: hidden;
     border-radius: var(--radius-panel);
@@ -104,7 +106,7 @@
   }
 
   .chosen {
-    z-index: 1;
+    z-index: var(--layer-sticky);
   }
 
   .chosen i {
