@@ -410,8 +410,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
 | HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) | A hub and a daemon of this work, a bot whose runs start (HT-356), and a notification channel | Open |
 | HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of WK5, which starts the lead | Open |
-| HT-NEW-stopall | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) | A hub and daemons of this work, HT-NEW-leads done, and two computers | Open |
-| HT-NEW-leads | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
+| HT-NEW-stopall | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) | A hub and daemons of this work, HT-549 done, and two computers | Open |
+| HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 
 ### HT-231: Linux MCP startup and connection health
@@ -15429,7 +15429,7 @@ Result: Open.
 
 ## HT-NEW-stopall — Stop everything ends each agent of a workstream, also on a computer that was off (WK9)
 
-Status: Open. Task WK9 of [workstreams.md](proposals/workstreams.md), WKS-029 and WKS-054 to WKS-058. Do HT-NEW-leads first.
+Status: Open. Task WK9 of [workstreams.md](proposals/workstreams.md), WKS-029 and WKS-054 to WKS-058. Do HT-549 first.
 
 What is built: `anima code stream stop <name>` pauses a workstream and ends each agent that the hub started for it. The hub keeps the stop for a
 computer that is off, with no end time.
@@ -15450,7 +15450,7 @@ What the gates do not cover: a real agent program that ends in the middle of its
 
 Result: Open.
 
-## HT-NEW-leads — The lead of a workstream wakes by itself and starts agents on your computers (WK5)
+## HT-549 — The lead of a workstream wakes by itself and starts agents on your computers (WK5)
 
 Status: Open. Task WK5 of [workstreams.md](proposals/workstreams.md), WKS-044 to WKS-053. Do HT-541 first.
 
