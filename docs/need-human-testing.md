@@ -9246,7 +9246,7 @@ hub. They do not prove that the entry starts on a real machine, or the screen wi
 State: Open.
 
 Phase J of the [site-language plan](plans/ui-site-language-plan.md) (UI-014, UI-016). The client draws each brand
-mark in the colours of the brand, from the table `apps/client/src/lib/icons/shapes.ts` that `design/bin/icons.ts`
+mark in the colours of the brand, from the table `apps/client/src/lib/icons/brand-shapes.ts` that `design/bin/icons.ts`
 writes. A mark that is only black or only white is drawn in the text colour. The tests prove the table and the
 SVG that the client writes. A colour mark under 3:1 on a surface of an appearance sits on a light or dark tile in
 that appearance (UI-014); the tests prove which marks get a tile and where. They do not prove how the marks and the
