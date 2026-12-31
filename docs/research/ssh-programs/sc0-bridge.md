@@ -1,6 +1,6 @@
 # SC0: a prototype of the bridge for SSH programs
 
-Version 0.2, 2026-12-31. Task SC0 of [cli-mcp-plan.md](../../plans/cli-mcp-plan.md) Section 19. This record adds no
+Version 0.3, 2026-12-31. Task SC0 of [cli-mcp-plan.md](../../plans/cli-mcp-plan.md) Section 19. This record adds no
 requirement (PLN-010). It is not complete: no graphical program is tested.
 
 ## 1. The test
@@ -39,11 +39,15 @@ reached the hub through a relay. `ControlMaster` does not help, because each cha
 
 ## 3. The programs
 
+The Mac is in a region where, of the coding tools of the operator, only Grok works (operator, 2026-12-31). Codex was removed
+from it. A second device, a PC with Pop!_OS 24.04, takes the tests of Codex and Claude Code. On it, SFTP passed (200 kB in each
+direction, the same bytes, 9.4 s).
+
 | Program | Result |
 | --- | --- |
 | Herdr 0.9.5 | Passed. `herdr --remote <name>` found the name, recognised the Mac, installed its server and opened its window. A command typed in it ran on the Mac, and its result came back in 0.46 s. The first connection needed 87 s, of which 35 s sent the server. The next one needed 25 s, for 7 commands one after the other. It gives its own `-F` file that includes the configuration of the person, and it uses `ControlMaster` and `/bin/sh -s` |
-| Codex 0.180.0 | The part on the device passed. `codex app-server` started on the Mac through `ssh` and answered in 4.2 s, then in 0.6 s for each request. The Mac has no sign-in, so no task ran. The graphical program was not run. Its code runs `codex app-server proxy` on the device, waits for a `ProxyCommand` that needs the `PATH` of the shell, and turns off `ControlMaster` for a new connection. For its desktop tools it also opens a forward with `-R`, which the bridge refuses. A function with the name `connectWithDesktopMcpFallback` suggests that it continues without them. That is not tested |
-| Claude Code | Not run. The code of its desktop application reads `ProxyCommand` and has two ways to connect: the `ssh` of the computer and its own SSH library |
+| Codex 0.180.0 | The part on the device passed. `codex app-server` started on the Mac through `ssh` and answered in 4.2 s, then in 0.6 s for each request. On the PC, which had Codex 0.117.0 and a sign-in, the server answered in 2.0 s, but a task ended with an error of the vendor: the model of its configuration is not available. The cause can be the old version. That is not tested. The graphical program was not run. Its code runs `codex app-server proxy` on the device, waits for a `ProxyCommand` that needs the `PATH` of the shell, and turns off `ControlMaster` for a new connection. For its desktop tools it also opens a forward with `-R`, which the bridge refuses. A function with the name `connectWithDesktopMcpFallback` suggests that it continues without them. That is not tested |
+| Claude Code | `claude` 2.1.346 started on the PC through `ssh`, but its sign-in had ended, so no task ran. The graphical program was not run. The code of its desktop application reads `ProxyCommand` and has two ways to connect: the `ssh` of the computer and its own SSH library |
 | T3 Code | Not run. Its source (`packages/ssh`, read on 2026-12-31) reads `~/.ssh/config` with `Include`, runs the `ssh` of the computer, sends its script to `sh -s`, and connects to a server on a loopback port of the device. The bridge carries each of these |
 
 ## 4. What the build must do
@@ -55,3 +59,7 @@ reached the hub through a relay. `ControlMaster` does not help, because each cha
 4. Write nothing of its own to standard error for a command that ends with a status. `anima ssh` writes a line, and Herdr
    showed it to the person.
 5. Accept a command of more than 4096 bytes, or refuse it with a clear line. The longest here had 922 bytes.
+6. Expect that a device connects correctly and a tool still does not work there: the region, an old version or a sign-in that
+   ended. `anima ssh-config check` can say which of these it is.
+7. End with a clear line when the keyring of the computer is locked. Here `anima` waited for the keyring with no message and
+   no limit, and each `ssh` waited with it. CMD-051 says that the bridge must never wait for input.
