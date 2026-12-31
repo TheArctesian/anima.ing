@@ -106,8 +106,12 @@ for (const [width, theme] of [[920, 'dark'], [1280, 'light']] as const) {
     await expect(sharing.getByRole('button', { name: 'Check again' })).toBeInViewport({ ratio: 1 });
     await capture(page, 'wrong-hub');
     await sharing.getByRole('button', { name: 'Check again' }).click();
+    // Per-port actions replace the read alert with a status on each affected connection.
     await expect(sharing.getByRole('status')).toHaveText(mismatch);
-    await expect(alert).toHaveText(mismatch);
+    await expect(terminal.getByRole('status')).toHaveText(mismatch);
+    await expect(alert).toHaveCount(0);
+    await expect(retry).toHaveCount(0);
+    await expect(sharing.getByRole('button', { name: 'Check again' })).toBeEnabled();
     expect(await page.evaluate(() => sessionStorage.getItem('attemptedChange'))).toBeNull();
     expect(watch.pageErrors).toEqual([]);
   });
