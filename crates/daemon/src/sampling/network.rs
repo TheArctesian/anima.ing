@@ -1,12 +1,14 @@
 //! The network interfaces a batch announces (RA-075, TRL-004; K8 Section 4).
 
+use std::time::Instant;
+
 use daemon_core::readings::NetworkInterface;
 use daemon_core::wire::BatchInterface;
 
+use super::inventory::Watch;
+
 #[derive(Debug, Default)]
-pub struct NetworkWatch {
-    announced: Option<Vec<NetworkInterface>>,
-}
+pub struct NetworkWatch(Watch<Vec<NetworkInterface>>);
 
 impl NetworkWatch {
     #[must_use]
@@ -14,16 +16,16 @@ impl NetworkWatch {
         Self::default()
     }
 
-    /// The whole list to announce: the first read, then a read that differs from the last one
-    /// announced. A read that failed (`None`) announces nothing.
-    pub fn changed(&mut self, read: Option<Vec<NetworkInterface>>) -> Option<Vec<BatchInterface>> {
-        let read = read?;
-        if self.announced.as_ref() == Some(&read) {
-            return None;
-        }
-        let announce = read.iter().map(BatchInterface::from).collect();
-        self.announced = Some(read);
-        Some(announce)
+    /// The whole list to announce: the first read, a read that differs from the last one
+    /// announced, and the same list again every 24 hours, so that a hub that was older than this
+    /// member gets it after its update. A read that failed (`None`) announces nothing.
+    pub fn changed(
+        &mut self,
+        read: Option<Vec<NetworkInterface>>,
+        now: Instant,
+    ) -> Option<Vec<BatchInterface>> {
+        let announced = self.0.changed(read, now)?;
+        Some(announced.iter().map(BatchInterface::from).collect())
     }
 }
 
@@ -31,6 +33,7 @@ impl NetworkWatch {
 mod tests {
     use daemon_core::readings::InterfaceKind;
 
+    use super::super::inventory::ANNOUNCE_EVERY;
     use super::*;
 
     fn wired(address: &str) -> NetworkInterface {
@@ -43,19 +46,35 @@ mod tests {
     }
 
     #[test]
-    fn ra_075_interfaces_are_announced_first_then_only_when_they_change() {
+    fn ra_075_interfaces_are_announced_first_when_they_change_and_each_day() {
         let mut watch = NetworkWatch::new();
-        assert_eq!(watch.changed(None), None, "nothing read, nothing said");
-        let first = watch.changed(Some(vec![wired("192.168.1.20/24")])).unwrap();
-        assert_eq!(first[0].ipv4, ["192.168.1.20/24"]);
-        assert_eq!(watch.changed(Some(vec![wired("192.168.1.20/24")])), None);
+        let start = Instant::now();
         assert_eq!(
-            watch.changed(None),
+            watch.changed(None, start),
+            None,
+            "nothing read, nothing said"
+        );
+        let first = watch
+            .changed(Some(vec![wired("192.168.1.20/24")]), start)
+            .unwrap();
+        assert_eq!(first[0].ipv4, ["192.168.1.20/24"]);
+        assert_eq!(
+            watch.changed(Some(vec![wired("192.168.1.20/24")]), start),
+            None
+        );
+        assert_eq!(
+            watch.changed(None, start),
             None,
             "a failed read keeps the last list"
         );
-        let moved = watch.changed(Some(vec![wired("10.0.0.5/16")])).unwrap();
+        let moved = watch
+            .changed(Some(vec![wired("10.0.0.5/16")]), start)
+            .unwrap();
         assert_eq!(moved[0].ipv4, ["10.0.0.5/16"]);
-        assert_eq!(watch.changed(Some(Vec::new())), Some(Vec::new()));
+        assert_eq!(watch.changed(Some(Vec::new()), start), Some(Vec::new()));
+        assert_eq!(
+            watch.changed(Some(Vec::new()), start + ANNOUNCE_EVERY),
+            Some(Vec::new())
+        );
     }
 }

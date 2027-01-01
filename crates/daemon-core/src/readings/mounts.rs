@@ -23,6 +23,18 @@ impl ReadOnly {
         }))
     }
 
+    /// Linux `/proc/self/mountinfo`, by the state of each file system and not of its mount: in the
+    /// sandbox of the daemon's unit every mount is read-only, and the file system is not.
+    #[must_use]
+    pub fn linux_file_systems(output: &[u8]) -> Self {
+        Self::of(lines(output).filter_map(|line| {
+            let (mount, file_system) = line.split_once(" - ")?;
+            let mount = unescape(mount.split_whitespace().nth(4)?)?;
+            let options = file_system.split_whitespace().nth(2)?;
+            Some((mount, options.split(',').any(|option| option == "ro")))
+        }))
+    }
+
     /// macOS `mount`: `<device> on <mount point> (<type>, <option>, ...)`.
     #[must_use]
     pub fn macos(output: &[u8]) -> Self {

@@ -234,6 +234,13 @@ pub const PROC_MOUNTS_BAZZITE: &[u8] =
 /dev/sdc1 /mnt/remounted ext4 ro,relatime 0 0\n\
 /dev/sdc1 /mnt/remounted ext4 rw,relatime 0 0\n";
 
+/// `pop-os` from inside the user unit of the daemon (`ProtectSystem=strict`, `PrivateTmp=yes`),
+/// with a CD added: the mounts are read-only, and only the file system of the CD is.
+pub const MOUNTINFO_SANDBOX: &[u8] = b"1566 1521 252:1 / / ro,nosuid,noatime shared:1011 master:1 - ext4 /dev/mapper/data-root rw,errors=remount-ro\n\
+1592 1566 259:1 / /boot/efi ro,nosuid,relatime shared:1038 master:46 - vfat /dev/nvme1n1p1 rw,fmask=0077,errors=remount-ro\n\
+1613 1566 252:1 /var/tmp/systemd-private-1/tmp /var/tmp rw,nosuid,noatime shared:1058 master:1 - ext4 /dev/mapper/data-root rw,errors=remount-ro\n\
+1620 1566 11:0 / /mnt/Install\\040CD ro,nosuid,relatime - iso9660 /dev/sr0 ro,nojoliet\n";
+
 /// Two mounted disk images (an installer and an unnamed one) beside the APFS system.
 pub const DF_MACOS_IMAGES: &[u8] =
     b"Filesystem     1024-blocks      Used Available Capacity  Mounted on\n\

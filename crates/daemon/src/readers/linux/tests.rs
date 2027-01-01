@@ -6,7 +6,7 @@ use daemon_core::readings::BatteryState;
 use super::assemble;
 use super::files::{PROC_FILES, Roots, read};
 
-const PROC: [(&str, &str); 7] = [
+const PROC: [(&str, &str); 6] = [
     (
         "stat",
         "cpu  100 20 300 4000 50 6 7 0 0 0\ncpu0 50 10 150 2000 25 3 3 0 0 0\n",
@@ -24,10 +24,6 @@ const PROC: [(&str, &str); 7] = [
     (
         "diskstats",
         "   8       0 sda 100 0 2000 50 200 0 4000 80 0 90 130\n",
-    ),
-    (
-        "mounts",
-        "/dev/sda1 / ext4 rw 0 0\n/dev/sdb1 /mnt/cd iso9660 ro 0 0\n",
     ),
 ];
 
@@ -111,6 +107,38 @@ fn met_002_a_fake_proc_gives_the_reading_of_the_proc_parsers() {
     );
     assert_eq!(reading.drive_counters.len(), 1);
     assert_eq!(reading.drives, None);
+}
+
+const DF: &[u8] = b"Filesystem 1-blocks Used Available Capacity Mounted on\n\
+/dev/sda1 1000 400 600 40% /\n/dev/sdb1 700 700 0 100% /mnt/cd\n";
+
+fn disks_with(tables: &[(&str, &str)]) -> Vec<String> {
+    let (proc, power) = trees();
+    for (name, text) in tables {
+        write(proc.path(), name, text);
+    }
+    let files = read(&Roots {
+        proc: proc.path(),
+        power_supply: power.path(),
+    });
+    let disks = assemble(files, Some(DF), None).disks;
+    disks.into_iter().map(|disk| disk.mount).collect()
+}
+
+/// The unit of the daemon makes each mount that the daemon itself sees read-only.
+const OWN: (&str, &str) = (
+    "self/mountinfo",
+    "1 0 8:1 / / ro,nosuid - ext4 /dev/sda1 rw\n2 1 8:17 / /mnt/cd ro,nosuid - iso9660 /dev/sdb1 ro\n",
+);
+
+#[test]
+fn met_002_the_sandbox_of_the_unit_hides_no_disk() {
+    let computer = (
+        "1/mounts",
+        "/dev/sda1 / ext4 rw 0 0\n/dev/sdb1 /mnt/cd iso9660 ro 0 0\n",
+    );
+    assert_eq!(disks_with(&[computer, OWN]), ["/"]);
+    assert_eq!(disks_with(&[OWN]), ["/"], "process 1 is hidden");
 }
 
 #[test]
