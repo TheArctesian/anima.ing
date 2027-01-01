@@ -9,8 +9,8 @@ use anima_os_disks::{
 use super::super::{
     decision::{Joined, Seen},
     filesystem::{self, Filesystem},
+    new_drive::{self, State},
     record::{Change, Operation, Phase},
-    target::{self, State},
 };
 use crate::{Error, Result};
 
@@ -34,7 +34,7 @@ impl Now {
     /// The new system partition, when its drive is here and has the partitions of this job.
     pub fn new_member(&self, change: &Change) -> Option<&str> {
         let disk = change.target.find(&self.disks)?;
-        let part = target::partition(disk, change.layout.system)?;
+        let part = new_drive::partition(disk, change.layout.system)?;
         Some(&part.path)
     }
 
@@ -100,7 +100,7 @@ fn once(operation: &Operation) -> Result<Seen> {
         let disk = change.target.find(&now.disks)?;
         let state = change.target.state(&change.layout, disk);
         let formatted = operation.phase >= Phase::Joining;
-        let used = !target::untouched(change, disk, operation.filesystem, formatted);
+        let used = !new_drive::untouched(change, disk, operation.filesystem, formatted);
         Some(if state == State::Ours && used {
             State::Foreign
         } else {

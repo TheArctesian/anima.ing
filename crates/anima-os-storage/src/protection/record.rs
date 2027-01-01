@@ -5,7 +5,7 @@ use anima_os_maintenance::durable;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::target::{Layout, Target};
+use super::new_drive::{Layout, Target};
 use crate::{Result, clock, records, saved};
 
 const OPERATION: &str = "operation.json";

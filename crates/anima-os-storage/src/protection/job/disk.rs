@@ -13,10 +13,10 @@ use uuid::Uuid;
 use super::super::{
     decision::Problem,
     filesystem,
+    new_drive::{self, State},
     plan::space::SYSTEM_START_MIB,
     record::Change,
     refusal::{Error, Result},
-    target::{self, State},
 };
 use super::{failure, observe::Now};
 use crate::PERSIST;
@@ -51,7 +51,7 @@ pub fn prepare(change: &Change, filesystem: Uuid) -> Result<()> {
         disk,
         |live| match change.target.state(&change.layout, live) {
             State::Before => true,
-            State::Ours => target::untouched(change, live, filesystem, false),
+            State::Ours => new_drive::untouched(change, live, filesystem, false),
             State::Absent | State::Foreign => false,
         },
         &[BOOT_START_MIB, SYSTEM_START_MIB],
@@ -108,7 +108,7 @@ fn part(change: &Change, hold: &Hold, id: Uuid) -> Result<String> {
         let disk = change.target.find(&disks).ok_or_else(changed)?;
         hold.verify()?;
         if hold.is(disk) && change.target.state(&change.layout, disk) == State::Ours {
-            let part = target::partition(disk, id).ok_or_else(changed)?;
+            let part = new_drive::partition(disk, id).ok_or_else(changed)?;
             return Ok(part.path.clone());
         }
         thread::sleep(Duration::from_millis(250));
@@ -125,7 +125,7 @@ pub fn ready(change: &Change, filesystem: Uuid) -> Result<(Hold, String)> {
     // A list that was read under the hold.
     let listed = disks::scan()?;
     let live = change.target.find(&listed).ok_or_else(changed)?;
-    if !hold.is(live) || !target::untouched(change, live, filesystem, true) {
+    if !hold.is(live) || !new_drive::untouched(change, live, filesystem, true) {
         return Err(changed());
     }
     let system = part(change, &hold, change.layout.system)?;

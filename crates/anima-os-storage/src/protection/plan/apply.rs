@@ -10,9 +10,9 @@ use super::{
     super::{
         entries,
         job::{self, status},
+        new_drive::{Layout, Target},
         record::{self, Change, Kind, Operation},
         refusal::{Error, Refusal, Result},
-        target::{Layout, Target},
     },
     Draft, Holds, draft, survey,
     token::{self, Waiting},

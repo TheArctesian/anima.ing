@@ -13,11 +13,11 @@ use uuid::Uuid;
 
 use super::{
     filesystem::{self, Filesystem, Member},
+    new_drive::{self, Target},
     record::{Kind, Recorded},
     refusal::Refusal,
     reports::Chunks,
     start::Start,
-    target::{self, Target},
 };
 use crate::{Volume, drives};
 use space::Pair;
@@ -174,11 +174,11 @@ fn wanted<'a>(id: &str, facts: &'a Facts) -> Result<&'a Disk, Refusal> {
         .iter()
         .filter(|disk| drives::is_drive(disk) && drives::drive_id(disk) == id);
     let wanted = named.next().ok_or(UNKNOWN)?;
-    let serial = target::serial(wanted).ok_or(NO_SERIAL)?;
+    let serial = new_drive::serial(wanted).ok_or(NO_SERIAL)?;
     let same = facts
         .disks
         .iter()
-        .filter(|disk| disk.kind == "disk" && target::serial(disk) == Some(serial));
+        .filter(|disk| disk.kind == "disk" && new_drive::serial(disk) == Some(serial));
     if same.count() > 1 {
         return Err(SAME_SERIAL);
     }

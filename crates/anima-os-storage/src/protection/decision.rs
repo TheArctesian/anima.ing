@@ -4,9 +4,9 @@
 mod tests;
 
 use super::{
+    new_drive::State,
     record::{Kind, Phase},
     reports::{Balance, Replace},
-    target::State,
 };
 
 /// The new drive as the filesystem sees it.

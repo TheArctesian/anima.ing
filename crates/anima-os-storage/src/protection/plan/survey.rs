@@ -11,9 +11,9 @@ use super::{
     super::{
         entries, filesystem,
         filesystem::Filesystem,
+        new_drive::Target,
         record::{self, Recorded},
         start,
-        target::Target,
     },
     Facts, space,
 };
