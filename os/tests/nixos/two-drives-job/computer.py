@@ -4,7 +4,6 @@ import json
 import pathlib
 import subprocess
 import tempfile
-import time
 
 work = pathlib.Path(tempfile.mkdtemp())
 STORAGE = "anima-os-storage"

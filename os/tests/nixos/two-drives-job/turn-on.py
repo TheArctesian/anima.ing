@@ -1,5 +1,7 @@
 # Turn the protection on, and cut it off in each step. The computers are in computer.py.
 # What is refused, and that a refusal writes nothing.
+import time
+
 guest, disks = boot("refusals", ONE=IMAGE, TWO=blank)
 assert up(guest) == "single ONE"
 assert protection(guest) == {"state": "none", "canLose": 0}
