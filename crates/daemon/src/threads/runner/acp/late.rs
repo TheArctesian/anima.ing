@@ -23,8 +23,16 @@ impl Late {
         self.0.clear();
     }
 
+    /// What the thread shows for `events`.
+    pub fn shown(&mut self, events: Vec<DriveEvent>) -> Vec<DriveEvent> {
+        events
+            .into_iter()
+            .flat_map(|event| self.one(event))
+            .collect()
+    }
+
     /// What the thread shows for `event`, a call or the end of one.
-    pub fn shown(&mut self, event: DriveEvent) -> Vec<DriveEvent> {
+    fn one(&mut self, event: DriveEvent) -> Vec<DriveEvent> {
         match event {
             DriveEvent::ToolCall {
                 id,

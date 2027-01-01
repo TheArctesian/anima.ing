@@ -114,5 +114,5 @@ async fn th262_a_different_version_starts_in_full_access_only() {
         variables.contains("OPENCODE_DISABLE_FREE_MODELS=1"),
         "{variables}"
     );
-    assert!(!variables.contains("PROJECT_DISABLE") && !variables.contains("CONTENT"));
+    assert!(!variables.contains("PROJECT_DISABLE") && !variables.contains("permissions"));
 }

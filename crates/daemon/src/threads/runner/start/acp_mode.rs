@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use agent_threads::control::Refusal;
+use agent_threads::drive::acp::Place;
 use agent_threads::drive::{Mode, Program};
 
 /// The names of the instruction file of a folder, the first that is there.
@@ -32,7 +33,11 @@ pub(in crate::threads::runner) fn with_variables(
         Some(folder) if mode != Mode::FullAccess => instruction_files(folder),
         _ => Vec::new(),
     };
-    for (name, value) in (agent.sets)(mode, &files) {
+    let place = Place {
+        folder: folder.unwrap_or(Path::new("/")),
+        instructions: &files,
+    };
+    for (name, value) in (agent.sets)(mode, &place) {
         env.retain(|(named, _)| named != name);
         env.push((name.to_owned(), value));
     }

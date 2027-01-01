@@ -30,7 +30,7 @@ fn th262_ask_gets_the_instructions_of_the_repository_and_no_file_from_outside_it
         instruction_files(&work.join("deep/er")),
         [work.join("AGENTS.md"), work.join("deep/er/CLAUDE.md")]
     );
-    assert!(instruction_files(&root.join("gone")).is_empty());
+    assert_eq!(instruction_files(&root.join("gone")), Vec::<PathBuf>::new());
 }
 
 #[test]

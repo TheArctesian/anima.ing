@@ -18,12 +18,21 @@ pub use input::{Setting, Setup};
 pub use opencode::OPENCODE;
 
 use serde_json::{Value, json};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::{DriveEvent, Mode};
 
 /// Variables that Anima gives a program, by their names.
 pub type Variables = Vec<(&'static str, String)>;
+
+/// Where a program starts.
+#[derive(Clone, Copy, Debug)]
+pub struct Place<'a> {
+    pub folder: &'a Path,
+    /// The instruction files of the repository that the program does not find by itself in a mode
+    /// that asks.
+    pub instructions: &'a [PathBuf],
+}
 
 /// How a program takes the mode of a thread.
 #[derive(Clone, Debug, PartialEq)]
@@ -67,9 +76,8 @@ pub struct AcpAgent {
     pub hooks: Option<HookFiles>,
     /// Whether the program gets the variable of this name.
     pub takes: fn(&str) -> bool,
-    /// The variables that Anima sets for a mode, with the instruction files of the repository
-    /// that the program does not find by itself then.
-    pub sets: fn(Mode, &[PathBuf]) -> Variables,
+    /// The variables that Anima sets for a mode.
+    pub sets: fn(Mode, &Place<'_>) -> Variables,
     /// The only versions in which a mode that asks was measured, for a program that does not
     /// confirm over ACP that it asks; `None` when it confirms the mode.
     pub asks_in: Option<&'static [&'static str]>,
@@ -164,7 +172,7 @@ fn asks_for_sign_in(error: &Value) -> bool {
 }
 
 /// Nothing: the program takes its mode over ACP.
-fn no_variables(_: Mode, _: &[PathBuf]) -> Variables {
+fn no_variables(_: Mode, _: &Place<'_>) -> Variables {
     Vec::new()
 }
 

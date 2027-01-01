@@ -110,7 +110,7 @@ fn th262_no_sign_in_says_what_to_run() {
 #[test]
 fn th262_a_tool_shows_one_time_with_its_command_also_after_a_restart_of_the_runner() {
     let mut thread = working();
-    assert!(said(&hears(&mut thread, NAMED)).is_empty());
+    assert_eq!(said(&hears(&mut thread, NAMED)), Vec::<&DriveEvent>::new());
     let mut thread = Thread::restore(thread.saved(), None);
     let steps = hears(&mut thread, WITH_INPUT);
     let [DriveEvent::ToolCall { name, input, .. }] = said(&steps)[..] else {
@@ -118,7 +118,10 @@ fn th262_a_tool_shows_one_time_with_its_command_also_after_a_restart_of_the_runn
     };
     assert_eq!(name, "shell");
     assert!(input.contains("touch ran"));
-    assert!(said(&hears(&mut thread, WITH_INPUT)).is_empty());
+    assert_eq!(
+        said(&hears(&mut thread, WITH_INPUT)),
+        Vec::<&DriveEvent>::new()
+    );
     let steps = hears(&mut thread, REFUSED);
     assert!(matches!(
         said(&steps)[..],

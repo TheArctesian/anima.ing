@@ -9,6 +9,7 @@ use serde_json::Value;
 use super::start::hook_files;
 
 mod late;
+mod links;
 mod stops;
 use late::Late;
 
@@ -117,14 +118,7 @@ impl Acp {
         }
         let was_starting = self.saved.turn.is_none();
         let mut events = Vec::new();
-        let read = self.agent.read(line).into_iter();
-        let read: Vec<_> = if self.agent.late_input {
-            read.flat_map(|event| self.saved.late.shown(event))
-                .collect()
-        } else {
-            read.collect()
-        };
-        for event in read {
+        for event in self.events(line, value.as_ref()) {
             match event {
                 DriveEvent::Reply {
                     id: ProgramRequestId::Text(id),
@@ -156,6 +150,17 @@ impl Acp {
             events.push(DriveEvent::TurnStarted { turn: None });
         }
         events
+    }
+
+    /// The events of a line: a request names the real files behind its links, and a tool call is held
+    /// until its input came.
+    fn events(&mut self, line: &[u8], value: Option<&Value>) -> Vec<DriveEvent> {
+        let mut events = self.agent.read(line);
+        links::named(&mut events, value, &self.row.folder);
+        if !self.agent.late_input {
+            return events;
+        }
+        self.saved.late.shown(events)
     }
 
     fn reply(&mut self, id: &str, ok: bool, result: &Value) -> Vec<DriveEvent> {

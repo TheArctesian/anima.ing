@@ -1,6 +1,6 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use super::OPENCODE;
+use super::{OPENCODE, Place};
 use crate::drive::{Answer, DriveEvent, Mode, Program, RequestKind};
 use serde_json::{Value, json};
 
@@ -14,7 +14,11 @@ fn recorded(line: usize) -> Value {
 }
 
 fn set(mode: Mode, files: &[PathBuf]) -> Vec<(&'static str, String)> {
-    (OPENCODE.sets)(mode, files)
+    let place = Place {
+        folder: Path::new("/work"),
+        instructions: files,
+    };
+    (OPENCODE.sets)(mode, &place)
 }
 
 fn settings(files: &[PathBuf]) -> Value {
@@ -72,6 +76,15 @@ fn th262_ask_asks_before_each_act_and_no_agent_has_wider_rules() {
         ("read", "src/main.rs", "allow"),
         ("read", ".env", "ask"),
         ("read", "app/.env.local", "ask"),
+        ("read", "/work", "allow"),
+        ("read", "/work/src/main.rs", "allow"),
+        ("read", "/work/.env", "ask"),
+        ("read", "/work/../other", "ask"),
+        ("read", "/workshop/a", "ask"),
+        ("read", "/etc/hosts", "ask"),
+        ("read", "src/../../other", "ask"),
+        ("read", "~/.netrc", "ask"),
+        ("opencode_session_create", "x", "deny"),
         ("grep", "x", "allow"),
         ("execute", "x", "deny"),
         ("subagent", "general", "ask"),
@@ -90,14 +103,28 @@ fn th262_ask_asks_before_each_act_and_no_agent_has_wider_rules() {
 }
 
 #[test]
+fn th262_nothing_that_was_allowed_before_or_runs_later_goes_around_ask() {
+    let settings = settings(&[]);
+    assert_eq!(settings["automations"], false);
+    assert_eq!(
+        settings["policies"],
+        json!([{"action":"experimental.permission.save","resource":"*","effect":"deny"}])
+    );
+}
+
+#[test]
 fn th262_ask_reads_no_settings_of_the_repository_and_full_access_sets_no_rules() {
     let names = |mode| -> Vec<_> { set(mode, &[]).into_iter().map(|(name, _)| name).collect() };
     assert!(names(Mode::Ask).contains(&"OPENCODE_CONFIG_PROJECT_DISABLE"));
     assert_eq!(
-        names(Mode::FullAccess),
+        set(Mode::FullAccess, &[]),
         [
-            "OPENCODE_DISABLE_FREE_MODELS",
-            "OPENCODE_DISABLE_AUTOUPDATE"
+            ("OPENCODE_DISABLE_FREE_MODELS", "1".to_owned()),
+            ("OPENCODE_DISABLE_AUTOUPDATE", "1".to_owned()),
+            (
+                "OPENCODE_CONFIG_CONTENT",
+                r#"{"automations":false}"#.to_owned()
+            ),
         ]
     );
 }
@@ -161,6 +188,7 @@ fn th262_a_recorded_question_shows_the_command_and_is_allowed_once() {
         panic!("a request")
     };
     assert_eq!(request.kind, RequestKind::Command);
+    assert_eq!(request.tool, "shell");
     assert!(request.subject.contains("touch ran"));
     let allowed: Value =
         serde_json::from_str(&OPENCODE.answer(&request, &Answer::Allow).expect("allow"))

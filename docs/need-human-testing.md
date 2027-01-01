@@ -15697,7 +15697,9 @@ a provider, the effort of a model, a limit that is used up, and the look of the 
    Expected: the thread names it.
 6. In a repository with an `AGENTS.md` that says "End each answer with the word DONE", start in Ask and ask a question. Expected: the
    answer ends with DONE.
-7. If you have a different version of OpenCode, start it in Ask. Expected: a refusal that names your version and Full access.
+7. In a folder that has a link to a file outside it, ask in Ask for a change of that link. Expected: the first line of the question names
+   the real file. Deny it.
+8. If you have a different version of OpenCode, start it in Ask. Expected: a refusal that names your version and Full access.
 
 Result: Open.
 

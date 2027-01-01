@@ -1,6 +1,6 @@
 //! `OpenCode`, measured with `OpenCode` 2.7.0 (TH262).
 
-use std::path::PathBuf;
+use std::path::Path;
 
 use crate::{
     drive::{DriveEvent, Mode, Model, ModelChoice},
@@ -8,7 +8,7 @@ use crate::{
 };
 use serde_json::{Value, json};
 
-use super::{AcpAgent, ModeCall, Variables, asks_for_sign_in};
+use super::{AcpAgent, ModeCall, Place, Variables, asks_for_sign_in};
 
 /// The agent of `OpenCode` in which each thread runs. The rules of Ask are those of this agent
 /// and of the agents that it can start.
@@ -67,34 +67,31 @@ fn variable(name: &str) -> bool {
 }
 
 /// With no sign-in, `OpenCode` would send the prompt to free models of its vendor, so those are
-/// off in each mode.
+/// off in each mode. So are its automations: they run later, in each start of `OpenCode`, where
+/// nobody sees them.
 ///
 /// In Ask, it reads no settings of the repository: they can start a program when the session
 /// opens, and name an agent that asks nothing. The settings here come after those of the person,
 /// and the last rule that fits wins.
-fn variables(mode: Mode, instructions: &[PathBuf]) -> Variables {
+fn variables(mode: Mode, place: &Place<'_>) -> Variables {
     let mut set = vec![
         ("OPENCODE_DISABLE_FREE_MODELS", "1".to_owned()),
         ("OPENCODE_DISABLE_AUTOUPDATE", "1".to_owned()),
     ];
-    if mode != Mode::FullAccess {
+    let settings = if mode == Mode::FullAccess {
+        json!({"automations":false})
+    } else {
         set.push(("OPENCODE_CONFIG_PROJECT_DISABLE", "1".to_owned()));
-        set.push(("OPENCODE_CONFIG_CONTENT", asking(instructions).to_string()));
-    }
+        asking(place)
+    };
+    set.push(("OPENCODE_CONFIG_CONTENT", settings.to_string()));
     set
 }
 
 /// The settings with which `OpenCode` asks before each act, except a read or a search inside the
 /// folder.
-fn asking(instructions: &[PathBuf]) -> Value {
-    let rule = |action: &str, resource: &str, effect: &str| json!({"action":action, "resource":resource, "effect":effect});
-    let mut rules = vec![rule("*", "*", "ask")];
-    rules.extend(["read", "glob", "grep", "question"].map(|action| rule(action, "*", "allow")));
-    rules.extend(["*.env", "*.env.*"].map(|file| rule("read", file, "ask")));
-    // A script asks with its own text and not with the command that it runs. An agent of the person
-    // has rules of its own, which come after these.
-    rules.extend(["execute", "subagent"].map(|action| rule(action, "*", "deny")));
-    rules.extend(STARTED.map(|agent| rule("subagent", agent, "ask")));
+fn asking(place: &Place<'_>) -> Value {
+    let rules = rules(place.folder);
     let agents: serde_json::Map<String, Value> = std::iter::once(AGENT)
         .chain(STARTED)
         .map(|agent| (agent.to_owned(), json!({"permissions":rules})))
@@ -103,13 +100,44 @@ fn asking(instructions: &[PathBuf]) -> Value {
         "default_agent": AGENT,
         "permissions": rules,
         "agents": agents,
-        "instructions": instructions.iter().filter_map(|file| plain(file)).collect::<Vec<_>>(),
+        "automations": false,
+        // An "always allow" of a terminal counts for each clone of the same repository.
+        "policies": [rule("experimental.permission.save", "*", "deny")],
+        "instructions": place.instructions.iter().filter_map(|file| plain(file)).collect::<Vec<_>>(),
     })
+}
+
+fn rule(action: &str, resource: &str, effect: &str) -> Value {
+    json!({"action":action, "resource":resource, "effect":effect})
+}
+
+/// The rules of Ask. A rule of a read fits the path as the model wrote it.
+fn rules(folder: &Path) -> Vec<Value> {
+    let mut rules = vec![rule("*", "*", "ask")];
+    rules.extend(["read", "glob", "grep", "question"].map(|action| rule(action, "*", "allow")));
+    // By itself the program asks only for a read outside the repository, not outside the folder.
+    rules.extend(["/*", "~*"].map(|path| rule("read", path, "ask")));
+    if let Some(folder) = plain(folder).filter(|folder| *folder != "/") {
+        rules.push(rule("read", folder, "allow"));
+        rules.push(rule("read", &format!("{folder}/*"), "allow"));
+    }
+    let asked = [
+        "..", "../*", "*/..", "*/../*", "*.env", "*.env.*", "*.envrc",
+    ];
+    rules.extend(asked.map(|path| rule("read", path, "ask")));
+    // A script asks with its own text and not with the command that it runs. An agent of the person
+    // has rules of its own, which come after these, and a session can start one or move to a
+    // different folder.
+    rules.extend(
+        ["execute", "subagent", "opencode_session_*"].map(|action| rule(action, "*", "deny")),
+    );
+    rules.extend(STARTED.map(|agent| rule("subagent", agent, "ask")));
+    rules
 }
 
 /// A path that `OpenCode` reads as it stands: in its settings, braces name a variable or a file, and
 /// the other marks a pattern.
-fn plain(file: &std::path::Path) -> Option<&str> {
+fn plain(file: &Path) -> Option<&str> {
     file.to_str()
         .filter(|path| !path.contains(['{', '}', '*', '?', '[', ']', '!']))
 }
