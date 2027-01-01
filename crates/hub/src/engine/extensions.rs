@@ -98,6 +98,14 @@ pub async fn on_keys(db: &PgPool) -> Result<HashSet<Key>, Error> {
     Ok(on_set(registry(), stored.iter().map(String::as_str)))
 }
 
+/// Whether `key` is on, for a loop that does nothing while it is off (EXT-002).
+///
+/// # Errors
+/// As [`on_keys`].
+pub async fn is_on(db: &PgPool, key: Key) -> Result<bool, Error> {
+    Ok(on_keys(db).await?.contains(&key))
+}
+
 /// Ok when `key` is on.
 ///
 /// # Errors

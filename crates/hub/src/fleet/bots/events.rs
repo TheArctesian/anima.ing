@@ -34,7 +34,14 @@ pub(in crate::fleet::bots) use self::{
     gate::{Verdict, may_ask, waits_for},
 };
 use super::{Error, model::Bot, store};
-use crate::{engine::sources::Scheduling, ids::RepositoryId, work::projects};
+use crate::{
+    engine::{
+        extensions::{self, CODE},
+        sources::Scheduling,
+    },
+    ids::RepositoryId,
+    work::projects,
+};
 
 /// How often the hub reads the events of the bots (OD-THR130, R-766).
 pub const EVENTS_EVERY: Duration = Duration::from_secs(60);
@@ -103,7 +110,7 @@ impl Watching {
     /// # Errors
     /// As [`Self::round`], and `Switch`.
     pub async fn round_while_on(&self) -> Result<Round, Error> {
-        if super::code_is_on(&self.scheduling.pool).await? {
+        if extensions::is_on(&self.scheduling.pool, CODE).await? {
             self.round().await
         } else {
             Ok(Round::default())

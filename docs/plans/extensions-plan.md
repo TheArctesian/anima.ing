@@ -1666,7 +1666,7 @@ Code is the page of the agent sessions. [agent-threads.md](../proposals/agent-th
 The operator asked for the switch on 2027-01-01 (R-NEW-codeswitch). Before, Code was always in the navigation bar (R-287).
 
 - **EXT-021.** Code must be an extension with the key `code` and data class B. It needs nothing and works with Projects. A new hub has it off (EXT-001). A hub that had an operator account before this change must keep it on.
-- **EXT-022.** While Code is off, the hub must start no session and no run of a bot, and must not read the schedules and the events of the bots. A session that runs must continue, and the operator must be able to read and stop it. The hub must keep all data (EXT-003).
+- **EXT-022.** While Code is off, the hub must start no session and no run of a bot, and must not read the schedules and the events of the bots. A session that runs must continue, and the operator must be able to read and stop it. Thus a lead of a workstream that runs can start its pieces until its run ends, and no new run of a lead starts. The hub must keep all data (EXT-003).
 - **EXT-023.** While Code is off, the client must not show Code in the navigation bar or its page. An address of Code must open the page Extensions. The client must hide Code only when the hub said that it is off: a hub that does not answer, or that does not list Code, must not hide it, because Code on a computer operates without the hub.
 
 | Task | What | State | Commit |

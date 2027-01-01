@@ -59,9 +59,9 @@ The pure rule is `switching.rs`: `plan(registry, on_now: &HashSet<Key>, key, wan
 - **EXT-005:** the K3 edges are `extensions -> events` and `sources -> extensions, credentials, events` (and `access` in `graphql.rs`). No foundation or engine module imports `work::projects`; wiring passes the intake in.
 - **EXT-006, EXT-007, EXT-010:** `needs` and `works_with` are data. A unit test proves that no needed entry has needs. `worksWith` is display-only in this slice.
 - **When an extension is off:** every Projects root field calls `extensions::require_on(db, PROJECTS)` and fails with CONFLICT "Projects is off. Set it on in Extensions."
-- **EXT-022 (R-NEW-codeswitch), when Code is off:** `startAgentThread`, `startAgentSession`, `runBot` and the action `start` of `queueManagedCodeCommand` fail in the same way. No other root field of Code asks for the switch, so a session that runs is still read, prompted and stopped. The loops of the bots read no schedule and no event and start no run; the loop of the runs still settles the runs that are active. When Code is on again, the loops continue as after a time when the hub was down.
+- **EXT-022 (R-NEW-codeswitch), when Code is off:** `startAgentThread`, `startAgentSession`, `runBot` and the action `start` of `queueManagedCodeCommand` fail in the same way. No other root field of Code asks for the switch, so a session that runs is still read, prompted and stopped. The loops of the bots read no schedule and no event and start no run; the loop of the runs still settles the runs that are active. A lead of a workstream that runs can start its pieces until its run ends; no new run of a lead starts. When Code is on again, the loops continue as after a time when the hub was down.
 - **EXT-008, EXT-009:** not built.
 
 ## 5. K3 face of `engine::extensions`
 
-`Key`, `PROJECTS`, `CODE`, `on_keys(db) -> HashSet<Key>`, `require_on(db, Key) -> Result<(), Error>`, `registry() -> &'static [Entry]`. The GraphQL surface is in K1 (`Extension`, `Query.extensions`, `Mutation.setExtension`).
+`Key`, `PROJECTS`, `CODE`, `on_keys(db) -> HashSet<Key>`, `is_on(db, Key) -> Result<bool, Error>`, `require_on(db, Key) -> Result<(), Error>`, `registry() -> &'static [Entry]`. The GraphQL surface is in K1 (`Extension`, `Query.extensions`, `Mutation.setExtension`).

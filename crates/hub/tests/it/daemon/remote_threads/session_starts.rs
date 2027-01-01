@@ -16,11 +16,10 @@ use crate::{
         batches::{cpu_batch, time},
         harness::{Daemons, PERMITTED, PVE_01, api_key, pushing_now},
     },
-    hub::set_code,
     logs::Capture,
 };
 
-const START: &str = "mutation($input: AgentSessionStartInput!) {
+pub(super) const START: &str = "mutation($input: AgentSessionStartInput!) {
     startAgentSession(input: $input) { launch state binding firstCommand }
 }";
 const SECRET_PROMPT: &str = "Synthetic session prompt 7f3a";
@@ -54,7 +53,7 @@ fn claim(switch: &str) -> Value {
     })
 }
 
-fn start(launch: &str, extra: &Value) -> Value {
+pub(super) fn start(launch: &str, extra: &Value) -> Value {
     let mut input = json!({
         "launch": launch, "device": PVE_01, "program": "codex",
         "project": "github.com/acme/app", "prompt": SECRET_PROMPT,
@@ -323,22 +322,3 @@ async fn th208_the_person_continues_an_imported_session_of_that_node(pool: PgPoo
     assert!(work["parameters"].get("unattended").is_none());
 }
 mod local;
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
-async fn ext_022_no_session_starts_while_code_is_off(pool: PgPool) {
-    let (daemons, _) = ready(&pool, "on").await;
-    set_code(&pool, false).await;
-    let launch = "00000000-0000-4000-8000-0000000000e1";
-
-    let session = daemons.operate(START, start(launch, &json!({}))).await;
-    assert_eq!(code(&session), "CONFLICT", "{session}");
-    let thread = daemons.operate(super::START, super::start(launch)).await;
-    assert_eq!(code(&thread), "CONFLICT", "{thread}");
-
-    set_code(&pool, true).await;
-    let session = daemons.operate(START, start(launch, &json!({}))).await;
-    assert!(session["errors"].is_null(), "{session}");
-}

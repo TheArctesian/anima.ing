@@ -34,6 +34,7 @@ use super::{
 };
 use crate::{
     clock::Clock,
+    engine::extensions::{self, CODE},
     fleet::{
         events::Bus,
         notifications::{self, BotNotice},
@@ -114,7 +115,7 @@ impl Ticking {
     /// # Errors
     /// As [`Self::round`], and `Switch`.
     pub async fn round_while_on(&self, now: DateTime<Utc>) -> Result<Tick, Error> {
-        if super::code_is_on(&self.pool).await? {
+        if extensions::is_on(&self.pool, CODE).await? {
             self.round(now).await
         } else {
             Ok(Tick::default())

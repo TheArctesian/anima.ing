@@ -63,6 +63,7 @@ use super::{
 };
 use crate::{
     clock::Clock,
+    engine::extensions::{self, CODE},
     fleet::{
         agent_threads::{Arrivals, MutationPace},
         credentials::Vault,
@@ -165,7 +166,7 @@ impl Starter {
     /// # Errors
     /// As [`Self::round`], and `Switch`.
     pub async fn round_while_on(&self, now: DateTime<Utc>) -> Result<Round, Error> {
-        if super::code_is_on(&self.running.pool).await? {
+        if extensions::is_on(&self.running.pool, CODE).await? {
             self.round(now).await
         } else {
             self.settle_all(now).await

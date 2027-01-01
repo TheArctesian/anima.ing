@@ -1,19 +1,20 @@
 // @vitest-environment jsdom
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import Guard from '../../routes/code/+layout.svelte';
-import { extensionsApi } from './api';
-import { fakeHub, FIXTURE_EXTENSIONS } from './extensions.fixture';
-import { ExtensionsStore } from './store.svelte';
+import Guard from '../../../routes/code/+layout.svelte';
+import { extensionsApi, type Extension } from '../api';
+import { fakeHub, FIXTURE_EXTENSIONS } from '../extensions.fixture';
+import { ExtensionsStore } from '../store.svelte';
 
 const mocks = vi.hoisted(() => ({ goto: vi.fn(() => Promise.resolve()), store: undefined as unknown }));
 
 vi.mock('$app/navigation', () => ({ goto: mocks.goto }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
-vi.mock('./store.svelte', async (importOriginal) => ({ ...(await importOriginal<typeof import('./store.svelte')>()), useExtensions: () => mocks.store }));
+vi.mock('../store.svelte', async (importOriginal) => ({ ...(await importOriginal<typeof import('../store.svelte')>()), useExtensions: () => mocks.store }));
 
 const HUB = 'https://hub.example';
-const listing = (on: boolean) => [...FIXTURE_EXTENSIONS, { ...FIXTURE_EXTENSIONS[1]!, key: 'code', name: 'Code', on }];
+const CODE: Extension = { key: 'code', name: 'Code', built: true, fixed: false, on: false, needs: [], worksWith: [], neededBy: [] };
+const listing = (on: boolean) => [...FIXTURE_EXTENSIONS, { ...CODE, on }];
 const storeOf = (hub = fakeHub(), origin = HUB) => new ExtensionsStore(extensionsApi(hub), origin);
 
 let app: ReturnType<typeof mount> | undefined;

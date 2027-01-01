@@ -1,7 +1,7 @@
 //! While Code is off the hub starts no run of a bot and reads no schedule; a run that is active still
 //! ends, and what waited starts when Code is on again (EXT-022).
 
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::{READY, STOP, Scene, at, confirm, hourly, started, ticking, triggers, waiting_bot};
@@ -51,7 +51,7 @@ async fn ext_022_a_time_of_the_schedule_writes_no_trigger(pool: PgPool) {
 
     set_code(&pool, false).await;
     ticking.round_while_on(at(61)).await.unwrap();
-    assert!(triggers(&scene.bots, &bot).await.is_empty());
+    assert_eq!(triggers(&scene.bots, &bot).await, [] as [Value; 0]);
 
     set_code(&pool, true).await;
     ticking.round_while_on(at(62)).await.unwrap();

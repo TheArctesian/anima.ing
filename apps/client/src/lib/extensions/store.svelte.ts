@@ -1,7 +1,7 @@
 import { createContext } from 'svelte';
 import { read, write } from '$lib/vpn/runtime/preferences';
 import type { Extension, ExtensionsApi } from './api';
-import { codeWasOn, rememberCode } from './code';
+import { codeWasOn, rememberCode } from './code/remembered';
 
 export type ExtensionsStatus = 'loading' | 'ready' | 'failed';
 
