@@ -18,7 +18,7 @@ use crate::{
     protection::{
         compare::Copies,
         cover::{Standing, Work},
-        record::Recorded,
+        record::{self, Recorded},
         start::Start,
     },
 };
@@ -79,6 +79,7 @@ fn place<'a>(disks: &'a [Disk], filesystems: &'a [Filesystem], space: Option<Spa
         filesystems,
         space,
         standing: standing(Start::Both),
+        in_use: Vec::new(),
         recorded: Vec::new(),
     }
 }

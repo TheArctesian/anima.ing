@@ -141,8 +141,17 @@ guest.shutdown()
 guest, disks = boot("lost-back", **disks)
 assert up(guest) == "alone ONE old-copy"
 holds(guest, *FILES, "after-loss")
+roles = [(drive["serial"], drive["role"]) for drive in program(guest, "drives")[1]["drives"]]
+assert ("ONE", "system") in roles and ("TWO", "unused") in roles, roles
 begin(guest, "replace", "TWO")
 whole(guest, *FILES, "after-loss")
+guest.shutdown()
+# Btrfs reads the error counters again at each start. Those of the lost drive must not come back.
+guest, disks = boot("lost-whole", **disks)
+assert up(guest) == "both"
+for drive in program(guest, "drives")[1]["drives"]:
+    assert drive["role"] == "system" and not any(drive["errors"].values()), drive
+assert protection(guest) == {"state": "protected", "canLose": 1}
 guest.shutdown()
 passed("a new drive that is lost during the balance leaves the server at work, and can be filled again")
 print("\n".join(results))

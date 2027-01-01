@@ -1,4 +1,5 @@
 use super::*;
+use anima_os_disks::release;
 use serde_json::{Value, json};
 
 const GIB: u64 = 1024 * 1024 * 1024;
@@ -7,6 +8,20 @@ const DATA: &str = "22222222-2222-4222-8222-222222222222";
 
 fn disk(value: Value) -> Disk {
     serde_json::from_value(value).expect("a disk")
+}
+
+/// The drives as `disks::inventory` gives them, with what links them.
+fn listed(drives: Vec<Value>) -> Vec<Disk> {
+    let mut disks = drives.into_iter().map(disk).collect::<Vec<_>>();
+    release::annotate(&mut disks);
+    disks
+}
+
+/// The drive of the running system.
+fn running(label: &str) -> Value {
+    let mut drive = installed("/dev/sda", "ONE", label);
+    drive["children"][1]["mountpoints"] = json!(["/persist"]);
+    drive
 }
 
 fn installed(path: &str, serial: &str, label: &str) -> Value {
@@ -34,10 +49,7 @@ fn member(devid: u64, path: &str, working: bool) -> Member {
 /// One installed drive and a blank one.
 fn facts(wanted: Value) -> Facts {
     Facts {
-        disks: vec![
-            disk(installed("/dev/sda", "ONE", "ANIMA_EFI")),
-            disk(wanted),
-        ],
+        disks: listed(vec![running("ANIMA_EFI"), wanted]),
         volumes: Vec::new(),
         start: Start::Single,
         rule: true,
@@ -98,9 +110,31 @@ fn an_old_copy_may_take_its_place_again() {
 }
 
 #[test]
+fn an_old_copy_that_something_still_needs_is_refused() {
+    let old = || installed("/dev/sdb", "TWO", "ANIMA_EFI2");
+    let mut working = degraded(old());
+    working.filesystem.members[1] = member(2, "/dev/sdb2", true);
+    refused(Kind::Replace, &working, "nothing-missing");
+    working.filesystem.members[1].devid = 0;
+    working.filesystem.members[1].working = false;
+    assert!(plan(Kind::Replace, &working).is_err());
+    let mut third = degraded(old());
+    let other = installed("/dev/sdc", "THREE", "ANIMA_EFI2");
+    third.disks = listed(vec![running("ANIMA_EFI"), old(), other]);
+    refused(Kind::Replace, &third, "pool-member");
+    for kind in ["lvm", "raid1"] {
+        let mut stacked = old();
+        stacked["children"][1]["children"] = json!([{"path": "/dev/mapper/x", "type": kind}]);
+        refused(Kind::Replace, &degraded(stacked), "pool-member");
+    }
+    // Turning protection on never erases a drive with the filesystem of the system.
+    refused(Kind::Protect, &facts(old()), "pool-member");
+}
+
+#[test]
 fn the_boot_label_is_the_one_that_the_working_drive_does_not_use() {
     let mut facts = degraded(blank("NEW"));
-    facts.disks[0] = disk(installed("/dev/sda", "ONE", "ANIMA_EFI2"));
+    facts.disks = listed(vec![running("ANIMA_EFI2"), blank("NEW")]);
     let draft = plan(Kind::Replace, &facts).expect("a plan");
     assert_eq!(draft.basis.boot_label, "ANIMA_EFI");
 }
@@ -199,10 +233,10 @@ fn each_change_needs_the_right_number_of_drives() {
     refused(Kind::Replace, &facts(blank("TWO")), "one-drive");
     refused(Kind::Protect, &degraded(blank("NEW")), "already-two-drives");
     let mut whole = facts(blank("THREE"));
-    whole.filesystem.members.push(member(2, "/dev/sda2", true));
+    whole.filesystem.members.push(member(2, "/dev/sdc2", true));
     refused(Kind::Protect, &whole, "already-two-drives");
     refused(Kind::Replace, &whole, "nothing-missing");
-    whole.filesystem.members.push(member(3, "/dev/sdc2", false));
+    whole.filesystem.members.push(member(3, "/dev/sdd2", false));
     refused(Kind::Replace, &whole, "unknown-layout");
 }
 
@@ -217,8 +251,13 @@ fn a_system_without_the_start_rule_or_with_encryption_is_refused() {
         refused(Kind::Protect, &facts, "no-start-rule");
     }
     facts.start = Start::Single;
-    facts.disks[0].children[1].path = "/dev/mapper/system".into();
-    facts.disks[0].children[1].kind = "crypt".into();
+    let mut drive = running("ANIMA_EFI");
+    let mut opened = drive["children"][1].clone();
+    opened["path"] = json!("/dev/mapper/system");
+    opened["type"] = json!("crypt");
+    drive["children"][1] = json!({"path": "/dev/sda2", "type": "part", "partn": 2,
+        "fstype": "crypto_LUKS", "children": [opened]});
+    facts.disks = listed(vec![drive, blank("TWO")]);
     facts.filesystem.members[0].path = Some("/dev/mapper/system".into());
     refused(Kind::Protect, &facts, "encrypted");
 }
@@ -266,9 +305,8 @@ fn a_plan_does_not_match_when_the_drive_its_contents_or_the_members_changed() {
 #[test]
 fn an_old_copy_that_is_not_the_chosen_drive_must_be_disconnected() {
     let mut facts = degraded(blank("NEW"));
-    facts
-        .disks
-        .push(disk(installed("/dev/sdc", "TWO", "ANIMA_EFI2")));
+    let old = installed("/dev/sdc", "TWO", "ANIMA_EFI2");
+    facts.disks = listed(vec![running("ANIMA_EFI"), blank("NEW"), old]);
     refused(Kind::Replace, &facts, "old-copy-connected");
     facts.disks.pop();
     assert!(plan(Kind::Replace, &facts).is_ok());

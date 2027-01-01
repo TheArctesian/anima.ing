@@ -27,6 +27,7 @@ use crate::{
     btrfs::{self, Errors, Members},
     protection::{
         cover::{self, Cover, Standing},
+        filesystem::Filesystem as Mirror,
         record::{self, Recorded},
     },
     records, saved,
@@ -135,6 +136,8 @@ pub fn drives() -> Result<DriveReport> {
         filesystems: &filesystems,
         space: btrfs::space(PERSIST, deadline.next()).ok(),
         standing: cover::standing(),
+        in_use: Mirror::read_within(&disks, deadline.next())
+            .map_or_default(|mirror| mirror.running().in_use),
         // Without the record a missing drive has no name, and nothing else changes.
         recorded: record::mirror().ok().flatten().unwrap_or_default(),
     };

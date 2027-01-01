@@ -91,6 +91,9 @@ fn erase(operation: &mut Operation, change: &Change) -> Result<()> {
 
 fn mirror_everything(operation: &mut Operation, change: &Change) -> Result<()> {
     if operation.phase != Phase::Balancing {
+        if operation.kind == Kind::Replace {
+            forget_old_errors(change)?;
+        }
         operation.reach(Phase::Balancing)?;
     }
     if operation.kind == Kind::Replace {
@@ -111,11 +114,7 @@ fn mirror_everything(operation: &mut Operation, change: &Change) -> Result<()> {
 /// The paths of the members that work now.
 fn members() -> Result<Vec<String>> {
     let now = Now::read()?;
-    let members = now.filesystem.members.iter();
-    Ok(members
-        .filter(|member| member.working || member.devid == 0)
-        .filter_map(|member| member.path.clone())
-        .collect())
+    Ok(now.filesystem.running().in_use)
 }
 
 fn balance(arguments: &[&str]) -> Result<()> {
@@ -145,6 +144,17 @@ fn write_down_members() -> Result<()> {
         .collect();
     if members.len() == 2 {
         record::save_mirror(&members)?;
+    }
+    Ok(())
+}
+
+/// The new member has the number of the lost one, and Btrfs keeps the error counters by number. The
+/// comparison that follows finds what the new drive did wrong until now.
+fn forget_old_errors(change: &Change) -> Result<()> {
+    let now = Now::read()?;
+    let path = now.new_member(change).ok_or(failure::TARGET_LOST)?;
+    if let Err(error) = command::run("btrfs", &["device", "stats", "--reset", path]) {
+        eprintln!("anima-os-storage: the error counters of the new drive stay: {error}");
     }
     Ok(())
 }

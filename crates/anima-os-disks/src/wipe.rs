@@ -4,7 +4,10 @@ use crate::{
     Error, Result, command,
     disks::{self, Disk},
     hold::Hold,
-    release::{self, Verdict},
+    release::{
+        self, Verdict,
+        erasable::{self, Running},
+    },
 };
 
 /// Only the complete reviewed set may stop old volumes. Recheck all members
@@ -68,9 +71,17 @@ pub fn erase(selected: &Disk, labels: bool, later_starts_mib: &[u64]) -> Result<
     Ok(hold)
 }
 
+/// What the caller says of the disk after it was opened for the erase.
+pub enum Confirmed {
+    No,
+    Yes,
+    /// Also when it holds an old copy of this system that the system does not use.
+    OldCopyOf(Running),
+}
+
 /// Erase a disk of a running system that a person confirmed. Nothing is written through a path:
-/// the disk is opened for this program alone, and `confirmed` looks at a list that is read after
-/// that open. An open for one program alone fails while the disk or a partition of it is in use.
+/// the disk is opened for this program alone, and `confirmed` looks at the disk in a list that
+/// is read after that open. An open for one program alone fails while the disk or a partition of it is in use.
 ///
 /// Returns the disk, still held, with no table and no old signature.
 ///
@@ -78,7 +89,7 @@ pub fn erase(selected: &Disk, labels: bool, later_starts_mib: &[u64]) -> Result<
 /// The disk changed, is in use, is not the confirmed one, or cannot be written.
 pub fn erase_confirmed(
     selected: &Disk,
-    confirmed: impl Fn(&Disk) -> bool,
+    confirmed: impl Fn(&Disk, &[Disk]) -> Result<Confirmed>,
     later_starts_mib: &[u64],
 ) -> Result<Hold> {
     let exclusive = Hold::open(selected, true)?;
@@ -86,16 +97,25 @@ pub fn erase_confirmed(
     let devices = disks::scan()?;
     let current = disks::validate(selected, &devices, false)?;
     ready(current)?;
-    if !confirmed(current) {
-        return Err(Error::Refused(
-            "The drive is no longer the one that was confirmed; nothing was written to it.",
-        ));
-    }
     let starts = current
         .children()
         .iter()
         .map(start_of)
         .collect::<Result<Vec<_>>>()?;
+    let free = match confirmed(current, &devices)? {
+        Confirmed::No => {
+            return Err(Error::Refused(
+                "The drive is no longer the one that was confirmed; nothing was written to it.",
+            ));
+        }
+        Confirmed::Yes => erasable::free(current, &devices, None),
+        Confirmed::OldCopyOf(running) => erasable::free(current, &devices, Some(&running)),
+    };
+    if !free {
+        return Err(Error::Refused(
+            "The drive is in use or belongs to other drives; nothing was written to it.",
+        ));
+    }
     exclusive.zero_table()?;
     for start in starts {
         exclusive.zero_start(start)?;

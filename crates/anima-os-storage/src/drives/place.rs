@@ -25,6 +25,8 @@ pub struct Place<'a> {
     pub filesystems: &'a [Filesystem],
     pub space: Option<Space>,
     pub standing: Standing,
+    /// The partitions that the system uses now, or none when that cannot be read.
+    pub in_use: Vec<String>,
     /// The members of the mirror when it was last whole.
     pub recorded: Vec<Recorded>,
 }
@@ -68,8 +70,11 @@ impl Place<'_> {
             .map_or(Role::Unused, |filesystem| filesystem.role)
     }
 
-    /// An old copy of the system. The start left it out, so nothing reads or writes it.
+    /// An old copy of the system. Nothing reads or writes it.
     fn left_out(&self, filesystem: &Filesystem, disk: &Disk) -> bool {
+        if filesystem.role == Role::System && !self.in_use.is_empty() {
+            return !self.in_use.iter().any(|path| contains(disk, path));
+        }
         match &self.standing.start {
             Start::Alone(serial) => {
                 filesystem.role == Role::System

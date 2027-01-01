@@ -104,14 +104,34 @@ fn an_old_copy_that_came_back_is_unused_and_its_member_is_missing_by_name() {
         mirrored: true,
         ..ALONE
     };
-    let alone = Place {
-        standing: standing(Start::Alone("1".into())),
-        recorded: recorded.to_vec(),
-        ..place(&disks, &mounted, Some(space))
-    };
+    for (work, in_use) in [
+        (Work::None, Vec::new()),
+        (
+            Work::Failed(record::Kind::Protect),
+            vec!["/dev/sda2".to_owned()],
+        ),
+        (
+            Work::Failed(record::Kind::Replace),
+            vec!["/dev/sda2".to_owned()],
+        ),
+    ] {
+        let alone = Place {
+            standing: Standing {
+                work,
+                ..standing(Start::Alone("1".into()))
+            },
+            in_use,
+            recorded: recorded.to_vec(),
+            ..place(&disks, &mounted, Some(space.clone()))
+        };
+        returned(&alone);
+    }
+}
+
+fn returned(alone: &Place) {
     let reading = compose::reading(
-        disks.iter().map(|disk| (disk, good())).collect(),
-        &alone,
+        alone.disks.iter().map(|disk| (disk, good())).collect(),
+        alone,
         None,
         now(),
     );

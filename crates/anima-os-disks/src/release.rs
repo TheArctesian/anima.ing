@@ -2,6 +2,7 @@
 //! released, and how. The live system activates them on boot, so they show as
 //! children of the disk even though nothing uses them.
 mod crypto;
+pub mod erasable;
 mod layout;
 mod lvm;
 mod mounts;
@@ -207,7 +208,8 @@ fn link(disks: &mut [Disk]) {
     }
 }
 
-pub(crate) fn annotate(disks: &mut [Disk]) {
+/// Find what else each disk of the whole list belongs to.
+pub fn annotate(disks: &mut [Disk]) {
     let groups = lvm::inventory(disks);
     let mut known = HashSet::new();
     for disk in disks.iter() {

@@ -107,7 +107,7 @@ const TOO_SMALL: Refusal = Refusal::new("too-small", "This drive is too small.")
 pub fn draft(kind: Kind, id: &str, facts: &Facts) -> Result<Draft, Refusal> {
     let source = source(kind, facts)?;
     let wanted = wanted(id, facts)?;
-    fitness::check(wanted, facts)?;
+    fitness::check(kind, wanted, facts)?;
     if kind == Kind::Protect && facts.in_use == Health::Replace {
         return Err(SYSTEM_FAILING);
     }

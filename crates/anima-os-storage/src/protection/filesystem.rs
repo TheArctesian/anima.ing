@@ -1,7 +1,7 @@
 //! The members of the system filesystem as the kernel uses them now.
 use std::{fs, path::PathBuf, time::Duration};
 
-use anima_os_disks::disks::Disk;
+use anima_os_disks::{disks::Disk, release::erasable::Running};
 use uuid::Uuid;
 
 use super::reports::{self, Balance, Chunks, Listed, Replace};
@@ -27,9 +27,13 @@ pub struct Filesystem {
 
 impl Filesystem {
     pub fn read(disks: &[Disk]) -> Result<Self> {
+        Self::read_within(disks, LIMIT)
+    }
+
+    pub fn read_within(disks: &[Disk], limit: Duration) -> Result<Self> {
         let text = btrfs::report(
             &["filesystem", "show", "--raw", "--mounted", PERSIST],
-            LIMIT,
+            limit,
         )?;
         let (uuid, listed) = reports::listing(&text).ok_or(UNREADABLE)?;
         let members = listed
@@ -55,10 +59,26 @@ impl Filesystem {
         self.expected().filter(|member| !member.working)
     }
 
+    /// The member at this path. One that was lost keeps its old path, and the new member can have
+    /// the same one.
     pub fn at(&self, path: &str) -> Option<&Member> {
         self.members
             .iter()
-            .find(|member| member.path.as_deref() == Some(path))
+            .filter(|member| member.path.as_deref() == Some(path))
+            .min_by_key(|member| (member.devid != 0, !member.working))
+    }
+
+    /// What no erase may touch: the partitions that work, and the one that a replace fills.
+    pub fn running(&self) -> Running {
+        Running {
+            filesystem: self.uuid,
+            in_use: self
+                .members
+                .iter()
+                .filter(|member| member.working || member.devid == 0)
+                .filter_map(|member| member.path.clone())
+                .collect(),
+        }
     }
 }
 
@@ -140,5 +160,23 @@ mod tests {
         assert!(!Member::of(here.clone(), std::slice::from_ref(&disk), false).working);
         assert!(!Member::of(here, &[], true).working);
         assert!(!Member::of(listed(None), &[disk], true).working);
+    }
+
+    #[test]
+    fn a_new_member_is_found_at_the_path_that_the_lost_one_had() {
+        let member = |devid, working| Member {
+            devid,
+            bytes: 10,
+            path: Some("/dev/vdb2".into()),
+            working,
+        };
+        for new in [member(0, false), member(3, true)] {
+            let filesystem = Filesystem {
+                uuid: Uuid::nil(),
+                members: vec![member(2, false), new.clone()],
+            };
+            assert_eq!(filesystem.at("/dev/vdb2"), Some(&new));
+            assert_eq!(filesystem.running().in_use, ["/dev/vdb2"]);
+        }
     }
 }

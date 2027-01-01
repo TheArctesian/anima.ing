@@ -6,13 +6,13 @@ use anima_os_disks::{
     command::{self, running},
     disks::{self, Disk},
     hold::Hold,
-    wipe,
+    wipe::{self, Confirmed},
 };
 use uuid::Uuid;
 
 use super::super::{
     decision::Problem,
-    filesystem,
+    filesystem::{self, Filesystem},
     new_drive::{self, State},
     plan::space::SYSTEM_START_MIB,
     record::Change,
@@ -24,6 +24,9 @@ use crate::PERSIST;
 const BOOT_START_MIB: u64 = 1;
 /// Adding a drive first tells it that all its blocks are free, which a large one can take long for.
 const ADD_LIMIT: Duration = Duration::from_secs(3600);
+const UNREADABLE: anima_os_disks::Error = anima_os_disks::Error::Refused(
+    "The members of the system filesystem cannot be read; nothing was written to the drive.",
+);
 const TABLE_TRIES: u32 = 10;
 const TABLE_PAUSE: Duration = Duration::from_secs(2);
 
@@ -37,23 +40,14 @@ fn changed() -> Error {
 pub fn prepare(change: &Change, filesystem: Uuid) -> Result<()> {
     let now = Now::read()?;
     let disk = change.target.find(&now.disks).ok_or_else(changed)?;
-    let in_use = now
-        .filesystem
-        .members
-        .iter()
-        .filter(|member| member.working || member.devid == 0)
-        .filter_map(|member| member.path.as_deref())
-        .any(|path| filesystem::holds(disk, path));
-    if in_use {
+    let running = now.filesystem.running();
+    let in_use = |path: &String| filesystem::holds(disk, path);
+    if running.in_use.iter().any(in_use) {
         return Err(changed());
     }
     let hold = wipe::erase_confirmed(
         disk,
-        |live| match change.target.state(&change.layout, live) {
-            State::Before => true,
-            State::Ours => new_drive::untouched(change, live, filesystem, false),
-            State::Absent | State::Foreign => false,
-        },
+        |live, listed| confirmed(change, filesystem, live, listed),
         &[BOOT_START_MIB, SYSTEM_START_MIB],
     )?;
     write_table(change, disk, &hold)?;
@@ -65,6 +59,30 @@ pub fn prepare(change: &Change, filesystem: Uuid) -> Result<()> {
     command::run("udevadm", &["settle"])?;
     command::run("sync", &[])?;
     Ok(hold.verify()?)
+}
+
+/// Look at the held drive once more. Only a repair may erase an old copy of the system, and each
+/// job what it put on the drive itself.
+fn confirmed(
+    change: &Change,
+    filesystem: Uuid,
+    live: &Disk,
+    listed: &[Disk],
+) -> anima_os_disks::Result<Confirmed> {
+    let old_copy = match change.target.state(&change.layout, live) {
+        State::Before => change.replaces.is_some(),
+        State::Ours if new_drive::untouched(change, live, filesystem, false) => true,
+        State::Ours | State::Absent | State::Foreign => return Ok(Confirmed::No),
+    };
+    if !old_copy {
+        return Ok(Confirmed::Yes);
+    }
+    let now = Filesystem::read(listed).map_err(|_| UNREADABLE)?;
+    Ok(if now.uuid == filesystem {
+        Confirmed::OldCopyOf(now.running())
+    } else {
+        Confirmed::No
+    })
 }
 
 /// Write the new partition table. Udev and others look at an erased drive at once, and the kernel

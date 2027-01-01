@@ -1,8 +1,13 @@
 //! Whether the drive that a person chose may be erased at all.
-use anima_os_disks::{condition::Health, disks::Disk, release::Verdict, unfinished};
+use anima_os_disks::{
+    condition::Health,
+    disks::Disk,
+    release::{Verdict, erasable},
+    unfinished,
+};
 
 use super::{
-    super::{filesystem, refusal::Refusal},
+    super::{filesystem, record::Kind, refusal::Refusal},
     Facts,
 };
 use crate::drives;
@@ -27,12 +32,12 @@ const OLD_COPY: Refusal = Refusal::new(
     "Another connected drive holds an old copy of the system. Disconnect it first, or choose it.",
 );
 
-pub fn check(wanted: &Disk, facts: &Facts) -> Result<(), Refusal> {
-    suitable(wanted, facts)?;
+pub fn check(kind: Kind, wanted: &Disk, facts: &Facts) -> Result<(), Refusal> {
+    suitable(kind, wanted, facts)?;
     no_other_copy(wanted, facts)
 }
 
-fn suitable(wanted: &Disk, facts: &Facts) -> Result<(), Refusal> {
+fn suitable(kind: Kind, wanted: &Disk, facts: &Facts) -> Result<(), Refusal> {
     let system = facts
         .filesystem
         .members
@@ -56,7 +61,12 @@ fn suitable(wanted: &Disk, facts: &Facts) -> Result<(), Refusal> {
     if facts.wanted == Health::Replace || wanted.health.failure.is_some() {
         return Err(FAILING);
     }
-    if belongs_to_a_set(wanted) || !wanted.linked.is_empty() {
+    // The drive that comes back to its place still has the filesystem of the running system.
+    let rest = (kind == Kind::Replace)
+        .then(|| erasable::beside_old_copy(wanted, &facts.disks, &facts.filesystem.running()))
+        .flatten();
+    let wanted = rest.as_ref().unwrap_or(wanted);
+    if erasable::in_a_set(wanted) || !wanted.linked.is_empty() {
         return Err(POOL);
     }
     match wanted.verdict() {
@@ -84,14 +94,4 @@ fn no_other_copy(wanted: &Disk, facts: &Facts) -> Result<(), Refusal> {
         .iter()
         .any(|disk| disk.path != wanted.path && drives::holds(disk, &uuid) && !used(disk));
     if other { Err(OLD_COPY) } else { Ok(()) }
-}
-
-/// Erasing one drive of a set can destroy files on the others.
-fn belongs_to_a_set(disk: &Disk) -> bool {
-    !matches!(disk.kind.as_str(), "disk" | "part")
-        || matches!(
-            disk.fstype.as_deref(),
-            Some("LVM2_member" | "linux_raid_member" | "zfs_member" | "bcache" | "drbd")
-        )
-        || disk.children().iter().any(belongs_to_a_set)
 }
