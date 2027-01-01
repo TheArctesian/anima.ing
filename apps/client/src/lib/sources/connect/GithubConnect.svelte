@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import ActionLink from '$lib/forms/ActionLink.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import HelpTip from '$lib/overlay/helptip/HelpTip.svelte';
   import { useHub } from '$lib/hub/context';
   import { describeAttempt, hubPageAddress, NO_ATTEMPT, NO_BROWSER_ADDRESS, RESTARTED, signInLine, TAB_BLOCKED } from './attempt';
   import { githubConnectApi } from './api';
@@ -63,16 +64,15 @@
   {#if noBrowserAddress}
     <p class="line" role="status">{NO_BROWSER_ADDRESS}</p>
   {:else if view.line !== ''}
-    <p class="line" role="status">{view.line}</p>
+    <div class="next">
+      <p class="line" role="status">{view.line}</p>
+      {#if store.attempt?.phase === 'AT_GITHUB' && canBrowse}
+        <HelpTip label="creating a GitHub App">If the name is taken, choose another and try again. GitHub may ask for your password.</HelpTip>
+      {/if}
+    </div>
   {/if}
   {#if canBrowse && signIn !== '' && (view.start || view.continueInBrowser)}
     <p class="line">{signIn}</p>
-  {/if}
-  {#if store.attempt?.phase === 'AT_GITHUB' && canBrowse}
-    <details>
-      <summary>Having trouble?</summary>
-      <p class="line">If the name is taken, choose another and try again. GitHub may ask for your password.</p>
-    </details>
   {/if}
   {#if pageUrl !== null && canBrowse}
     <p class="line">{TAB_BLOCKED}</p>
@@ -123,14 +123,10 @@
     font-size: inherit;
   }
 
-  summary {
-    cursor: pointer;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-  }
-
-  details[open] summary {
-    margin-block-end: var(--space-2);
+  .next {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
   }
 
   .alternate {

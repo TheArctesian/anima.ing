@@ -148,12 +148,14 @@ it('PRJ-039: text from GitHub is text only', async () => {
 
 it('PRJ-039: Continue in browser asks for a new link and Cancel cancels the attempt', async () => {
   await show(attempt({ phase: 'AT_GITHUB' }));
-  const help = document.querySelector('details');
-  expect(help?.open).toBe(false);
-  help?.querySelector('summary')?.click();
-  expect(help?.open).toBe(true);
-  expect(help?.textContent).toContain('If the name is taken, choose another and try again.');
-  expect(help?.textContent).toContain('GitHub may ask for your password.');
+  const help = document.querySelector<HTMLButtonElement>('button[aria-label="About creating a GitHub App"]');
+  expect(help?.getAttribute('aria-expanded')).toBe('false');
+  help?.click();
+  await settled();
+  expect(help?.getAttribute('aria-expanded')).toBe('true');
+  expect(text()).toContain('If the name is taken, choose another and try again.');
+  expect(text()).toContain('GitHub may ask for your password.');
+  help?.click();
   await click('Continue in browser');
   expect(hub.sent).toEqual([{ operation: 'OpenGithubConnect', variables: { id: 'attempt-1' } }]);
   expect(opened).toEqual([hub.link]);
