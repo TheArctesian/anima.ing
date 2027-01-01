@@ -3,7 +3,6 @@ import { flushSync } from 'svelte';
 import { expect, it, vi } from 'vitest';
 import { useScreen } from '$lib/code/screen.fixture';
 import type { HubResult } from '$lib/hub/hub';
-import { UNSERVED } from '$lib/hub/error';
 import { account } from '$lib/sources/sources.fixture';
 import { anAccount } from './agents/accounts.fixture';
 import IntegrationsSection from './IntegrationsSection.svelte';
@@ -44,7 +43,7 @@ async function open(props: Shown = {}, answers: Readonly<Record<string, unknown>
       const operation = document.definitions[0]?.name?.value ?? '';
       sent.push({ operation, variables });
       const value = { ...ANSWERS, ...answers }[operation];
-      if (value === OLDER) return Promise.resolve({ ok: false, error: UNSERVED });
+      if (value === OLDER) return Promise.resolve({ ok: false, error: { code: 'unserved', message: 'This hub is older than this application.' } });
       return Promise.resolve(value === undefined ? { ok: false, error: { code: 'INTERNAL', message: `No ${operation}.` } } : { ok: true, value });
     },
     subscribe: () => () => undefined,

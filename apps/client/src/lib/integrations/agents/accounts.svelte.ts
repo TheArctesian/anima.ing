@@ -1,5 +1,4 @@
-import type { HubResult } from '$lib/hub/hub';
-import { needsNewerHub } from '$lib/hub/error';
+import { type HubResult, needsNewerHub } from '$lib/hub/hub';
 import type { Action, AgentAccount } from './account';
 import type { accountsApi, Target } from './api';
 
