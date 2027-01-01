@@ -16,6 +16,7 @@
 //! folder and not its path, and no branch. Each text is cleaned and capped as each text from a
 //! device is (MCP-008).
 
+mod accounts;
 mod git;
 mod profiles;
 mod runner;
@@ -37,6 +38,8 @@ use crate::mcp::untrusted::{cleaned, fitted};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AgentTool {
+    Accounts,
+    AccountTest,
     Threads,
     SessionReferences,
     ManagedWorkspaces,
@@ -98,7 +101,9 @@ enum ProgramName {
 }
 
 impl AgentTool {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 15] = [
+        Self::Accounts,
+        Self::AccountTest,
         Self::Threads,
         Self::Profiles,
         Self::Runner,
@@ -123,6 +128,8 @@ impl AgentTool {
             ).returns(&[("workspaces", "array", "workspace, generation, enabled, ready, seenAt.")]),
             Self::Git(tool) => tool.definition(),
             Self::Profiles => profiles::definition(),
+            Self::Accounts => accounts::definition(),
+            Self::AccountTest => accounts::test_definition(),
             Self::Runner => runner::definition(),
             Self::Session(tool) => tool.definition(),
             Self::SessionReferences => Definition::new::<SessionReferencesInput>(
@@ -179,6 +186,8 @@ impl AgentTool {
             }
             Self::Git(tool) => tool.call(arguments).await,
             Self::Profiles => profiles::call(arguments).await,
+            Self::Accounts => accounts::call(hub, arguments).await,
+            Self::AccountTest => accounts::test(hub, arguments).await,
             Self::Runner => runner::call(hub, arguments).await,
             Self::Session(tool) => tool.call(hub, arguments).await,
             Self::SessionReferences => session_references(hub, parse(arguments)?).await,

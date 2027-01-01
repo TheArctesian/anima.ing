@@ -223,7 +223,7 @@ pub const fn name(program: Program) -> &'static str {
     match program {
         Program::ClaudeCode => "Claude Code",
         Program::Codex => "Codex",
-        Program::Grok => "Grok",
+        Program::Grok => agent_threads::drive::acp::GROK.name,
     }
 }
 

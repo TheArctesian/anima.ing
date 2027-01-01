@@ -70,6 +70,12 @@ impl SessionStartMutation {
             };
             device
         };
+        if input.account.is_some() {
+            return Err(field(
+                "account",
+                "A session on a computer uses the sign-in of that computer. Leave out the account.",
+            ));
+        }
         if input.persist_workspace == Some(true) {
             return Err(field(
                 "persistWorkspace",
@@ -148,6 +154,8 @@ struct AgentSessionStartInput {
     hub_load: bool,
     #[graphql(default_with = "Some(false)")]
     persist_workspace: Option<bool>,
+    /// An account of the hub (THR-342); null for the default of the program. Not with a computer.
+    account: Option<ID>,
 }
 
 impl AgentSessionStartInput {
@@ -212,6 +220,7 @@ async fn start_on_hub(
         access: access(input.access)?,
         prompt: prompt(input.prompt)?,
         unattended: caller == Caller::Unattended,
+        agent_account: input.account.as_ref().map(uuid).transpose()?,
         saved_repository: (input.persist_workspace == Some(true))
             .then(|| input.project.to_ascii_lowercase()),
     };

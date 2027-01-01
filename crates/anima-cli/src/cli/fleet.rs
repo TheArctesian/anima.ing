@@ -95,7 +95,7 @@ pub enum FleetCommand {
         #[command(subcommand)]
         command: routes::RouteCommand,
     },
-    /// Prepare a domain connection or inspect its scoped status.
+    /// Your domains and their DNS records (list, records, account, change), and manual connections.
     Domain {
         #[command(subcommand)]
         command: domains::DomainCommand,

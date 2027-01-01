@@ -60,6 +60,14 @@ pub(crate) fn install(programs: &Path, script: &str, pin: Option<[u8; 32]>) -> &
     Vec::leak(vec![recipe])
 }
 
+/// `start` with the API key `key` in place of the login file.
+fn with_key(mut start: Value, key: &str) -> Value {
+    use base64::Engine as _;
+    start["signIn"]["form"] = json!("api_key");
+    start["signIn"]["bytes"] = json!(base64::engine::general_purpose::STANDARD.encode(key));
+    start
+}
+
 fn start() -> Value {
     let mut start = given::start(RUN);
     start["program"] = json!("claude_code");
@@ -67,7 +75,9 @@ fn start() -> Value {
 }
 
 /// The frames of the run after `running`, up to `ended`: its events, and the outcome and cause.
-async fn until_ended(runner: &mut given::Runner) -> (Vec<Events>, String, Option<String>) {
+pub(crate) async fn until_ended(
+    runner: &mut given::Runner,
+) -> (Vec<Events>, String, Option<String>) {
     for state in [RunState::Preparing, RunState::Running] {
         let FromRunner::State(reported) = runner.next_frame().await else {
             panic!("a state")
@@ -206,4 +216,52 @@ async fn k12_7_5_a_stop_closes_the_input_of_the_program_and_ends_the_run_with_it
     );
     let last = events.last().expect("the last entry");
     assert_eq!(last.summary["state"], "stopped");
+}
+
+#[tokio::test]
+async fn thr_344_claude_code_gets_its_key_in_its_environment_only() {
+    given::clear_inheritable();
+    let heard = tempfile::NamedTempFile::new().expect("a file");
+    let programs = tempfile::tempdir().expect("a folder");
+    let seen = "$ANTHROPIC_API_KEY|$*|$(ls -A \"$HOME/.claude\")";
+    let script = claude(heard.path(), false).replace("$DISABLE_AUTOUPDATER", seen);
+    let catalogue = install(programs.path(), &script, None);
+    let mut runner = given::runner_with(
+        |mut parts| {
+            parts.programs = programs.path().to_path_buf();
+            given::vendor(catalogue)(parts)
+        },
+        RESTRICTED,
+    );
+    runner.next().await;
+    runner.send(&with_key(start(), "zq-fake-key")).await;
+    let (_, outcome, cause) = until_ended(&mut runner).await;
+    assert_eq!((outcome.as_str(), cause), ("succeeded", None));
+
+    let heard = std::fs::read_to_string(heard.path()).expect("what the program heard");
+    let line = heard.lines().nth(4).expect("the key, arguments and files");
+    let parts: Vec<&str> = line.split('|').collect();
+    assert_eq!(parts[0], "zq-fake-key");
+    assert!(!parts[1].contains("zq-fake-key"), "never an argument");
+    assert_eq!(parts[2], "", "no login file");
+}
+
+#[tokio::test]
+async fn thr_344_a_key_that_breaks_its_form_starts_no_program() {
+    given::clear_inheritable();
+    let heard = tempfile::NamedTempFile::new().expect("a file");
+    let programs = tempfile::tempdir().expect("a folder");
+    let catalogue = install(programs.path(), &claude(heard.path(), false), None);
+    let mut runner = given::runner_with(given::vendor(catalogue), RESTRICTED);
+    runner.next().await;
+    runner.send(&with_key(start(), "two\nlines")).await;
+    let FromRunner::State(reported) = runner.next_frame().await else {
+        panic!("a state")
+    };
+    assert_eq!(reported.state, RunState::Preparing);
+    let FromRunner::Ended(ended) = runner.next_frame().await else {
+        panic!("the end")
+    };
+    let cause = ended.result.cause.expect("a cause");
+    assert_eq!(cause.as_str(), "secret_failed");
 }

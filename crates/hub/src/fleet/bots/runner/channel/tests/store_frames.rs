@@ -3,7 +3,7 @@
 //! four minutes, a `forgetSignIn` of an older revision leaves a run of a newer copy alone, and
 //! each `installed` reaches the store for its audit entry.
 
-use anima_runner_channel::message::{FromHub, Program, RefreshOutcome};
+use anima_runner_channel::message::{FromHub, RefreshOutcome};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -46,7 +46,7 @@ fn run() -> Uuid {
 async fn th218_a_kept_refresh_gives_the_run_its_new_revision() {
     let (mut peer, (mut kept, _reports)) = started().await;
     peer.send(&refresh(7, "codex")).await;
-    assert!(matches!(kept.recv().await, Some(StoreFrame::Refresh(_))));
+    assert!(matches!(kept.recv().await, Some(StoreFrame::Refresh(..))));
     peer.link
         .refresh_ack(run(), (RefreshOutcome::Kept, Some(8)))
         .expect("answered");
@@ -63,7 +63,7 @@ async fn th218_a_kept_refresh_gives_the_run_its_new_revision() {
     );
     peer.clock.advance(chrono::TimeDelta::minutes(4));
     peer.send(&refresh(8, "codex")).await;
-    let Some(StoreFrame::Refresh(second)) = kept.recv().await else {
+    let Some(StoreFrame::Refresh(_, second)) = kept.recv().await else {
         panic!("the second refresh, at the new revision");
     };
     assert_eq!(second.copy, 8);
@@ -73,9 +73,9 @@ async fn th218_a_kept_refresh_gives_the_run_its_new_revision() {
 async fn th218_the_last_refresh_of_a_run_passes_once_within_four_minutes() {
     let (mut peer, (mut kept, _reports)) = started().await;
     peer.send(&refresh(7, "codex")).await;
-    assert!(matches!(kept.recv().await, Some(StoreFrame::Refresh(_))));
+    assert!(matches!(kept.recv().await, Some(StoreFrame::Refresh(..))));
     peer.send(&last(7)).await;
-    let Some(StoreFrame::Refresh(at_end)) = kept.recv().await else {
+    let Some(StoreFrame::Refresh(_, at_end)) = kept.recv().await else {
         panic!("the last refresh is not held to the four minutes");
     };
     assert!(at_end.last);
@@ -93,14 +93,14 @@ async fn th218_the_last_refresh_of_a_run_passes_once_within_four_minutes() {
 #[tokio::test(start_paused = true)]
 async fn th218_a_forget_of_an_older_revision_leaves_a_run_of_a_newer_copy_alone() {
     let (mut peer, (mut kept, _reports)) = started().await;
-    peer.link.forget_sign_in(Program::Codex, 6);
+    peer.link.forget_sign_in(given::account(given::ACCOUNT), 6);
     assert!(matches!(
         next(&mut peer).await,
         Some(FromHub::ForgetSignIn(_))
     ));
     peer.send(&refresh(7, "codex")).await;
     assert!(
-        matches!(kept.recv().await, Some(StoreFrame::Refresh(_))),
+        matches!(kept.recv().await, Some(StoreFrame::Refresh(..))),
         "the run of revision 7 still refreshes"
     );
 }

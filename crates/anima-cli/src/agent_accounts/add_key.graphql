@@ -1,0 +1,24 @@
+# `anima code account add-key`. Person only. The answer holds no byte of the key.
+mutation AgentAccountAddKey(
+  $program: String!
+  $key: String!
+  $label: String
+  $account: ID
+) {
+  addHubAgentAccountKey(program: $program, key: $key, label: $label, account: $account) {
+    id
+    program
+    label
+    kind
+    deviceId
+    isDefault
+    state
+    failure
+    lastWorkedAt
+    lastFailedAt
+    testing
+    addedAt
+    signedInAt
+    bots
+  }
+}

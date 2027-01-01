@@ -603,6 +603,8 @@ Fields with no MCP tool, with the reason (MCP-004): `Mutation.connectGithubApp` 
 
 The branch of an agent thread (MOB-076 of [mobile-plan.md](mobile-plan.md), R-576; not built) has no field in the MCP tool `anima_agents_threads`: THR-018 of [agent-threads.md](../proposals/agent-threads.md) keeps the row of that tool narrow, with the name of the folder and no branch. The command line shows the branch, the question and the counts of lines that MOB-076 adds to the summary of a thread. Whether the tool gives the question and the counts is for THR-018 to decide.
 
+`anima_code_accounts` (read, tool set `agents`, THR-349, TH255) lists the accounts of agent programs that the hub holds for its bots and sessions, with the state of each and the bots that use it; it does not name the computer of a copy. `anima code account list|rename|default` are the commands; `anima code account remove` only says where to do it (R-771). `anima_code_account_test` (change, THR-347, TH256) and `anima code account test` start one short run that shows if the vendor takes the account; the command waits for the result, the tool answers at once. A tool that makes or changes a bot, and `anima_code_session_start` with `any_device`, take the ID of an account.
+
 `anima_agents_profiles` (read, tool set `agents`) lists the account profiles of the runner of this computer (R-784, AU-16 of [extensions-plan.md](extensions-plan.md)): the program, the handle, the description and the default of each. It never returns the folder of a profile. Adding a profile (`anima agents profiles add`) and choosing the default (`anima agents profiles default`) have no tool: each sets up where a program signs in, and the runner refuses both from a process of an agent. `anima agents start --profile` chooses the profile of a thread; the tools that start a session take no profile, and the runner uses the default profile for them.
 
 The tree of threads of this computer (TH80 and TH82 to TH84 of [agent-threads.md](../proposals/agent-threads.md), R-873) has the commands `anima agents tree show`, `anima agents tree letters`, `anima agents tree release`, `anima agents tree raise`, `anima agents tree keep` and `anima agents tree approve`, and no tool of `anima mcp`. The runner gives the tools of a tree only to the program of one thread, bound to that thread by its credential (THR-069), so a general tool would let an agent of one tree see the others. `letters` returns the text of agents, which only the person reads (THR-110). `release` lets agents go on past the limit of their tree, a trust decision (MCP-005). `raise` and `keep` answer the question at a soft limit, which only the person answers (THR-114: no tool raises a limit). `approve` passes the check "a person approved" of a report (THR-202), so a tool of an agent must not give it. The runner refuses `letters`, `release`, `raise`, `keep` and `approve` from a process of an agent.
@@ -723,6 +725,14 @@ API key cannot do it (D-23). `anima_cloud_server_create` takes `deleteAfterHours
 `anima cloud account servers` (R-930, CVM-033) has the tool `anima_cloud_found_servers`. `anima cloud server import` and
 `anima cloud server forget` have none: the import gives an install code, which is a secret (MCP-004), and it gives the hub power over a server
 that a person made, so an API key cannot do it (D-23). For the same reason `anima_cloud_server_delete` is refused for an imported server.
+
+`anima domain list`, `anima domain records`, `anima domain account list` and `anima domain change create|replace|remove|show`
+(HOST-076, tasks H354 and H357 of [hosted-applications-plan.md](hosted-applications-plan.md)) have the tools `anima_dns_domains`,
+`anima_dns_records`, `anima_dns_accounts`, `anima_dns_change_prepare` and `anima_dns_change` in the tool set `web`. An API key needs
+the permission `DNS`. `anima domain account connect` and `disconnect` have no tool: a token never passes through one (MCP-004), and
+an API key cannot do it (D-23). `anima domain change approve` has none: it changes live DNS, which is a decision of a person
+(MCP-005). The command asks at a terminal, and `--yes` does not answer it. The hub then asks for a new code of the
+second factor for each approval, because a program on the same computer can use that sign-in.
 
 `anima_adopted_apply_status` (read, tool set `devices`) gives the state, reason and health of a start, stop, restart or update of a Compose project adopted at the machine (task H16, R-823). `Mutation.queueAdoptedApply` has no MCP tool (R-823): the hub accepts only a login, a browser token or the `anima` login token. The operator runs `anima containers adopted` and `anima containers adopted-status`.
 `Query.projectBuildPlacement` and `Mutation.setProjectBuildPin` require an

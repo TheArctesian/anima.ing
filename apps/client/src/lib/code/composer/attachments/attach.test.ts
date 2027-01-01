@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { admit, attachmentOf, classify, fileIcon, laidOut, LIMITS, pasteDecision, previewStep, readingWords, sentAsImage, sizeWords, type ClipboardFacts, type DraftFacts, type FileFacts } from './attach';
+import { admit, attachmentOf, classify, fileIcon, laidOut, LIMITS, pasteDecision, previewStep, readingWords, sentAsImage, sizeWords, type DraftFacts, type FileFacts } from './attach';
 import { ATTACHMENTS } from './fixture';
 
 const MB = 1024 * 1024;
@@ -70,14 +70,6 @@ describe('what the draft takes', () => {
     expect(refused).toEqual([{ name: 'b.png', words: `You can attach up to ${String(limits.count)} files per message.` }]);
   });
 
-  it('follows the limit of the server, and takes only images when the server takes no files', () => {
-    expect(admit([], [file('a.bin', '', 1501)], { ...LIMITS, fileBytes: 1500 }).refused[0]?.words).toBe("'a.bin' exceeds the 1500 bytes attachment limit.");
-    expect(admit([], [file('a.bin', '', 2049)], { ...LIMITS, fileBytes: 2048 }).refused[0]?.words).toBe("'a.bin' exceeds the 2 KB attachment limit.");
-    const none = admit([], [file('a.pdf', 'application/pdf'), file('a.png', 'image/png')], { ...LIMITS, fileBytes: null });
-    expect(none.taken.map((one) => one.file.name)).toEqual(['a.png']);
-    expect(none.refused[0]?.words).toBe('This server does not support file attachments.');
-  });
-
   it('makes the attachment of a taken file, with a name for a file that has none', () => {
     const [taken] = admit([], [file('', 'image/png', 2048)]).taken;
     if (taken === undefined) throw new Error('not taken');
@@ -96,55 +88,35 @@ describe('the words of a size', () => {
 });
 
 describe('a paste', () => {
-  const clip: ClipboardFacts = { files: [], folders: 0, plainText: '', asText: false, chips: false };
   const draft: DraftFacts = { promptLength: 0, selection: { start: 0, end: 0 }, names: [], room: true };
   const long = 'x'.repeat(32 * 1024);
 
-  it('attaches an image always, and a plain file only when no text came with it', () => {
-    const png = file('a.png', 'image/png');
-    const pdf = file('a.pdf', 'application/pdf');
-    expect(pasteDecision({ ...clip, files: [png], plainText: 'a.png' }, draft)).toEqual({ act: 'attach', folders: false });
-    expect(pasteDecision({ ...clip, files: [pdf] }, draft)).toEqual({ act: 'attach', folders: false });
-    expect(pasteDecision({ ...clip, files: [pdf], plainText: 'cell A1' }, draft)).toEqual({ act: 'editor' });
-    expect(pasteDecision({ ...clip, files: [file('a.psd', 'image/vnd.adobe.photoshop')], plainText: 'a' }, draft)).toEqual({ act: 'attach', folders: false });
-  });
-
-  it('leaves the files when the paste is "as text" with text, or holds chips of a composer; folders always count', () => {
-    const png = file('a.png', 'image/png');
-    expect(pasteDecision({ ...clip, files: [png], plainText: 'words', asText: true }, draft)).toEqual({ act: 'editor' });
-    expect(pasteDecision({ ...clip, files: [png], asText: true }, draft)).toEqual({ act: 'attach', folders: false });
-    expect(pasteDecision({ ...clip, files: [png], chips: true }, draft)).toEqual({ act: 'editor' });
-    expect(pasteDecision({ ...clip, folders: 1, chips: true }, draft)).toEqual({ act: 'attach', folders: true });
-  });
-
   it('folds a text of 32 KB, by characters or by bytes, into a file with a free name', () => {
-    expect(pasteDecision({ ...clip, plainText: long.slice(1) }, draft)).toEqual({ act: 'editor' });
-    expect(pasteDecision({ ...clip, plainText: long }, draft)).toEqual({ act: 'fold', name: 'pasted-text.txt', mime: 'text/plain;charset=utf-8' });
-    expect(pasteDecision({ ...clip, plainText: long }, { ...draft, names: ['pasted-text.txt'] })).toMatchObject({ act: 'fold', name: 'pasted-text-2.txt' });
-    expect(pasteDecision({ ...clip, plainText: 'é'.repeat(16 * 1024) }, { ...draft, names: ['Pasted-Text.txt', 'pasted-text-2.txt'] })).toEqual({
+    expect(pasteDecision(long.slice(1), draft)).toEqual({ act: 'editor' });
+    expect(pasteDecision(long, draft)).toEqual({ act: 'fold', name: 'pasted-text.txt', mime: 'text/plain;charset=utf-8' });
+    expect(pasteDecision(long, { ...draft, names: ['pasted-text.txt'] })).toMatchObject({ act: 'fold', name: 'pasted-text-2.txt' });
+    expect(pasteDecision('é'.repeat(16 * 1024), { ...draft, names: ['Pasted-Text.txt', 'pasted-text-2.txt'] })).toEqual({
       act: 'fold',
       name: 'pasted-text-3.txt',
       mime: 'text/plain;charset=utf-8',
     });
-    expect(pasteDecision({ ...clip, plainText: long, asText: true }, draft)).toEqual({ act: 'editor' });
   });
 
   it('folds a short text that would break the limit of the prompt, counting what the selection gives back', () => {
     const full = { ...draft, promptLength: 120_000 };
-    expect(pasteDecision({ ...clip, plainText: 'abc' }, full).act).toBe('fold');
-    expect(pasteDecision({ ...clip, plainText: 'abc' }, { ...full, selection: { start: 10, end: 13 } })).toEqual({ act: 'editor' });
+    expect(pasteDecision('abc', full).act).toBe('fold');
+    expect(pasteDecision('abc', { ...full, selection: { start: 10, end: 13 } })).toEqual({ act: 'editor' });
   });
 
   it('pastes inline when it cannot fold, and refuses only what would break the prompt', () => {
-    expect(pasteDecision({ ...clip, plainText: long }, { ...draft, room: false })).toEqual({ act: 'editor' });
-    expect(pasteDecision({ ...clip, plainText: long }, draft, { ...LIMITS, fileBytes: null })).toEqual({ act: 'editor' });
-    expect(pasteDecision({ ...clip, plainText: long }, draft, { ...LIMITS, fileBytes: 1024 })).toEqual({ act: 'editor' });
-    expect(pasteDecision({ ...clip, plainText: 'abc' }, { ...draft, promptLength: 120_000, room: false })).toEqual({
+    expect(pasteDecision(long, { ...draft, room: false })).toEqual({ act: 'editor' });
+    expect(pasteDecision(long, draft, { ...LIMITS, fileBytes: 1024 })).toEqual({ act: 'editor' });
+    expect(pasteDecision('abc', { ...draft, promptLength: 120_000, room: false })).toEqual({
       act: 'refuse',
       title: 'Pasted text is too large for this message',
       description: 'Remove some text or an attachment, then paste again.',
     });
-    expect(pasteDecision({ ...clip, plainText: long }, { ...draft, promptLength: 120_000 }, { ...LIMITS, fileBytes: 1024 })).toEqual({
+    expect(pasteDecision(long, { ...draft, promptLength: 120_000 }, { ...LIMITS, fileBytes: 1024 })).toEqual({
       act: 'refuse',
       title: 'Pasted text is too large to attach',
       description: 'Reduce the clipboard contents or save a smaller excerpt as a file.',

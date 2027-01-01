@@ -20,6 +20,7 @@ use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use super::{Link, Unavailable};
+use crate::ids::AgentAccountId;
 
 /// The reports that wait for the subscription; one sign-in has at most four.
 const REPORTS: usize = 8;
@@ -143,11 +144,15 @@ impl Link {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Starts the sign-in `login` of `program` on the runner (K12 Section 8.4).
+    /// Starts the sign-in `login` of `program` for `account` on the runner (K12 Section 8.4).
     ///
     /// # Errors
     /// [`Closed`]: a sign-in of this program is open, or the runner has no channel.
-    pub fn login(&self, login: Uuid, program: Program) -> Result<Feed, Closed> {
+    pub fn login(
+        &self,
+        login: Uuid,
+        (program, account): (Program, AgentAccountId),
+    ) -> Result<Feed, Closed> {
         let (sender, reports) = mpsc::channel(REPORTS);
         {
             let mut logins = self.logins();
@@ -165,7 +170,11 @@ impl Link {
             login,
             reports,
         };
-        self.queue(FromHub::Login(Login { login, program }))?;
+        self.queue(FromHub::Login(Login {
+            login,
+            program,
+            account: account.into(),
+        }))?;
         Ok(feed)
     }
 

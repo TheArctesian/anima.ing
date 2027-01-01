@@ -100,6 +100,19 @@ pub struct Control {
     last: Option<Value>,
 }
 
+/// The lines that decline `request` for `program`, with `why`; none for a request that a decline
+/// does not fit (a question).
+pub(super) fn declined(program: Program, request: &Request, why: &str) -> Vec<String> {
+    let deny = ProgramAnswer::Deny {
+        message: why.to_owned(),
+    };
+    let line = match program {
+        Program::ClaudeCode => ClaudeInput::answer(request, &deny),
+        Program::Codex => CodexInput::answer(request, &deny),
+    };
+    line.into_iter().collect()
+}
+
 impl Control {
     /// The control of a session of `program` whose process is `process` (a random ID that the
     /// caller makes, CQ-021). The first prompt went with the start, so a turn runs.
@@ -143,24 +156,13 @@ impl Control {
                     answering: false,
                 });
             }
-            DriveEvent::Request(request) => return self.declined(request),
+            DriveEvent::Request(request) => {
+                return declined(self.program, request, "Too many open requests");
+            }
             DriveEvent::RequestClosed { id } => self.open.retain(|open| &open.request.id != id),
             _ => {}
         }
         Vec::new()
-    }
-
-    /// The lines that decline `request` for the program; none for a request that a decline does
-    /// not fit (a question).
-    fn declined(&self, request: &Request) -> Vec<String> {
-        let deny = ProgramAnswer::Deny {
-            message: "Too many open requests".to_owned(),
-        };
-        let line = match self.program {
-            Program::ClaudeCode => ClaudeInput::answer(request, &deny),
-            Program::Codex => CodexInput::answer(request, &deny),
-        };
-        line.into_iter().collect()
     }
 
     fn takes_prompt(&self) -> bool {

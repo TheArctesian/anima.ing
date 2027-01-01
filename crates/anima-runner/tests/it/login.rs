@@ -69,7 +69,7 @@ async fn asked(program: Program, script: &str, limit: Duration) -> given::Runner
 }
 
 async fn login(runner: &mut given::Runner, program: Program) {
-    let login = json!({"type": "login", "login": LOGIN, "program": program.as_str()});
+    let login = json!({"type": "login", "login": LOGIN, "program": program.as_str(), "account": given::ACCOUNT});
     runner.send(&login).await;
 }
 

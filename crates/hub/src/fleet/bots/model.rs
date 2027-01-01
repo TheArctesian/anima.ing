@@ -11,7 +11,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 pub use self::run_result::{Run, RunReason, RunResult};
-use crate::ids::{BotId, BotTriggerId, DeviceId, ProjectId, RepositoryId};
+use crate::ids::{AgentAccountId, BotId, BotTriggerId, DeviceId, ProjectId, RepositoryId};
 
 /// At this count of active workers in one run, and above it, the client shows the caution of
 /// THR-272 (R-766). It never stops a run.
@@ -25,12 +25,23 @@ pub enum Program {
 }
 
 impl Program {
+    pub(super) const ALL: [Self; 2] = [Self::ClaudeCode, Self::Codex];
+
     /// The stored word, which is also the K10 word of a start offer.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::ClaudeCode => "claude_code",
             Self::Codex => "codex",
+        }
+    }
+
+    /// The name in a sentence.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "Claude Code",
+            Self::Codex => "Codex",
         }
     }
 
@@ -206,6 +217,8 @@ pub struct Definition {
     pub project: ProjectId,
     pub repository: RepositoryId,
     pub place: Place,
+    /// The account of the hub that the bot names (THR-342); `None` for the default of the program.
+    pub account: Option<AgentAccountId>,
     /// Not a secret (THR-263), and in no audit entry, log or error (THR-280).
     pub instructions: String,
     pub schedule: Option<Schedule>,
@@ -247,8 +260,8 @@ pub struct Bot {
     /// any device runs where the hub picked (THR-291).
     pub active_device: Option<DeviceId>,
     pub terms: Option<Terms>,
-    /// Whether the hub holds a copy of the sign-in of the program of the bot (THR-264). Only a
-    /// bot on the hub needs it.
+    /// Whether a run on the hub can use the account of the bot: the hub holds its sign-in, and it does
+    /// not need a new one (THR-264, THR-345). Only a bot on the hub needs it.
     pub hub_sign_in: bool,
     pub revision: i32,
     pub created_at: DateTime<Utc>,
@@ -262,6 +275,17 @@ impl Bot {
         format!("@anima-{}", self.definition.name)
     }
 
+    /// Whether each run is on the hub: its place, or any device with an account that the hub holds
+    /// (THR-342).
+    #[must_use]
+    pub const fn on_hub_only(&self) -> bool {
+        match self.definition.place {
+            Place::Hub => true,
+            Place::AnyDevice => self.definition.account.is_some(),
+            Place::Node { .. } => false,
+        }
+    }
+
     /// The state and its reason (THR-284), from the record alone. A pause comes first; then a
     /// bot on the hub with no copy of the sign-in of its program is Broken (THR-264: "the bot is
     /// Broken until the person names a node again"); then a bot waits for the confirmation of its
@@ -271,7 +295,7 @@ impl Bot {
     pub const fn state(&self) -> (State, Option<Reason>) {
         if self.paused {
             (State::Paused, None)
-        } else if matches!(self.definition.place, Place::Hub) && !self.hub_sign_in {
+        } else if self.on_hub_only() && !self.hub_sign_in {
             (State::Broken, Some(Reason::HubSignInMissing))
         } else if self.terms.is_none() {
             (State::Waiting, Some(Reason::TermsNotConfirmed))

@@ -1,0 +1,64 @@
+//! The one driver of the agent programs that speak the Agent Client Protocol (ACP) on their
+//! standard input and output (R-694, TH119). What differs between two programs is in their
+//! [`AcpAgent`]; the exchange, the reading of the lines and the answers are the same for each.
+//!
+//! The driver offers no client method (`clientCapabilities` is empty): a program that asks for
+//! one, for example to write a file, stops its turn (THR-046).
+
+mod grok;
+mod input;
+mod output;
+mod permission;
+
+pub use grok::GROK;
+pub use input::{Setting, Setup};
+
+use serde_json::{Value, json};
+
+use super::{DriveEvent, Mode};
+
+/// One agent program that speaks ACP: how it starts, which modes it can hold and how it names
+/// what ACP leaves open.
+#[derive(Debug)]
+pub struct AcpAgent {
+    /// The name for the person.
+    pub name: &'static str,
+    /// The first part of each request ID. The record of a thread keeps these IDs, so it must not
+    /// change.
+    key: &'static str,
+    /// The arguments that make the program speak ACP: a closed list (THR-040).
+    pub args: &'static [&'static str],
+    /// The `_meta` of `session/new` that sets a mode; `None` for a mode that the program cannot
+    /// hold, which is refused and never widened (TH119).
+    mode: fn(Mode) -> Option<Value>,
+    /// The `configId` of the model and of the effort on `session/set_config_option`.
+    model_option: &'static str,
+    effort_option: &'static str,
+    /// The models in the answer to `initialize`, when the program names them there.
+    models: fn(&Value) -> Option<DriveEvent>,
+    /// What the person reads when a running thread cannot take a different mode or speed.
+    pub fixed: &'static str,
+    /// What the person reads when they ask the runner to compact a thread.
+    pub compacts: &'static str,
+}
+
+impl AcpAgent {
+    /// Whether a thread of this program can run in `mode`.
+    #[must_use]
+    pub fn holds(&self, mode: Mode) -> bool {
+        (self.mode)(mode).is_some()
+    }
+
+    /// The models in the `result` of the answer to `initialize`.
+    #[must_use]
+    pub fn models(&self, initialized: &Value) -> Option<DriveEvent> {
+        (self.models)(initialized)
+    }
+}
+
+fn call(id: &str, method: &str, params: &Value) -> String {
+    json!({"jsonrpc":"2.0", "id":id, "method":method, "params":params}).to_string()
+}
+
+#[cfg(test)]
+mod tests;

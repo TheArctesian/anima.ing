@@ -2,6 +2,7 @@
 //! daemon of `pve-01` on its real routes: it takes the launch of the bot, binds a thread and
 //! uploads the entries that `thread_sync` uploads. The hub must see the end of the run by itself.
 
+mod accounts;
 mod children;
 mod ends;
 mod gaps;

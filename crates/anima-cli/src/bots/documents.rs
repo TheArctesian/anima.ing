@@ -129,7 +129,8 @@ pub struct BotRun;
     schema_path = "schema.graphql",
     query_path = "src/bots/copy_sign_in.graphql",
     response_derives = "Debug, Serialize",
-    variables_derives = "Debug"
+    variables_derives = "Debug",
+    skip_serializing_none
 )]
 pub struct AgentSignInCopy;
 

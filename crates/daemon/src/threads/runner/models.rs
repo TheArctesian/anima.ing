@@ -7,8 +7,10 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use agent_threads::control::{ListState, Outcome, ProgramState};
+use agent_threads::drive::acp::{AcpAgent, Setup};
 use agent_threads::drive::{
-    ClaudeInput, CodexInput, DriveEvent, ModelChoice, Program, claude_models, codex_models,
+    ClaudeInput, CodexInput, DriveEvent, ModelChoice, Program, Protocol, claude_models,
+    codex_models,
 };
 use chrono::{DateTime, Utc};
 use serde_json::Value;
@@ -70,7 +72,7 @@ impl Runner {
             .iter()
             .map(|row| row.program)
             .collect();
-        for program in [Program::ClaudeCode, Program::Codex, Program::Grok] {
+        for program in Program::ALL {
             let failed = self
                 .model_asks
                 .failed
@@ -136,7 +138,7 @@ impl Runner {
     fn models_outcome(&self) -> Outcome {
         let models = self.said.models.rows();
         let asks = &self.model_asks;
-        let programs = [Program::ClaudeCode, Program::Codex, Program::Grok]
+        let programs = Program::ALL
             .into_iter()
             .map(|program| {
                 let state = if models.iter().any(|row| row.program == program) {
@@ -164,6 +166,7 @@ impl Runner {
                     state,
                     since,
                     reason,
+                    can: Some(program.capabilities()),
                 }
             })
             .collect();
@@ -196,20 +199,20 @@ pub(super) fn environment(
 
 /// Asks for a usable model catalogue. An empty answer can be requested again after the cooldown.
 async fn ask(program: Program, path: PathBuf, env: Vec<(String, String)>) -> Listed {
-    let first = match program {
-        Program::ClaudeCode => ClaudeInput::initialize("models"),
-        Program::Codex => CodexInput::initialize(1),
-        Program::Grok => agent_threads::drive::grok::initialize(),
+    let first = match program.protocol() {
+        Protocol::StreamJson => ClaudeInput::initialize("models"),
+        Protocol::AppServer => CodexInput::initialize(1),
+        Protocol::Acp(agent) => agent.initialize(),
     };
     let asked = asking::Asked { program, path, env };
     asking::ask(asked, first, |value| {
-        match (program, list_in(program, value)) {
+        match (program.protocol(), list_in(program, value)) {
             (_, Some(models)) if !models.is_empty() => Heard::Done(Ok(models)),
             (_, Some(_)) => Heard::Done(Err(Fault::NoModels)),
-            (Program::Grok, None) if value["id"] == "grok-initialize" => {
+            (Protocol::Acp(agent), None) if initialized(agent, value) => {
                 Heard::Done(Err(Fault::NoModels))
             }
-            (Program::Codex, None) if asking::initialized(value) => {
+            (Protocol::AppServer, None) if asking::initialized(value) => {
                 Heard::Write(vec![CodexInput::initialized(), CodexInput::model_list(2)])
             }
             _ => Heard::Nothing,
@@ -218,19 +221,24 @@ async fn ask(program: Program, path: PathBuf, env: Vec<(String, String)>) -> Lis
     .await?
 }
 
+/// Whether `value` is the answer of an ACP program to `initialize`.
+fn initialized(agent: &AcpAgent, value: &Value) -> bool {
+    value["id"]
+        .as_str()
+        .is_some_and(|id| agent.setup(id) == Some(Setup::Initialize))
+}
+
 /// The list in one line of the program, when the line is the answer that holds it.
 fn list_in(program: Program, value: &Value) -> Option<Vec<ModelChoice>> {
-    let event = match program {
-        Program::ClaudeCode
+    let event = match program.protocol() {
+        Protocol::StreamJson
             if value["type"] == "control_response"
                 && value["response"]["request_id"] == "models" =>
         {
             claude_models(&value["response"]["response"])
         }
-        Program::Codex if value["id"] == 2 => codex_models(&value["result"]),
-        Program::Grok if value["id"] == "grok-initialize" => {
-            agent_threads::drive::grok::models(&value["result"]["_meta"]["modelState"])
-        }
+        Protocol::AppServer if value["id"] == 2 => codex_models(&value["result"]),
+        Protocol::Acp(agent) if initialized(agent, value) => agent.models(&value["result"]),
         _ => None,
     };
     match event {

@@ -1,0 +1,19 @@
+# `anima code account test` and the tool `anima_code_account_test`. A write token.
+mutation AgentAccountTest($id: ID!) {
+  testHubAgentAccount(id: $id) {
+    id
+    program
+    label
+    kind
+    deviceId
+    isDefault
+    state
+    failure
+    lastWorkedAt
+    lastFailedAt
+    testing
+    addedAt
+    signedInAt
+    bots
+  }
+}

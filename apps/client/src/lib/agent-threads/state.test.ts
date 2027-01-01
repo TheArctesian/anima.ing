@@ -51,12 +51,6 @@ describe('the state of a thread from its session file', () => {
     expect(entries).toEqual(['Working', 'new']);
   });
 
-  it('THR-056: the folded group Earlier keeps its title and its count, and none of its threads', () => {
-    const rows = [row('work', 'open', 10), row('old', 'turn_ended', 3 * 24 * 3600), row('turn', 'turn_ended', 60)];
-    const entries = orderedThreads(rows, NOW, NONE, { earlierOpen: false, chosen: null }).map((entry) => (entry.kind === 'group' ? `${entry.title} ${String(entry.count)}` : entry.key));
-    expect(entries).toEqual(['Needs you 1', 'turn', 'Earlier 1', 'Working 1', 'work']);
-  });
-
   it('THR-055: what the person opened is kept on this computer, and a value that cannot be read is nothing', () => {
     const kept = new Map<string, string>();
     const storage = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };

@@ -16,6 +16,8 @@ use chrono::{DateTime, TimeDelta, Utc};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
+use crate::ids::AgentAccountId;
+
 /// The frames of an unknown run in [`STRIKE_WINDOW`] that end the channel.
 pub const STRIKES: usize = 10;
 pub const STRIKE_WINDOW: TimeDelta = TimeDelta::minutes(1);
@@ -37,6 +39,7 @@ pub enum RunReport {
 
 struct Known {
     program: Program,
+    account: AgentAccountId,
     copy: u64,
     feed: mpsc::Sender<RunReport>,
     last_refresh: Option<DateTime<Utc>>,
@@ -48,8 +51,9 @@ struct Known {
 
 /// What a `refresh` gets.
 pub enum RefreshVerdict {
-    /// The store decides: it seals the sign-in when the revision is still the current one.
-    Keep,
+    /// The store decides: it seals the sign-in for the account of the run when the revision is still
+    /// the current one.
+    Keep(AgentAccountId),
     /// The bytes are dropped and the runner gets `refreshAck` `refused`.
     Refused,
     /// The run is not one of this runner: dropped and counted.
@@ -69,8 +73,8 @@ pub struct Runs {
     known: HashMap<Uuid, Known>,
     commands: HashMap<Uuid, Uuid>,
     strikes: VecDeque<DateTime<Utc>>,
-    /// The `forgetSignIn` frames that found no channel, the highest revision of each program.
-    forgets: Vec<(Program, u64)>,
+    /// The `forgetSignIn` frames that found no channel, the highest revision of each account.
+    forgets: Vec<(AgentAccountId, u64)>,
 }
 
 impl Runs {
@@ -78,11 +82,12 @@ impl Runs {
     pub fn begin(
         &mut self,
         run: Uuid,
-        (program, copy): (Program, u64),
+        (program, account, copy): (Program, AgentAccountId, u64),
     ) -> mpsc::Receiver<RunReport> {
         let (feed, reports) = mpsc::channel(FEED);
         let known = Known {
             program,
+            account,
             copy,
             feed,
             last_refresh: None,
@@ -151,7 +156,7 @@ impl Runs {
         }
         known.last_refresh = Some(now);
         known.ended_refreshes = refresh.last;
-        RefreshVerdict::Keep
+        RefreshVerdict::Keep(known.account)
     }
 
     /// Records the revision that a `kept` refresh gave `run`: its next refresh names it.
@@ -161,22 +166,22 @@ impl Runs {
         }
     }
 
-    /// Marks each run of `program` that holds revision `copy` or an older one, so its refreshes
+    /// Marks each run of `account` that holds revision `copy` or an older one, so its refreshes
     /// are refused, and keeps the `forgetSignIn` until [`Runs::take_forgets`] (K12 Section 8.3).
-    pub fn forget(&mut self, program: Program, copy: u64) {
+    pub fn forget(&mut self, account: AgentAccountId, copy: u64) {
         for known in self.known.values_mut() {
-            if known.program == program && known.copy <= copy {
+            if known.account == account && known.copy <= copy {
                 known.forgotten = true;
             }
         }
-        match self.forgets.iter_mut().find(|(of, _)| *of == program) {
+        match self.forgets.iter_mut().find(|(of, _)| *of == account) {
             Some((_, highest)) => *highest = (*highest).max(copy),
-            None => self.forgets.push((program, copy)),
+            None => self.forgets.push((account, copy)),
         }
     }
 
     /// Each `forgetSignIn` that waits for a channel; they leave the record.
-    pub fn take_forgets(&mut self) -> Vec<(Program, u64)> {
+    pub fn take_forgets(&mut self) -> Vec<(AgentAccountId, u64)> {
         std::mem::take(&mut self.forgets)
     }
 

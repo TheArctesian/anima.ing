@@ -1,6 +1,6 @@
 //! The nodes that can give a sign-in (K8 Section 14.2, TH205): the report of each node, written in
 //! the push transaction, and the read of `agentSignInSources`. A report with `signed_out` for a
-//! program deletes the copy of that program when it came from that node (THR-264); `unknown`, no
+//! program deletes each copy of that program that came from that node (THR-264); `unknown`, no
 //! row and `off` keep it, because a status command that fails is not a sign-out.
 
 use chrono::{DateTime, Utc};
@@ -9,7 +9,7 @@ use sqlx::{PgConnection, PgExecutor};
 
 use super::{
     super::{Error, model::Program, store::sign_in_sources as store, trail::HUB_CLIENT},
-    CopiedSignIn, Removal, remove, removed_entry,
+    CopiedSignIn, Removal, remove_from_device, removed_entry,
 };
 use crate::{
     fleet::events::{Bus, Operator, Trail},
@@ -61,16 +61,15 @@ pub async fn record_reported(
     let mut removed = Vec::new();
     if replaced {
         for (program, ..) in rows.iter().filter(|row| row.1 == SignInState::SignedOut) {
-            let cause = (Removal::SignedOut, Some(device));
-            let Some(copy) = remove(&mut *conn, *program, cause).await? else {
-                continue;
-            };
-            Trail::new(bus, (Operator::hub(), HUB_CLIENT), now)
-                .write(&mut *conn, removed_entry(&copy, Removal::SignedOut))
-                .await
-                .map_err(Error::Audit)?;
-            removed.push(copy);
+            removed.extend(remove_from_device(&mut *conn, (device, Some(*program)), now).await?);
         }
+    }
+    // Last: an entry holds the lock of the audit chain until the commit.
+    for copy in &removed {
+        Trail::new(bus, (Operator::hub(), HUB_CLIENT), now)
+            .write(&mut *conn, removed_entry(copy, Removal::SignedOut))
+            .await
+            .map_err(Error::Audit)?;
     }
     Ok(Reported {
         receipt: SignInsReceipt { revision },

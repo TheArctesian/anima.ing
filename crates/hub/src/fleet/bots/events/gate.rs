@@ -10,7 +10,7 @@
 use chrono::TimeDelta;
 
 use super::found::Event;
-use crate::fleet::bots::model::{Bot, Place, Reason, TriggerOutcome};
+use crate::fleet::bots::model::{Bot, Reason, TriggerOutcome};
 
 /// The most events of GitHub that wait for a run, for each bot (THR-265).
 pub(in crate::fleet::bots) const PENDING_MOST: i64 = 20;
@@ -84,7 +84,7 @@ pub(in crate::fleet::bots) const fn recorded(verdict: Verdict, refused_lately: i
 pub(in crate::fleet::bots) const fn waits_for(bot: &Bot) -> Reason {
     if bot.terms.is_none() {
         Reason::TermsNotConfirmed
-    } else if matches!(bot.definition.place, Place::Hub) && !bot.hub_sign_in {
+    } else if bot.on_hub_only() && !bot.hub_sign_in {
         Reason::HubSignInMissing
     } else {
         Reason::RunnerNotReady

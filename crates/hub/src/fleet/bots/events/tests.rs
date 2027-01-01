@@ -35,6 +35,7 @@ fn bot(events: Vec<EventKind>) -> Bot {
             name: "fix".to_owned(),
             program: Program::Codex,
             local_model: None,
+            account: None,
             project: Uuid::now_v7().into(),
             repository: Uuid::now_v7().into(),
             place: Place::Hub,

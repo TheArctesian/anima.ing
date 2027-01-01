@@ -1,6 +1,8 @@
 //! `anima agents accounts` (THR-132), `anima agents profiles` (R-784) and `anima agents models`
 //! (TH104). An account name is often the person's address, so no MCP tool gives it (THR-132).
 
+mod capabilities;
+
 use std::path::{Path, PathBuf};
 
 use agent_threads::control::{
@@ -151,6 +153,14 @@ pub async fn models(invocation: &Invocation) -> Result<(), Failure> {
         output.data(&models, |rows| model_table(rows))?;
     }
     let reported = !output.json() && show_model_statuses(output, &models, &programs);
+    if !output.json() {
+        for state in &programs {
+            let program = program_words(program_key(state.program));
+            if let Some(line) = capabilities::line(program, state) {
+                output.message(&line);
+            }
+        }
+    }
     if models.is_empty() && !reported {
         output.message(
             "No agent program of this computer gave its models: none was found, or none answered.",

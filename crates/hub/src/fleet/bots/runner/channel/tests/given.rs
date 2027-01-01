@@ -19,8 +19,11 @@ use super::super::{
     Link, Timing,
     session::{self, Ending},
 };
-use crate::clock::Clock;
+use crate::{clock::Clock, ids::AgentAccountId};
 
+/// The account whose sign-in [`start_frame`] holds, and a different one.
+pub const ACCOUNT: &str = "0190a000-0000-7000-8000-00000000acc0";
+pub const OTHER_ACCOUNT: &str = "0190a000-0000-7000-8000-00000000acc1";
 pub const RUN: &str = "0193d1d8-0000-7000-8000-000000000001";
 pub const OTHER_RUN: &str = "0193d1d8-0000-7000-8000-000000000002";
 pub const SIGN_IN: &[u8] = br#"{"refresh":"sign-in-secret-bytes"}"#;
@@ -112,9 +115,14 @@ impl Peer {
     }
 }
 
+/// The account that a word names.
+pub fn account(id: &str) -> AgentAccountId {
+    id.parse().expect("an account")
+}
+
 pub fn ready(runs: &[(&str, &str)]) -> Value {
     json!({
-        "type": "ready", "protocol": 2, "runnerVersion": "0.9.3",
+        "type": "ready", "protocol": 4, "runnerVersion": "0.9.3",
         "catalogue": [{"program": "claude_code", "version": "2.3.1"}, {"program": "codex", "version": "0.71.0"}],
         "installed": [{"program": "codex", "version": "0.71.0"}],
         "slots": 2,
@@ -130,7 +138,7 @@ pub fn start_frame(run: &str) -> anima_runner_channel::message::from_hub::Start 
         "prompt": PROMPT,
         "workspace": {"repository": "https://github.com/o/r.git", "base": "main", "branch": "bot/x"},
         "git": {"token": GIT_TOKEN, "expiresAt": "2027-01-01T00:00:00Z"},
-        "signIn": {"copy": 7, "bytes": STANDARD.encode(SIGN_IN)},
+        "signIn": {"account": ACCOUNT, "copy": 7, "form": "login_file", "bytes": STANDARD.encode(SIGN_IN)},
         "limits": {"seconds": 14400}
     });
     let Ok(FromHub::Start(start)) =

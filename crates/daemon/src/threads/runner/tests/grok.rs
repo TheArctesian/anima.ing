@@ -133,3 +133,57 @@ fn th119_permissions_of_a_different_session_are_never_presented() {
     assert!(steps.contains(&Step::EndProgram));
     assert_eq!(super::asked(&steps), Vec::<uuid::Uuid>::new());
 }
+
+#[test]
+fn th119_a_record_of_before_the_shared_driver_restores_its_grok_session() {
+    let mut record = serde_json::to_value(ready().saved()).expect("record");
+    assert_eq!(
+        record["grok"],
+        json!({"session":"session-1","turn":"grok-turn-1","last":1,"ready":true,"setup":null,"text":""}),
+        "an older runner reads this field"
+    );
+    record["grok"]["last"] = json!(8);
+    record["grok"]["turn"] = json!("grok-turn-8");
+    let mut restored = Thread::restore(serde_json::from_value(record).expect("old record"), None);
+    assert_eq!(restored.recovered(), Vec::<Step>::new());
+    assert_eq!(restored.row.state, RunState::Working);
+    let steps = reply(
+        &mut restored,
+        "grok-turn-8",
+        &json!({"stopReason":"end_turn"}),
+    );
+    assert_eq!(writes(&steps), Vec::<Value>::new());
+    assert_eq!(restored.row.state, RunState::Idle);
+}
+
+#[test]
+fn th119_a_request_before_the_session_is_never_presented() {
+    let mut thread = Thread::new(row(Program::Grok), None, None);
+    thread.begin("hello");
+    let steps = thread.line(
+        &json!({"jsonrpc":"2.0","id":1,"method":"session/request_permission","params":{
+            "toolCall":{"title":"write"},"options":[{"kind":"allow_once","optionId":"yes"}]
+        }})
+        .to_string(),
+        &mut counter(),
+    );
+    assert!(steps.contains(&Step::EndProgram));
+    assert_eq!(super::asked(&steps), Vec::<uuid::Uuid>::new());
+}
+
+#[test]
+fn th119_a_model_name_outside_the_closed_alphabet_does_not_reach_the_row() {
+    let mut thread = Thread::new(row(Program::Grok), None, None);
+    thread.begin("hello");
+    reply(
+        &mut thread,
+        "grok-initialize",
+        &json!({"protocolVersion":1}),
+    );
+    reply(
+        &mut thread,
+        "grok-session",
+        &json!({"sessionId":"s","models":{"currentModelId":"grok\u{202e}4"}}),
+    );
+    assert_eq!(thread.row.model, None);
+}

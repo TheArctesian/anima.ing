@@ -52,6 +52,7 @@ pub async fn held(hub: &Hub) -> Result<Vec<KeyPermission>, HubError> {
                 Some(KeyPermission::DeviceThresholdRequest)
             }
             key_permissions::KeyPermission::CLOUD_SERVERS => Some(KeyPermission::CloudServers),
+            key_permissions::KeyPermission::DNS => Some(KeyPermission::Dns),
             key_permissions::KeyPermission::Other(_) => None,
         })
         .collect())

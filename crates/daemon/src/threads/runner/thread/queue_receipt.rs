@@ -14,7 +14,7 @@ pub(super) type Receipts = HashMap<Uuid, ProgramRequestId>;
 
 impl Thread {
     /// Bind a queued dispatch to a provider reply. Claude replays the UUID supplied
-    /// with the input. Codex and Grok answer the JSON-RPC request ID.
+    /// with the input. Codex and an ACP program answer the JSON-RPC request ID.
     pub fn expect_queue_receipt(&mut self, queued: Uuid, line: &mut String) {
         let Ok(mut input) = serde_json::from_str::<Value>(line) else {
             return;
@@ -31,7 +31,7 @@ impl Thread {
             {
                 input["id"].as_i64().map(ProgramRequestId::Number)
             }
-            Driver::Grok(_) if input["method"] == "session/prompt" => text_id(&input["id"]),
+            Driver::Acp(_) if input["method"] == "session/prompt" => text_id(&input["id"]),
             _ => None,
         };
         if let Some(id) = id {
@@ -51,7 +51,7 @@ impl Thread {
             Driver::Codex(_) if rpc_reply(&output) => {
                 output["id"].as_i64().map(ProgramRequestId::Number)
             }
-            Driver::Grok(_)
+            Driver::Acp(_)
                 if output["jsonrpc"] == "2.0"
                     && rpc_reply(&output)
                     && (output["result"]["stopReason"].is_string()
@@ -67,7 +67,7 @@ impl Thread {
             .iter()
             .find_map(|(queued, id)| (*id == received).then_some(*queued))?;
         if output.get("error").is_some() {
-            let uncertain = matches!(self.driver, Driver::Grok(_));
+            let uncertain = matches!(self.driver, Driver::Acp(_));
             return self.recover_dispatch(queued, uncertain);
         }
         if self.finish_queued_dispatch(queued).is_some() {

@@ -46,6 +46,10 @@ pub enum AgentCommand {
         #[command(subcommand)]
         command: crate::bots::BotCommand,
     },
+    /// The accounts of agent programs that the hub holds for its bots and sessions (list, rename,
+    /// default, remove).
+    #[command(subcommand)]
+    Account(crate::agent_accounts::AccountCommand),
     /// Workstreams of Code: one purpose over many threads (list, get, make, change, pause,
     /// resume, finish, delete, piece, decide).
     Stream {
@@ -190,9 +194,17 @@ impl AgentCommand {
             Self::Node(command) => command.run(invocation).await,
             Self::Remote { command } => command.run(invocation).await,
             Self::Bot { command } => command.run(invocation).await,
+            Self::Account(command) => command.run(invocation).await,
             Self::Stream { command } => command.run(invocation).await,
             Self::Runner(args) => args.run(invocation).await,
             Self::Terms(command) => command.run(invocation).await,
+            other => other.run_record(invocation).await,
+        }
+    }
+
+    /// Runs a command that reads or marks what the hub keeps of the agents of the computers.
+    async fn run_record(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
             Self::Usage(args) => args.run(invocation).await,
             Self::Sessions(args) => args.run(invocation).await,
             Self::Threads(args) => args.run(invocation).await,
@@ -202,6 +214,8 @@ impl AgentCommand {
             Self::MarkHubThread(args) => args.run(invocation).await,
             #[cfg(unix)]
             local => local.run_local(invocation).await,
+            #[cfg(not(unix))]
+            _ => unreachable!("the other commands are run by `run`"),
         }
     }
 
@@ -253,7 +267,7 @@ impl AgentCommand {
             Self::Wake(args) => listing::wake(args, invocation).await,
             Self::Listings => listing::listings(invocation).await,
             Self::Projects(args) => listing::projects(args, invocation).await,
-            _ => unreachable!("the other commands are run by `run`, `run_local` and `run_read`"),
+            _ => unreachable!("the other commands are run by the functions above"),
         }
     }
 }
