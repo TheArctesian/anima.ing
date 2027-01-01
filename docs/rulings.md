@@ -10953,6 +10953,18 @@ replacement server they sign in with the same passwords.
 It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
 choose on that server, a deployment, or a stable release.
 
+## R-1008 — The test of a start on one of two mirrored drives lands
+
+Operator, 2027-01-01, first-hand in the chat of the session of the server home. The session had asked: "Shall I start on stage 3, beginning
+with a plan and a test for two-drive protection?" The operator wrote: "yes". After the session pushed the test for testing only, the
+operator wrote: "then get it on dev"
+
+It decides: OS3-R41 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work and lands in `dev` after it passed: the VM test
+`twoDrives` and the start rule that only this test uses.
+
+It does not decide: a mirrored system drive in the product (Decision 13 stands), a start on one drive with no person there, a page that
+offers protection, a deployment, or a stable release.
+
 ## R-1004 — Daily restore points of Anima OS land
 
 Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R39 on the branch
@@ -11270,3 +11282,27 @@ needs `ANIMA_PUBLIC_CRATE`. Both new variables stay unset. This amends R-436 in 
 `ANIMA_PUBLIC_CRATE`. The rest of R-436 stays: nothing is published to crates.io now.
 
 It does not decide: to set `ANIMA_PUBLIC_CLI`, a release, the key of the tap, or a date for Homebrew or the crate.
+## R-1009 — Agent programs come from a checked copy of the ACP registry, GitHub Copilot first
+
+Operator, 2027-01-01, in chat, first-hand: "A". The question was: "do you approve the rules for new agent programs, and which program comes
+first?", with the options "A. Copilot first, then OpenCode (my recommendation)" and "B. OpenCode first".
+
+It decides OD-THR169 (option A) of [agent-threads.md](proposals/agent-threads.md):
+
+1. **The rules (THR-351 to THR-356).** The build holds a checked copy of the public ACP registry, and nothing runs straight from the network. A program
+   can be installed only with a driver entry, a dated terms row, a passed security review of its own and a pin.
+2. **The order.** GitHub Copilot is first and OpenCode is second. This changes the start of the order of BOT-043.
+3. **The tasks TH260 to TH262** can be built.
+
+It does not decide: a download of either program (the operator is asked for each one, with its name, source and size), a sign-in with a real account, a
+merge into `dev` or a release.
+## R-1010 — The API text for several cloud servers in one order and for one paste
+
+Operator, 2027-01-01, in chat. The session asked OD-CVM4 of [cloud-machines.md](proposals/cloud-machines.md): "Do you accept the new API
+text, so that this branch can go to dev?" The answer: "yes".
+
+- It accepts the K1 text of CVM-034 and CVM-036 (CON-001): the plan, the order and "Try again" of several servers, and the page, the
+  rights, the command and the one paste that connect an account. The text only adds. `contracts/schema.graphql` holds it, so the two
+  proposed files are deleted.
+- It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
+- It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.

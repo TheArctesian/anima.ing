@@ -24,7 +24,7 @@ mod vultr;
 pub use account::{Connected, ServerAccount, open};
 pub use call::{Answer, Call, Caller, Method, Unreachable};
 pub use error::ProviderError;
-pub use field::{Choice, Credentials, Field, FieldFault};
+pub use field::{Choice, Credentials, Field, FieldFault, Setup};
 pub use offer::{Image, Location, Offer, Price, ServerType, SshKey};
 pub use server::{FirstBoot, Followed, Order, Server, ServerState, Size, Started};
 

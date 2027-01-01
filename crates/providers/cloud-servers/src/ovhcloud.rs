@@ -47,9 +47,9 @@ pub const FIELDS: &[Field] = &[
     Field::secret(
         "application_key",
         "Application key",
-        "Make the three keys on the createToken page with these rights: GET /me, GET /cloud/project, and GET, POST and DELETE /cloud/project/*. Set the validity to Unlimited. For Canada the page is ca.api.ovh.com/createToken, for the United States api.us.ovhcloud.com/createToken.",
+        "Make the three keys on the createToken page with these rights: GET /me, GET /cloud/project, and GET, POST and DELETE /cloud/project/*. Set the validity to Unlimited. For Canada the page is auth.ca.ovhcloud.com/api/createToken, for the United States auth.us.ovhcloud.com/api/createToken.",
     )
-    .at("https://eu.api.ovh.com/createToken/?GET=/me&GET=/cloud/project&GET=/cloud/project/*&POST=/cloud/project/*&DELETE=/cloud/project/*"),
+    .at("https://auth.eu.ovhcloud.com/api/createToken?GET=/me&GET=/cloud/project&GET=/cloud/project/*&POST=/cloud/project/*&DELETE=/cloud/project/*"),
     Field::secret(
         "application_secret",
         "Application secret",

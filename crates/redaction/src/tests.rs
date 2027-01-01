@@ -69,6 +69,15 @@ fn red_002_a_provider_key_is_masked_with_no_word_before_it() {
 }
 
 #[test]
+fn red_002_what_a_vendor_leaves_of_a_key_is_masked_too() {
+    let said = "Incorrect API key provided: sk-proj-********************wxyz. You can find it.";
+    let kept = "Incorrect API key provided: [redacted]. You can find it.";
+    assert_eq!(redact_text(said), kept);
+    assert_eq!(redact_text("use sk-*** here"), "use [redacted] here");
+    assert_eq!(redact_text("the glob sk-** stays"), "the glob sk-** stays");
+}
+
+#[test]
 fn red_002_text_that_only_looks_like_a_provider_key_stays() {
     for text in [
         "sk-learn-is-a-fine-library-for-this",

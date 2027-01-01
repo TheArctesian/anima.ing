@@ -44,6 +44,20 @@ async fn cvm_030_an_account_is_checked_and_its_token_is_only_in_the_vault(pool: 
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn cvm_036_a_pasted_text_connects_and_a_text_with_no_token_names_the_field_only(
+    pool: PgPool,
+) {
+    let yard = Yard::new(&pool).await;
+    let empty = yard.paste("Copied to-the-clipboard").await;
+    assert_eq!(code(&empty), "VALIDATION", "{empty}");
+    assert!(!empty.to_string().contains("clipboard"), "{empty}");
+    let connected = yard.paste(&format!("API token\n{TOKEN}\n")).await;
+    let account = &connected["data"]["connectCloudAccount"];
+    assert_eq!(account["state"], "CONNECTED", "{connected}");
+    assert!(!written(&pool).await.contains(TOKEN));
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cvm_030_an_account_that_the_provider_refuses_says_so_until_new_credentials(pool: PgPool) {
     let yard = Yard::new(&pool).await;
     let account = yard.account().await;

@@ -419,6 +419,14 @@ counts as a top-level module, so `crates/hub/src/fleet/devices/store.rs` is in t
 Signals: `forbidden-edge`, `leaf-imports-domain`, `unlisted-module`, `foreign-store` (even on an allowed edge),
 `import-cycle`, `allow-list-cycle`. Changing the list is a contract change.
 
+## The copy of the ACP registry (THR-351 to THR-353)
+
+`bun run quality:agents` reads the public ACP registry and writes `crates/daemon-core/src/agents/acp-registry.json`. A
+person starts it, reads the difference and commits it. No gate and no program runs it, and nothing else reads the
+registry. The copy holds only words about each program: no command, argument, package or address of a download. One wrong entry (an
+unknown kind, an address that is not `https`, an identifier that is there twice) refuses the whole registry and writes
+nothing. An entry of the copy does not permit an install (THR-354), and a place that names programs to a person obeys BOT-044.
+
 ## Not handled by `imports`
 
 Inline `mod { }` blocks, bare relative `use store::x;`, macro-generated `use`, paths in strings,

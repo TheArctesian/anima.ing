@@ -61,6 +61,10 @@ impl CloudServers {
         server: &CloudServer,
         now: DateTime<Utc>,
     ) -> Result<bool, Error> {
+        // From here the hub never sends an order that waited.
+        if store::orders::take(&self.db, server.id, now).await? {
+            return Ok(false);
+        }
         let deleted = {
             let opened = self.opened(account).await?;
             let late = now - server.created_at > longest_unseen(account.provider);

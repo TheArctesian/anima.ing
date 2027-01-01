@@ -1,6 +1,8 @@
 //! The accounts of agent programs through K1 (THR-341 to THR-350, task TH255): who reads and who
 //! changes them, what a removal and a sign-out leave, and the account of a bot.
 
+mod keys;
+
 use serde_json::{Value, json};
 use sqlx::PgPool;
 

@@ -118,6 +118,7 @@ async fn thr_281_no_tool_answers_a_run_changes_who_may_ask_or_touches_a_sign_in(
         "removeHubAgentSignIn",
         "hubAgentSignIn",
         "replyHubAgentSignIn",
+        "addHubAgentAccountKey",
     ];
     session.call("anima_bot_list", json!({})).await;
     for seen in hub.seen() {
