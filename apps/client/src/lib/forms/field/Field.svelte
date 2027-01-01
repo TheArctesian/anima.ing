@@ -6,6 +6,7 @@
 
   interface Props {
     label: string;
+    fill?: boolean;
     layout?: 'stacked' | 'inline';
     /** It stays visible (UI-028). */
     constraint?: string;
@@ -15,12 +16,12 @@
     children: Snippet<[link: ControlLinks]>;
   }
 
-  const { label, layout = 'stacked', constraint, error, help, children }: Props = $props();
+  const { label, fill = false, layout = 'stacked', constraint, error, help, children }: Props = $props();
   const id = $props.id();
   const link = $derived(controlLinks(id, constraint !== undefined, error !== undefined && error !== ''));
 </script>
 
-<div class="field {layout}">
+<div class="field {layout}" class:fill>
   <div class="head">
     <label for={link.id}>{label}</label>
     {#if help}<HelpTip {label}>{@render help()}</HelpTip>{/if}
@@ -70,6 +71,15 @@
     display: grid;
     gap: var(--space-1);
     justify-items: start;
+  }
+
+  .fill,
+  .fill .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fill .body {
+    justify-items: stretch;
   }
 
   .constraint {

@@ -87,7 +87,7 @@ const logged = () => consoleSpies.flatMap((spy) => spy.mock.calls.flat().map(Str
 
 it('PRJ-039: the GitHub row says the hub keeps the key and offers the key-file way as the second action', async () => {
   await show();
-  expect(text()).toContain('Makes a GitHub App in your account; the hub keeps its key.');
+  expect(text()).toContain('You own the GitHub App. Your hub stores its key.');
   expect(button('Connect GitHub')).toBeDefined();
   await click('Use key file');
   expect(document.querySelector('[role="dialog"]')).not.toBeNull();
@@ -148,6 +148,12 @@ it('PRJ-039: text from GitHub is text only', async () => {
 
 it('PRJ-039: Continue in browser asks for a new link and Cancel cancels the attempt', async () => {
   await show(attempt({ phase: 'AT_GITHUB' }));
+  const help = document.querySelector('details');
+  expect(help?.open).toBe(false);
+  help?.querySelector('summary')?.click();
+  expect(help?.open).toBe(true);
+  expect(help?.textContent).toContain('If the name is taken, choose another and try again.');
+  expect(help?.textContent).toContain('GitHub may ask for your password.');
   await click('Continue in browser');
   expect(hub.sent).toEqual([{ operation: 'OpenGithubConnect', variables: { id: 'attempt-1' } }]);
   expect(opened).toEqual([hub.link]);

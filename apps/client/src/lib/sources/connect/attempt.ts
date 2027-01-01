@@ -41,7 +41,7 @@ export function signInLine(page: string): string {
 const GITHUB = 'https://github.com/';
 const TRY_AGAIN = 'Delete any new App on GitHub that starts with "anima-".';
 const AT_GITHUB =
-  'Waiting for you on GitHub. Press "Create GitHub App". If the name is taken, change it there and press again. GitHub may ask for your password first.';
+  'On GitHub, select “Create GitHub App”.';
 
 /** An address the client opens for GitHub, or null: anything not on github.com is never opened. */
 export function githubAddress(url: string | null): string | null {

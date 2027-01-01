@@ -68,6 +68,12 @@
   {#if canBrowse && signIn !== '' && (view.start || view.continueInBrowser)}
     <p class="line">{signIn}</p>
   {/if}
+  {#if store.attempt?.phase === 'AT_GITHUB' && canBrowse}
+    <details>
+      <summary>Having trouble?</summary>
+      <p class="line">If the name is taken, choose another and try again. GitHub may ask for your password.</p>
+    </details>
+  {/if}
   {#if pageUrl !== null && canBrowse}
     <p class="line">{TAB_BLOCKED}</p>
   {/if}
@@ -86,7 +92,7 @@
       <FormButton tone="primary" onclick={() => { openOnGithub(url); }}>Install on GitHub</FormButton>
     {/if}
     {#if view.continueInBrowser && canBrowse}
-      <FormButton busy={store.busy} onclick={() => void store.continueInBrowser(opener())}>Continue in browser</FormButton>
+      <FormButton tone="primary" icon="carbon:launch" busy={store.busy} onclick={() => void store.continueInBrowser(opener())}>Continue in browser</FormButton>
     {/if}
     {#if view.appSettingsUrl !== null}
       {@const url = view.appSettingsUrl}
@@ -95,7 +101,7 @@
     {#if view.cancel}
       <FormButton tone="ghost" onclick={() => void store.cancel()}>Cancel</FormButton>
     {/if}
-    <FormButton tone="ghost" icon="simple-icons:github" onclick={onKeyFile}>Use key file</FormButton>
+    <span class="alternate"><FormButton tone="ghost" icon="carbon:password" onclick={onKeyFile}>Use key file</FormButton></span>
   </div>
 </div>
 {/if}
@@ -107,7 +113,33 @@
     gap: var(--space-2);
   }
 
+  .connect:not(:first-child) {
+    margin-block-start: var(--space-3);
+  }
+
+  .line[role='status'] {
+    color: var(--text);
+    font-weight: var(--weight-medium);
+    font-size: inherit;
+  }
+
+  summary {
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  details[open] summary {
+    margin-block-end: var(--space-2);
+  }
+
+  .alternate {
+    margin-inline-start: auto;
+  }
+
   .actions {
+    align-items: center;
+    margin-block-start: var(--space-2);
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
