@@ -30,14 +30,16 @@ export function accountsHub(first: readonly AgentAccount[]) {
   };
   const give = <T,>(value: T) => Promise.resolve({ ok: true as const, value });
   const api: AccountsApi = {
-    list: () => give(held),
+    list: () => give([...held]),
     rename: (id, label) => { asked.push(['rename', id, label]); return give(put(id, { label })); },
     setDefault: (id) => { asked.push(['default', id]); held = held.map((each) => ({ ...each, isDefault: each.id === id })); return give(put(id, {})); },
     remove: (id) => { asked.push(['remove', id]); held = held.filter((each) => each.id !== id); return give(true); },
     copy: (program, device, target) => {
       asked.push(['copy', program, device, target]);
       const fresh = { state: 'NOT_USED', failure: null } as const;
-      return give(target.account === undefined ? add(anAccount({ ...fresh, id: 'new', program, kind: 'COMPUTER_COPY', deviceId: device, label: target.label ?? 'Account 1', isDefault: held.length === 0, addedAt: NOW.toISOString() })) : put(target.account, fresh));
+      if (target.account === undefined) add(anAccount({ ...fresh, id: 'new', program, kind: 'COMPUTER_COPY', deviceId: device, label: target.label ?? 'Account 1', isDefault: held.length === 0, addedAt: NOW.toISOString() }));
+      else put(target.account, fresh);
+      return give({ copiedAt: NOW.toISOString() });
     },
     signIn: (target) => ({
       start: (program, sink) => { asked.push(['sign-in', program, target]); sink.next({ session: 's', state: 'STARTING', url: null, code: null, expiresAt: NOW.toISOString() }); return () => undefined; },

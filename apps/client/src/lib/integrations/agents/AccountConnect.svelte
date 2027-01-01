@@ -10,7 +10,8 @@
   import PanelSummary from '$lib/forms/disclosure/PanelSummary.svelte';
   import type { LinkOpening } from '$lib/sources/connect/browser';
   import { freeLabel } from './account';
-  import type { AgentAccounts, Target } from './accounts.svelte';
+  import type { AgentAccounts } from './accounts.svelte';
+  import type { Target } from './api';
   import KeyForm from './KeyForm.svelte';
 
   interface Props {
