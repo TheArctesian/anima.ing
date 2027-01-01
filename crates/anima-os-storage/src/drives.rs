@@ -86,6 +86,10 @@ struct Drive {
     wear_percent: Option<u64>,
     errors: Option<Errors>,
     last_test: Option<LastTest>,
+    /// Of a missing drive: it held one of the two copies of the system. A missing data volume has
+    /// the same role and not this.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    of_system: bool,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]

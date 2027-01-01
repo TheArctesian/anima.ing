@@ -31,6 +31,7 @@ fn a_recorded_drive_that_is_gone_is_listed_as_missing_under_the_same_name() {
         (Role::Missing, Health::Missing)
     );
     assert_eq!(gone.drives[0].id, connected.drives[0].id);
+    assert!(!gone.drives[0].of_system);
 }
 
 #[test]
@@ -84,6 +85,7 @@ fn a_member_that_went_away_while_mounted_is_missing_though_its_path_stays() {
         assert_eq!(reading.protection.can_lose, 0);
         let last = reading.drives.last().expect("a drive");
         assert_eq!((last.role, last.health), (Role::Missing, Health::Missing));
+        assert!(last.of_system);
     }
 }
 

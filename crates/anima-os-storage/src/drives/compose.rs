@@ -49,7 +49,7 @@ pub fn reading(
         ))
     }));
     drives.extend(place.absent_members().map(|(filesystem, member)| {
-        match place.name_of_missing(filesystem) {
+        let named = match place.name_of_missing(filesystem) {
             Some(known) => Drive {
                 model: known.model.clone(),
                 serial: known.serial.clone(),
@@ -60,6 +60,10 @@ pub fn reading(
                 ))
             },
             None => missing(identifier(None, &filesystem.uuid, Some(member))),
+        };
+        Drive {
+            of_system: filesystem.role == Role::System,
+            ..named
         }
     }));
     DriveReport {
@@ -118,6 +122,7 @@ fn missing(id: String) -> Drive {
         wear_percent: None,
         errors: None,
         last_test: None,
+        of_system: false,
     }
 }
 
