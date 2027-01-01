@@ -19,6 +19,11 @@ const Copy = graphql(`
     copyAgentSignInToHub(program: $program, device: $device, account: $account, label: $label) { copiedAt }
   }
 `);
+const AddKey = graphql(`
+  mutation CodeHubAccountKey($program: String!, $key: String!, $account: ID, $label: String) {
+    addHubAgentAccountKey(program: $program, key: $key, account: $account, label: $label) { id }
+  }
+`);
 const SignIn = graphql(`
   subscription CodeHubAccountSignIn($program: AgentThreadLaunchProgram!, $account: ID, $label: String) {
     hubAgentSignIn(program: $program, account: $account, label: $label) { session state url code expiresAt }
@@ -47,6 +52,8 @@ export function accountsApi(hub: Pick<Hub, 'request' | 'subscribe'>) {
     remove: async (id: string) => pick(await hub.request(Remove, { id }), 'removeHubAgentAccount'),
     test: async (id: string) => pick(await hub.request(Test, { id }), 'testHubAgentAccount'),
     copy: async (program: AgentThreadLaunchProgram, device: string, target: Target) => pick(await hub.request(Copy, { program, device, ...target }), 'copyAgentSignInToHub'),
+    /** The hub seals the key and never gives it back. It does not test it (THR-344). */
+    saveKey: async (program: AgentThreadLaunchProgram, key: string, target: Target) => pick(await hub.request(AddKey, { program, key, ...target }), 'addHubAgentAccountKey'),
     signIn: (target: Target) => ({
       start: (program: AgentThreadLaunchProgram, sink: Sink<HubSignInStep>) =>
         hub.subscribe(SignIn, { program, ...target }, { next: (step) => sink.next(step.hubAgentSignIn), error: sink.error, complete: sink.complete }, { retry: false }),
@@ -54,3 +61,5 @@ export function accountsApi(hub: Pick<Hub, 'request' | 'subscribe'>) {
     }),
   };
 }
+
+export type AccountsApi = ReturnType<typeof accountsApi>;

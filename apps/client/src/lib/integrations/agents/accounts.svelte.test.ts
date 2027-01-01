@@ -5,9 +5,10 @@ import { botsApi } from '$lib/code/bots/api';
 import { BotsState } from '$lib/code/bots/bots.svelte';
 import { useScreen } from '$lib/code/screen.fixture';
 import type { AgentAccount } from './account';
-import { AgentAccounts, type AccountsApi } from './accounts.svelte';
+import { AgentAccounts } from './accounts.svelte';
 import { accountsHub, anAccount, COPY, KEY, NODES, NOW } from './accounts.fixture';
 import AccountsPart from './AccountsPart.svelte';
+import type { AccountsApi } from './api';
 
 const mocks = vi.hoisted(() => ({ hub: { request: () => Promise.resolve({ ok: false, error: { code: 'INTERNAL', message: 'Not asked for.' } }) } }));
 vi.mock('$lib/hub/context', () => ({ useHub: () => mocks.hub }));
@@ -123,8 +124,8 @@ it('THR-344: a pasted key is saved at once and leaves the page; other text waits
 });
 
 it('THR-348: a new key keeps the account, and a refusal stays beside the field', async () => {
-  const save = vi.fn<NonNullable<AccountsApi['key']>['save']>(() => Promise.resolve({ ok: false as const, error: { code: 'VALIDATION' as const, message: 'This is not a key.', fields: [] } }));
-  await open([KEY], { key: { programs: ['codex'], save } });
+  const save = vi.fn<AccountsApi['saveKey']>(() => Promise.resolve({ ok: false as const, error: { code: 'VALIDATION' as const, message: 'This is not a key.', fields: [] } }));
+  await open([KEY], { saveKey: save });
   await choose('Change the key');
   expect(document.activeElement).toBe(document.querySelector('form input'));
   await type(A_KEY);
@@ -151,13 +152,8 @@ it('THR-342: with no default the page says how to choose one', async () => {
   await open([KEY]);
   expect(text()).toContain('No account is the default');
   await choose('Make default');
+  expect(text(), 'a key costs money for each request').toContain('OpenAI bills each request.');
   await press('Make default', document.querySelector('[role="dialog"], [role="alertdialog"]') ?? document.body);
   await settled();
   expect(text()).not.toContain('No account is the default');
-});
-
-it('IT-10: a hub that takes no key shows no way to give one', async () => {
-  await open([], { key: null });
-  expect(text()).toContain('Copy from a computer');
-  expect(text()).not.toContain('Use an API key');
 });

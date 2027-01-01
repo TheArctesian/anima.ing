@@ -4,7 +4,6 @@ import { actionsOf, freeLabel, isKeyOf, labelFault, removalWords, stateWords, su
 import { anAccount, COPY, KEY, NODES, NOW } from './accounts.fixture';
 
 const TOLD = { nodes: NODES, vendor: 'OpenAI', now: NOW };
-const every = (): boolean => true;
 
 it('THR-345: the state says what the last use showed, and why an account needs a new sign-in', () => {
   const words = (change: Parameters<typeof anAccount>[0]) => stateWords(anAccount(change), TOLD);
@@ -37,12 +36,7 @@ it.each([
   ['a copy whose computer signed out has nothing to copy', { ...COPY, failure: 'COMPUTER_SIGNED_OUT' as const }, 'sign-in', ['default', 'rename', 'remove']],
   ['a refused key is changed, never signed in', { ...KEY, state: 'NEEDS_SIGN_IN' as const }, 'key', ['default', 'rename', 'remove']],
 ])('THR-348: %s', (_, account, main, more) => {
-  expect(actionsOf(account, every)).toEqual({ main, more });
-});
-
-it('IT-10: an action that the hub does not have does not show', () => {
-  expect(actionsOf(anAccount(), (action) => action !== 'test')).toEqual({ main: 'sign-in', more: ['rename', 'remove'] });
-  expect(actionsOf(KEY, (action) => action !== 'test' && action !== 'key')).toEqual({ main: 'default', more: ['rename', 'remove'] });
+  expect(actionsOf(account)).toEqual({ main, more });
 });
 
 it('THR-341: a new account gets a free name of at most 40 characters', () => {
