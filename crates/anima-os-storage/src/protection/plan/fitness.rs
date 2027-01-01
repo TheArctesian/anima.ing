@@ -7,7 +7,12 @@ use anima_os_disks::{
 };
 
 use super::{
-    super::{filesystem, record::Kind, refusal::Refusal},
+    super::{
+        filesystem,
+        new_drive::{self, State},
+        record::Kind,
+        refusal::Refusal,
+    },
     Facts,
 };
 use crate::drives;
@@ -18,6 +23,10 @@ const DATA: Refusal = Refusal::new("data-volume", "This drive is a data volume o
 const POOL: Refusal = Refusal::new(
     "pool-member",
     "This drive belongs to a set of drives (LVM, RAID or ZFS). Remove it from that set first.",
+);
+const OTHER_PAIR: Refusal = Refusal::new(
+    "other-server-pair",
+    "This drive is one of two system drives of another Anima OS installation. Erasing it can destroy the files of that one. When nobody needs them any more, empty this drive on another computer first.",
 );
 const FAILING: Refusal = Refusal::new(
     "drive-failing",
@@ -62,11 +71,17 @@ fn suitable(kind: Kind, wanted: &Disk, facts: &Facts) -> Result<(), Refusal> {
         return Err(FAILING);
     }
     // The drive that comes back to its place still has the filesystem of the running system.
-    let rest = (kind == Kind::Replace)
+    let rest = (kind == Kind::Replace || left_by_a_job(wanted, facts))
         .then(|| erasable::beside_old_copy(wanted, &facts.disks, &facts.filesystem.running()))
         .flatten();
     let wanted = rest.as_ref().unwrap_or(wanted);
-    if erasable::in_a_set(wanted) || !wanted.linked.is_empty() {
+    if erasable::in_a_set(wanted) {
+        return Err(POOL);
+    }
+    if is_of_another_pair(wanted, facts) {
+        return Err(OTHER_PAIR);
+    }
+    if !wanted.linked.is_empty() || erasable::shares_a_pool(wanted, &facts.expected) {
         return Err(POOL);
     }
     match wanted.verdict() {
@@ -76,6 +91,29 @@ fn suitable(kind: Kind, wanted: &Disk, facts: &Facts) -> Result<(), Refusal> {
         Verdict::NeedsRelease(_) => Err(IN_USE),
         Verdict::Excluded(_) => Err(UNSUITABLE),
     }
+}
+
+/// The last job failed after it had begun to fill this drive, and nobody used the drive since.
+fn left_by_a_job(wanted: &Disk, facts: &Facts) -> bool {
+    facts.unfinished.as_ref().is_some_and(|change| {
+        change.target.state(&change.layout, wanted) == State::Ours
+            && new_drive::untouched(change, wanted, facts.filesystem.uuid, false)
+    })
+}
+
+fn is_of_another_pair(disk: &Disk, facts: &Facts) -> bool {
+    let several = facts
+        .expected
+        .get(&disk.path)
+        .is_some_and(|&count| count > 1);
+    (several
+        && disk.fstype.as_deref() == Some("btrfs")
+        && disk.label.as_deref() == Some("ANIMA_OS")
+        && !drives::holds(disk, &facts.filesystem.uuid.to_string()))
+        || disk
+            .children()
+            .iter()
+            .any(|child| is_of_another_pair(child, facts))
 }
 
 /// The new drive gets the number of the missing one, and an old copy has that number too. The next

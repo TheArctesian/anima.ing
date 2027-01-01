@@ -8,6 +8,7 @@ const ALONE: Seen = Seen {
     balance: Balance::None,
     replace: Replace::Never,
     mirrored: false,
+    no_loader_word: false,
 };
 const DEGRADED: Seen = Seen {
     members: 2,
@@ -53,6 +54,26 @@ fn turning_on_goes_through_every_step_in_order() {
     ] {
         assert_eq!(next(Kind::Protect, phase, &seen), step, "{phase:?}");
     }
+}
+
+#[test]
+fn no_second_drive_joins_when_the_next_start_would_stop() {
+    for target in [State::Before, State::Ours, State::Absent] {
+        let seen = Seen {
+            target,
+            no_loader_word: true,
+            ..ALONE
+        };
+        for phase in [Phase::Marking, Phase::Erasing, Phase::Joining] {
+            let step = next(Kind::Protect, phase, &seen);
+            assert_eq!(step, Step::Fail(Problem::NoLoaderWord), "{phase:?}");
+        }
+    }
+    let repair = Seen {
+        no_loader_word: true,
+        ..DEGRADED
+    };
+    assert_eq!(next(Kind::Replace, Phase::Marking, &repair), Step::Mark);
 }
 
 #[test]

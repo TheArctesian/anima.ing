@@ -7,14 +7,14 @@ pub mod survey;
 mod tests;
 pub mod token;
 
-use anima_os_disks::{condition::Health, disks::Disk};
+use anima_os_disks::{condition::Health, disks::Disk, release::erasable::Expected};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::{
     filesystem::{self, Filesystem, Member},
     new_drive::{self, Target},
-    record::{Kind, Recorded},
+    record::{Change, Kind, Recorded},
     refusal::Refusal,
     reports::Chunks,
     start::Start,
@@ -35,6 +35,12 @@ pub struct Facts {
     pub wanted: Health,
     pub in_use: Health,
     pub recorded: Vec<Recorded>,
+    /// The loader did not say from which drive this start came.
+    pub no_loader_word: bool,
+    /// The drives that each Btrfs filesystem on the wanted drive was made of.
+    pub expected: Expected,
+    /// What the last job did to its new drive, when it failed.
+    pub unfinished: Option<Change>,
 }
 
 /// What the plan depends on. An equal one must be made again directly before the job starts.
@@ -92,6 +98,10 @@ const NO_RULE: Refusal = Refusal::new(
     "no-start-rule",
     "This system cannot start from two drives yet. Update it and restart first.",
 );
+const NO_LOADER_WORD: Refusal = Refusal::new(
+    "no-loader-word",
+    "This computer does not tell the system from which drive it started, so it could not start with two drives.",
+);
 const ALREADY: Refusal = Refusal::new("already-two-drives", "The system already uses two drives.");
 const NOT_TWO: Refusal = Refusal::new(
     "one-drive",
@@ -106,6 +116,9 @@ const TOO_SMALL: Refusal = Refusal::new("too-small", "This drive is too small.")
 
 pub fn draft(kind: Kind, id: &str, facts: &Facts) -> Result<Draft, Refusal> {
     let source = source(kind, facts)?;
+    if kind == Kind::Protect && facts.no_loader_word {
+        return Err(NO_LOADER_WORD);
+    }
     let wanted = wanted(id, facts)?;
     fitness::check(kind, wanted, facts)?;
     if kind == Kind::Protect && facts.in_use == Health::Replace {
@@ -133,7 +146,7 @@ pub fn draft(kind: Kind, id: &str, facts: &Facts) -> Result<Draft, Refusal> {
             boot_label: boot_label(source, &facts.disks)?,
         },
         system_mib,
-        warnings: warnings(holds, facts, &room),
+        warnings: warnings(holds, wanted, facts, &room),
         room,
         holds,
     })
@@ -209,7 +222,7 @@ fn holds(wanted: &Disk, facts: &Facts) -> Holds {
     }
 }
 
-fn warnings(holds: Holds, facts: &Facts, room: &Pair) -> Vec<&'static str> {
+fn warnings(holds: Holds, wanted: &Disk, facts: &Facts, room: &Pair) -> Vec<&'static str> {
     let health = facts.wanted;
     let mut found = Vec::new();
     if matches!(facts.in_use, Health::Replace | Health::Watch) {
@@ -218,6 +231,9 @@ fn warnings(holds: Holds, facts: &Facts, room: &Pair) -> Vec<&'static str> {
     // The old copy can be the only good one of a file that the drive in use cannot read any more.
     if holds == Holds::OldCopy {
         found.push("another-drive-is-safer");
+        if has_more_than_a_copy(wanted, facts) {
+            found.push("more-than-a-copy");
+        }
     }
     if holds == Holds::AnotherInstallation {
         found.push("another-installation");
@@ -232,6 +248,16 @@ fn warnings(holds: Holds, facts: &Facts, room: &Pair) -> Vec<&'static str> {
         found.push("space-unused");
     }
     found
+}
+
+/// Besides the two partitions of the old copy, somebody put others on the drive.
+fn has_more_than_a_copy(wanted: &Disk, facts: &Facts) -> bool {
+    let system = facts.filesystem.uuid.to_string();
+    let boot = boot_partition(wanted).map(|part| &part.path);
+    wanted
+        .children()
+        .iter()
+        .any(|part| !drives::holds(part, &system) && Some(&part.path) != boot)
 }
 
 /// The two boot partitions must never have the same label.

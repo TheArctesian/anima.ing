@@ -6,7 +6,8 @@ use anima_os_disks::{
     command::{self, running},
     disks::{self, Disk},
     hold::Hold,
-    wipe::{self, Confirmed},
+    release::erasable::Running,
+    wipe,
 };
 use uuid::Uuid;
 
@@ -61,36 +62,33 @@ pub fn prepare(change: &Change, filesystem: Uuid) -> Result<()> {
     Ok(hold.verify()?)
 }
 
-/// Look at the held drive once more. Only a repair may erase an old copy of the system, and each
-/// job what it put on the drive itself.
+/// Look at the held drive once more, and read what the system uses now. An old copy on the drive is
+/// one that the plan allowed: with any other contents than then, the drive is not the confirmed one.
 fn confirmed(
     change: &Change,
     filesystem: Uuid,
     live: &Disk,
     listed: &[Disk],
-) -> anima_os_disks::Result<Confirmed> {
-    let old_copy = match change.target.state(&change.layout, live) {
-        State::Before => change.replaces.is_some(),
-        State::Ours if new_drive::untouched(change, live, filesystem, false) => true,
-        State::Ours | State::Absent | State::Foreign => return Ok(Confirmed::No),
+) -> anima_os_disks::Result<Option<Running>> {
+    let known = match change.target.state(&change.layout, live) {
+        State::Before => true,
+        State::Ours => new_drive::untouched(change, live, filesystem, false),
+        State::Absent | State::Foreign => false,
     };
-    if !old_copy {
-        return Ok(Confirmed::Yes);
+    if !known {
+        return Ok(None);
     }
     let now = Filesystem::read(listed).map_err(|_| UNREADABLE)?;
-    Ok(if now.uuid == filesystem {
-        Confirmed::OldCopyOf(now.running())
-    } else {
-        Confirmed::No
-    })
+    Ok((now.uuid == filesystem).then(|| now.running()))
 }
 
 /// Write the new partition table. Udev and others look at an erased drive at once, and the kernel
 /// then calls it in use, so this waits and tries again. Each try is for the same held drive.
 fn write_table(change: &Change, disk: &Disk, hold: &Hold) -> Result<()> {
     // The drive has nothing to wipe any more, and `sfdisk` must not decide about that itself.
-    // `--lock` keeps udev away meanwhile.
-    let quiet = ["--quiet", "--lock", "--wipe", "never"];
+    // `--lock` keeps udev away meanwhile. It does not wait for another program that has the drive,
+    // because nothing would end that wait.
+    let quiet = ["--quiet", "--lock=nonblock", "--wipe", "never"];
     let arguments = [
         quiet.as_slice(),
         &["--wipe-partitions", "never", &disk.path],

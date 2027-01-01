@@ -11,6 +11,7 @@ use super::super::{
     filesystem::{self, Filesystem},
     new_drive::{self, State},
     record::{Change, Operation, Phase},
+    start,
 };
 use crate::{Error, Result};
 
@@ -115,5 +116,6 @@ fn once(operation: &Operation) -> Result<Seen> {
         balance: filesystem::balance()?,
         replace: filesystem::replace()?,
         mirrored: filesystem::chunks()?.mirrored,
+        no_loader_word: start::no_loader_word(),
     })
 }

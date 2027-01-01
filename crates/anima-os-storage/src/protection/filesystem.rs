@@ -1,5 +1,9 @@
 //! The members of the system filesystem as the kernel uses them now.
-use std::{fs, path::PathBuf, time::Duration};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use anima_os_disks::{disks::Disk, release::erasable::Running};
 use uuid::Uuid;
@@ -39,10 +43,10 @@ impl Filesystem {
         let members = listed
             .into_iter()
             .map(|member| {
-                let used = used(uuid, member.devid);
-                Member::of(member, disks, used)
+                let used = used(uuid, member.devid)?;
+                Ok(Member::of(member, disks, used))
             })
-            .collect();
+            .collect::<Result<_>>()?;
         Ok(Self { uuid, members })
     }
 
@@ -98,12 +102,19 @@ impl Member {
 }
 
 /// Whether the kernel uses this member, from what Btrfs documents in `/sys/fs/btrfs`.
-pub fn used(uuid: Uuid, devid: u64) -> bool {
+fn used(uuid: Uuid, devid: u64) -> Result<bool> {
     let folder = PathBuf::from(format!("/sys/fs/btrfs/{uuid}/devinfo/{devid}"));
-    let says = |name: &str, value: &str| {
-        fs::read_to_string(folder.join(name)).is_ok_and(|text| text.trim() == value)
-    };
-    says("missing", "0") && says("writeable", "1")
+    Ok(says(&folder, "missing", "0")? && says(&folder, "writeable", "1")?)
+}
+
+/// A file that is not there says nothing. One that cannot be read must not pass for a drive that is
+/// not in use.
+fn says(folder: &Path, name: &str, value: &str) -> Result<bool> {
+    match fs::read_to_string(folder.join(name)) {
+        Ok(text) => Ok(text.trim() == value),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error.into()),
+    }
 }
 
 const UNREADABLE: Error = Error::Refused("The members of the system filesystem cannot be read.");
@@ -160,6 +171,18 @@ mod tests {
         assert!(!Member::of(here.clone(), std::slice::from_ref(&disk), false).working);
         assert!(!Member::of(here, &[], true).working);
         assert!(!Member::of(listed(None), &[disk], true).working);
+    }
+
+    #[test]
+    fn a_member_that_cannot_be_read_is_an_error_and_not_an_unused_drive() {
+        let folder = std::env::temp_dir().join(format!("anima-devinfo-{}", std::process::id()));
+        fs::create_dir_all(folder.join("writeable")).expect("a folder in the place of the file");
+        fs::write(folder.join("missing"), "0\n").expect("a file");
+        assert!(says(&folder, "missing", "0").expect("an answer"));
+        assert!(!says(&folder, "missing", "1").expect("an answer"));
+        assert!(!says(&folder, "absent", "0").expect("no file"));
+        assert!(says(&folder, "writeable", "1").is_err());
+        fs::remove_dir_all(&folder).expect("an empty folder");
     }
 
     #[test]

@@ -1,8 +1,11 @@
 //! Whether one drive may be erased beside a running system. An old copy of that system shares the
 //! identity of its filesystem, so the ordinary rules take it for a part of the running one.
 use super::{Disk, Verdict, annotate, paths};
-use crate::unfinished;
-use std::collections::HashSet;
+use crate::{command, unfinished};
+use std::{
+    collections::{BTreeMap, HashSet},
+    time::Duration,
+};
 use uuid::Uuid;
 
 /// The filesystem of the running system, and the partitions that it uses now. One that is being
@@ -13,9 +16,57 @@ pub struct Running {
     pub in_use: Vec<String>,
 }
 
+/// How many drives each Btrfs filesystem on one disk was made of, by the path that holds it. One
+/// that could not be read is absent.
+pub type Expected = BTreeMap<String, u64>;
+
+const READ_LIMIT: Duration = Duration::from_secs(30);
+
+fn is_btrfs(node: &Disk) -> bool {
+    node.fstype.as_deref() == Some("btrfs")
+}
+
+/// Read it from the superblocks. Only connected members of a pool link drives, so nothing else
+/// tells of a partner that is not here.
+#[must_use]
+pub fn expected(disk: &Disk) -> Expected {
+    let mut found = Expected::new();
+    for child in disk.children() {
+        found.extend(expected(child));
+    }
+    if is_btrfs(disk)
+        && let Ok((0, bytes)) = command::observe(
+            "btrfs",
+            &["inspect-internal", "dump-super", &disk.path],
+            READ_LIMIT,
+        )
+        && let Some(count) = count_of_members(&String::from_utf8_lossy(&bytes))
+    {
+        found.insert(disk.path.clone(), count);
+    }
+    found
+}
+
+fn count_of_members(text: &str) -> Option<u64> {
+    text.lines().find_map(|line| {
+        let mut words = line.split_whitespace();
+        (words.next() == Some("num_devices")).then(|| words.next()?.parse().ok())?
+    })
+}
+
+/// A Btrfs filesystem on the disk has, or can have, a part on another one.
+#[must_use]
+pub fn shares_a_pool(disk: &Disk, expected: &Expected) -> bool {
+    (is_btrfs(disk) && expected.get(&disk.path) != Some(&1))
+        || disk
+            .children()
+            .iter()
+            .any(|child| shares_a_pool(child, expected))
+}
+
 impl Running {
     fn is_copy(&self, node: &Disk) -> bool {
-        node.fstype.as_deref() == Some("btrfs")
+        is_btrfs(node)
             && node.uuid.as_deref().and_then(|id| Uuid::parse_str(id).ok()) == Some(self.filesystem)
     }
 
@@ -76,13 +127,13 @@ fn judged(disk: Disk, disks: &[Disk]) -> Option<Disk> {
 }
 
 /// The last look before an erase: nothing uses the disk and no other disk needs it.
-pub(crate) fn free(disk: &Disk, disks: &[Disk], running: Option<&Running>) -> bool {
-    running
-        .and_then(|running| beside_old_copy(disk, disks, running))
+pub(crate) fn free(disk: &Disk, disks: &[Disk], running: &Running, expected: &Expected) -> bool {
+    beside_old_copy(disk, disks, running)
         .or_else(|| judged(disk.clone(), disks))
         .is_some_and(|disk| {
             disk.linked.is_empty()
                 && !in_a_set(&disk)
+                && !shares_a_pool(&disk, expected)
                 && match disk.verdict() {
                     Verdict::Ready => true,
                     Verdict::NeedsRelease(_) => unfinished::detected(&disk),
@@ -104,7 +155,7 @@ pub fn in_a_set(disk: &Disk) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Disk, Running, free};
+    use super::{Disk, Expected, Running, count_of_members, free};
     use serde_json::{Value, json};
 
     const SYSTEM: &str = "11111111-1111-4111-8111-111111111111";
@@ -130,9 +181,14 @@ mod tests {
             filesystem: SYSTEM.parse().expect("a UUID"),
             in_use: in_use.iter().map(|&path| path.to_owned()).collect(),
         };
-        // Without the running system to compare with, the same drive is never free.
-        assert!(!free(&disks[1], &disks, None));
-        free(&disks[1], &disks, Some(&running))
+        // To a system with another filesystem, the same drive is never free.
+        let other = Running {
+            filesystem: uuid::Uuid::nil(),
+            ..running.clone()
+        };
+        let expected = Expected::from([("/dev/vdb2".into(), 2), ("/dev/vdb3".into(), 1)]);
+        assert!(!free(&disks[1], &disks, &other, &expected));
+        free(&disks[1], &disks, &running, &expected)
     }
 
     #[test]
@@ -190,6 +246,38 @@ mod tests {
         assert!(second_is_free(disks, &["/dev/vda2"]));
         let blank = json!({"path": "/dev/vdb", "type": "disk", "size": 40_u64 << 30});
         let blank: Disk = serde_json::from_value(blank).expect("a blank drive");
-        assert!(free(&blank, std::slice::from_ref(&blank), None));
+        let running = Running {
+            filesystem: SYSTEM.parse().expect("a UUID"),
+            in_use: vec!["/dev/vda2".into()],
+        };
+        let none = Expected::new();
+        assert!(free(&blank, std::slice::from_ref(&blank), &running, &none));
+    }
+
+    #[test]
+    fn a_pool_whose_other_drives_are_absent_is_not_free() {
+        let other = "22222222-2222-4222-8222-222222222222";
+        let pool = json!({"path": "/dev/vdb", "type": "disk", "size": 40_u64 << 30,
+            "fstype": "btrfs", "uuid": other});
+        let disks: Vec<Disk> =
+            serde_json::from_value(json!([installed("/dev/vda", Some("/persist")), pool]))
+                .expect("the drives");
+        let running = Running {
+            filesystem: SYSTEM.parse().expect("a UUID"),
+            in_use: vec!["/dev/vda2".into()],
+        };
+        let is_free = |expected: &Expected| free(&disks[1], &disks, &running, expected);
+        assert!(is_free(&Expected::from([("/dev/vdb".into(), 1)])));
+        assert!(!is_free(&Expected::from([("/dev/vdb".into(), 2)])));
+        assert!(!is_free(&Expected::new()), "the superblock was not read");
+    }
+
+    #[test]
+    fn the_superblock_says_how_many_drives_there_are() {
+        let text = "superblock: bytenr=65536, device=/dev/vdb\nbytes_used\t\t147456\nsectorsize\t\t4096\nnum_devices\t\t2\ndev_item.devid\t\t1\n";
+        assert_eq!(count_of_members(text), Some(2));
+        for damaged in ["", "num_devices", "num_devices\t\tx"] {
+            assert_eq!(count_of_members(damaged), None);
+        }
     }
 }

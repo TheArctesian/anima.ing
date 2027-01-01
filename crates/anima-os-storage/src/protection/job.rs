@@ -18,7 +18,7 @@ use anima_os_disks::command;
 
 use super::{
     compare::{self, Copies},
-    decision::{Step, next},
+    decision::{Problem, Step, next},
     record::{self, Operation, Phase},
     refusal::{Error, Refusal, Result},
     start::{self, Start},
@@ -130,7 +130,8 @@ fn carry_out(operation: &mut Operation) -> Result<()> {
         let seen = observe::seen(operation)?;
         let step = next(operation.kind, operation.phase, &seen);
         if let Step::Fail(problem) = step {
-            if Instant::now() >= patience {
+            // Time can bring a drive back, and not a word of the loader.
+            if problem == Problem::NoLoaderWord || Instant::now() >= patience {
                 return Err(failure::of_problem(problem).into());
             }
             thread::sleep(PAUSE);

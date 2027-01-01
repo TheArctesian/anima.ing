@@ -26,6 +26,10 @@ pub const MARK: Refusal = Refusal::new(
     "boot-partition",
     "The boot partition of a system drive cannot be written. Check that drive.",
 );
+const NO_LOADER_WORD: Refusal = Refusal::new(
+    "no-loader-word",
+    "This computer does not tell the system from which drive it started, so it could not start with two drives. The server goes on with one drive.",
+);
 const ABSENT: Refusal = Refusal::new(
     "new-drive-absent",
     "The new drive is not connected. The server works on the other drive. Connect it, then make a new plan.",
@@ -70,6 +74,7 @@ impl Refusal {
 
 pub fn of_problem(problem: Problem) -> Refusal {
     match problem {
+        Problem::NoLoaderWord => NO_LOADER_WORD,
         Problem::TargetAbsent => ABSENT,
         Problem::TargetChanged => CHANGED,
         Problem::TargetLost => TARGET_LOST,
@@ -116,6 +121,7 @@ mod tests {
     fn no_message_has_a_command_or_the_name_of_a_program() {
         let messages = [
             NOT_STARTED,
+            NO_LOADER_WORD,
             DAMAGED,
             CHECK_UNFINISHED,
             BOOT_COPY,

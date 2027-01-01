@@ -12,6 +12,10 @@ code, answer = plan(guest, "protect", "ONE")
 assert code == 3 and answer["refused"] == "system-drive", answer
 code, answer = plan(guest, "replace", "TWO")
 assert code == 3 and answer["refused"] == "one-drive", answer
+guest.succeed("touch /run/anima-drives/no-loader")
+code, answer = plan(guest, "protect", "TWO")
+assert code == 3 and answer["refused"] == "no-loader-word", answer
+guest.succeed("rm /run/anima-drives/no-loader")
 code, shown = plan(guest, "protect", "TWO")
 assert code == 0 and shown["erase"][0]["holds"] == "nothing", shown
 code, answer = program(guest, "protect apply", confirm(shown, "ONE"))
@@ -32,19 +36,24 @@ lone = disks["ONE"]
 passed("a wrong serial number, a used plan and an old plan are refused, and no byte changes on the drive")
 
 # A plan does not fit a drive that changed after it.
-guest, disks = boot("changed", ONE=lone, TWO=blank)
+guest, disks = boot("changed", ONE=lone, TWO=blank, THREE=blank)
 up(guest)
 _, shown = plan(guest, "protect", "TWO")
 guest.succeed("mkfs.btrfs -q -L mine /dev/disk/by-id/virtio-TWO && udevadm settle")
 code, answer = program(guest, "protect apply", confirm(shown))
 assert code == 5 and answer["refused"] == "plan-changed", answer
 guest.succeed("btrfs filesystem show mine")
+# Two drives of a pool of somebody. The next computer gets one of them.
+guest.succeed("mkfs.btrfs -q -f -L pool -d raid1 -m raid1 /dev/disk/by-id/virtio-THREE /dev/disk/by-id/virtio-TWO && sync")
+half = disks["THREE"]
 power_cut(guest)
 passed("a drive that got something new after the plan is not erased")
 
 # Turn on, with files, and with a third drive that nobody chose.
-guest, disks = boot("turn-on", ONE=lone, TWO=blank, THREE=blank)
+guest, disks = boot("turn-on", ONE=lone, TWO=blank, THREE=half)
 up(guest)
+code, answer = plan(guest, "protect", "THREE")
+assert code == 3 and answer["refused"] == "pool-member", "the other drive of that pool is absent"
 guest.succeed("test -e /boot/loader/entries/anima-b.conf")
 begin(guest, "protect", "TWO")
 guest.wait_until_succeeds(in_phase("balancing"), timeout=120)
@@ -59,7 +68,7 @@ unchanged(disks["THREE"])
 pair = {"ONE": disks["ONE"], "TWO": disks["TWO"]}
 starts_alone("turned-on-two", "TWO", pair["TWO"], *FILES, "during")
 starts_alone("turned-on-one", "ONE", pair["ONE"], *FILES, "during")
-passed("protection turns on with files present, either drive starts alone, and a third drive is not touched")
+passed("protection turns on with files present, either drive starts alone, and a third drive, half of a pool, is refused and not touched")
 
 # The next start needs no comparison after a clean stop.
 guest, disks = boot("clean", **pair)

@@ -8,6 +8,14 @@ use crate::{Result, records};
 
 const STATE: &str = "/run/anima-drives/state";
 
+/// The start leaves this file when the loader did not say from which drive it came.
+const NO_LOADER: &str = "/run/anima-drives/no-loader";
+
+/// With two drives, a start without that word stops. What cannot be read counts as no word.
+pub fn no_loader_word() -> bool {
+    Path::new(NO_LOADER).try_exists().unwrap_or(true)
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Start {
     /// This system has no start rule, or the rule left nothing that can be read.

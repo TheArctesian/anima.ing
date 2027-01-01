@@ -4,6 +4,7 @@ use std::{path::Path, time::Duration};
 use anima_os_disks::{
     condition::Health,
     disks::{self, Disk},
+    release::erasable,
     smart::{self, Outcome},
 };
 
@@ -41,7 +42,8 @@ pub fn read(id: &str) -> Result<Facts> {
         let chosen = disks.iter().filter(|disk| chosen(disk)).map(health);
         chosen.max().unwrap_or(Health::Unknown)
     };
-    let wanted = worst(&|disk| drives::is_drive(disk) && drives::drive_id(disk) == id);
+    let named = |disk: &Disk| drives::is_drive(disk) && drives::drive_id(disk) == id;
+    let wanted = worst(&named);
     let in_use = worst(&|disk| {
         let mut working = filesystem
             .working()
@@ -56,6 +58,14 @@ pub fn read(id: &str) -> Result<Facts> {
         wanted,
         in_use,
         recorded: recorded(&filesystem)?,
+        no_loader_word: start::no_loader_word(),
+        expected: disks
+            .iter()
+            .find(|disk| named(disk))
+            .map_or_default(erasable::expected),
+        unfinished: record::operation()?
+            .filter(|operation| operation.failed() && operation.filesystem == filesystem.uuid)
+            .and_then(|operation| operation.change),
         filesystem,
         disks,
     })

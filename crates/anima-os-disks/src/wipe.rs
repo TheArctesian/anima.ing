@@ -71,17 +71,11 @@ pub fn erase(selected: &Disk, labels: bool, later_starts_mib: &[u64]) -> Result<
     Ok(hold)
 }
 
-/// What the caller says of the disk after it was opened for the erase.
-pub enum Confirmed {
-    No,
-    Yes,
-    /// Also when it holds an old copy of this system that the system does not use.
-    OldCopyOf(Running),
-}
-
 /// Erase a disk of a running system that a person confirmed. Nothing is written through a path:
 /// the disk is opened for this program alone, and `confirmed` looks at the disk in a list that
-/// is read after that open. An open for one program alone fails while the disk or a partition of it is in use.
+/// is read after that open. It answers with what the running system uses then, or with `None` when
+/// this is not the confirmed disk. An open for one program alone fails while the disk or a partition
+/// of it is in use.
 ///
 /// Returns the disk, still held, with no table and no old signature.
 ///
@@ -89,7 +83,7 @@ pub enum Confirmed {
 /// The disk changed, is in use, is not the confirmed one, or cannot be written.
 pub fn erase_confirmed(
     selected: &Disk,
-    confirmed: impl Fn(&Disk, &[Disk]) -> Result<Confirmed>,
+    confirmed: impl Fn(&Disk, &[Disk]) -> Result<Option<Running>>,
     later_starts_mib: &[u64],
 ) -> Result<Hold> {
     let exclusive = Hold::open(selected, true)?;
@@ -102,16 +96,12 @@ pub fn erase_confirmed(
         .iter()
         .map(start_of)
         .collect::<Result<Vec<_>>>()?;
-    let free = match confirmed(current, &devices)? {
-        Confirmed::No => {
-            return Err(Error::Refused(
-                "The drive is no longer the one that was confirmed; nothing was written to it.",
-            ));
-        }
-        Confirmed::Yes => erasable::free(current, &devices, None),
-        Confirmed::OldCopyOf(running) => erasable::free(current, &devices, Some(&running)),
+    let Some(running) = confirmed(current, &devices)? else {
+        return Err(Error::Refused(
+            "The drive is no longer the one that was confirmed; nothing was written to it.",
+        ));
     };
-    if !free {
+    if !erasable::free(current, &devices, &running, &erasable::expected(current)) {
         return Err(Error::Refused(
             "The drive is in use or belongs to other drives; nothing was written to it.",
         ));

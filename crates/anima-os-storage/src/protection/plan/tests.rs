@@ -1,3 +1,5 @@
+mod copies;
+
 use super::*;
 use anima_os_disks::release;
 use serde_json::{Value, json};
@@ -5,6 +7,14 @@ use serde_json::{Value, json};
 const GIB: u64 = 1024 * 1024 * 1024;
 const SYSTEM: &str = "11111111-1111-4111-8111-111111111111";
 const DATA: &str = "22222222-2222-4222-8222-222222222222";
+
+/// What the superblocks on the wanted drive say. An old copy is from a pair, and every other
+/// filesystem here has one drive.
+fn superblocks(disks: &[Disk]) -> Expected {
+    let parts = disks[1].children().iter();
+    let count = |part: &Disk| 1 + u64::from(part.uuid.as_deref() == Some(SYSTEM));
+    parts.map(|part| (part.path.clone(), count(part))).collect()
+}
 
 fn disk(value: Value) -> Disk {
     serde_json::from_value(value).expect("a disk")
@@ -48,8 +58,12 @@ fn member(devid: u64, path: &str, working: bool) -> Member {
 
 /// One installed drive and a blank one.
 fn facts(wanted: Value) -> Facts {
+    let disks = listed(vec![running("ANIMA_EFI"), wanted]);
     Facts {
-        disks: listed(vec![running("ANIMA_EFI"), wanted]),
+        expected: superblocks(&disks),
+        no_loader_word: false,
+        unfinished: None,
+        disks,
         volumes: Vec::new(),
         start: Start::Single,
         rule: true,
@@ -110,25 +124,13 @@ fn an_old_copy_may_take_its_place_again() {
 }
 
 #[test]
-fn an_old_copy_that_something_still_needs_is_refused() {
-    let old = || installed("/dev/sdb", "TWO", "ANIMA_EFI2");
-    let mut working = degraded(old());
-    working.filesystem.members[1] = member(2, "/dev/sdb2", true);
-    refused(Kind::Replace, &working, "nothing-missing");
-    working.filesystem.members[1].devid = 0;
-    working.filesystem.members[1].working = false;
-    assert!(plan(Kind::Replace, &working).is_err());
-    let mut third = degraded(old());
-    let other = installed("/dev/sdc", "THREE", "ANIMA_EFI2");
-    third.disks = listed(vec![running("ANIMA_EFI"), old(), other]);
-    refused(Kind::Replace, &third, "pool-member");
-    for kind in ["lvm", "raid1"] {
-        let mut stacked = old();
-        stacked["children"][1]["children"] = json!([{"path": "/dev/mapper/x", "type": kind}]);
-        refused(Kind::Replace, &degraded(stacked), "pool-member");
-    }
-    // Turning protection on never erases a drive with the filesystem of the system.
-    refused(Kind::Protect, &facts(old()), "pool-member");
+fn a_computer_that_does_not_name_its_drive_gets_no_second_one() {
+    let mut one = facts(blank("TWO"));
+    one.no_loader_word = true;
+    refused(Kind::Protect, &one, "no-loader-word");
+    let mut lost = degraded(blank("NEW"));
+    lost.no_loader_word = true;
+    assert!(plan(Kind::Replace, &lost).is_ok());
 }
 
 #[test]
@@ -300,16 +302,6 @@ fn a_plan_does_not_match_when_the_drive_its_contents_or_the_members_changed() {
     let mut members = facts(blank("TWO"));
     members.filesystem.members[0].devid = 3;
     assert_ne!(plan(Kind::Protect, &members).expect("a plan").basis, before);
-}
-
-#[test]
-fn an_old_copy_that_is_not_the_chosen_drive_must_be_disconnected() {
-    let mut facts = degraded(blank("NEW"));
-    let old = installed("/dev/sdc", "TWO", "ANIMA_EFI2");
-    facts.disks = listed(vec![running("ANIMA_EFI"), blank("NEW"), old]);
-    refused(Kind::Replace, &facts, "old-copy-connected");
-    facts.disks.pop();
-    assert!(plan(Kind::Replace, &facts).is_ok());
 }
 
 #[test]

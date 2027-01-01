@@ -29,6 +29,8 @@ pub struct Seen {
     pub balance: Balance,
     pub replace: Replace,
     pub mirrored: bool,
+    /// The loader did not say from which drive this start came.
+    pub no_loader_word: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,6 +52,8 @@ pub enum Step {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Problem {
+    /// The next start would stop with two drives.
+    NoLoaderWord,
     /// The new drive is not connected, before it held anything.
     TargetAbsent,
     /// The new drive holds something that the job did not put there.
@@ -85,6 +89,9 @@ fn before(kind: Kind, phase: Phase, seen: &Seen) -> Step {
     let joined_once = phase > Phase::Joining || (kind == Kind::Protect && seen.members > 1);
     if joined_once {
         return Step::Fail(Problem::TargetLost);
+    }
+    if kind == Kind::Protect && seen.no_loader_word {
+        return Step::Fail(Problem::NoLoaderWord);
     }
     // The target of a replace was away at the mount.
     if seen.replace == Replace::Suspended {
