@@ -397,10 +397,13 @@ an interactive `/bin/sh`. The image needs `/bin/sh` and `stty`. An explicit nume
 non-root user and group from the container configuration are used when available.
 Other configurations use `65534:65534`. The footer terminal remains the host
 administration terminal. It opens the account's configured login shell.
-The bundled Starship prompt shows the account, node, working directory
-and previous exit code. It uses the Anima Powerline theme when the
-embedded terminal has the packaged Nerd Font. Other host terminals use
-the plain-text profile by default. An explicit `STARSHIP_CONFIG` or a
+The bundled Starship prompt shows the account, node and working directory,
+and the exit code only after a command that failed. It uses the Anima
+Powerline theme when the embedded terminal has the packaged Nerd Font. Other
+graphical and remote terminals use the colour profile, and the text and
+serial consoles use the same profile in ASCII. For the owner, ble.sh suggests
+commands from the history while they type, except on those two consoles. A
+personal `~/.blerc` replaces its settings. An explicit `STARSHIP_CONFIG` or a
 personal Starship configuration takes precedence in the embedded terminal.
 
 Closing the terminal or locking the console ends the attached shell. The local
