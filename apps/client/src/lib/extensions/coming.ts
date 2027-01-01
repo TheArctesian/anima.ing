@@ -17,6 +17,7 @@ const WILL_DO: Readonly<Record<string, string>> = {
 /** What a built extension does, so its row has a line as the others do (extensions-plan.md Section 4.2). */
 const DOES: Readonly<Record<string, string>> = {
   projects: 'A page of your projects, with their repositories, deployments and builds.',
+  code: 'Run coding agents side by side. Running sessions continue when it is off.',
   library: 'Scan books, compare editions and keep track of your shelves and reading notes.',
 };
 

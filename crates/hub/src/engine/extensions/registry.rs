@@ -4,6 +4,8 @@ use super::model::{Entry, Key, Navigation, NavigationGroup, Sensitivity};
 
 const MAP: Key = Key::new("map");
 pub const PROJECTS: Key = Key::new("projects");
+/// The page of the agent sessions, the bots and their runs (EXT-021).
+pub const CODE: Key = Key::new("code");
 const WRITING: Key = Key::new("writing");
 const SECRETS: Key = Key::new("secrets");
 /// The entry of the engine itself, always on (ENG-002).
@@ -19,7 +21,7 @@ const WARDROBE: Key = Key::new("wardrobe");
 pub const LIBRARY: Key = Key::new("library");
 const MODEL_GATEWAY: Key = Key::new("model_gateway");
 
-static REGISTRY: [Entry; 15] = [
+static REGISTRY: [Entry; 16] = [
     Entry {
         key: MAP,
         name: "Personal map",
@@ -41,7 +43,7 @@ static REGISTRY: [Entry; 15] = [
         name: "Projects",
         data_class: Sensitivity::C,
         needs: &[],
-        works_with: &[SECRETS, MODEL_GATEWAY, ASSISTANT_SESSIONS, WRITING],
+        works_with: &[CODE, SECRETS, MODEL_GATEWAY, ASSISTANT_SESSIONS, WRITING],
         navigation: Some(Navigation {
             group: NavigationGroup::Infrastructure,
             label: "Projects",
@@ -51,6 +53,23 @@ static REGISTRY: [Entry; 15] = [
         built: true,
         fixed: false,
         setting: "extensions.projects",
+    },
+    Entry {
+        key: CODE,
+        name: "Code",
+        data_class: Sensitivity::B,
+        needs: &[],
+        works_with: &[PROJECTS],
+        navigation: Some(Navigation {
+            group: NavigationGroup::Work,
+            label: "Code",
+            route: "/code",
+        }),
+        // Its tables are older than its switch and stay in the ranges of the foundation.
+        migrations: None,
+        built: true,
+        fixed: false,
+        setting: "extensions.code",
     },
     Entry {
         key: WRITING,

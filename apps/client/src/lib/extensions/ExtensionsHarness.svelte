@@ -10,5 +10,5 @@
   provideExtensions(store);
 </script>
 
-<Nav pathname="/settings" now={new Date('2026-11-13T12:00:00Z')} vpnOn={store.vpnOn} projectsOn={store.isOn('projects')} />
+<Nav pathname="/settings" now={new Date('2026-11-13T12:00:00Z')} vpnOn={store.vpnOn} projectsOn={store.isOn('projects')} codeOn={store.codeOn} />
 <ExtensionsSection {desktop} />
