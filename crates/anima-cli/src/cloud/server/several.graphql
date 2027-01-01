@@ -1,0 +1,22 @@
+query CloudServersPlan($input: CloudServersPlanInput!) {
+  cloudServersPlan(input: $input) {
+    order names monthlyEach monthly refusal
+    account { id label currency monthlyLimit mostServers monthlyCost unpricedServers }
+  }
+}
+
+mutation CloudServersCreate($input: CreateCloudServersInput!) {
+  createCloudServers(input: $input) { id }
+}
+
+mutation CloudServersRetry($order: ID!) {
+  retryCloudServers(order: $order) { id }
+}
+
+query CloudServersOrder($id: ID!) {
+  cloudServersOrder(id: $id) {
+    id monthly
+    account { id label currency }
+    lines { name state fault server { id state fault device { id name } } }
+  }
+}

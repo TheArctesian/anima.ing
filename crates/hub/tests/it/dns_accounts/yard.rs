@@ -183,6 +183,18 @@ impl Yard {
         done["data"]["approveDnsChange"].clone()
     }
 
+    /// The IDs of the changes that wait for an approval, and whether a person proposed each.
+    pub async fn waiting(&self, who: &str) -> Vec<(String, bool)> {
+        let read = (self.hub)
+            .post(Some(who), "{ dnsChanges { id byPerson } }", json!({}))
+            .await;
+        (read["data"]["dnsChanges"].as_array())
+            .unwrap_or_else(|| panic!("{read}"))
+            .iter()
+            .map(|one| (text(&one["id"]), one["byPerson"] == true))
+            .collect()
+    }
+
     pub async fn change(&self, change: &Value) -> Value {
         let query = format!("query($id: ID!) {{ dnsChange(id: $id) {{ {CHANGE} }} }}");
         let read = self.ask(&query, json!({ "id": change["id"] })).await;

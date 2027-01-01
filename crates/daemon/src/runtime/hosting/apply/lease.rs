@@ -168,14 +168,6 @@ mod tests {
             "application_apply output: pull denied for x\n"
         );
     }
-
-    #[test]
-    fn r_new_h58k1_a_step_line_holds_only_the_fixed_code() {
-        assert_eq!(
-            super::step_line("pull_and_start"),
-            "application_apply step=pull_and_start\n"
-        );
-    }
 }
 
 #[cfg(test)]
@@ -219,8 +211,12 @@ mod work_types {
             if kind == WorkType::ApplicationApply {
                 assert!(output.is_ok());
                 let log = report.log.unwrap();
-                assert!(log.text.contains("application_apply step=check_health"));
-                assert!(log.text.contains("application_apply output: pull denied"));
+                assert_eq!(
+                    log.text,
+                    "application_apply step=pull_and_start\n\
+                     application_apply step=check_health\n\
+                     application_apply output: pull denied\n"
+                );
             } else {
                 assert!(output.is_err(), "output is not permitted for {kind:?}");
                 assert!(report.log.is_none(), "the hub refuses logs for {kind:?}");

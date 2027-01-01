@@ -59,6 +59,7 @@ it('ITG-014: Hardcover shows the code to enter while it waits for the approval',
   button('Sign in with Hardcover').click();
   await settled();
   expect(document.querySelector('li')?.textContent).toContain('SAMPLE-CODE');
+  expect(document.querySelector('li a')?.getAttribute('href')).toBe('https://hardcover.app/link');
 });
 
 it('ITG-014: Audible needs no key, and its account gives the command of the companion', async () => {

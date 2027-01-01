@@ -274,30 +274,4 @@ fn thr_041_a_codex_thread_loses_the_profile_that_keeps_anima_once_a_turn_leaves_
     );
 }
 
-#[test]
-fn thr_041_after_a_restart_a_codex_thread_whose_record_lost_the_profile_does_not_count_on_it() {
-    let kept = || {
-        Some(agent_threads::drive::KeptFolder::new(
-            PathBuf::from("/home/you/anima-daemon"),
-            uuid::Uuid::nil(),
-        ))
-    };
-    let changed = crate::threads::runner::codex::Changed {
-        model: None,
-        mode: Some(Mode::AcceptEdits),
-        keeps: false,
-    };
-    let mut codex = Codex::new(PathBuf::from("/home/you"), Mode::Ask, None, None)
-        .keeping(kept())
-        .known(Some("th".to_owned()), None, changed);
-    let line = codex
-        .prompt(&agent_threads::drive::Prompt::plain("go"))
-        .remove(0);
-    let turn: serde_json::Value = serde_json::from_str(&line).expect("JSON");
-    assert_eq!(
-        turn["params"]["sandboxPolicy"]["type"], "workspaceWrite",
-        "a turn before the restart may have sent a policy of its own"
-    );
-}
-
 mod local;

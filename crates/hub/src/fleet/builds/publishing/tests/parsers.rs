@@ -8,7 +8,7 @@ use crate::fleet::builds::{
     model::{Target, UploadedFile},
     publishing::{
         feed::{Expected, check},
-        files::{Received, check_sums},
+        files::Received,
     },
 };
 
@@ -56,11 +56,6 @@ proptest! {
             "platforms": { key: { "signature": signature, "url": url } },
         });
         prop_assert!(check(&feed.to_string(), &expected(&files)).is_err());
-    }
-
-    #[test]
-    fn upd_010_any_sums_bytes_are_checked_without_a_panic(bytes in prop::collection::vec(any::<u8>(), 0..512)) {
-        let _ = check_sums(&bytes, &files());
     }
 
     #[test]

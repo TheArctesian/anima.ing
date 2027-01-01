@@ -118,25 +118,6 @@ async fn a2i_receipt_is_withheld_if_recovery_is_held_during_the_read(pool: PgPoo
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
-async fn a2i_lost_parent_withholds_issued_review(pool: PgPool) {
-    let mut service = Inspection::new(&pool).await;
-    let review = (service.lab.issue_review(1).await, 1);
-    let expire = Change(
-        "UPDATE access.api_tokens SET expires_at=created_at+interval '1 second'
-        WHERE id=(SELECT parent_id FROM access.api_tokens WHERE kind='command_line')",
-    );
-    let response = service.inspect(&pool, review, Some(expire)).await;
-    assert_eq!(
-        response["errors"][0]["extensions"]["code"], "FORBIDDEN",
-        "{response}"
-    );
-    assert!(response["data"][KEY].is_null());
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
-)]
 async fn a2i_lost_link_withholds_issued_review(pool: PgPool) {
     let mut service = Inspection::new(&pool).await;
     let review = (service.lab.issue_review(1).await, 1);

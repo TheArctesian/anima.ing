@@ -58,20 +58,12 @@ async function capture(dialog: Locator, name: string) {
 }
 
 async function checkSize(dialog: Locator) {
-  const size = dialog.getByLabel('Size', { exact: true });
-  await expect(size).toHaveValue('cx23');
-  const selected = dialog.locator('.selected').filter({ hasText: 'CX23: 2 CPU, 4 GB memory, 40 GB disk' });
-  await expect(selected).toBeVisible();
-  await reveal(size);
-  await expect(selected).toBeInViewport({ ratio: 1 });
-  expect(await selected.evaluate(node => {
-    const box = node.getBoundingClientRect();
-    const range = document.createRange();
-    range.selectNodeContents(node);
-    const text = range.getBoundingClientRect();
-    const arrow = node.parentElement?.querySelector('.chevron')?.getBoundingClientRect();
-    return arrow && text.right <= arrow.left && text.left >= box.left && text.top >= box.top && text.bottom <= box.bottom;
-  })).toBe(true);
+  const size = dialog.getByRole('radio', { name: /cx23/ });
+  await expect(size).toBeChecked();
+  const card = dialog.locator('label').filter({ hasText: 'cx23' });
+  for (const words of ['2 CPU', '4 GB RAM', '40 GB disk', 'EUR 4.00']) await expect(card).toContainText(words);
+  await reveal(card);
+  expect(await card.evaluate(node => node.scrollWidth - node.clientWidth), 'the card holds its words').toBeLessThanOrEqual(1);
   await capture(dialog, 'capacity');
 }
 
@@ -79,28 +71,29 @@ async function checkOrder(dialog: Locator) {
   await button(dialog, 'New server').tap();
   const make = button(dialog, 'Make server');
   const name = dialog.getByRole('textbox', { name: 'Name', exact: true });
-  const location = dialog.getByLabel('Location', { exact: true });
-  const ending = dialog.getByLabel('Delete it automatically');
+  const place = (city: string) => dialog.getByRole('radio', { name: city });
+  await expect(place('Falkenstein'), 'the place that sells a server').toBeChecked();
+  await name.fill('');
   await expect(make).toBeDisabled();
   await name.fill('shop-front');
   await expect(make).toBeEnabled();
-  await expect(ending).toHaveValue('keep');
-  await location.selectOption('ash');
+  await place('Ashburn').tap();
   await expect(make).toBeDisabled();
-  await expect(dialog.getByLabel('Size', { exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('radiogroup', { name: 'Size' })).toHaveCount(0);
   await reveal(dialog.getByText('Nothing is for sale in this location now.'));
   await capture(dialog, 'unavailable');
-  await location.selectOption('fsn1');
+  await place('Falkenstein').tap();
   await expect(make).toBeEnabled();
   await expect(name).toHaveValue('shop-front');
   await expect(dialog.getByText('EUR 4.00 a month')).toBeVisible();
   await checkSize(dialog);
-  await ending.selectOption('idle-1');
+  await button(dialog, 'Automatic delete: Never').tap();
+  await dialog.getByRole('radio', { name: 'When idle for 1 hour' }).tap();
   const warning = dialog.getByText(/Anima deletes the server and its disk without asking again/);
   await expect(warning).toContainText('A server that only waits for visitors is idle too.');
   await reveal(warning);
   await capture(dialog, 'idle-warning');
-  await ending.selectOption('keep');
+  await dialog.getByRole('radio', { name: 'Never' }).tap();
   await expect(warning).toHaveCount(0);
   await button(dialog, 'Back').tap();
 }

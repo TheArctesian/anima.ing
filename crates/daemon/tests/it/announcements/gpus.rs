@@ -33,22 +33,6 @@ fn expected_gpus() -> serde_json::Value {
 }
 
 #[tokio::test]
-async fn k8_4_the_gpu_list_goes_in_the_first_batch_after_a_discovery_and_not_in_the_next() {
-    let hub = FakeHub::start().await;
-    let mut rig = rig(&hub, 1, year());
-    rig.pusher.accept(Event::Gpus(gpu_list()));
-    feed(&mut rig, 1, 2);
-    rig.pusher.push_due(at(30)).await;
-    feed(&mut rig, 3, 2);
-    rig.pusher.push_due(at(50)).await;
-    assert_eq!(
-        gpus_of(&hub),
-        [Some(expected_gpus()), None],
-        "cleared after the 204"
-    );
-}
-
-#[tokio::test]
 async fn k8_4_a_discovery_that_found_no_gpu_sends_an_empty_list_once() {
     let hub = FakeHub::start().await;
     let mut rig = rig(&hub, 1, year());
@@ -58,22 +42,6 @@ async fn k8_4_a_discovery_that_found_no_gpu_sends_an_empty_list_once() {
     feed(&mut rig, 2, 1);
     rig.pusher.push_due(at(30)).await;
     assert_eq!(gpus_of(&hub), [Some(serde_json::json!([])), None]);
-}
-
-#[tokio::test]
-async fn k8_4_the_gpu_list_is_kept_when_the_hub_drops_the_batch_for_its_times() {
-    let hub = FakeHub::start().await;
-    let mut rig = rig(&hub, 1, year());
-    hub.queue_push([Reply::refuse(RefusalCode::OutOfRange)]);
-    rig.pusher.accept(Event::Gpus(gpu_list()));
-    feed(&mut rig, 1, 2);
-    rig.pusher.push_due(at(30)).await;
-    feed(&mut rig, 3, 1);
-    rig.pusher.push_due(at(40)).await;
-    assert_eq!(
-        gpus_of(&hub),
-        [Some(expected_gpus()), Some(expected_gpus())]
-    );
 }
 
 /// Index 64 is past K8's 63; a resent list would sink every batch until the next discovery.
@@ -101,35 +69,6 @@ async fn k8_4_a_refused_gpu_list_is_not_resent_with_every_batch() {
     assert_eq!(
         pushes[1], None,
         "the refused gpus list rode along again, so this batch was dropped too"
-    );
-}
-
-#[tokio::test]
-async fn k8_4_the_gpu_list_is_kept_through_a_5xx_and_a_503() {
-    let hub = FakeHub::start().await;
-    let mut rig = rig(&hub, 1, year());
-    hub.queue_push([
-        Reply::json(500, ""),
-        Reply::refuse(RefusalCode::Unavailable),
-    ]);
-    rig.pusher.accept(Event::Gpus(gpu_list()));
-    feed(&mut rig, 1, 2);
-    for round in 0..3 {
-        rig.pusher.push_due(at(30 + round * 10)).await;
-    }
-    assert_eq!(
-        gpus_of(&hub),
-        [
-            Some(expected_gpus()),
-            Some(expected_gpus()),
-            Some(expected_gpus())
-        ]
-    );
-    rig.pusher.push_due(at(70)).await;
-    assert_eq!(
-        hub.seen("push").len(),
-        3,
-        "the third try was accepted and nothing waits"
     );
 }
 

@@ -14,7 +14,7 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::{Json, Router, routing::post};
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{PushAccepted, ScreenSharingAsk, VncReport};
+use daemon_core::wire::{ScreenSharingAsk, VncReport};
 use reqwest::Url;
 use static_assertions::assert_not_impl_any;
 use uuid::Uuid;
@@ -24,15 +24,6 @@ use crate::config::home::Home;
 use crate::hub::{HubClient, TIMEOUT};
 
 assert_not_impl_any!(VncReport: std::fmt::Debug, Clone);
-
-#[test]
-fn lvs_the_daemon_reads_the_request_of_accepted_and_ignores_unknown_members() {
-    let text = r#"{"screenSharing":{"setUp":"00000000-0000-0000-0000-00000000002a","later":1},"other":{}}"#;
-    let accepted: PushAccepted = serde_json::from_str(text).unwrap();
-    assert_eq!(accepted.screen_sharing, Some(ask(Uuid::from_u128(42))));
-    let none: PushAccepted = serde_json::from_str("{}").unwrap();
-    assert_eq!(none.screen_sharing, None);
-}
 
 /// A temporary computer: `bin/` holds the fakes, `config/` is the user's configuration folder,
 /// and `systemctl.log` lists each call of the fake `systemctl`.

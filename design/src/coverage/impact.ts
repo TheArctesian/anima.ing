@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { dirname, posix } from 'node:path';
+import ts from 'typescript';
+import { componentTests } from './component/vitest.ts';
 import type { Snapshot } from './revision.ts';
 
 const client = 'apps/client/src/';
@@ -111,14 +113,71 @@ function familyKeys(paths: string[], graph: Map<string,string[]>, blobs: Map<str
   };
 }
 
+function* componentInputs(path: string, source: string, blobs: Map<string, string>) {
+  if (componentTests.match(path)) {
+    const folder = path.startsWith(client) ? 'apps/client' : dirname(path);
+    for (const name of ['vite.config.ts', 'vitest.config.ts']) {
+      const config = folder + '/' + name;
+      if (blobs.has(config)) yield config;
+    }
+  }
+  // Isolated profiles use a local path helper for Vite alias replacements.
+  if (path.endsWith('/vite.config.ts')) {
+    for (const match of source.matchAll(/\breplacement:\s*path\(['"]([^'"]+)['"]\)/g)) {
+      const target = local(path, './' + match[1], blobs);
+      if (target) yield target;
+    }
+  }
+}
+
+// Vite can resolve a source TypeScript file for a JS-spelled import. Preserve
+// exact files first and use the same resolver for mock targets and setup edges.
+export function componentImport(path: string, target: string, files: ReadonlyMap<string, string>) {
+  const resolved = local(path, target, files);
+  if (resolved) return resolved;
+  const name = target.split('?')[0];
+  if (!/\.[cm]?jsx?$/.test(name)) return;
+  const substitute = name.replace(/\.([cm]?)js(x?)$/, '.$1ts$2');
+  return local(path, substitute, files) ?? (name.endsWith('.js') ? local(path, substitute + 'x', files) : undefined);
+}
+
+// Extend only component scenario closures. Never introduce test dependencies into
+// production signatures, even if a source happens to point into a fixture tree.
+function componentGraph({ blobs, read }: Snapshot, production: Map<string, string[]>) {
+  const graph = new Map(production);
+  const pending = new Set<string>();
+  for (const path of blobs.keys()) {
+    if (componentTests.match(path)) pending.add(path);
+  }
+  for (const path of pending) {
+    if (!path.startsWith('apps/client/') || !/\.([cm]?[jt]sx?|svelte|css)$/.test(path)) continue;
+    const source = read(path);
+    const known = production.get(path);
+    const links = new Set(known ?? dependencies(path, source, blobs));
+    // The TypeScript scanner handles comments between tokens, re-exports and
+    // literal dynamic imports. Enrich transitive production modules only here.
+    if (/\.[cm]?[jt]sx?$/.test(path)) {
+      for (const { fileName } of ts.preProcessFile(source, true, true).importedFiles) {
+        const target = componentImport(path, fileName, blobs);
+        if (target) links.add(target);
+      }
+    }
+    if (!known) for (const link of componentInputs(path, source, blobs)) links.add(link);
+    graph.set(path, [...links].sort());
+    for (const link of links) pending.add(link);
+  }
+  return graph;
+}
+
 export function impact(snapshot: Snapshot) {
   const paths = [...snapshot.blobs.keys()];
-  const graph = moduleGraph(snapshot, paths);
-  const family = familyKeys(paths, graph, snapshot.blobs);
+  const production = moduleGraph(snapshot, paths);
+  const family = familyKeys(paths, production, snapshot.blobs);
+  const graph = componentGraph(snapshot, production);
   return {
     graph: Object.fromEntries(graph),
     fingerprint(path: string) {
-      return family(path) + '.' + digest(closure(path, graph), snapshot.blobs);
+      return family(path) + '.' + digest(closure(path, componentTests.match(path) ? graph : production), snapshot.blobs);
     },
   };
 }

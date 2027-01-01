@@ -50,8 +50,10 @@
 # full staging qualification already passed for the same tree and gate definition, it is
 # not called again. Build and signing still use the stable release settings.
 #
-# `anima` alone (Homebrew, crates.io) has a switch of its own, ANIMA_PUBLIC_CLI: its three
-# jobs that publish run only while both variables are `on`.
+# `anima` alone has a switch of its own, ANIMA_PUBLIC_CLI: its files go to the bucket (the
+# one-line install reads them there) only while both variables are `on`. The formula and the
+# crate each need one more, ANIMA_PUBLIC_HOMEBREW and ANIMA_PUBLIC_CRATE (R-1011): each needs
+# a credential that the files do not need, and a version on crates.io is permanent.
 # The iOS application has two: ANIMA_IOS_BUILD lets the job `ios` build and sign, in a trial
 # and for a push to `main`, and uploads nothing; ANIMA_PUBLIC_TESTFLIGHT, which only the
 # operator sets, lets a push to `main` also upload that build to TestFlight. They do not
@@ -182,7 +184,7 @@ jobs:
               fi
               echo "Decision: $decided" >> "$GITHUB_STEP_SUMMARY"
               echo "$decided"
-              # `anima` alone (Homebrew, the crate) goes out only with the desktop application
+              # `anima` alone goes out only with the desktop application
               # of the same run, because its files are taken from it, and only while its own
               # switch is on.
               release_cli=false
@@ -1603,7 +1605,7 @@ jobs:
   # that repository. No code of this repository: the formula is the file of the job `cli`.
   tap:
     needs: [commit, cli, cli-publish]
-    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.cli.result == 'success' && needs.cli-publish.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' && vars.ANIMA_PUBLIC_CLI == 'on' }}
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.cli.result == 'success' && needs.cli-publish.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' && vars.ANIMA_PUBLIC_CLI == 'on' && vars.ANIMA_PUBLIC_HOMEBREW == 'on' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: release-tap
@@ -1649,7 +1651,7 @@ jobs:
   # built in the step before, with no token.
   crate:
     needs: [commit, cli, cli-publish]
-    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.cli.result == 'success' && needs.cli-publish.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' && vars.ANIMA_PUBLIC_CLI == 'on' }}
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.cli.result == 'success' && needs.cli-publish.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' && vars.ANIMA_PUBLIC_CLI == 'on' && vars.ANIMA_PUBLIC_CRATE == 'on' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: release-crate

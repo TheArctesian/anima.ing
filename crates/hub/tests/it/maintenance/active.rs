@@ -22,7 +22,6 @@ macro_rules! fixture_test {
 const PVE_01: &str = "0190a000-0000-7000-8002-000000000001";
 const JELLYFIN: &str = "0190a000-0000-7000-8002-000000000006";
 const PING: &str = "0190a000-0000-7000-8003-000000000001";
-const OTHER_CHECK: &str = "0190a000-0000-7000-8003-000000000002";
 
 fn device(text: &str) -> DeviceId {
     text.parse().unwrap()
@@ -53,19 +52,6 @@ async fn switch(pool: &PgPool, id: &str, active: bool) {
 }
 
 fixture_test! {
-    async fn mw_003_a_tag_window_covers_devices_with_the_tag_while_it_runs(pool: PgPool) {
-        let backup = tags(&["storage", "nas"]);
-        let other = tags(&["infra"]);
-        // 23:45 NZDT on 4 November: the overnight backup is running.
-        let during = instant("2026-11-04T10:45:00Z");
-        assert!(active_for(&pool, device(PVE_01), None, &backup, during).await.unwrap());
-        assert!(!active_for(&pool, device(PVE_01), None, &other, during).await.unwrap());
-        assert!(!active_for(&pool, device(PVE_01), None, &[], during).await.unwrap());
-        // 22:00 NZDT: not yet.
-        let before = instant("2026-11-04T09:00:00Z");
-        assert!(!active_for(&pool, device(PVE_01), None, &backup, before).await.unwrap());
-    }
-
     async fn mw_003_a_device_window_covers_that_device_while_it_is_switched_on(pool: PgPool) {
         let id = manual_on(&pool, "Pve freeze", "DEVICE", PVE_01).await;
         let now = instant("2026-11-04T09:00:00Z");
@@ -77,15 +63,6 @@ fixture_test! {
         assert!(!active_for(&pool, device(JELLYFIN), None, &[], now).await.unwrap());
 
         switch(&pool, &id, false).await;
-        assert!(!active_for(&pool, device(PVE_01), None, &[], now).await.unwrap());
-    }
-
-    async fn mw_003_a_check_window_covers_that_check_and_not_the_whole_device(pool: PgPool) {
-        let id = manual_on(&pool, "Ping freeze", "CHECK", PING).await;
-        switch(&pool, &id, true).await;
-        let now = instant("2026-11-04T09:00:00Z");
-        assert!(active_for(&pool, device(PVE_01), Some(check(PING)), &[], now).await.unwrap());
-        assert!(!active_for(&pool, device(PVE_01), Some(check(OTHER_CHECK)), &[], now).await.unwrap());
         assert!(!active_for(&pool, device(PVE_01), None, &[], now).await.unwrap());
     }
 

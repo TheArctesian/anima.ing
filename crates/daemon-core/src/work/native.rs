@@ -111,19 +111,6 @@ pub fn folder_name(id: Uuid, attempt: u32) -> String {
     format!("{}-{attempt}", id.simple())
 }
 
-/// Whether `name` is a name that [`folder_name`] makes: the clean-up removes only such folders.
-#[must_use]
-pub fn is_folder_name(name: &str) -> bool {
-    let Some((id, attempt)) = name.split_once('-') else {
-        return false;
-    };
-    id.len() == 32
-        && id.bytes().all(|b| b.is_ascii_hexdigit())
-        && !attempt.is_empty()
-        && attempt.parse::<u32>().is_ok()
-        && !attempt.starts_with('+')
-}
-
 /// An address or a network that a job must not reach besides [`DENIED_RANGES`]: an address of the
 /// hub, or an address of the Mac and the network of its interface (PRO-064).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

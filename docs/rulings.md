@@ -11268,3 +11268,41 @@ It decides, under CON-001:
    with `load_failed` or `memory_busy`. It does not start a model that waits for the person or that the hub stopped.
 
 It does not decide a release.
+
+## R-1009 — Agent programs come from a checked copy of the ACP registry, GitHub Copilot first
+
+Operator, 2027-01-01, in chat, first-hand: "A". The question was: "do you approve the rules for new agent programs, and which program comes
+first?", with the options "A. Copilot first, then OpenCode (my recommendation)" and "B. OpenCode first".
+
+It decides OD-THR169 (option A) of [agent-threads.md](proposals/agent-threads.md):
+
+1. **The rules (THR-351 to THR-356).** The build holds a checked copy of the public ACP registry, and nothing runs straight from the network. A program
+   can be installed only with a driver entry, a dated terms row, a passed security review of its own and a pin.
+2. **The order.** GitHub Copilot is first and OpenCode is second. This changes the start of the order of BOT-043.
+3. **The tasks TH260 to TH262** can be built.
+
+It does not decide: a download of either program (the operator is asked for each one, with its name, source and size), a sign-in with a real account, a
+merge into `dev` or a release.
+## R-1010 — The API text for several cloud servers in one order and for one paste
+
+Operator, 2027-01-01, in chat. The session asked OD-CVM4 of [cloud-machines.md](proposals/cloud-machines.md): "Do you accept the new API
+text, so that this branch can go to dev?" The answer: "yes".
+
+- It accepts the K1 text of CVM-034 and CVM-036 (CON-001): the plan, the order and "Try again" of several servers, and the page, the
+  rights, the command and the one paste that connect an account. The text only adds. `contracts/schema.graphql` holds it, so the two
+  proposed files are deleted.
+- It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
+- It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.
+## R-1011 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
+
+Operator, 2027-01-01, first-hand in the session that records it. The session had checked the release and found that the variable
+`ANIMA_PUBLIC_CLI` starts three jobs together: the files of `anima` alone, which the one-line install of HM-T70 needs, the Homebrew formula,
+whose environment does not exist, and the crate, which cannot be packaged and waits by R-436. The question: "Want me to make the fix in
+step 1 and push it on its own branch for the train to merge into `dev`, leaving `ANIMA_PUBLIC_CLI` off?" Step 1 was: "give Homebrew and
+crates.io their own switches, both off". The operator answered: "Make the fix".
+
+It decides: `ANIMA_PUBLIC_CLI` lets a release publish only the files. The formula also needs `ANIMA_PUBLIC_HOMEBREW`, and the crate also
+needs `ANIMA_PUBLIC_CRATE`. Both new variables stay unset. This amends R-436 in one point: what keeps the crate off is now
+`ANIMA_PUBLIC_CRATE`. The rest of R-436 stays: nothing is published to crates.io now.
+
+It does not decide: to set `ANIMA_PUBLIC_CLI`, a release, the key of the tap, or a date for Homebrew or the crate.

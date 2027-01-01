@@ -218,6 +218,14 @@ impl Query {
         Ok(records.into_iter().map(DnsRecord::of).collect())
     }
 
+    /// The changes that wait for the approval of a person, the first proposal first.
+    #[graphql(guard = "Authenticated")]
+    async fn dns_changes(&self, ctx: &Context<'_>) -> Result<Vec<DnsChange>> {
+        let dns = schema_dependency::<DnsAccounts>(ctx)?;
+        let changes = dns.to_approve().await.map_err(Error::into_graphql)?;
+        Ok(changes.into_iter().map(DnsChange).collect())
+    }
+
     /// One proposed change with its state.
     #[graphql(guard = "Authenticated")]
     async fn dns_change(&self, ctx: &Context<'_>, id: ID) -> Result<DnsChange> {

@@ -186,6 +186,7 @@ async fn th198_an_install_that_times_out_leaves_no_process_behind() {
     let plan = local_plan(&installer.programs, source, script);
     let failed = install::install(&plan, &installer, Duration::from_millis(300)).await;
     assert_eq!(failed, Err(Cause::TimedOut));
+    assert_eq!(Cause::TimedOut.to_string(), "timed_out");
     tokio::time::sleep(Duration::from_secs(2)).await;
     assert!(
         !plan.folder.join("survived").exists(),

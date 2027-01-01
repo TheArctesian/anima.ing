@@ -5,6 +5,7 @@ use anima_microphone::message::{Order, Permission, Reply};
 use zeroize::Zeroizing;
 
 use super::{
+    bar::Line,
     error::VoiceError,
     microphone::Microphone,
     place::{APP, FILES, carried, copy, same},
@@ -161,4 +162,35 @@ fn the_key_asks_again_only_for_a_model_that_the_daemon_would_try_later() {
     }
     assert!(!waits_to_try(&NotReady::Loading));
     assert!(!waits_to_try(&NotReady::Off));
+}
+
+#[test]
+fn the_voice_bar_distinguishes_listening_from_transcribing() {
+    for (line, kind, text) in [
+        (Line::live(), "live", "Listening"),
+        (Line::work(), "work", "Reading your words"),
+    ] {
+        assert_eq!(
+            serde_json::to_value(line).unwrap(),
+            serde_json::json!({ "kind": kind, "text": text, "detail": "" })
+        );
+    }
+}
+
+#[test]
+fn the_voice_bar_keeps_transcripts_and_errors_distinct() {
+    let words = "Open \"Café\"\n次へ";
+    assert_eq!(
+        serde_json::to_value(Line::heard(words)).unwrap(),
+        serde_json::json!({
+            "kind": "heard",
+            "text": words,
+            "detail": "Anima cannot press controls yet."
+        })
+    );
+    let error = "Stopped. Nothing was pressed.";
+    assert_eq!(
+        serde_json::to_value(Line::bad(error)).unwrap(),
+        serde_json::json!({ "kind": "bad", "text": error, "detail": "" })
+    );
 }

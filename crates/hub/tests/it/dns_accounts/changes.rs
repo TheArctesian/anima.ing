@@ -81,6 +81,41 @@ async fn host_076_an_approval_that_comes_too_late_writes_nothing(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn host_076_the_list_holds_the_changes_that_a_person_can_still_approve(pool: PgPool) {
+    let yard = Yard::new(&pool).await;
+    let account = yard.account().await;
+    let key = yard.key(&["DNS"]).await;
+    let old = yard.prepared(&account, paperless()).await;
+    yard.later(29);
+    let mut wiki = paperless();
+    wiki["name"] = json!("wiki.example.com");
+    let asked = yard.prepare(&key, &account, wiki).await;
+    let mine = yard.prepared(&account, paperless()).await;
+    let program = text(&asked["data"]["prepareDnsChange"]["id"]);
+    let mut wanted = vec![
+        (text(&old["id"]), true),
+        (program, false),
+        (text(&mine["id"]), true),
+    ];
+    assert_eq!(yard.waiting(&yard.token).await, wanted);
+    assert_eq!(yard.waiting(&key).await, wanted);
+
+    let requests = yard.cloudflare.requests();
+    yard.later(1);
+    wanted.remove(0);
+    assert_eq!(yard.waiting(&yard.token).await, wanted);
+    assert_eq!(yard.cloudflare.requests(), requests, "asks no provider");
+    yard.approved(&mine).await;
+    wanted.pop();
+    assert_eq!(yard.waiting(&yard.token).await, wanted);
+
+    let blind = yard.key(&[]).await;
+    let read = "{ dnsChanges { id } }";
+    let refused = yard.hub.post(Some(&blind), read, json!({})).await;
+    assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn host_076_only_a_record_that_anima_made_is_replaced_or_removed(pool: PgPool) {
     let yard = Yard::new(&pool).await;
     let account = yard.account().await;

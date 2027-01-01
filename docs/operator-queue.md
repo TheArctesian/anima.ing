@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (271)
+## 2. Open decisions (273)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -207,6 +207,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-BOT12 | Does the fallback keep the standing permissions of the stopped session (BOT-006, BOT-051)? | Proposed, not ruled: no. It starts with fewer rights (no push to a shared branch, no delete), and the operator adds them. | [proposals/bots.md](proposals/bots.md) |
 | OD-BOT13 | Is the server on the same device in the first version (BOT-049), or on any device of the operator? | Proposed, not ruled: the same device. A server on another device waits for the spike of the path from one device to another. | [proposals/bots.md](proposals/bots.md) |
 | OD-BOT14 | Does the fallback also cover Codex when it stops on its limit? | Proposed, not ruled: later. Claude Code first. The terms of Codex are unclear (BOT-033). | [proposals/bots.md](proposals/bots.md) |
+| OD-CVM5 | Which provider gets a sign-in with its approval page? (A) DigitalOcean only, as the design in "An approval page of the provider" says. (B) None: one command and… | Open. | [proposals/cloud-machines.md](proposals/cloud-machines.md) |
+| OD-CVM6 | Is the new place of "New server" approved (CVM-035, item 3; PLN-019)? Part 1 of the mockup own-cloud shows it: (A) a button "New server" beside "Add device" whe… | Open. | [proposals/cloud-machines.md](proposals/cloud-machines.md) |
 | OD-PNL1 | Are Agents and Projects a part of the foundation, or extensions that are on by default? OD-E13 (operator, 2026-11-13) ruled that Projects is not a part of the f… | Proposed, not ruled: extensions that are on by default (PNL-006). It keeps EXT-005 and OD-E13, and the operator can still turn them off. Only EXT-001 and EXT-00… | [proposals/default-panels.md](proposals/default-panels.md) |
 | OD-PNL2 | What does "runner" mean in "add runners on easily": an agent runner (BOT-039), a build runner of GitHub Actions (PRO-027), or both? | Proposed, not ruled: both, in one choice on "Add runner" (PNL-005). The two flows stay separate. | [proposals/default-panels.md](proposals/default-panels.md) |
 | OD-PNL3 | Which features move out of the foundation as extensions? | Proposed, not ruled: none. Bookshelf (Library, Section 4.14), Maps (Map, Section 4.1) and the others are extensions already. The map canvas component stays shar… | [proposals/default-panels.md](proposals/default-panels.md) |
@@ -366,7 +368,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (529)
+## 4. Checks that only the operator can do (532)
 
 | Check | What |
 | --- | --- |
@@ -827,6 +829,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-519 | Import a server of your own cloud account (CVM-T3) |
 | HT-518 | Limits and automatic delete in your own cloud accounts (CVM-T2) |
 | HT-531 | A server at Microsoft Azure and at Google Cloud (CVM-T5) |
+| HT-559 | Several servers in one order (CVM-T6) |
+| HT-560 | Connect a cloud account with one paste (CVM-T8) |
 | HT-517 | A server in your own cloud accounts (CVM-T1) |
 | HT-516 | A Mac on the native screen of the iPhone app (M4-6) |
 | HT-523 | ChatGPT in Chat through the person's own Codex sign-in (CH26) |
@@ -859,10 +863,11 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-545-repair | A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113) |
 | HT-548 | The payment card of a real account in Settings, the command line and MCP (HM-T71) |
 | HT-557 | A real Cloudflare account shows its domains and takes one approved record (H354, H357) |
+| HT-561 | The Routes page connects Cloudflare, shows the domains and adds one approved record (H355) |
 | HT-558 | A real refusal and a real test of an account of the hub (TH256) |
 | HT-553 | One click connects Claude Code, Codex and GitHub |
 | HT-556 | The talk key starts a speech model that stopped |
-| HT-NEW-secondaccount | Two real accounts of one coding agent on the page Integrations (IT-10) |
+| HT-562 | Two real accounts of one coding agent on the page Integrations (IT-10) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

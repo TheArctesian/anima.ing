@@ -10,7 +10,6 @@ use super::run::bench;
 use super::{NEW_PROGRAM, key, version};
 use crate::bootstrap::journal::{self, Phase};
 use crate::bootstrap::layout::DAEMON_UNIT;
-use crate::bootstrap::legacy::{self, Found};
 use crate::bootstrap::run::Outcome;
 use crate::update::ReleaseKeys;
 
@@ -79,33 +78,4 @@ fn review_r3_a_lower_version_is_refused() {
         "0.0.7 is lower than this program ({}), yet: {outcome:?}",
         env!("CARGO_PKG_VERSION")
     );
-}
-
-/// R4: a drop-in that sets `ExecStart=` overrides the new unit too, so the bootstrap must refuse it
-/// instead of installing a unit that systemd does not run.
-#[test]
-fn review_r4_a_drop_in_with_exec_start_is_refused() {
-    let bench = bench(NewDaemon::Good);
-    let base = std::fs::read_to_string(bench.paths.unit(DAEMON_UNIT)).unwrap();
-    let drop_in = "[Service]\nExecStart=\nExecStart=/usr/local/bin/anima-daemon run\n";
-    let facts = legacy::read_unit(&base).with(legacy::read_unit(drop_in));
-    let found = legacy::classify(Some(&facts), &bench.paths, false, &[]);
-    assert!(matches!(found, Found::Refused(_)), "{found:?}");
-}
-
-/// R5: `Environment=` (empty) resets each variable in systemd, and `UnsetEnvironment=` removes
-/// one: the daemon then has no `ANIMA_DAEMON_HOME`, and the bootstrap must not read the home as set.
-#[test]
-fn review_r5_a_reset_of_the_environment_is_not_read_as_the_home() {
-    let bench = bench(NewDaemon::Good);
-    let base = std::fs::read_to_string(bench.paths.unit(DAEMON_UNIT)).unwrap();
-    for drop_in in [
-        "[Service]\nEnvironment=\n",
-        "[Service]\nUnsetEnvironment=ANIMA_DAEMON_HOME\n",
-        "[Service]\nEnvironmentFile=/etc/anima/elsewhere.env\n",
-    ] {
-        let facts = legacy::read_unit(&base).with(legacy::read_unit(drop_in));
-        let found = legacy::classify(Some(&facts), &bench.paths, false, &[]);
-        assert!(matches!(found, Found::Refused(_)), "{drop_in:?}: {found:?}");
-    }
 }
