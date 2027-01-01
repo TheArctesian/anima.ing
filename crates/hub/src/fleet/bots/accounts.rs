@@ -19,12 +19,12 @@ use sqlx::{PgConnection, PgPool};
 
 pub use self::{
     audit::{Change, entry},
-    destination::{Destination, Target, destination},
+    destination::{Destination, Target, destination, key_destination},
     earlier::move_earlier,
     health::{Held, Shown},
 };
 pub(in crate::fleet::bots) use self::{
-    destination::place,
+    destination::keep,
     health::{mark, tell},
 };
 use super::{

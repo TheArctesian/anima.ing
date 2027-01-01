@@ -15704,6 +15704,10 @@ on by default. A test uses a little of the account.
    with the label and the bot. Run the bot again: no second message, and the bot waits.
 5. Sign in again to the same account in the Anima app. Expected: the state is NOT_USED, and the bot that waits starts by itself.
 6. Do steps 1 to 5 with the other program.
+7. An API key (TH257, branch `int-agents-keys`; it costs a little money). Make a key at the vendor with a small spending limit. Run
+   `anima code account add-key claude_code --label Key` (`codex` for Codex) and paste the key at the hidden prompt. Then run
+   `anima code account test Key`. Expected: the key does not show, and the state becomes WORKING. Delete the key at the vendor and
+   run the test again. Expected: NEEDS_SIGN_IN (REFUSED), and the message says "needs a new key".
 ## HT-553 — One click connects Claude Code, Codex and GitHub
 
 Status: Open. Task IT-9 of [extensions-plan.md](plans/extensions-plan.md) (ITG-001, ITG-009, ITG-012).

@@ -7,10 +7,13 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
+mod key;
+
 use std::{collections::HashSet, sync::Arc};
 
 use async_graphql::{Context, Enum, ID, Object, Result, SimpleObject};
 use chrono::{DateTime, Utc};
+use zeroize::Zeroizing;
 
 use super::{
     error::{bad_id, refused, to_graphql},
@@ -193,6 +196,26 @@ pub struct Mutation;
 
 #[Object(name = "HubAgentAccountMutation")]
 impl Mutation {
+    /// Keeps an API key as an account of `program`, or in place of the key of `account` (THR-344). The
+    /// hub does not test it. Tier confirm. Person only; no MCP tool.
+    #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the K1 root takes these arguments"
+    )]
+    async fn add_hub_agent_account_key(
+        &self,
+        ctx: &Context<'_>,
+        program: String,
+        #[graphql(secret)] key: String,
+        label: Option<String>,
+        account: Option<ID>,
+    ) -> Result<HubAgentAccount> {
+        let running = running(ctx);
+        let used = key::add(ctx, (&program, Zeroizing::new(key)), (account, label)).await?;
+        Ok(HubAgentAccount::shown(&running, used, true))
+    }
+
     /// Gives an account a different label. Person only.
     #[graphql(guard = "Authenticated")]
     async fn rename_hub_agent_account(

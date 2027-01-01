@@ -68,7 +68,7 @@ impl Stage {
         };
         stage
             .says(json!({
-                "type": "ready", "protocol": 3, "runnerVersion": "0.9.3", "catalogue": [],
+                "type": "ready", "protocol": 4, "runnerVersion": "0.9.3", "catalogue": [],
                 "installed": [], "slots": 2, "egress": "restricted", "runs": [],
                 "limits": {"memoryMib": 4096, "processors": 2.0, "hostMemoryMib": 7820,
                     "hostProcessors": 4, "freeDiskMib": 18000},

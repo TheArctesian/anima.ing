@@ -2,8 +2,9 @@
 //! (THR-341 to THR-349, task TH255, CMD-030). The read takes any token. A person renames an account or
 //! sets the default. A write token starts a test (THR-347, TH256). The removal is for the person in the Anima app or a browser only (R-771): its
 //! command says so and sends nothing. The MCP tool `anima_code_accounts` only reads.
-//! No command takes or prints a sign-in or a key (MCP-004, LOG-007).
+//! No command prints a sign-in or a key, and only [`add_key`] takes one, never as an argument (MCP-004, LOG-007).
 
+mod add_key;
 pub mod documents;
 
 use std::time::Duration;
@@ -33,6 +34,8 @@ const TEST_READ_EVERY: Duration = Duration::from_secs(2);
 pub enum AccountCommand {
     /// List the accounts of the hub: the state of each, and the bots that use it.
     List(ListArgs),
+    /// Give the hub an API key of an agent program, from a hidden prompt or standard input.
+    AddKey(add_key::AddKeyArgs),
     /// Give an account a different label.
     Rename(RenameArgs),
     /// Start one short run to see if the vendor takes the account. It uses a little of the account.
@@ -52,6 +55,7 @@ impl AccountCommand {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
             Self::List(args) => args.run(invocation).await,
+            Self::AddKey(args) => args.run(invocation).await,
             Self::Rename(args) => args.run(invocation).await,
             Self::Test(args) => args.run(invocation).await,
             Self::Default(args) => args.run(invocation).await,
@@ -161,7 +165,7 @@ impl TestArgs {
         let message = if account.last_worked_at != started.last_worked_at {
             return Ok(());
         } else if account.last_failed_at != started.last_failed_at {
-            "The vendor refused the account. Sign in again in the Anima app."
+            "The vendor refused the account. Sign in again in the Anima app, or give a new key."
         } else {
             "The test ended with no answer about the account: its state did not change."
         };

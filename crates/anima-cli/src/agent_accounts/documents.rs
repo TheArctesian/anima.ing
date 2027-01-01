@@ -39,3 +39,12 @@ pub struct AgentAccountDefault;
     variables_derives = "Debug"
 )]
 pub struct AgentAccountTest;
+
+/// Its variables have no `Debug`: one of them is the key.
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/agent_accounts/add_key.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct AgentAccountAddKey;
