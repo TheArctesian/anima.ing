@@ -124,6 +124,7 @@ async fn rollback(mut lease: anima_os_maintenance::Lease) -> Result<Value> {
         ));
     }
     boot::check_rollback(previous)?;
+    boot::check_start_rule(previous).await?;
     lease.dispatching()?;
     boot::profile(previous).await?;
     boot::select("anima-current.conf").await?;

@@ -1,3 +1,4 @@
+pub mod copy;
 mod cutover;
 pub mod retention;
 #[cfg(test)]
@@ -56,6 +57,13 @@ fn entry(system: &str, name: &str, title: &str, version: u8) -> Result<()> {
         fs::rename(temporary, destination.join(asset))?;
     }
     fs::File::open(&destination)?.sync_all()?;
+    let body = entry_text(system, hash, title, version)?;
+    state::atomic(&Path::new(ENTRIES).join(name), body.as_bytes())
+}
+
+/// The boot entry of a system whose kernel is in the folder `hash` of the boot partition.
+fn entry_text(system: &str, hash: &str, title: &str, version: u8) -> Result<String> {
+    let source = Path::new(system);
     let params = String::from_utf8(state::read_bounded(&source.join("kernel-params"), 65536)?)
         .map_err(|_| Error::Refused("The kernel parameters are invalid."))?;
     let params = if safe_graphics::active()? {
@@ -63,11 +71,10 @@ fn entry(system: &str, name: &str, title: &str, version: u8) -> Result<()> {
     } else {
         params
     };
-    let body = format!(
+    Ok(format!(
         "title {title}\nsort-key zz-anima\nversion {version}\nlinux /EFI/anima/{hash}/kernel\ninitrd /EFI/anima/{hash}/initrd\noptions init={system}/init {}\n",
         params.trim()
-    );
-    state::atomic(&Path::new(ENTRIES).join(name), body.as_bytes())
+    ))
 }
 
 fn loader(pattern: &str) -> String {
@@ -150,6 +157,16 @@ pub fn check_rollback(previous: &str) -> Result<()> {
         Some(previous),
         cutover::required()?,
     )?;
+    Ok(())
+}
+
+/// Going back to a system without the start rule would let it mount an old copy (OS3-R42).
+pub async fn check_start_rule(previous: &str) -> Result<()> {
+    if copy::mirrored().await? && !Path::new(previous).join("anima-start-drives").is_file() {
+        return Err(Error::Refused(
+            "The previous system cannot start from two drives. It stays unused.",
+        ));
+    }
     Ok(())
 }
 

@@ -1,4 +1,4 @@
-{ pkgs, systemA, systemB, paramsA, paramsB }:
+{ pkgs, systemA, systemB, paramsA, paramsB, systemLabel ? "ANIMA", bootLabel ? "ESP" }:
 let
   closure = pkgs.closureInfo { rootPaths = [ systemA systemB ]; };
   vm = pkgs.vmTools.override { rootModules = [ "virtio_pci" "virtio_blk" "virtiofs" "btrfs" "vfat" "nls_cp437" "nls_iso8859_1" ]; };
@@ -19,8 +19,8 @@ in vm.runInLinuxVM (pkgs.runCommand "anima-prototype-disk" {
   '';
 } ''
   parted -s /dev/vda mklabel gpt mkpart ESP fat32 1MiB 1025MiB set 1 esp on mkpart ANIMA btrfs 1025MiB 100%
-  mkfs.vfat -n ESP /dev/vda1
-  mkfs.btrfs -f -L ANIMA /dev/vda2
+  mkfs.vfat -n ${bootLabel} /dev/vda1
+  mkfs.btrfs -f -L ${systemLabel} /dev/vda2
   mkdir -p /mnt
   mount /dev/vda2 /mnt
   for name in root nix var persist; do btrfs subvolume create /mnt/@$name; done

@@ -2,7 +2,20 @@
 #
 # generation: the number of the last write in the Btrfs superblock.
 # alone:      the generation at which this drive first started without the other one, or "-".
-#
+# names:      "yes" when the mark anima-joining on this drive names the other one, else "no".
+
+# Whether a job is making one drive a copy of the other one. Prints the drive that holds the data,
+# one of:  one | two | split | none
+# A mark of the job counts on either drive: near its end the computer can start from the new copy.
+joining() { # names_one alone_one names_two alone_two
+  case $1:$3 in
+    yes:no) if [ "$4" = - ]; then echo one; else echo split; fi ;;
+    no:yes) if [ "$2" = - ]; then echo two; else echo split; fi ;;
+    yes:yes) echo split ;;
+    *) echo none ;;
+  esac
+}
+
 # Prints one of:  both | one | two | split
 decide() { # generation_one alone_one generation_two alone_two
   local gen_one=$1 alone_one=$2 gen_two=$3 alone_two=$4
