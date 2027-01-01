@@ -27,7 +27,13 @@ fn router() -> Router {
             axum::routing::post(|body: Bytes| async move { body.len().to_string() }),
         )
         .route("/never", get(std::future::pending::<&'static str>))
+        .route("/gateway/v1/messages", get(slow))
         .route("/big", get(|| async { vec![b'x'; BIG] }))
+}
+
+async fn slow() -> &'static str {
+    tokio::time::sleep(Duration::from_millis(900)).await;
+    "done"
 }
 
 /// A way in with one place for `10.0.0.7` and `limits` otherwise.
@@ -105,6 +111,27 @@ async fn sec_001_a_route_that_does_not_answer_gets_503_at_the_answer_deadline() 
     let read = tokio::time::timeout(SERVED_WITHIN, tls.read_exact(&mut answer)).await;
     read.expect("an answer in time").unwrap();
     assert_eq!(&answer, b"HTTP/1.1 503");
+}
+
+#[tokio::test]
+async fn mgw_006_a_model_has_its_own_time_to_answer() {
+    for (model_time, wanted) in [
+        (DEADLINE, b"HTTP/1.1 200"),
+        (Duration::ZERO, b"HTTP/1.1 503"),
+    ] {
+        let door = one_place(Limits {
+            answer_time: Duration::from_millis(300),
+            model_times: (DEADLINE, model_time),
+            ..SERVED
+        })
+        .await;
+        let head = b"GET /gateway/v1/messages HTTP/1.1\r\nHost: localhost\r\n\r\n";
+        let mut tls = client(&door, head).await;
+        let mut answer = [0; 12];
+        let read = tokio::time::timeout(DEADLINE, tls.read_exact(&mut answer)).await;
+        read.expect("an answer in time").unwrap();
+        assert_eq!(&answer, wanted);
+    }
 }
 
 #[tokio::test]

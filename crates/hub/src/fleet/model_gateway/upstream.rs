@@ -20,6 +20,18 @@ pub enum Form {
 }
 
 impl Form {
+    pub const ALL: [Self; 3] = [Self::ChatCompletions, Self::Responses, Self::Messages];
+
+    /// Its name in the record of use and in the list of models.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::ChatCompletions => "chat_completions",
+            Self::Responses => "responses",
+            Self::Messages => "messages",
+        }
+    }
+
     const fn openai_path(self) -> Option<&'static str> {
         match self {
             Self::ChatCompletions => Some("chat/completions"),

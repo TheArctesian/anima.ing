@@ -1,6 +1,7 @@
 //! A model address has its own credential and a device-bound API.
 
 mod catalog;
+pub(crate) mod cloud_use;
 mod demand;
 pub mod graphql;
 pub(crate) mod operator;
@@ -75,6 +76,18 @@ async fn authenticate(db: &PgPool, encoded: &str) -> Result<Option<Bound>, sqlx:
         device: DeviceId::from(device),
         hash,
     }))
+}
+
+/// The computer that the credential in `headers` is bound to. Only the credential of a model
+/// address counts here: no login, cookie or API key.
+pub(crate) async fn computer_of(
+    db: &PgPool,
+    headers: &HeaderMap,
+) -> Result<Option<DeviceId>, sqlx::Error> {
+    let Some(encoded) = presented(headers) else {
+        return Ok(None);
+    };
+    Ok(authenticate(db, encoded).await?.map(|bound| bound.device))
 }
 
 impl Bound {

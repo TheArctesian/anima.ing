@@ -274,6 +274,7 @@
     ],
     "model_gateway": [
       "cloud_servers",
+      "compute",
       "credentials",
       "events"
     ],

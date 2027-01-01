@@ -1277,7 +1277,7 @@ Version 2 of MGW-001 to MGW-018 (R-NEW-modelgateway). It writes the text that R-
 | Task | Work | Requirements | Waits for | State |
 | --- | --- | --- | --- | --- |
 | MG-T1 | The upstreams on the hub: the table, the sealed key, the hosts of each kind, the list of models, the hub API | MGW-018 to MGW-020, MGW-022 | Nothing | Done (branch `compute/model-gateway`). `connectModelUpstream`, `setModelUpstreamModels`, `disconnectModelUpstream`, `modelUpstreams`, `modelUpstreamCatalogue`. HT-NEW-gateway-upstreams is the test with a real key |
-| MG-T2 | The routes of the hub: the key, the stream, the stop and the record of use | MGW-001 to MGW-003, MGW-005, MGW-006, MGW-012, MGW-021 | MG-T1; a separate security review before the merge | Not started |
+| MG-T2 | The routes of the hub: the key, the stream, the stop and the record of use | MGW-001 to MGW-003, MGW-005, MGW-006, MGW-012, MGW-021 | MG-T1; a separate security review before the merge | In progress (branch `compute/model-gateway-routes`). Built: Section 14a of `contracts/compute/model-request.md`. No program uses the routes before MG-T3 |
 | MG-T3 | The model address: the cloud models in the list, the cloud path, Messages and Responses | MGW-007, MGW-021; RTR-010 to RTR-016 | MG-T2 | Not started |
 | MG-T4 | `anima gateway` and its MCP tools, and the setup of programs | MGW-015, MGW-016 | MG-T1, MG-T3 | In progress (branch `compute/model-gateway`). Built: `anima gateway list`, `connect`, `models`, `offer` and `disconnect`, and the tool `anima_gateway_list`. Not built: `anima gateway setup`, the use and the budgets |
 | MG-T5 | The page Model gateway | MGW-017, MGW-022 | MG-T4 | Not started |

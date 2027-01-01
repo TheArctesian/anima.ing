@@ -224,6 +224,11 @@ fn beside_graphql(
         ))
         .merge(connect_github(dependencies, origin))
         .merge(schema::engine_routes(dependencies))
+        .merge(logged(fleet::model_gateway::routes::router(
+            (pool.clone(), clock.clone()),
+            dependencies.vault.clone(),
+            dependencies.model_provider.clone(),
+        )))
         .merge(web_fallback(web_root, origin))
 }
 
