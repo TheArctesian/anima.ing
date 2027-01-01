@@ -137,6 +137,8 @@ describe('servers in the person’s own cloud (CVM-030)', () => {
   it('orders the shown size, place and system once, with the price of the place on the screen', async () => {
     const api = fakeApi([HETZNER], [[]]);
     const target = await open(api, { startWith: 'a1' });
+    // The nearest place depends on the time zone. Only Falkenstein has a price in this offer.
+    pick(target, 'fsn1');
     expect(target.textContent).toContain('EUR 4.00 a month');
     fill(target, 'Name', 'Web 1');
     await press(target, 'Make server');
