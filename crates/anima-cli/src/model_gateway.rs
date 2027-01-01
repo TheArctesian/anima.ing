@@ -2,6 +2,7 @@
 
 mod connect;
 mod documents;
+mod setup;
 
 use serde_json::Value;
 
@@ -39,6 +40,8 @@ pub enum GatewayCommand {
         /// The names of the models at the provider. None offers no model.
         models: Vec<String>,
     },
+    /// Show the settings of a coding program for your models.
+    Setup(setup::SetupArgs),
     /// Forget a provider and its key.
     Disconnect {
         /// The name of the connected provider.
@@ -103,6 +106,7 @@ impl GatewayCommand {
                     .models;
                 (invocation.output).data(&offered, |offered| names("OFFERED", offered))
             }
+            Self::Setup(args) => args.run(invocation).await,
             Self::Disconnect { name } => disconnect(invocation, name).await,
         }
     }
