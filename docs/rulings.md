@@ -11306,6 +11306,7 @@ option A. The words: "add the New server button beside Add device".
   next tap, in the dialog. The dialog also has "Your cloud servers", so that the list that was behind "Server in your own cloud" stays.
 - The merge into `dev`: the operator answered "Yes, add it" on the same day, in chat. It does not decide a release.
 ## R-1009 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
+## R-1011 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
 
 Operator, 2027-01-01, first-hand in the session that records it. The session had checked the release and found that the variable
 `ANIMA_PUBLIC_CLI` starts three jobs together: the files of `anima` alone, which the one-line install of HM-T70 needs, the Homebrew formula,

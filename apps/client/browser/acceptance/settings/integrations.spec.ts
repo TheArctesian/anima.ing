@@ -25,7 +25,7 @@ const ANSWERS: Readonly<Record<string, object>> = {
     { ...cloud, id: 'c2', label: 'Side projects', state: 'FAILING', fault: 'DigitalOcean refused the credentials.', provider: named('digitalocean') },
   ] },
   CloudServers: { cloudServers: [{ ...server, id: 's1', name: 'web-1' }, { ...server, id: 's2', name: 'build-1', idleMinutes: 120 }] },
-  CodeHubSignIns: { hubAgentSignIns: [{ program: 'codex', deviceId: 'd1', copiedAt: AT }] },
+  CodeHubAccounts: { hubAgentAccounts: [{ id: 'h1', program: 'codex', label: 'Account 1', kind: 'COMPUTER_COPY', deviceId: 'd1', isDefault: true, state: 'WORKING', failure: null, lastWorkedAt: AT, lastFailedAt: null, testing: false, addedAt: AT, signedInAt: AT, bots: [] }] },
   CodeSignInSources: { agentSignInSources: [] },
   CodeHubRunner: { hubRunner: { state: 'READY', version: '0.9.0', slots: 2, activeRuns: 0, programs: [], memoryMib: 8192, processors: 4, seenAt: AT, egress: 'RESTRICTED' } },
 };
@@ -115,7 +115,7 @@ test('ITG-011: Devices keeps the servers and leads to the accounts in Settings',
 test('ITG-012: a link opens the detail of its integration', async ({ page }) => {
   await open(page);
   await page.goto(`${HUB_ORIGIN}/settings?integration=agent-codex#settings-integrations`);
-  await expect(detail(page, 'Codex').getByText('Copy again')).toBeVisible();
+  await expect(detail(page, 'Codex').getByText(/^Copied from /)).toBeVisible();
 });
 
 test('ITG-009, ITG-010: a typed key stays when the search or the category of Settings changes', async ({ page }) => {
@@ -189,8 +189,10 @@ test('IT-3: a coding agent with no sign-in on the hub offers Sign in first, and 
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await page.getByRole('button', { name: 'Back' }).click();
   await row(page, 'Codex').click();
-  await expect(detail(page, 'Codex').getByRole('button', { name: 'Sign in again' })).toBeVisible();
-  await expect(detail(page, 'Codex').getByRole('button', { name: 'Remove the copy' })).toBeVisible();
+  await expect(detail(page, 'Codex').getByRole('button', { name: 'Test', exact: true })).toBeVisible();
+  await detail(page, 'Codex').getByRole('button', { name: 'More for this account' }).click();
+  await expect(page.getByText('Sign in again', { exact: true })).toBeVisible();
+  await expect(page.getByText('Copy again', { exact: true })).toBeVisible();
   await picture(page, 'phone-agent-again');
 });
 

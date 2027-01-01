@@ -72,7 +72,7 @@ export function botsOnHub(bots: readonly Bot[], program: string): readonly Bot[]
 
 export interface AgentFacts {
   readonly signIns: readonly HubSignIn[] | null;
-  /** The accounts, in the place of the sign-ins; undefined for a hub that has none of them (TH255). */
+  /** The accounts, in the place of the sign-ins; undefined for a hub that is older than them. */
   readonly accounts?: readonly AgentAccount[] | null | undefined;
   readonly bots: readonly Bot[];
   readonly nodes: ReadonlyMap<string, string>;

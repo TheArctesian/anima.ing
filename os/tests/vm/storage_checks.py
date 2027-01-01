@@ -6,6 +6,8 @@ from pathlib import Path
 
 
 ABSENT_VOLUME_UUID = 'e7b4c51e-d8bc-4306-9b32-2ec9b8027faa'
+# The state can wrap in its column; the screen reader matches one line at a time.
+UNMOUNTED_STATE = ('Recorded filesystem is', 'unmounted')
 
 
 def storage_reporting(machine, output):
@@ -65,13 +67,13 @@ def check_capacity_frame(frame, total, used, available):
     capacity = f'{available:.1f} GiB available of {total:.1f} GiB'
     usage = f'{used:.1f} GiB used'
     labels = ('Data volumes', 'Attached fixture volume', capacity, usage,
-              'Absent fixture volume', 'Recorded filesystem is unmounted', 'Physical disks')
+              'Absent fixture volume', *UNMOUNTED_STATE, 'Physical disks')
     lines = rendered_lines(frame)
     bounds = [label_bounds(lines, label) for label in labels]
-    data, attached, free, consumed, missing, unmounted, disks = (box[1] for box in bounds)
+    data, attached, free, consumed, missing, *unmounted, disks = (box[1] for box in bounds)
     attached_end = max(top + height for _, top, _, height in bounds[1:4])
     assert data < min(attached, free, consumed), 'The attached capacity must appear under Data volumes'
-    assert attached_end < min(missing, unmounted) and max(missing, unmounted) < disks, (
+    assert attached_end < min(missing, *unmounted) and max(missing, *unmounted) < disks, (
         'The missing volume must appear on its own row below the attached volume')
     assert not any('gib' in word['text'].lower() for line in lines for word in line
                    if attached_end < int(word['top'])//2 < disks), 'The absent volume must show no capacity'
@@ -123,7 +125,8 @@ def check_storage_view(machine, output, password):
         wait_label(output, 'What fills the system drive')
         # The data volumes are below the first screen of the page.
         machine.command('DISPLAY=:0 XAUTHORITY=/home/admin/.Xauthority xdotool mousemove 640 500 click --repeat 30 --delay 30 5')
-        wait_label(output, 'Recorded filesystem is unmounted')
+        for part in UNMOUNTED_STATE:
+            wait_label(output, part)
         frame = output/'console-storage-capacity.ppm'
         shutil.copyfile(output/'current.ppm', frame)
         check_capacity_frame(frame, total / 1024**3, used / 1024**3, available / 1024**3)

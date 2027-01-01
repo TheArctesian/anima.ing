@@ -1,4 +1,4 @@
-// INS-010 to INS-012; R-217 to R-219, R-1009; task B8h.
+// INS-010 to INS-012; R-217 to R-219, R-1011; task B8h.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -38,7 +38,7 @@ describe("the switches of `anima` alone", () => {
     expect(needs("cli-publish")).toContain("cli");
   });
 
-  test("the formula and the crate each need a switch of their own as well (R-1009)", () => {
+  test("the formula and the crate each need a switch of their own as well (R-1011)", () => {
     for (const [name, variable] of [["tap", "ANIMA_PUBLIC_HOMEBREW"], ["crate", "ANIMA_PUBLIC_CRATE"]] as const) {
       expect(ownCondition(job(name).if, needs(name))).toBe(`${BOTH_SWITCHES} && vars.${variable} == 'on'`);
       expect(needs(name)).toContain("cli");

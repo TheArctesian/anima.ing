@@ -769,7 +769,7 @@ Each function of the page has its hub API and its `anima` command already, so CM
 | IT-7 | Client: the brand mark of each cloud and each reading service in the list (ITG-001, UI-014, UI-016). Dawarich keeps its letter, because no pinned package has its mark | Built, merged to `dev` with the branch `integrations/page-redesign` | 393090d3ab, 2c47671ea4 |
 | IT-8 | The mockup [integrations/v2.html](../mockup/integrations/v2.html): the connected services first, one dialog "Add an integration", and one main button to sign in | Drawn, approved by the operator on 2026-12-31, merged to `dev` with the branch `integrations/page-redesign` | 3fa451c7d9, cb1d5668c3 |
 | IT-9 | Client: the page of the mockup [integrations/v2.html](../mockup/integrations/v2.html), with only the parts that the hub has | Built, merged to `dev` with the branch `integrations/page-redesign` (the operator approved the mockup and the merge on 2026-12-31); check HT-553 | 248f4db896 |
-| IT-10 | Client: the accounts of a coding agent in its detail: several accounts, "Test", an API key, rename, default and remove (THR-341 to THR-348 of [agent-threads.md](../proposals/agent-threads.md)). The page shows each function only when the hub has it (TH255 to TH257) | Built in part, merged to `dev` with the branch `integrations/agent-accounts` (the operator approved the merge on 2027-01-01): the parts of the page work with a hub in memory, and no page shows them. The rest waits for TH255: write the operations in `lib/code/bots/api.ts`, give `AgentAccounts` to `IntegrationsState`, and add the human check | 75f300b8d7 |
+| IT-10 | Client: the accounts of a coding agent in its detail: several accounts, "Test", an API key, rename, default and remove (THR-341 to THR-348 of [agent-threads.md](../proposals/agent-threads.md)). The page shows each function only when the hub has it (TH255 to TH257) | In progress: built in 16cc0d3380 (2027-01-01) but for the API key, not checked with real accounts. The page uses the accounts of the hub (TH255, TH256): several accounts, Test, rename, default, remove, and a new sign-in or copy into the same account. A hub before TH255 keeps one sign-in for each program. The check with real accounts is HT-562. The API key waits for TH257; no session holds the task until then. The first part is merged at 75f300b8d7 | |
 
 ### 4.6 People
 
@@ -1263,6 +1263,12 @@ A model that the operator tuned with Unsloth is a local model. A local model ser
 - **MGW-017.** The page must show: each upstream with its state, the use by device, by model and by day, the cost for the month, and each budget with the amount that is used.
 - **MGW-018.** The model gateway needs the Secrets extension (EXT-010), because each upstream key is a global secret. Thus a key has one store and the operator rotates it in one place (SCR-014).
 
+**Tasks.**
+
+| Task | Work | Requirements | Waits for | State |
+| --- | --- | --- | --- | --- |
+| MG-T1 | The upstreams on the hub: the table, the sealed key, the hosts of each kind, the hub API | MGW-018 | Nothing | In progress (branch `compute/model-gateway`) |
+
 #### The model address on each computer (RTR-001 to RTR-042)
 
 R-465 (operator, 2026-11-23) decided OD-AI1 of [ai-direction.md](../proposals/ai-direction.md): the model gateway owns the model address on each computer, the list of models and the record of use, and the compute plan owns the machines (the runtimes, the pulls and the placement). The requirements RTR-001 to RTR-042 thus moved here from Section 6 of [compute-plan.md](compute-plan.md) with their numbers and their text, as that plan said they would. The tasks that build them stay in Section 12.4 of the compute plan (L1-9 to L1-18; R-466 names L1-10 there), because they build on the machines of that plan. The contract of the model address is `contracts/compute/model-request.md` (task L1-10, R-466).
@@ -1651,6 +1657,19 @@ Keep manual links, barcode lookup and source browsing available without a model.
 Check access to each endpoint and the evidence before search, display or model use.
 On revocation, remove derived previews, search matches and suggestions that depend on that access.
 Test indirect disclosure through counts and paths as well as through quotations.
+
+### 4.22 Code
+
+Code is the page of the agent sessions. [agent-threads.md](../proposals/agent-threads.md) owns what it does (THR). This section owns its switch only.
+The operator asked for the switch on 2027-01-01. Before, Code was always in the navigation bar (R-287).
+
+- **EXT-021.** Code must be an extension with the key `code` and data class B. It needs nothing and works with Projects. A new hub has it off (EXT-001). A hub that had an operator account before this change must keep it on.
+- **EXT-022.** While Code is off, the hub must start no session and no run of a bot, and must not read the schedules and the events of the bots. A session that runs must continue, and the operator must be able to read and stop it. The hub must keep all data (EXT-003).
+- **EXT-023.** While Code is off, the client must not show Code in the navigation bar or its page. An address of Code must open the page Extensions. The client must hide Code only when the hub said that it is off: a hub that does not answer, or that does not list Code, must not hide it, because Code on a computer operates without the hub.
+
+| Task | What | State | Commit |
+| --- | --- | --- | --- |
+| CX-1 | The switch of Code: the registry and the migration, the hub, the client, and the texts of the contracts and plans (EXT-021 to EXT-023) | In progress | |
 
 ## 5. Build order: engine first, then one workflow per extension
 

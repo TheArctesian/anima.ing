@@ -15,8 +15,7 @@ interface Parts {
   readonly reading: ReadingAccounts;
   /** Whether the extension Library is on: the hub gives the reading accounts only then (EXT-002). */
   readonly library: () => boolean;
-  /** The accounts of the agent programs. No hub serves them yet (TH255), so the page gives none and keeps one sign-in for each program. */
-  readonly accounts?: AgentAccounts | undefined;
+  readonly accounts: AgentAccounts;
 }
 
 /** A part of the page that the hub did not give, in words (ITG-013). */
@@ -32,7 +31,7 @@ export class IntegrationsState {
   readonly sources: SourcesStore;
   readonly cloud: OwnCloudState;
   readonly reading: ReadingAccounts;
-  readonly accounts: AgentAccounts | undefined;
+  readonly #accounts: AgentAccounts;
   readonly #library: () => boolean;
   providers = $state.raw<readonly Provider[]>([]);
   loading = $state(true);
@@ -44,8 +43,13 @@ export class IntegrationsState {
     this.sources = parts.sources;
     this.cloud = parts.cloud;
     this.reading = parts.reading;
-    this.accounts = parts.accounts;
+    this.#accounts = parts.accounts;
     this.#library = parts.library;
+  }
+
+  /** The accounts of the agent programs. Undefined until the hub answers for them, and for a hub before them, which holds one sign-in for each program. */
+  get accounts(): AgentAccounts | undefined {
+    return this.#accounts.list === null && this.#accounts.problem === null ? undefined : this.#accounts;
   }
 
   readonly rows = $derived.by(() => [
@@ -58,7 +62,7 @@ export class IntegrationsState {
   readonly unread = $derived.by((): readonly Unread[] => {
     const cloud = this.#providersProblem ?? this.cloud.problem?.message ?? null;
     const parts: readonly (readonly [string, string | null])[] = [
-      ['the coding agents', this.accounts?.problem ?? this.signIns.problem ?? this.bots.problem],
+      ['the coding agents', (this.accounts ?? this.signIns).problem ?? this.bots.problem],
       ['the sources', this.sources.status === 'failed' ? this.sources.loadProblem : null],
       ['the clouds', cloud],
       ['the reading accounts', this.#library() ? this.reading.problem : null],
@@ -77,13 +81,17 @@ export class IntegrationsState {
   async load(): Promise<void> {
     this.loading = true;
     const reading = this.#library() ? this.reading.load() : undefined;
-    await Promise.all([this.bots.load(), this.accounts?.load() ?? this.signIns.load(), this.sources.ensureLoaded(), this.cloud.load(), this.#loadProviders(), reading]);
+    await Promise.all([this.bots.load(), this.#loadAgents(), this.sources.ensureLoaded(), this.cloud.load(), this.#loadProviders(), reading]);
     this.loading = false;
   }
 
   stop(): void {
     this.sources.stop();
-    this.accounts?.stop();
+    this.#accounts.stop();
+  }
+
+  async #loadAgents(): Promise<void> {
+    if (!(await this.#accounts.load())) await this.signIns.load();
   }
 
   async #loadProviders(): Promise<void> {
