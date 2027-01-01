@@ -71,12 +71,23 @@ pub struct Git {
     pub expires_at: DateTime<Utc>,
 }
 
+/// What the bytes of a [`SignInCopy`] are (THR-344).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SignInForm {
+    /// The login file of the program.
+    LoginFile,
+    /// An API key of the vendor, which passes [`crate::secret::is_api_key`].
+    ApiKey,
+}
+
 /// The plain sign-in of a run, the account of the hub that it belongs to (THR-341) and the revision of
 /// its value (K12 Section 8).
 #[derive(Serialize, Deserialize)]
 pub struct SignInCopy {
     pub account: Uuid,
     pub copy: u64,
+    pub form: SignInForm,
     #[serde(with = "sign_in_base64")]
     pub bytes: SignIn,
 }

@@ -1,7 +1,9 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 
-use super::{FromHub, FromRunner, Malformed, decode_from_hub, decode_from_runner};
+use super::{
+    FromHub, FromRunner, Malformed, decode_from_hub, decode_from_runner, from_hub::SignInForm,
+};
 
 const ACCOUNT: &str = "0190a000-0000-7000-8000-00000000acc0";
 pub(super) const RUN: &str = "0193d1d8-0000-7000-8000-000000000001";
@@ -17,14 +19,14 @@ pub(super) fn start() -> Value {
         "access": "full", "prompt": "the instructions of the bot",
         "workspace": {"repository": "https://github.com/o/r.git", "base": "main", "branch": "bot/triage/1"},
         "git": {"token": "ghs_secretgittoken", "expiresAt": "2026-12-08T13:00:00Z"},
-        "signIn": {"account": ACCOUNT, "copy": 7, "bytes": STANDARD.encode(SIGN_IN)},
+        "signIn": {"account": ACCOUNT, "copy": 7, "form": "login_file", "bytes": STANDARD.encode(SIGN_IN)},
         "limits": {"seconds": 14400}
     })
 }
 
 fn ready() -> Value {
     json!({
-        "type": "ready", "protocol": 3, "runnerVersion": "0.9.3",
+        "type": "ready", "protocol": 4, "runnerVersion": "0.9.3",
         "catalogue": [{"program": "claude_code", "version": "2.3.1"}],
         "installed": [], "slots": 2,
         "limits": {"memoryMib": 2048, "processors": 1.0, "hostMemoryMib": 7820, "hostProcessors": 4, "freeDiskMib": 18000},
@@ -139,7 +141,7 @@ fn k12_4_3_a_wrong_base64_is_refused() {
         decode_from_hub(&bytes(&frame)).err(),
         Some(Malformed::Value)
     );
-    let short = json!({"type": "hello", "protocol": 3, "challenge": STANDARD.encode([1; 31])});
+    let short = json!({"type": "hello", "protocol": 4, "challenge": STANDARD.encode([1; 31])});
     assert_eq!(
         decode_from_hub(&bytes(&short)).err(),
         Some(Malformed::Value)
@@ -147,7 +149,7 @@ fn k12_4_3_a_wrong_base64_is_refused() {
     let empty = with(
         start(),
         "signIn",
-        json!({"account": ACCOUNT, "copy": 1, "bytes": ""}),
+        json!({"account": ACCOUNT, "copy": 1, "form": "login_file", "bytes": ""}),
     );
     assert_eq!(
         decode_from_hub(&bytes(&empty)).err(),
@@ -188,7 +190,7 @@ fn k12_4_3_a_value_out_of_range_is_refused() {
     let zero_copy = with(
         start(),
         "signIn",
-        json!({"account": ACCOUNT, "copy": 0, "bytes": STANDARD.encode(SIGN_IN)}),
+        json!({"account": ACCOUNT, "copy": 0, "form": "login_file", "bytes": STANDARD.encode(SIGN_IN)}),
     );
     assert_eq!(
         decode_from_hub(&bytes(&zero_copy)).err(),
@@ -299,4 +301,21 @@ fn th231_old_runners_do_not_offer_saved_workspaces() {
         };
         assert_eq!(parsed.persistent_workspaces, enabled);
     }
+}
+
+#[test]
+fn thr_344_the_form_of_a_sign_in_is_required_and_known() {
+    let mut frame = start();
+    frame["signIn"]["form"] = json!("api_key");
+    let Ok(FromHub::Start(start)) = decode_from_hub(&bytes(&frame)) else {
+        panic!("a start");
+    };
+    assert_eq!(start.sign_in.form, SignInForm::ApiKey);
+    frame["signIn"]["form"] = json!("password");
+    assert!(decode_from_hub(&bytes(&frame)).is_err());
+    frame["signIn"]
+        .as_object_mut()
+        .expect("an object")
+        .remove("form");
+    assert!(decode_from_hub(&bytes(&frame)).is_err());
 }

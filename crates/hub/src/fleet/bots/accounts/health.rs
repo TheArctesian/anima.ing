@@ -7,7 +7,7 @@
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 
-use super::{Account, Change, Used, entry, store, values};
+use super::{Account, Change, Kind, Used, entry, store, values};
 use crate::{
     fleet::{
         bots::{Error, model::RunReason},
@@ -85,6 +85,7 @@ pub(in crate::fleet::bots) async fn tell(
         program: account.program.name(),
         label: account.label.clone(),
         end,
+        key: account.kind == Kind::ApiKey,
         bots,
     };
     notifications::queue_account_notice(conn, (&notice, now))

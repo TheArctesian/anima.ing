@@ -21,4 +21,4 @@ pub mod proof;
 pub mod secret;
 
 /// The protocol of this text (K12 Section 11). The hub accepts a runner with the same one only.
-pub const PROTOCOL: u32 = 3;
+pub const PROTOCOL: u32 = 4;

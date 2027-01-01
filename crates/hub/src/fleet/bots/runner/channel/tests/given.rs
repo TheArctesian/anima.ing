@@ -122,7 +122,7 @@ pub fn account(id: &str) -> AgentAccountId {
 
 pub fn ready(runs: &[(&str, &str)]) -> Value {
     json!({
-        "type": "ready", "protocol": 3, "runnerVersion": "0.9.3",
+        "type": "ready", "protocol": 4, "runnerVersion": "0.9.3",
         "catalogue": [{"program": "claude_code", "version": "2.3.1"}, {"program": "codex", "version": "0.71.0"}],
         "installed": [{"program": "codex", "version": "0.71.0"}],
         "slots": 2,
@@ -138,7 +138,7 @@ pub fn start_frame(run: &str) -> anima_runner_channel::message::from_hub::Start 
         "prompt": PROMPT,
         "workspace": {"repository": "https://github.com/o/r.git", "base": "main", "branch": "bot/x"},
         "git": {"token": GIT_TOKEN, "expiresAt": "2027-01-01T00:00:00Z"},
-        "signIn": {"account": ACCOUNT, "copy": 7, "bytes": STANDARD.encode(SIGN_IN)},
+        "signIn": {"account": ACCOUNT, "copy": 7, "form": "login_file", "bytes": STANDARD.encode(SIGN_IN)},
         "limits": {"seconds": 14400}
     });
     let Ok(FromHub::Start(start)) =

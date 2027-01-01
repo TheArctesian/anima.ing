@@ -18,14 +18,22 @@ mod sign_in;
 mod tests;
 
 use anima_runner_channel::{
-    message::{Program as ChannelProgram, from_hub::SignInCopy},
+    message::{
+        Program as ChannelProgram,
+        from_hub::{SignInCopy, SignInForm},
+    },
     secret,
 };
 use async_graphql::SchemaBuilder;
 use sqlx::PgExecutor;
 use zeroize::Zeroizing;
 
-use super::{Error, accounts::Held, model::Program, store::sign_ins as store};
+use super::{
+    Error,
+    accounts::{Held, Kind},
+    model::Program,
+    store::sign_ins as store,
+};
 use crate::{fleet::credentials::Vault, ids::AgentAccountId};
 
 pub use sign_in::{LARGEST, Refused, SignIn};
@@ -95,6 +103,10 @@ pub(super) async fn held_sign_in(
     let copy = SignInCopy {
         account: id.into(),
         copy: stored.copy,
+        form: match stored.kind {
+            Kind::ApiKey => SignInForm::ApiKey,
+            Kind::HubSignIn | Kind::ComputerCopy => SignInForm::LoginFile,
+        },
         bytes,
     };
     Ok((copy, stored.held))
