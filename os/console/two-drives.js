@@ -42,7 +42,11 @@ window.AnimaTwoDrives = {
         if (unlocked()) await drives.refresh();
       } finally {
         looking = false;
-        if (unlocked()) changed();
+        if (unlocked()) {
+          changed();
+          // The job can have changed while this look was under way, and then nothing looked for that.
+          catchUp();
+        }
       }
     }
 

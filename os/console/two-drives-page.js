@@ -12,8 +12,18 @@ window.AnimaTwoDrivesPage = (() => {
   const OFF = 'With a second drive, this server keeps everything on both. If one drive fails, it goes on with the other.';
   const KEEP = 'You can use the server. Leave it on if you can. After a restart the work goes on.';
 
+  /** The restart of the footer, with its own checks and confirmation. */
+  const restart = () => action({label: 'Restart', action: 'restart', tone: 'primary', glyph: 'renew'});
+  /** Without the first drive a restart does not help, so that drive comes first and no button restarts. */
+  const stuck = ({repair, first}) => {
+    if (first) return AnimaDriveWords.failure('old-drive-needed').text;
+    const {lost, rest, next} = AnimaDriveWords.readOnly;
+    return [repair ? lost : '', rest, next].filter(Boolean).join(' ');
+  };
+
   /** tone, title, lines and buttons of each state. */
   const states = {
+    readOnly: found => ['down', AnimaDriveWords.readOnly.title, [stuck(found)], found.first ? '' : restart()],
     unread: (found, {looking}) => ['quiet', 'The drives have not been read yet', [], look('Look for drives', 'default', looking)],
     unknown: (found, {looking}) => ['warning', 'The state of the drives is not known',
       ['Do not count on a second copy. Make a backup of anything you need, then look again.'], look('Look again', 'default', looking)],
@@ -62,12 +72,16 @@ window.AnimaTwoDrivesPage = (() => {
 
   const title = (found, view) => states[found.state](found, view)[1];
 
+  const banner = (heading, lines, button) => ({title: heading, markup: html`<section class="notice warning home-warning" data-home-warning><div><h2>${heading}</h2>${
+    lines.map(line => html`<p>${line}</p>`)}</div>${button}</section>`});
+
   /**
-   * The warning at the top of Home while the server runs on one drive, or when a repair failed.
+   * The warning at the top of Home while the server cannot save or runs on one drive, or when a repair failed.
    * Undefined in every other state.
    */
   function warning(found) {
     const {state, missing, back, operation, text, next} = found;
+    if (state === 'readOnly') return banner(AnimaDriveWords.readOnly.title, [stuck(found)], found.first ? '' : restart());
     const failed = state === 'failed';
     if (!['alone', 'returned'].includes(state) && !(failed && (missing || operation.kind === 'replace'))) return undefined;
     const one = !failed || Boolean(missing);
@@ -77,8 +91,7 @@ window.AnimaTwoDrivesPage = (() => {
       back ? `The other drive came back with old data: ${named(back)}.` : missing ? `Drive to replace: ${named(missing)}` : one ? 'The other drive is missing.' : '',
     ].filter(Boolean);
     const label = back ? 'Add the drive back' : failed && next !== 'choose' ? 'See what to do' : 'Replace the drive';
-    return {title: heading, markup: html`<section class="notice warning home-warning" data-home-warning><div><h2>${heading}</h2>${lines.map(line => html`<p>${line}</p>`)}</div>${
-      action({label, tone: 'primary', glyph: null, data: {page: 'Storage'}})}</section>`};
+    return banner(heading, lines, action({label, tone: 'primary', glyph: null, data: {page: 'Storage'}}));
   }
 
   /** What else Home says until the protection is complete again. A comparison, and turning it on, are calm. */

@@ -2952,6 +2952,7 @@ window.AnimaDrives = (() => {
       if (cover === 'protected') return ['good', 'One system drive may fail', 'Anima OS and app data are on two drives. Data drives are separate: if one fails, what is on it is lost.'];
       if (cover === 'degraded') return ['down', 'A drive is missing', 'Your data is on the drive that is left. If that one fails too, you lose it.'];
       if (cover === 'converting') return ['warning', 'You can still lose data', 'The second copy is not finished. Until then, a failed drive can lose what is on it.'];
+      if (cover === 'readOnly') return ['down', 'The server cannot save anything', 'What you change now is lost.'];
       if (cover === 'refilling') return ['warning', 'You can still lose data', 'The repair is not finished. Until then, your data is on one drive only.'];
       if (cover === 'comparing') return ['quiet', 'Both drives are being compared', 'Anima OS and app data are on two drives. Data drives are separate: if one fails, what is on it is lost.'];
       if (cover === 'differ') return ['warning', 'The two drives are not equal', 'If a drive fails now, you can lose some files. Keep another copy of anything you need.'];
@@ -3094,6 +3095,14 @@ window.AnimaDriveWords = (() => {
     'old-drive-lost': {next: 'none', text: 'The first drive stopped working. Do not restart the server: it may not start again. Make a backup now, and connect the first drive again if you can.'},
     'old-drive-needed': {next: 'none', text: 'The first drive stopped working before everything was copied, and the server cannot save anything now. Connect the first drive again, then restart.'},
   };
+  /** Linux takes no more writes after the new drive drops out of a repair, until a restart.
+   * `sign` starts the message of the program only when that drive is the cause: its code has other causes too. */
+  const readOnly = {
+    title: 'The server cannot save anything', sign: 'The new drive was lost', lost: 'The new drive was lost during the repair.',
+    rest: 'Files saved before that are on the other drive.', next: 'Restart the server to go on.',
+  };
+  // Shown only when the server can save again and the work did not go on by itself.
+  failures['server-read-only'] = {next: 'choose', text: 'The server could not save anything, so the work stopped.'};
   const warnings = {
     'system-drive-failing': 'The drive that the server runs on now shows errors. Make a backup before you go on.',
     'another-drive-is-safer': 'This drive holds an old copy of this server. You lose it. An empty drive is safer: if the drive in use has damaged files, the old copy can be the last good one.',
@@ -3127,7 +3136,7 @@ window.AnimaDriveWords = (() => {
   }
 
   return {
-    TRY, refusal, failure, step, order,
+    TRY, readOnly, refusal, failure, step, order,
     warning: code => known(warnings, code) ?? 'The server found something unusual about this drive.',
     holds: code => known(holds, code) ?? 'It is not known what is on it',
     codes: {refusals, failures, warnings, holds, phases},
@@ -3180,8 +3189,19 @@ window.AnimaTwoDrivesState = (() => {
     return fits.length ? {state: 'ready', spare: fits} : {state: 'off', spare};
   }
 
+  /** The server takes no writes until a restart. A reading from after the repair knows better than its error. */
+  function readOnly(report, operation) {
+    const {code, message} = operation?.error ?? {};
+    const late = code === 'server-read-only' && newer(operation.endedAt, report?.readAt);
+    if (!report?.readOnly && !late) return undefined;
+    return {state: 'readOnly', first: code === 'old-drive-needed',
+      repair: code === 'server-read-only' && operation.kind === 'replace' && String(message).startsWith(AnimaDriveWords.readOnly.sign)};
+  }
+
   function find(report, job) {
     const {operation, start} = job;
+    const stuck = readOnly(report, operation);
+    if (stuck) return stuck;
     if (operationActive(operation)) return working(operation);
     const cover = report?.protection?.state;
     const one = start === 'alone' || (cover === 'degraded' && lost(report));
@@ -3201,7 +3221,7 @@ window.AnimaTwoDrivesState = (() => {
   /** What a failed drive costs in this state: the key of `risk` in drives.js. */
   function cover(found) {
     if (found.state === 'failed') return found.missing ? 'degraded' : found.operation.kind === 'protect' ? 'converting' : 'differ';
-    return {working: 'converting', unfinished: 'converting', alone: 'degraded', returned: 'degraded', repairing: 'refilling',
+    return {readOnly: 'readOnly', working: 'converting', unfinished: 'converting', alone: 'degraded', returned: 'degraded', repairing: 'refilling',
       comparing: 'comparing', differ: 'differ', protected: 'protected'}[found.state];
   }
 
@@ -3222,8 +3242,18 @@ window.AnimaTwoDrivesPage = (() => {
   const OFF = 'With a second drive, this server keeps everything on both. If one drive fails, it goes on with the other.';
   const KEEP = 'You can use the server. Leave it on if you can. After a restart the work goes on.';
 
+  /** The restart of the footer, with its own checks and confirmation. */
+  const restart = () => action({label: 'Restart', action: 'restart', tone: 'primary', glyph: 'renew'});
+  /** Without the first drive a restart does not help, so that drive comes first and no button restarts. */
+  const stuck = ({repair, first}) => {
+    if (first) return AnimaDriveWords.failure('old-drive-needed').text;
+    const {lost, rest, next} = AnimaDriveWords.readOnly;
+    return [repair ? lost : '', rest, next].filter(Boolean).join(' ');
+  };
+
   /** tone, title, lines and buttons of each state. */
   const states = {
+    readOnly: found => ['down', AnimaDriveWords.readOnly.title, [stuck(found)], found.first ? '' : restart()],
     unread: (found, {looking}) => ['quiet', 'The drives have not been read yet', [], look('Look for drives', 'default', looking)],
     unknown: (found, {looking}) => ['warning', 'The state of the drives is not known',
       ['Do not count on a second copy. Make a backup of anything you need, then look again.'], look('Look again', 'default', looking)],
@@ -3272,12 +3302,16 @@ window.AnimaTwoDrivesPage = (() => {
 
   const title = (found, view) => states[found.state](found, view)[1];
 
+  const banner = (heading, lines, button) => ({title: heading, markup: html`<section class="notice warning home-warning" data-home-warning><div><h2>${heading}</h2>${
+    lines.map(line => html`<p>${line}</p>`)}</div>${button}</section>`});
+
   /**
-   * The warning at the top of Home while the server runs on one drive, or when a repair failed.
+   * The warning at the top of Home while the server cannot save or runs on one drive, or when a repair failed.
    * Undefined in every other state.
    */
   function warning(found) {
     const {state, missing, back, operation, text, next} = found;
+    if (state === 'readOnly') return banner(AnimaDriveWords.readOnly.title, [stuck(found)], found.first ? '' : restart());
     const failed = state === 'failed';
     if (!['alone', 'returned'].includes(state) && !(failed && (missing || operation.kind === 'replace'))) return undefined;
     const one = !failed || Boolean(missing);
@@ -3287,8 +3321,7 @@ window.AnimaTwoDrivesPage = (() => {
       back ? `The other drive came back with old data: ${named(back)}.` : missing ? `Drive to replace: ${named(missing)}` : one ? 'The other drive is missing.' : '',
     ].filter(Boolean);
     const label = back ? 'Add the drive back' : failed && next !== 'choose' ? 'See what to do' : 'Replace the drive';
-    return {title: heading, markup: html`<section class="notice warning home-warning" data-home-warning><div><h2>${heading}</h2>${lines.map(line => html`<p>${line}</p>`)}</div>${
-      action({label, tone: 'primary', glyph: null, data: {page: 'Storage'}})}</section>`};
+    return banner(heading, lines, action({label, tone: 'primary', glyph: null, data: {page: 'Storage'}}));
   }
 
   /** What else Home says until the protection is complete again. A comparison, and turning it on, are calm. */
@@ -3501,7 +3534,11 @@ window.AnimaTwoDrives = {
         if (unlocked()) await drives.refresh();
       } finally {
         looking = false;
-        if (unlocked()) changed();
+        if (unlocked()) {
+          changed();
+          // The job can have changed while this look was under way, and then nothing looked for that.
+          catchUp();
+        }
       }
     }
 

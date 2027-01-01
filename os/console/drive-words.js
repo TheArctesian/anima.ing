@@ -54,6 +54,14 @@ window.AnimaDriveWords = (() => {
     'old-drive-lost': {next: 'none', text: 'The first drive stopped working. Do not restart the server: it may not start again. Make a backup now, and connect the first drive again if you can.'},
     'old-drive-needed': {next: 'none', text: 'The first drive stopped working before everything was copied, and the server cannot save anything now. Connect the first drive again, then restart.'},
   };
+  /** Linux takes no more writes after the new drive drops out of a repair, until a restart.
+   * `sign` starts the message of the program only when that drive is the cause: its code has other causes too. */
+  const readOnly = {
+    title: 'The server cannot save anything', sign: 'The new drive was lost', lost: 'The new drive was lost during the repair.',
+    rest: 'Files saved before that are on the other drive.', next: 'Restart the server to go on.',
+  };
+  // Shown only when the server can save again and the work did not go on by itself.
+  failures['server-read-only'] = {next: 'choose', text: 'The server could not save anything, so the work stopped.'};
   const warnings = {
     'system-drive-failing': 'The drive that the server runs on now shows errors. Make a backup before you go on.',
     'another-drive-is-safer': 'This drive holds an old copy of this server. You lose it. An empty drive is safer: if the drive in use has damaged files, the old copy can be the last good one.',
@@ -87,7 +95,7 @@ window.AnimaDriveWords = (() => {
   }
 
   return {
-    TRY, refusal, failure, step, order,
+    TRY, readOnly, refusal, failure, step, order,
     warning: code => known(warnings, code) ?? 'The server found something unusual about this drive.',
     holds: code => known(holds, code) ?? 'It is not known what is on it',
     codes: {refusals, failures, warnings, holds, phases},

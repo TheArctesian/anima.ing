@@ -32,11 +32,13 @@ const STATES = {
   unfinished: ['warning', ['Your files are not protected yet', 'not complete'], ['Try again']],
   unknown: ['warning', ['The state of the drives is not known', 'Do not count on a second copy.'], ['Look again']],
   failed: ['down', ['Two-drive protection did not finish', 'Free some space, then try again.'], ['Try again']],
+  readonly: ['down', ['The server cannot save anything', 'The new drive was lost during the repair. Files saved before that are on the other drive. Restart the server to go on.'], ['Restart']],
   lost: ['down', ['The repair did not finish', 'The new drive stopped working.', 'Missing: WD Red SA500'], ['Choose a drive']],
 };
 /** The warning at the top of Home: its words and its button. */
 const ONE = ['The server runs on one drive', 'If this drive fails too, you lose your files.'];
 const WARNINGS = {
+  readonly: [['The server cannot save anything', 'The new drive was lost during the repair. Files saved before that are on the other drive. Restart the server to go on.'], 'Restart'],
   alone: [[...ONE, 'Drive to replace: WD Red SA500 · Serial WD-22A0F81C9E3'], 'Replace the drive'],
   returned: [[...ONE, 'The other drive came back with old data: WD Red SA500 · Serial WD-22A0F81C9E3.'], 'Add the drive back'],
   lost: [[...ONE, 'The repair did not finish. The new drive stopped working.', 'Drive to replace: WD Red SA500'], 'Replace the drive'],
@@ -59,6 +61,7 @@ export async function checkTwoDrives(tools) {
   await checkWork(tools);
   await checkLateReading(tools);
   await checkRenewed(tools);
+  await checkReadOnly(tools);
   await js('delete fixture.twoDrives; delete fixture.drives; fixture.quietServer()');
   await click('nav [data-page=Overview]');
 }
@@ -97,6 +100,8 @@ async function checkCodes({js}) {
     const idle = own.filter(code => !unique.includes(code));
     if (idle.length) throw Error(`The page has words for ${list} that no program gives: ${idle.join(', ')}`);
   }
+  const sign = await js('AnimaDriveWords.readOnly.sign');
+  if (!program('job/failure.rs').includes(`"server-read-only",\n    "${sign}`)) throw Error(`The program does not say "${sign}" any more`);
   const words = await js('JSON.stringify(AnimaDriveWords.codes)');
   if (JARGON.test(words.replace(/"[a-z-]+":/g, ''))) throw Error(`Words of the trade: ${words.match(JARGON)[0]}`);
 }
@@ -131,7 +136,7 @@ async function checkHome(tools) {
     await checkWarning(tools, scene);
     if (NEEDS[scene]) await assert(`${needs}.includes(${JSON.stringify(NEEDS[scene])}) && !${needs}.includes('is not connected')`, `${scene}: Home tells it once`);
     else await assert(`!/drive|protect/i.test(${needs})`, `${scene}: Home stays calm`);
-    if (!['alone', 'returned', 'lost', 'repairing'].includes(scene)) continue;
+    if (!['alone', 'returned', 'lost', 'repairing', 'readonly'].includes(scene)) continue;
     for (const [name, size] of [['desktop', DESKTOP], ['phone', PHONE]]) {
       await cmd('Emulation.setDeviceMetricsOverride', size);
       await assert(FITS, `Home with ${scene} fits ${name}`);
@@ -289,12 +294,54 @@ async function checkWork(tools) {
 /** The kept reading is from before a start on one drive. */
 async function checkLateReading(tools) {
   const {js, click, assert} = tools;
-  await js(`fixture.useTwoDrives('alone'); fixture.lateDrives = fixture.drives.drives; fixture.useTwoDrives('protected'); fixture.twoDrives.job.start = 'alone';
-    fixture.twoDrives.found = () => { fixture.drives.drives = fixture.lateDrives; fixture.drives.protection = {state: 'degraded', canLose: 0}; }`);
-  await click('nav [data-page=Overview]');
-  await assert(`document.querySelector('[data-home-warning]')?.innerText.includes('Drive to replace: WD Red SA500 · Serial WD-22A0F81C9E3')`, 'A start on one drive is told at once, and the drives are read again to name it');
-  await assert(`${calls('drive-look')}.length === 1`, 'The drives are read once for one start');
+  const start = `fixture.useTwoDrives('alone'); fixture.lateDrives = fixture.drives.drives; fixture.useTwoDrives('protected'); fixture.twoDrives.job.start = 'alone';
+    fixture.twoDrives.found = () => { fixture.drives.drives = fixture.lateDrives; fixture.drives.protection = {state: 'degraded', canLose: 0}; }`;
+  const told = async when => {
+    await click('nav [data-page=Overview]');
+    await assert(`document.querySelector('[data-home-warning]')?.innerText.includes('Drive to replace: WD Red SA500 · Serial WD-22A0F81C9E3')`, `A start on one drive is told at once, and the drives are read again to name it${when}`);
+    await assert(`${calls('drive-look')}.length === 1`, `The drives are read once for one start${when}`);
+  };
+  await js(start);
+  await told('');
+  // A look that began before cannot know of the start, so its end asks again and does not wait for the next round.
+  await js(`fixture.useTwoDrives('protected'); fixture.twoDrives.found = () => { fixture.twoDrives.delay = 1500; };
+    fixture.twoDrives.job.operation = fixture.driveWork.work('check', 'done', {id: 'late', endedAt: new Date(Date.now() + 1000).toISOString()})`);
+  await js(`document.querySelector('nav [data-page=Storage]').click()`);
+  await assert(`${calls('drive-look')}.length === 1`, 'The end of work starts a look');
+  await js(`${start}; document.querySelector('nav [data-page=Overview]').click()`);
+  await told(', also while an earlier look is under way');
   await js('delete fixture.lateDrives');
+}
+
+/** Until a restart the server saves nothing. The restart is the one of the footer, with its confirmation. */
+async function checkReadOnly(tools) {
+  const {js, click, assert} = tools;
+  const warning = `(document.querySelector('[data-home-warning]')?.innerText ?? '')`;
+  for (const scene of ['protected', 'alone', 'repairing']) {
+    await js(`fixture.useTwoDrives('${scene}'); fixture.drives.readOnly = true; fixture.savedCalls = fixture.calls.length`);
+    await click('nav [data-page=Storage]');
+    await assert(`${part}?.dataset.twoDrives === 'readOnly' && ${buttons} === '["Restart"]' && !${said}.includes('during the repair') && ${said}.includes('Restart the server to go on.')`, `${scene}: a server that cannot save offers no work on the drives`);
+    await click('nav [data-page=Overview]');
+    await assert(`${warning}.includes('The server cannot save anything') && !${warning}.includes('during the repair') && document.querySelectorAll('[data-home-warning]').length === 1 && document.querySelector('main h1').textContent.endsWith('One thing needs you.')`, `${scene}: that is the one warning at the top of Home`);
+  }
+  for (const page of ['Overview', 'Storage']) {
+    await click(`nav [data-page=${page}]`);
+    await click('.page-content [data-action=restart]');
+    await assert(`${dialog}.includes('Restart this computer?') && fixture.calls.slice(fixture.savedCalls).includes('maintenance-impact') && !fixture.calls.slice(fixture.savedCalls).includes('restart')`, `${page}: Restart asks first`);
+    await click('.dialog [data-action=close]');
+  }
+  await js(`fixture.useTwoDrives('readonly'); fixture.twoDrives.job.operation.error.message = 'The server had an error with its drives.'`);
+  await click('nav [data-page=Overview]');
+  await assert(`${warning}.includes('cannot save anything') && !${warning}.includes('The new drive was lost') && !!document.querySelector('[data-home-warning] [data-action=restart]')`, 'Without a known cause the page names none');
+  await js(`fixture.twoDrives.job.operation.error.code = 'old-drive-needed'`);
+  for (const [page, place] of [['Storage', part], ['Overview', `document.querySelector('[data-home-warning]')`]]) {
+    await click(`nav [data-page=${page}]`);
+    await assert(`${place}?.innerText.includes('Connect the first drive again, then restart.') && ${place}.innerText.includes('cannot save anything') && !${place}.querySelector('button')`, `${page}: without the first drive no button restarts`);
+  }
+  await js(`fixture.useTwoDrives('readonly'); delete fixture.drives.readOnly; fixture.drives.readAt = new Date().toISOString(); fixture.drives.protection.state = 'degraded'`);
+  await click('nav [data-page=Overview]');
+  await assert(`${warning}.includes('The repair did not finish') && !${warning}.includes('cannot save')`, 'A reading from after the restart ends the state');
+  await js('delete fixture.savedCalls');
 }
 
 /** The server renews its kept reading when a drive goes away. Nobody presses Refresh. */

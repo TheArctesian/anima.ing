@@ -44,8 +44,19 @@ window.AnimaTwoDrivesState = (() => {
     return fits.length ? {state: 'ready', spare: fits} : {state: 'off', spare};
   }
 
+  /** The server takes no writes until a restart. A reading from after the repair knows better than its error. */
+  function readOnly(report, operation) {
+    const {code, message} = operation?.error ?? {};
+    const late = code === 'server-read-only' && newer(operation.endedAt, report?.readAt);
+    if (!report?.readOnly && !late) return undefined;
+    return {state: 'readOnly', first: code === 'old-drive-needed',
+      repair: code === 'server-read-only' && operation.kind === 'replace' && String(message).startsWith(AnimaDriveWords.readOnly.sign)};
+  }
+
   function find(report, job) {
     const {operation, start} = job;
+    const stuck = readOnly(report, operation);
+    if (stuck) return stuck;
     if (operationActive(operation)) return working(operation);
     const cover = report?.protection?.state;
     const one = start === 'alone' || (cover === 'degraded' && lost(report));
@@ -65,7 +76,7 @@ window.AnimaTwoDrivesState = (() => {
   /** What a failed drive costs in this state: the key of `risk` in drives.js. */
   function cover(found) {
     if (found.state === 'failed') return found.missing ? 'degraded' : found.operation.kind === 'protect' ? 'converting' : 'differ';
-    return {working: 'converting', unfinished: 'converting', alone: 'degraded', returned: 'degraded', repairing: 'refilling',
+    return {readOnly: 'readOnly', working: 'converting', unfinished: 'converting', alone: 'degraded', returned: 'degraded', repairing: 'refilling',
       comparing: 'comparing', differ: 'differ', protected: 'protected'}[found.state];
   }
 
