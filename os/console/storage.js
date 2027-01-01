@@ -68,8 +68,8 @@ window.AnimaStorage = {
       html`<p class="free">${line(state?.storage)}</p>`}${drives.bar(state?.storage)}${drives.verdict()}${drives.warning()}${
       pageLink('Storage', 'See drives', '')}</div>`});
 
-    /** Home tells the missing system drive once, as the need of the two-drive protection. */
-    const driveCheck = () => drives.check({told: Boolean(twoDrives.need())});
+    /** Home tells the missing system drive once, in the words of the two-drive protection. */
+    const driveCheck = () => drives.check({told: Boolean(twoDrives.need() || twoDrives.warning())});
     /** The work is read after the drives, because it says what the kept reading does not know yet. */
     async function readDrives() {
       await drives.refresh();
@@ -77,7 +77,7 @@ window.AnimaStorage = {
     }
 
     return {
-      render, summary, driveCheck, driveNeed: twoDrives.need, readDrives, handle: twoDrives.handle, submit: twoDrives.submit,
+      render, summary, driveCheck, driveNeed: twoDrives.need, driveWarning: twoDrives.warning, readDrives, handle: twoDrives.handle, submit: twoDrives.submit,
       settled: async () => { if (drives.loading) await readDrives(); },
       clear() { volumes.clear(); drives.clear(); twoDrives.clear(); },
       refresh: () => Promise.all([volumes.refresh(), readDrives()]),

@@ -29,7 +29,7 @@ window.AnimaTwoDrives = {
     const report = () => drives.report;
     /** Undefined while nothing was read, and on a system without this. */
     const found = () => able() && (report() !== undefined || job.value) ? AnimaTwoDrivesState.find(report(), current()) : undefined;
-    const view = () => ({looking, problem, report: report(), old: drives.old, unread: job.failed});
+    const view = () => ({looking, problem, size, report: report(), old: drives.old, unread: job.failed});
 
     async function look() {
       looking = true;
@@ -79,7 +79,12 @@ window.AnimaTwoDrives = {
     function poll() {
       clearTimeout(timer);
       if (!able() || !unlocked() || !shows()) return;
-      timer = setTimeout(() => { if (unlocked() && shows()) void refresh(); }, AnimaTwoDrivesState.active(current().operation) ? ACTIVE : CALM);
+      const active = AnimaTwoDrivesState.active(current().operation);
+      timer = setTimeout(async () => {
+        // The server renews the kept reading by itself, for example when a drive goes away.
+        if (!active && unlocked() && shows()) await drives.refresh();
+        if (unlocked() && shows()) void refresh();
+      }, active ? ACTIVE : CALM);
     }
 
     async function refresh() {
@@ -118,6 +123,7 @@ window.AnimaTwoDrives = {
       handle: (name, data) => Object.hasOwn(clicks, name) ? Promise.resolve(clicks[name](data)) : undefined,
       render() { const now = found(); return now ? AnimaTwoDrivesPage.render(now, view()) : ''; },
       need() { const now = found(); return now && AnimaTwoDrivesPage.need(now); },
+      warning() { const now = found(); return now && AnimaTwoDrivesPage.warning(now); },
       cover() { const now = found(); return now && AnimaTwoDrivesState.cover(now); },
       clear() {
         clearTimeout(timer);

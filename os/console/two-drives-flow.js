@@ -16,6 +16,20 @@ window.AnimaTwoDrivesFlow = {
     const ask = request => dialog.guard(request, {active: unlocked});
     let offer = null;
 
+    /** A warning that already says what is on the drive. */
+    const SAME = {'another-installation': 'another-installation', 'old-copy': 'another-drive-is-safer'};
+    const contents = ({holds}, warnings) => warnings.includes(SAME[holds]) ? ''
+      : `${words.holds(holds)}.${holds === 'nothing' ? '' : ' You cannot get it back.'}`;
+
+    /** Which drive has the unused space. A new drive keeps a little of itself free (plan/space.rs), so equal drives differ a little too. */
+    function unusedWords({usableAfter, unused}, {bytes}) {
+      if (!(unused > 0)) return '';
+      if (unused < bytes / 50) return 'A small part of one drive stays unused, because both drives need the same space.';
+      const smaller = usableAfter >= bytes * 0.99 - 1.01 * 1024 ** 3;
+      return smaller ? `${size(unused)} of the drive in use stays unused, because this drive is smaller.`
+        : `${size(unused)} of this drive stays unused, because the other drive is smaller.`;
+    }
+
     const wait = (kind, line) => dialog.modal(titles[kind], html`<p role="status" data-two-drives-wait>${line}</p>`, cancel);
 
     /** The plan of one drive, or why it has none. Undefined when the dialog is gone. */
@@ -83,13 +97,15 @@ window.AnimaTwoDrivesFlow = {
     function confirm(id) {
       const found = offer?.find(entry => entry.drive.id === id && entry.plan);
       if (!found) return;
-      const {kind, title = kind, erase, plan: {usableAfter, unused, warnings}} = found;
+      const {kind, title = kind, erase, plan: offered} = found;
+      const warnings = offered.warnings ?? [];
+      const notes = [...warnings.filter(code => code !== 'space-unused').map(words.warning), unusedWords(offered, erase)].filter(Boolean);
       const short = [...erase.serial.trim()].length <= TYPED;
       const figure = (label, value) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
       dialog.modal(titles[title], html`<div data-two-drives-plan><p class="tone-down"><strong>This drive will be ERASED</strong></p>
-        ${row({title: erase.model || 'Unnamed drive', details: [`${size(erase.bytes)} · Serial ${erase.serial}`, `${words.holds(erase.holds)}.${erase.holds === 'nothing' ? '' : ' You cannot get it back.'}`]})}
-        <dl class="figures">${figure('Space afterwards', size(usableAfter))}${unused > 0 ? figure('Unused', size(unused)) : ''}</dl>
-        ${(warnings ?? []).map(code => notice({tone: 'warning', title: words.warning(code)}))}<p class="hint">${LIMITS}</p></div>
+        ${row({title: erase.model || 'Unnamed drive', details: [`${size(erase.bytes)} · Serial ${erase.serial}`, contents(erase, warnings)]})}
+        <dl class="figures">${figure('Space afterwards', size(offered.usableAfter))}</dl>
+        ${notes.map(title => notice({tone: 'warning', title}))}<p class="hint">${LIMITS}</p></div>
         <form id="${FORM}" data-drive="${id}"><label>${short ? 'Type the serial number of this drive' : 'Type the last 4 characters of the serial number'}<input name="last" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="two-drives-message"></label>
         <p class="message" id="two-drives-message" role="alert"></p>${action({label: buttons[kind], tone: 'danger', glyph: null, submit: true})}</form>`, cancel);
     }

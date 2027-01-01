@@ -53,7 +53,7 @@ window.AnimaDriveWords = (() => {
   };
   const warnings = {
     'system-drive-failing': 'The drive that the server runs on now shows errors. Make a backup before you go on.',
-    'another-drive-is-safer': 'An empty drive is safer. If the drive in use has damaged files, the old copy on this one can be the last good one.',
+    'another-drive-is-safer': 'This drive holds an old copy of this server. You lose it. An empty drive is safer: if the drive in use has damaged files, the old copy can be the last good one.',
     'another-installation': 'Another installed system is on this drive. You lose it.',
     'health-unknown': 'The health of this drive could not be read.',
     'health-watch': 'This drive shows early signs of trouble. A healthy one is better.',

@@ -1,7 +1,9 @@
-/* The part "Two-drive protection" of the page Drives, and its one line on Home. It only draws. */
+/* The part "Two-drive protection" of the page Drives, and its warning on Home. It only draws. */
 window.AnimaTwoDrivesPage = (() => {
   const {action, html, notice, section} = AnimaParts;
   const named = drive => `${drive?.model || 'Unnamed drive'}${drive?.serial ? ` · Serial ${drive.serial}` : ''}`;
+  const sized = (drive, size) => [drive.model || 'Unnamed drive', Number.isFinite(drive.bytes) ? size(drive.bytes) : '', drive.serial ? `Serial ${drive.serial}` : ''].filter(Boolean).join(' · ');
+  const connected = (list, size) => `Connected: ${list.map(drive => sized(drive, size)).join(' and ')}.`;
   const together = list => list.map(named).join(' and ');
   const choose = (label, kind, tone = 'primary') => action({label, action: 'two-drives-choose', tone, glyph: null, data: {kind}});
   const again = label => action({label, action: 'two-drives-resume', tone: 'primary', glyph: 'renew'});
@@ -17,10 +19,10 @@ window.AnimaTwoDrivesPage = (() => {
       ['Do not count on a second copy. Make a backup of anything you need, then look again.'], look('Look again', 'default', looking)],
     single: (found, {looking}) => ['quiet', 'Off. No second drive is connected',
       [OFF, 'Connect an internal drive of at least 32 GiB, then look again.'], look('Look for drives', 'primary', looking)],
-    off: ({spare}, {looking}) => ['quiet', 'Off. The other drive cannot be used',
-      [OFF, `Connected: ${together(spare)}. It needs at least 32 GiB, a serial number and good health.`],
+    off: ({spare}, {looking, size}) => ['quiet', 'Off. The other drive cannot be used',
+      [OFF, `${connected(spare, size)} It needs at least 32 GiB, a serial number and good health.`],
       [look('Look for drives', 'primary', looking), choose('See why', 'protect', 'default')]],
-    ready: ({spare}) => ['quiet', 'Off. Ready to turn on', [OFF, `Connected: ${together(spare)}.`], choose('Turn on protection', 'protect')],
+    ready: ({spare}, {size}) => ['quiet', 'Off. Ready to turn on', [OFF, connected(spare, size)], choose('Turn on protection', 'protect')],
     working: found => ['warning', 'Your files are not protected yet', [KEEP], '', found.operation],
     repairing: found => ['warning', 'Repairing. Your files are not protected yet', [KEEP], '', found.operation],
     comparing: found => ['quiet', 'Comparing both drives', ['Your files are on both drives. The server compares them after it did not shut down normally, or when you ask. You can use it.'], '', found.operation],
@@ -60,19 +62,34 @@ window.AnimaTwoDrivesPage = (() => {
 
   const title = (found, view) => states[found.state](found, view)[1];
 
-  /** What Home says until the protection is complete again. A comparison, and turning it on, are calm. */
+  /**
+   * The warning at the top of Home while the server runs on one drive, or when a repair failed.
+   * Undefined in every other state.
+   */
+  function warning(found) {
+    const {state, missing, back, operation, text, next} = found;
+    const failed = state === 'failed';
+    if (!['alone', 'returned'].includes(state) && !(failed && (missing || operation.kind === 'replace'))) return undefined;
+    const one = !failed || Boolean(missing);
+    const heading = one ? 'The server runs on one drive' : 'The repair did not finish';
+    const lines = [
+      one ? 'If this drive fails too, you lose your files.' : '', failed ? `${one ? 'The repair did not finish. ' : ''}${text}` : '',
+      back ? `The other drive came back with old data: ${named(back)}.` : missing ? `Drive to replace: ${named(missing)}` : one ? 'The other drive is missing.' : '',
+    ].filter(Boolean);
+    const label = back ? 'Add the drive back' : failed && next !== 'choose' ? 'See what to do' : 'Replace the drive';
+    return {title: heading, markup: html`<section class="notice warning home-warning" data-home-warning><div><h2>${heading}</h2>${lines.map(line => html`<p>${line}</p>`)}</div>${
+      action({label, tone: 'primary', glyph: null, data: {page: 'Storage'}})}</section>`};
+  }
+
+  /** What else Home says until the protection is complete again. A comparison, and turning it on, are calm. */
   function need(found) {
-    const {state, missing, back, operation} = found;
+    const {state, operation} = found;
     const row = (severity, heading, detail) => ({id: 'two-drives', severity, title: heading, detail});
-    if (state === 'alone') return row('problem', 'The server runs on one drive', missing ? `Replace ${named(missing)}` : 'Replace the missing drive');
-    if (state === 'returned') return row('problem', 'The server runs on one drive', `${named(back)} came back with old data. Add it again`);
     if (state === 'repairing') return row('warning', 'The server is not protected yet', AnimaDriveWords.step(operation));
     if (state === 'differ') return row('warning', 'The two drives are not equal', 'Compare them again');
     if (state === 'unfinished') return row('warning', 'The server is not protected yet', 'The second copy is not complete');
-    if (state !== 'failed') return undefined;
-    return missing ? row('problem', 'The server runs on one drive', `The repair did not finish. Replace ${named(missing)}`)
-      : row('problem', 'Two-drive protection needs you', found.text);
+    return state === 'failed' && !warning(found) ? row('problem', 'Two-drive protection needs you', found.text) : undefined;
   }
 
-  return {render, need, title, named, LIMITS};
+  return {render, need, warning, title, named, LIMITS};
 })();

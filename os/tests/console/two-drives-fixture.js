@@ -2,12 +2,16 @@
 // crates/anima-os-storage (drives.rs, protection/plan, protection/job/status.rs) and crates/anima-os-session (storage/protection.rs).
 (() => {
   const TB = 1000 ** 4;
+  const MIB = 1024 ** 2;
+  /** The system partition, as plan/space.rs makes it: the installer takes everything, a new drive keeps one percent free. */
+  const whole = bytes => Math.floor(bytes / MIB) - 1026;
+  const added = (bytes, least) => Math.max(whole(bytes) - Math.floor(bytes / 100 / MIB), least);
   const PLAN = 'ab'.repeat(32);
-  const one = (rest = {}) => driveReading('5f0c2a9be1d34786', 'Samsung SSD 870', {serial: 'S5Y1NJ0R4417A', role: 'system', bytes: TB, ...rest});
-  const two = (rest = {}) => driveReading('0a1b2c3d4e5f6071', 'WD Red SA500', {serial: 'WD-22A0F81C9E3', role: 'system', bytes: TB, ...rest});
-  const spare = (rest = {}) => two({role: 'unused', ...rest});
+  const one = (rest = {}) => driveReading('5f0c2a9be1d34786', 'Samsung SSD 870', {serial: 'S5Y1NJ0R4417A', role: 'system', ...rest});
+  const two = (rest = {}) => driveReading('0a1b2c3d4e5f6071', 'WD Red SA500', {serial: 'WD-22A0F81C9E3', role: 'system', ...rest});
+  const spare = (rest = {}) => two({role: 'unused', bytes: TB, ...rest});
   const gone = () => two({role: 'missing', health: 'missing', reason: 'not-connected', ofSystem: true, temperatureC: null});
-  const old = (rest = {}) => spare({id: '0a1b2c3d4e5f6072', ...rest});
+  const old = (rest = {}) => spare({id: '0a1b2c3d4e5f6072', bytes: 128 * GB, ...rest});
   const work = (kind, phase, rest = {}) => ({id: '019b0000-0000-7000-8000-000000000001', kind, phase, percent: null, startedAt: iso(1200), endedAt: null, error: null, corrected: 0, ...rest});
   const stopped = (kind, phase, code) => work(kind, phase, {endedAt: iso(120), error: {code, message: 'text of the program'}});
   const scenes = {
@@ -36,11 +40,13 @@
   };
   fixture.driveWork = {work, stopped, PLAN};
 
-  function plan({drive: id}) {
+  function plan({kind, drive: id}) {
     const drive = fixture.drives.drives.find(entry => entry.id === id);
-    const unused = Math.max(0, drive.bytes - TB);
+    const first = whole(fixture.drives.drives.find(entry => entry.role === 'system').bytes);
+    const second = added(drive.bytes, kind === 'replace' ? first : 0);
+    const unused = Math.abs(first - second) * MIB;
     return {schema: 1, plan: PLAN, expiresAt: iso(-600), erase: [{model: drive.model, serial: drive.serial, bytes: drive.bytes, holds: fixture.twoDrives.holds}],
-      usableAfter: Math.min(drive.bytes, TB) - 2e9, unused, warnings: [...fixture.twoDrives.warnings, ...unused ? ['space-unused'] : []]};
+      usableAfter: Math.min(first, second) * MIB, unused, warnings: [...fixture.twoDrives.warnings, ...unused ? ['space-unused'] : []]};
   }
   const begin = kind => {
     fixture.twoDrives.job.operation = work(kind, 'marking');

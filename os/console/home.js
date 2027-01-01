@@ -86,8 +86,10 @@ window.AnimaHome = (() => {
 
   function headline(home, view, {count, first}) {
     const host = view.state?.hostname || 'This computer';
-    if (first) return `${host} is on. ${first}.`;
-    if (count) return `${host} is on. ${several(count, 'One thing needs you', 'things need you')}.`;
+    // The warning below the title has its own words, so the title does not repeat them.
+    const all = count + (view.driveWarning ? 1 : 0);
+    if (first && !view.driveWarning) return `${host} is on. ${first}.`;
+    if (all) return `${host} is on. ${several(all, 'One thing needs you', 'things need you')}.`;
     const sure = !view.failed && !view.stale && home?.health?.state === 'known' && home.health.value.level === 'ok' && home.needsYou?.value?.complete
       && AnimaActivity.waiting().complete;
     return sure ? `${host} is on. Nothing needs you.` : `${host} is on.`;
@@ -144,14 +146,15 @@ window.AnimaHome = (() => {
   function page(home, view) {
     const found = wanted(home, view);
     const title = headline(home, view, found);
-    announce(title);
-    const {state, connection} = view;
+    const {state, connection, driveWarning} = view;
+    announce(driveWarning ? `${title} ${driveWarning.title}.` : title);
+    const other = driveWarning ? ' else' : '';
     const incomplete = home?.needsYou?.value && !home.needsYou.value.complete;
     return html`<div class="page-top"><div>${pageHeader({title})}${notes(home, view)}</div>${
       action({label: 'Refresh', action: 'home-refresh', glyph: 'renew', busy: view.loading})}</div>
-      ${state?.enrolled ? '' : connection}
+      ${driveWarning?.markup ?? ''}${state?.enrolled ? '' : connection}
       <div class="home-grid"><div class="home-needs">${section({title: 'Needs you', attributes: {'data-needs': true}, children: html`<div class="card needs">${found.rows}${
-        found.count ? '' : html`<p>${incomplete || !home || view.failed ? 'Nothing found, but not everything could be checked.' : 'Nothing needs you.'}</p>`}</div>`})}</div>
+        found.count ? '' : html`<p>${incomplete || !home || view.failed ? `Nothing${other} found, but not everything could be checked.` : `Nothing${other} needs you.`}</p>`}</div>`})}</div>
       <div class="home-main">${AnimaJobs.render(home?.jobs)}${
       part(home?.apps, {title: 'Apps', missing: 'Apps could not be read.', render: apps, link: pageLink('Workloads', 'Open Workloads', '')})}${
       view.drives}${

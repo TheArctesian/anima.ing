@@ -330,6 +330,10 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console [data-two-drives-plan] .row{border:0;padding:0 0 .875rem}
 #anima-console [data-two-drives-plan]>p{margin-bottom:.625rem}
 #anima-console [data-two-drives-plan] .notice{margin:.625rem 0}
+#anima-console .home-warning{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space);max-width:none;margin:.75rem 0 var(--space);padding:var(--space);background:var(--surface-raised);border-radius:var(--radius-md);font-size:inherit}
+#anima-console .home-warning>div{flex:1 1 20rem;min-width:0}
+#anima-console .home-warning h2{margin:0 0 .25rem;font-weight:500}
+#anima-console .home-warning p{max-width:none;margin:0;color:var(--text);overflow-wrap:anywhere}
 
 </style><style>
 /* The Backups page. The grid, cards and tones come from home.css. */
@@ -3089,7 +3093,7 @@ window.AnimaDriveWords = (() => {
   };
   const warnings = {
     'system-drive-failing': 'The drive that the server runs on now shows errors. Make a backup before you go on.',
-    'another-drive-is-safer': 'An empty drive is safer. If the drive in use has damaged files, the old copy on this one can be the last good one.',
+    'another-drive-is-safer': 'This drive holds an old copy of this server. You lose it. An empty drive is safer: if the drive in use has damaged files, the old copy can be the last good one.',
     'another-installation': 'Another installed system is on this drive. You lose it.',
     'health-unknown': 'The health of this drive could not be read.',
     'health-watch': 'This drive shows early signs of trouble. A healthy one is better.',
@@ -3200,10 +3204,12 @@ window.AnimaTwoDrivesState = (() => {
   return {find, cover, outdated, active: operationActive, system, unused};
 })();
 </script><script>
-/* The part "Two-drive protection" of the page Drives, and its one line on Home. It only draws. */
+/* The part "Two-drive protection" of the page Drives, and its warning on Home. It only draws. */
 window.AnimaTwoDrivesPage = (() => {
   const {action, html, notice, section} = AnimaParts;
   const named = drive => `${drive?.model || 'Unnamed drive'}${drive?.serial ? ` · Serial ${drive.serial}` : ''}`;
+  const sized = (drive, size) => [drive.model || 'Unnamed drive', Number.isFinite(drive.bytes) ? size(drive.bytes) : '', drive.serial ? `Serial ${drive.serial}` : ''].filter(Boolean).join(' · ');
+  const connected = (list, size) => `Connected: ${list.map(drive => sized(drive, size)).join(' and ')}.`;
   const together = list => list.map(named).join(' and ');
   const choose = (label, kind, tone = 'primary') => action({label, action: 'two-drives-choose', tone, glyph: null, data: {kind}});
   const again = label => action({label, action: 'two-drives-resume', tone: 'primary', glyph: 'renew'});
@@ -3219,10 +3225,10 @@ window.AnimaTwoDrivesPage = (() => {
       ['Do not count on a second copy. Make a backup of anything you need, then look again.'], look('Look again', 'default', looking)],
     single: (found, {looking}) => ['quiet', 'Off. No second drive is connected',
       [OFF, 'Connect an internal drive of at least 32 GiB, then look again.'], look('Look for drives', 'primary', looking)],
-    off: ({spare}, {looking}) => ['quiet', 'Off. The other drive cannot be used',
-      [OFF, `Connected: ${together(spare)}. It needs at least 32 GiB, a serial number and good health.`],
+    off: ({spare}, {looking, size}) => ['quiet', 'Off. The other drive cannot be used',
+      [OFF, `${connected(spare, size)} It needs at least 32 GiB, a serial number and good health.`],
       [look('Look for drives', 'primary', looking), choose('See why', 'protect', 'default')]],
-    ready: ({spare}) => ['quiet', 'Off. Ready to turn on', [OFF, `Connected: ${together(spare)}.`], choose('Turn on protection', 'protect')],
+    ready: ({spare}, {size}) => ['quiet', 'Off. Ready to turn on', [OFF, connected(spare, size)], choose('Turn on protection', 'protect')],
     working: found => ['warning', 'Your files are not protected yet', [KEEP], '', found.operation],
     repairing: found => ['warning', 'Repairing. Your files are not protected yet', [KEEP], '', found.operation],
     comparing: found => ['quiet', 'Comparing both drives', ['Your files are on both drives. The server compares them after it did not shut down normally, or when you ask. You can use it.'], '', found.operation],
@@ -3262,21 +3268,36 @@ window.AnimaTwoDrivesPage = (() => {
 
   const title = (found, view) => states[found.state](found, view)[1];
 
-  /** What Home says until the protection is complete again. A comparison, and turning it on, are calm. */
+  /**
+   * The warning at the top of Home while the server runs on one drive, or when a repair failed.
+   * Undefined in every other state.
+   */
+  function warning(found) {
+    const {state, missing, back, operation, text, next} = found;
+    const failed = state === 'failed';
+    if (!['alone', 'returned'].includes(state) && !(failed && (missing || operation.kind === 'replace'))) return undefined;
+    const one = !failed || Boolean(missing);
+    const heading = one ? 'The server runs on one drive' : 'The repair did not finish';
+    const lines = [
+      one ? 'If this drive fails too, you lose your files.' : '', failed ? `${one ? 'The repair did not finish. ' : ''}${text}` : '',
+      back ? `The other drive came back with old data: ${named(back)}.` : missing ? `Drive to replace: ${named(missing)}` : one ? 'The other drive is missing.' : '',
+    ].filter(Boolean);
+    const label = back ? 'Add the drive back' : failed && next !== 'choose' ? 'See what to do' : 'Replace the drive';
+    return {title: heading, markup: html`<section class="notice warning home-warning" data-home-warning><div><h2>${heading}</h2>${lines.map(line => html`<p>${line}</p>`)}</div>${
+      action({label, tone: 'primary', glyph: null, data: {page: 'Storage'}})}</section>`};
+  }
+
+  /** What else Home says until the protection is complete again. A comparison, and turning it on, are calm. */
   function need(found) {
-    const {state, missing, back, operation} = found;
+    const {state, operation} = found;
     const row = (severity, heading, detail) => ({id: 'two-drives', severity, title: heading, detail});
-    if (state === 'alone') return row('problem', 'The server runs on one drive', missing ? `Replace ${named(missing)}` : 'Replace the missing drive');
-    if (state === 'returned') return row('problem', 'The server runs on one drive', `${named(back)} came back with old data. Add it again`);
     if (state === 'repairing') return row('warning', 'The server is not protected yet', AnimaDriveWords.step(operation));
     if (state === 'differ') return row('warning', 'The two drives are not equal', 'Compare them again');
     if (state === 'unfinished') return row('warning', 'The server is not protected yet', 'The second copy is not complete');
-    if (state !== 'failed') return undefined;
-    return missing ? row('problem', 'The server runs on one drive', `The repair did not finish. Replace ${named(missing)}`)
-      : row('problem', 'Two-drive protection needs you', found.text);
+    return state === 'failed' && !warning(found) ? row('problem', 'Two-drive protection needs you', found.text) : undefined;
   }
 
-  return {render, need, title, named, LIMITS};
+  return {render, need, warning, title, named, LIMITS};
 })();
 </script><script>
 /*
@@ -3296,6 +3317,20 @@ window.AnimaTwoDrivesFlow = {
     const buttons = {protect: 'Erase this drive and turn on', replace: 'Erase this drive and repair'};
     const ask = request => dialog.guard(request, {active: unlocked});
     let offer = null;
+
+    /** A warning that already says what is on the drive. */
+    const SAME = {'another-installation': 'another-installation', 'old-copy': 'another-drive-is-safer'};
+    const contents = ({holds}, warnings) => warnings.includes(SAME[holds]) ? ''
+      : `${words.holds(holds)}.${holds === 'nothing' ? '' : ' You cannot get it back.'}`;
+
+    /** Which drive has the unused space. A new drive keeps a little of itself free (plan/space.rs), so equal drives differ a little too. */
+    function unusedWords({usableAfter, unused}, {bytes}) {
+      if (!(unused > 0)) return '';
+      if (unused < bytes / 50) return 'A small part of one drive stays unused, because both drives need the same space.';
+      const smaller = usableAfter >= bytes * 0.99 - 1.01 * 1024 ** 3;
+      return smaller ? `${size(unused)} of the drive in use stays unused, because this drive is smaller.`
+        : `${size(unused)} of this drive stays unused, because the other drive is smaller.`;
+    }
 
     const wait = (kind, line) => dialog.modal(titles[kind], html`<p role="status" data-two-drives-wait>${line}</p>`, cancel);
 
@@ -3364,13 +3399,15 @@ window.AnimaTwoDrivesFlow = {
     function confirm(id) {
       const found = offer?.find(entry => entry.drive.id === id && entry.plan);
       if (!found) return;
-      const {kind, title = kind, erase, plan: {usableAfter, unused, warnings}} = found;
+      const {kind, title = kind, erase, plan: offered} = found;
+      const warnings = offered.warnings ?? [];
+      const notes = [...warnings.filter(code => code !== 'space-unused').map(words.warning), unusedWords(offered, erase)].filter(Boolean);
       const short = [...erase.serial.trim()].length <= TYPED;
       const figure = (label, value) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
       dialog.modal(titles[title], html`<div data-two-drives-plan><p class="tone-down"><strong>This drive will be ERASED</strong></p>
-        ${row({title: erase.model || 'Unnamed drive', details: [`${size(erase.bytes)} · Serial ${erase.serial}`, `${words.holds(erase.holds)}.${erase.holds === 'nothing' ? '' : ' You cannot get it back.'}`]})}
-        <dl class="figures">${figure('Space afterwards', size(usableAfter))}${unused > 0 ? figure('Unused', size(unused)) : ''}</dl>
-        ${(warnings ?? []).map(code => notice({tone: 'warning', title: words.warning(code)}))}<p class="hint">${LIMITS}</p></div>
+        ${row({title: erase.model || 'Unnamed drive', details: [`${size(erase.bytes)} · Serial ${erase.serial}`, contents(erase, warnings)]})}
+        <dl class="figures">${figure('Space afterwards', size(offered.usableAfter))}</dl>
+        ${notes.map(title => notice({tone: 'warning', title}))}<p class="hint">${LIMITS}</p></div>
         <form id="${FORM}" data-drive="${id}"><label>${short ? 'Type the serial number of this drive' : 'Type the last 4 characters of the serial number'}<input name="last" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="two-drives-message"></label>
         <p class="message" id="two-drives-message" role="alert"></p>${action({label: buttons[kind], tone: 'danger', glyph: null, submit: true})}</form>`, cancel);
     }
@@ -3447,7 +3484,7 @@ window.AnimaTwoDrives = {
     const report = () => drives.report;
     /** Undefined while nothing was read, and on a system without this. */
     const found = () => able() && (report() !== undefined || job.value) ? AnimaTwoDrivesState.find(report(), current()) : undefined;
-    const view = () => ({looking, problem, report: report(), old: drives.old, unread: job.failed});
+    const view = () => ({looking, problem, size, report: report(), old: drives.old, unread: job.failed});
 
     async function look() {
       looking = true;
@@ -3497,7 +3534,12 @@ window.AnimaTwoDrives = {
     function poll() {
       clearTimeout(timer);
       if (!able() || !unlocked() || !shows()) return;
-      timer = setTimeout(() => { if (unlocked() && shows()) void refresh(); }, AnimaTwoDrivesState.active(current().operation) ? ACTIVE : CALM);
+      const active = AnimaTwoDrivesState.active(current().operation);
+      timer = setTimeout(async () => {
+        // The server renews the kept reading by itself, for example when a drive goes away.
+        if (!active && unlocked() && shows()) await drives.refresh();
+        if (unlocked() && shows()) void refresh();
+      }, active ? ACTIVE : CALM);
     }
 
     async function refresh() {
@@ -3536,6 +3578,7 @@ window.AnimaTwoDrives = {
       handle: (name, data) => Object.hasOwn(clicks, name) ? Promise.resolve(clicks[name](data)) : undefined,
       render() { const now = found(); return now ? AnimaTwoDrivesPage.render(now, view()) : ''; },
       need() { const now = found(); return now && AnimaTwoDrivesPage.need(now); },
+      warning() { const now = found(); return now && AnimaTwoDrivesPage.warning(now); },
       cover() { const now = found(); return now && AnimaTwoDrivesState.cover(now); },
       clear() {
         clearTimeout(timer);
@@ -3618,8 +3661,8 @@ window.AnimaStorage = {
       html`<p class="free">${line(state?.storage)}</p>`}${drives.bar(state?.storage)}${drives.verdict()}${drives.warning()}${
       pageLink('Storage', 'See drives', '')}</div>`});
 
-    /** Home tells the missing system drive once, as the need of the two-drive protection. */
-    const driveCheck = () => drives.check({told: Boolean(twoDrives.need())});
+    /** Home tells the missing system drive once, in the words of the two-drive protection. */
+    const driveCheck = () => drives.check({told: Boolean(twoDrives.need() || twoDrives.warning())});
     /** The work is read after the drives, because it says what the kept reading does not know yet. */
     async function readDrives() {
       await drives.refresh();
@@ -3627,7 +3670,7 @@ window.AnimaStorage = {
     }
 
     return {
-      render, summary, driveCheck, driveNeed: twoDrives.need, readDrives, handle: twoDrives.handle, submit: twoDrives.submit,
+      render, summary, driveCheck, driveNeed: twoDrives.need, driveWarning: twoDrives.warning, readDrives, handle: twoDrives.handle, submit: twoDrives.submit,
       settled: async () => { if (drives.loading) await readDrives(); },
       clear() { volumes.clear(); drives.clear(); twoDrives.clear(); },
       refresh: () => Promise.all([volumes.refresh(), readDrives()]),
@@ -6840,8 +6883,10 @@ window.AnimaHome = (() => {
 
   function headline(home, view, {count, first}) {
     const host = view.state?.hostname || 'This computer';
-    if (first) return `${host} is on. ${first}.`;
-    if (count) return `${host} is on. ${several(count, 'One thing needs you', 'things need you')}.`;
+    // The warning below the title has its own words, so the title does not repeat them.
+    const all = count + (view.driveWarning ? 1 : 0);
+    if (first && !view.driveWarning) return `${host} is on. ${first}.`;
+    if (all) return `${host} is on. ${several(all, 'One thing needs you', 'things need you')}.`;
     const sure = !view.failed && !view.stale && home?.health?.state === 'known' && home.health.value.level === 'ok' && home.needsYou?.value?.complete
       && AnimaActivity.waiting().complete;
     return sure ? `${host} is on. Nothing needs you.` : `${host} is on.`;
@@ -6898,14 +6943,15 @@ window.AnimaHome = (() => {
   function page(home, view) {
     const found = wanted(home, view);
     const title = headline(home, view, found);
-    announce(title);
-    const {state, connection} = view;
+    const {state, connection, driveWarning} = view;
+    announce(driveWarning ? `${title} ${driveWarning.title}.` : title);
+    const other = driveWarning ? ' else' : '';
     const incomplete = home?.needsYou?.value && !home.needsYou.value.complete;
     return html`<div class="page-top"><div>${pageHeader({title})}${notes(home, view)}</div>${
       action({label: 'Refresh', action: 'home-refresh', glyph: 'renew', busy: view.loading})}</div>
-      ${state?.enrolled ? '' : connection}
+      ${driveWarning?.markup ?? ''}${state?.enrolled ? '' : connection}
       <div class="home-grid"><div class="home-needs">${section({title: 'Needs you', attributes: {'data-needs': true}, children: html`<div class="card needs">${found.rows}${
-        found.count ? '' : html`<p>${incomplete || !home || view.failed ? 'Nothing found, but not everything could be checked.' : 'Nothing needs you.'}</p>`}</div>`})}</div>
+        found.count ? '' : html`<p>${incomplete || !home || view.failed ? `Nothing${other} found, but not everything could be checked.` : `Nothing${other} needs you.`}</p>`}</div>`})}</div>
       <div class="home-main">${AnimaJobs.render(home?.jobs)}${
       part(home?.apps, {title: 'Apps', missing: 'Apps could not be read.', render: apps, link: pageLink('Workloads', 'Open Workloads', '')})}${
       view.drives}${
@@ -7022,7 +7068,7 @@ function draw(){
  root.querySelector('#node-label').textContent=state?.hostname?state.hostname+' · Anima OS':'Anima OS';
  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.page===(settingsPages.includes(page)?'Settings':page)?'page':'false'));
  const screens={
- Overview:()=>home.render({state,connection:AnimaConnection.panel({state,signedIn,email}),drives:storage.summary(state),driveCheck:storage.driveCheck(),driveNeed:storage.driveNeed(),admission:workAdmission.overview(),accepted:workAdmission.accepted(),updateReady:updates.ready,stale:refreshFailed}),
+ Overview:()=>home.render({state,connection:AnimaConnection.panel({state,signedIn,email}),drives:storage.summary(state),driveCheck:storage.driveCheck(),driveNeed:storage.driveNeed(),driveWarning:storage.driveWarning(),admission:workAdmission.overview(),accepted:workAdmission.accepted(),updateReady:updates.ready,stale:refreshFailed}),
  Workloads:()=>AnimaWorkloads.render(),
  Activity:()=>AnimaActivity.render(),
  Network:()=>AnimaNetwork.screen({state,available,scanState}),

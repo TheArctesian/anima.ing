@@ -20,8 +20,8 @@ const JARGON = /\b(raid|mirror|btrfs|degraded|scrub|balance|volume|uuid|boot|par
 /** state, its dot, what the page says, and its buttons. */
 const STATES = {
   single: ['quiet', ['Off. No second drive is connected', 'at least 32 GiB'], ['Look for drives']],
-  off: ['quiet', ['Off. The other drive cannot be used', 'Small stick'], ['Look for drives', 'See why']],
-  ready: ['quiet', ['Off. Ready to turn on', 'WD Red SA500 · Serial WD-22A0F81C9E3'], ['Turn on protection']],
+  off: ['quiet', ['Off. The other drive cannot be used', 'Small stick · 7.5 GiB'], ['Look for drives', 'See why']],
+  ready: ['quiet', ['Off. Ready to turn on', 'Connected: WD Red SA500 · 931.3 GiB · Serial WD-22A0F81C9E3.'], ['Turn on protection']],
   working: ['warning', ['Your files are not protected yet', 'Step 4 of 7: Copying your files, 38%'], []],
   protected: ['good', ['Protected', 'Serial S5Y1NJ0R4417A and WD Red SA500'], []],
   alone: ['down', ['The server runs on one drive', 'Missing: WD Red SA500 · Serial WD-22A0F81C9E3'], ['Replace the drive', 'Look again']],
@@ -34,10 +34,17 @@ const STATES = {
   failed: ['down', ['Two-drive protection did not finish', 'Free some space, then try again.'], ['Try again']],
   lost: ['down', ['The repair did not finish', 'The new drive stopped working.', 'Missing: WD Red SA500'], ['Choose a drive']],
 };
-/** What Home says: the need and its words, or nothing. */
+/** The warning at the top of Home: its words and its button. */
+const ONE = ['The server runs on one drive', 'If this drive fails too, you lose your files.'];
+const WARNINGS = {
+  alone: [[...ONE, 'Drive to replace: WD Red SA500 · Serial WD-22A0F81C9E3'], 'Replace the drive'],
+  returned: [[...ONE, 'The other drive came back with old data: WD Red SA500 · Serial WD-22A0F81C9E3.'], 'Add the drive back'],
+  lost: [[...ONE, 'The repair did not finish. The new drive stopped working.', 'Drive to replace: WD Red SA500'], 'Replace the drive'],
+};
+/** What Home says in its list: the need and its words, or nothing. */
 const NEEDS = {
-  alone: 'Replace WD Red SA500 · Serial WD-22A0F81C9E3', returned: 'came back with old data', repairing: 'The server is not protected yet',
-  differ: 'The two drives are not equal', failed: 'Two-drive protection needs you', lost: 'The server runs on one drive', unfinished: 'The second copy is not complete',
+  repairing: 'The server is not protected yet',
+  differ: 'The two drives are not equal', failed: 'Two-drive protection needs you', unfinished: 'The second copy is not complete',
 };
 
 export async function checkTwoDrives(tools) {
@@ -51,6 +58,7 @@ export async function checkTwoDrives(tools) {
   await checkRefusals(tools);
   await checkWork(tools);
   await checkLateReading(tools);
+  await checkRenewed(tools);
   await js('delete fixture.twoDrives; delete fixture.drives; fixture.quietServer()');
   await click('nav [data-page=Overview]');
 }
@@ -120,9 +128,10 @@ async function checkHome(tools) {
     await click('nav [data-page=Storage]');
     await click('nav [data-page=Overview]');
     await quiet(tools);
+    await checkWarning(tools, scene);
     if (NEEDS[scene]) await assert(`${needs}.includes(${JSON.stringify(NEEDS[scene])}) && !${needs}.includes('is not connected')`, `${scene}: Home tells it once`);
     else await assert(`!/drive|protect/i.test(${needs})`, `${scene}: Home stays calm`);
-    if (!['alone', 'repairing'].includes(scene)) continue;
+    if (!['alone', 'returned', 'lost', 'repairing'].includes(scene)) continue;
     for (const [name, size] of [['desktop', DESKTOP], ['phone', PHONE]]) {
       await cmd('Emulation.setDeviceMetricsOverride', size);
       await assert(FITS, `Home with ${scene} fits ${name}`);
@@ -132,9 +141,22 @@ async function checkHome(tools) {
   }
   await js(`fixture.useTwoDrives('alone')`);
   await click('main [data-action=home-refresh]');
-  await assert(`document.querySelector('main h1').textContent.includes('The server runs on one drive.')`, 'The headline of Home is the one drive');
-  await click('main [data-needs] [data-page=Storage]');
+  await assert(`document.querySelector('main h1').textContent.endsWith('One thing needs you.') && ${needs}.includes('Nothing else needs you.') && ${spoken}.endsWith('The server runs on one drive.')`, 'The title counts the warning, the list does not deny it, and it is announced');
+  await click('main [data-home-warning] [data-page=Storage]');
   await assert(`${part}?.dataset.twoDrives === 'alone'`, 'One button of Home opens the page');
+}
+
+/** First under the title, before the sign-in, over the full width, and only once. */
+async function checkWarning({assert}, scene) {
+  const warning = `document.querySelector('[data-home-warning]')`;
+  if (!WARNINGS[scene]) {
+    await assert(`!${warning}`, `${scene}: Home has no large warning`);
+    return;
+  }
+  const [lines, label] = WARNINGS[scene];
+  await assert(`${lines.map(line => `${warning}?.innerText.includes(${JSON.stringify(line)})`).join(' && ')} && ${warning}.querySelector('button').innerText === '${label}'`, `${scene}: the warning names the drive and what to do`);
+  await assert(`${warning}.matches('.warning') && ${warning}.previousElementSibling.matches('.page-top') && ${warning}.nextElementSibling.matches('.connection') &&
+    ${warning}.offsetWidth === document.querySelector('.home-grid').offsetWidth`, `${scene}: the warning is the first thing under the title`);
 }
 
 const type = (js, text) => js(`{ const field = document.querySelector('#two-drives-form [name=last]'); field.value = ${JSON.stringify(text)}; field.form.requestSubmit(); }`);
@@ -159,7 +181,7 @@ async function checkTurnOn(tools) {
     document.querySelectorAll('[data-two-drives-list] button').length === 1 && !document.querySelector('.dialog disk')`, 'Each drive has its model, size, serial and contents, or why it cannot be used');
   await picture(tools, 'flow-choose');
   await click('.dialog [data-action=two-drives-plan]');
-  await assert(`['This drive will be ERASED', 'WD Red SA500', 'Serial WD-22A0F81C9E3', 'You cannot get it back.', 'Space afterwards', 'The health of this drive could not be read.', 'You lose it.', 'This is not a backup'].every(line => ${dialog}.includes(line))`, 'The plan says what goes and what comes');
+  await assert(`['This drive will be ERASED', 'WD Red SA500', 'Serial WD-22A0F81C9E3', 'Space afterwards 127.0 GiB', 'The health of this drive could not be read.', '794.0 GiB of this drive stays unused, because the other drive is smaller.', 'This is not a backup'].every(line => ${dialog}.replace(/\\s+/g, ' ').includes(line)) && ${dialog}.match(/installed system/gi).length === 1`, 'The plan says what goes and what comes');
   await assert(`document.activeElement === document.querySelector('#two-drives-form [name=last]') && document.querySelector('#two-drives-form [type=submit]').matches('.danger')`, 'The erase is marked and does not have the focus');
   await picture(tools, 'flow-plan');
   await type(js, '9E4X');
@@ -194,13 +216,20 @@ async function checkReplace(tools) {
   const {js, click, assert} = tools;
   await visit(tools, 'returned', `fixture.twoDrives.holds = 'old-copy'; fixture.twoDrives.warnings = ['another-drive-is-safer']`);
   await click('[data-two-drives] [data-action=two-drives-add]');
-  await assert(`!!document.querySelector('#two-drives-form') && ${calls('drive-plan')}.length === 1 && ${calls('drive-plan')}[0].args.kind === 'replace' && ${dialog}.includes('It holds an old copy of this server') && ${dialog}.includes('Add the drive back') && ${dialog}.includes('An empty drive is safer.')`, 'Adding back goes to the plan of that drive');
+  await assert(`!!document.querySelector('#two-drives-form') && ${calls('drive-plan')}.length === 1 && ${calls('drive-plan')}[0].args.kind === 'replace' && ${dialog}.match(/old copy of this server/g).length === 1 && ${dialog}.includes('Add the drive back') && ${dialog}.includes('An empty drive is safer') && !${dialog}.includes('unused')`, 'Adding back goes to the plan of that drive');
   await picture(tools, 'flow-add-back');
   await click('.dialog [data-action=close]');
+  for (const [gib, words] of [[64, '64.6 GiB of the drive in use stays unused, because this drive is smaller.'], [128, 'A small part of one drive stays unused']]) {
+    await visit(tools, 'ready', `fixture.drives.drives[1].bytes = ${gib} * 1024 ** 3`);
+    await click('[data-two-drives] [data-action=two-drives-choose]');
+    await click('.dialog [data-action=two-drives-plan]');
+    await assert(`${dialog}.includes('${words}')`, `A new drive of ${gib} GiB: the plan says which drive has the unused space`);
+    await click('.dialog [data-action=close]');
+  }
   await visit(tools, 'replaceable');
   await click('[data-two-drives] [data-action=two-drives-choose]');
   await click('.dialog [data-action=two-drives-plan]');
-  await assert(`${dialog}.includes('Crucial <MX500>') && ${dialog}.includes('Unused') && ${dialog}.includes('The rest of it stays unused.')`, 'The unused space of a larger drive is told');
+  await assert(`${dialog}.includes('Crucial <MX500>') && ${dialog}.includes('of this drive stays unused, because the other drive is smaller.') && ${dialog}.includes('It holds files. You cannot get it back.')`, 'The unused space of a larger drive is told');
   await type(js, '9B1C');
   await assert(`${closed} && ${part}.dataset.twoDrives === 'repairing' && ${calls('drive-erase')}.at(-1).args.kind === 'replace'`, 'The replacement starts');
 }
@@ -263,7 +292,27 @@ async function checkLateReading(tools) {
   await js(`fixture.useTwoDrives('alone'); fixture.lateDrives = fixture.drives.drives; fixture.useTwoDrives('protected'); fixture.twoDrives.job.start = 'alone';
     fixture.twoDrives.found = () => { fixture.drives.drives = fixture.lateDrives; fixture.drives.protection = {state: 'degraded', canLose: 0}; }`);
   await click('nav [data-page=Overview]');
-  await assert(`${needs}.includes('Replace WD Red SA500 · Serial WD-22A0F81C9E3')`, 'A start on one drive is told at once, and the drives are read again to name it');
+  await assert(`document.querySelector('[data-home-warning]')?.innerText.includes('Drive to replace: WD Red SA500 · Serial WD-22A0F81C9E3')`, 'A start on one drive is told at once, and the drives are read again to name it');
   await assert(`${calls('drive-look')}.length === 1`, 'The drives are read once for one start');
   await js('delete fixture.lateDrives');
+}
+
+/** The server renews its kept reading when a drive goes away. Nobody presses Refresh. */
+async function checkRenewed(tools) {
+  const {js, click, until} = tools;
+  const lose = `{ const job = fixture.twoDrives; fixture.useTwoDrives('alone'); job.job.start = 'both'; fixture.twoDrives = job; }`;
+  const appears = async (expression, message) => {
+    for (let round = 0; round < 5; round++) if (await until(expression)) return;
+    throw Error(message);
+  };
+  for (const [page, shown] of [['Overview', `!!document.querySelector('[data-home-warning]')`], ['Storage', `${part}?.dataset.twoDrives === 'alone'`]]) {
+    await js(`fixture.useTwoDrives('protected')`);
+    await click(`nav [data-page=${page === 'Overview' ? 'Storage' : 'Overview'}]`);
+    await click(`nav [data-page=${page}]`);
+    await until('fixture.pending === 0');
+    if (await js(shown)) throw Error(`${page} warns before a drive is lost`);
+    await js(lose);
+    await appears(shown, `${page} does not pick up a renewed reading by itself`);
+    if (await js(`${calls('drive-look')}.length`)) throw Error(`${page} asked for a reading although the server renewed it`);
+  }
 }

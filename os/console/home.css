@@ -73,3 +73,7 @@
 #anima-console [data-two-drives-plan] .row{border:0;padding:0 0 .875rem}
 #anima-console [data-two-drives-plan]>p{margin-bottom:.625rem}
 #anima-console [data-two-drives-plan] .notice{margin:.625rem 0}
+#anima-console .home-warning{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space);max-width:none;margin:.75rem 0 var(--space);padding:var(--space);background:var(--surface-raised);border-radius:var(--radius-md);font-size:inherit}
+#anima-console .home-warning>div{flex:1 1 20rem;min-width:0}
+#anima-console .home-warning h2{margin:0 0 .25rem;font-weight:500}
+#anima-console .home-warning p{max-width:none;margin:0;color:var(--text);overflow-wrap:anywhere}
