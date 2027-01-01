@@ -1,17 +1,19 @@
 //! The refresh of the unit at the start of `run` (SF-259): an update replaces the program and not
 //! the unit file, so a unit file that differs from the unit that this version renders is written
-//! again. Only the unit of a Linux user is written here: `systemctl restart` is one job of the
-//! service manager, which ends this process and starts the new unit. A `launchctl bootout` would
+//! again. Only the unit of a Linux user is written here: the service manager runs `install` outside
+//! the sandbox of the unit, and its `systemctl restart` ends this process and starts the new unit. A `launchctl bootout` would
 //! end this process before its `bootstrap`, and the system unit is in `/etc`, which the daemon
 //! cannot write, so for those two the log says to run `install` again.
 
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::install::{self, Host, InstallError};
+use super::install::{self, InstallError};
 use super::plan::{self, SYSTEM_HOME, SYSTEM_UNIT_FILE, Target};
+use super::ready;
 use super::render::{self, Program, RenderError, Unit};
-use super::step::{STEP_DEADLINE, run_step};
+use super::session;
+use super::step::{STEP_DEADLINE, Step, run_step};
 use crate::config::home::Home;
 use crate::config::private_file;
 use crate::readers::Platform;
@@ -81,22 +83,43 @@ fn refresh(home: &Home) -> Result<(Found, PathBuf), InstallError> {
     if found != Found::Older || unit != Unit::SystemdUser {
         return Ok((found, file));
     }
-    let host = Host {
-        platform,
-        uid,
-        program: &program,
-        home,
-        now: chrono::Utc::now(),
-    };
-    let file = install::install(Target::User, &host, env, |step| {
-        run_step(step, STEP_DEADLINE)
-    })?;
+    let plan = plan::plan(Target::User, platform, uid, env)?;
+    ready::same_home(home.dir(), &plan.home)?;
+    let mut step = install_outside(&Program::parse(&program)?);
+    step.env = session::session_bus(env, uid)?;
+    install::run_steps(&[step], |step| run_step(step, STEP_DEADLINE))?;
     Ok((Found::Same, file))
+}
+
+/// `program install`, run by the service manager of the user. In the sandbox of the unit the folders
+/// of root have a different owner, so `install` trusts none of them, and a unit file before THR-041
+/// leaves its own folder read-only. Outside it the checks of `install` see the real owners. The
+/// name of the unit is for `journalctl --user -u anima-daemon-refresh`, which says why it failed.
+fn install_outside(program: &Program<'_>) -> Step {
+    let arguments = ["--user", "--wait", "--collect", "--quiet"];
+    let mut step = Step::new("/usr/bin/systemd-run", &arguments);
+    step.args.push("--unit=anima-daemon-refresh".to_owned());
+    step.args
+        .extend(["--", program.as_str(), "install"].map(str::to_owned));
+    step
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sf_259_the_service_manager_runs_install_outside_the_sandbox() {
+        let program =
+            Program::parse(Path::new("/home/me/.local/bin/anima-daemon")).expect("a path");
+        let step = install_outside(&program);
+        assert_eq!(step.program, "/usr/bin/systemd-run");
+        assert_eq!(
+            step.args.join(" "),
+            "--user --wait --collect --quiet --unit=anima-daemon-refresh -- /home/me/.local/bin/anima-daemon install"
+        );
+        assert!(!step.may_fail, "a failed install is said in the log");
+    }
 
     #[test]
     fn sf_259_only_a_unit_file_that_starts_this_program_and_differs_is_older() {
