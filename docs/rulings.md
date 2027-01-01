@@ -11304,4 +11304,4 @@ option A. The words: "add the New server button beside Add device".
 - The Devices page without a device shows both buttons.
 - Two readings of the build session, which the operator can change. The head of the phone keeps its one add button, so "New server" is the
   next tap, in the dialog. The dialog also has "Your cloud servers", so that the list that was behind "Server in your own cloud" stays.
-- It does not decide the merge into `dev` or a release.
+- The merge into `dev`: the operator answered "Yes, add it" on the same day, in chat. It does not decide a release.
