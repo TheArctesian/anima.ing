@@ -73,7 +73,7 @@
     justify-items: start;
   }
 
-  .fill,
+  .stacked.fill,
   .fill .body {
     grid-template-columns: minmax(0, 1fr);
   }

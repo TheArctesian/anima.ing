@@ -194,7 +194,7 @@ describe('one server with the values that are filled in (CVM-035)', () => {
     await press(target, 'Make server');
     expect(api.create).toHaveBeenLastCalledWith(ordered);
     target.querySelector<HTMLInputElement>('input[type="radio"][value="big"]')?.click();
-    await press(target, 'Keep it');
+    await press(target, 'Automatic delete: Never');
     target.querySelector<HTMLInputElement>('input[type="radio"][value="after-24"]')?.click();
     flushSync();
     await press(target, 'Make server');

@@ -72,7 +72,7 @@
 >
   {#if row !== undefined}
     <div class="step" bind:this={body}>
-      <BrandMark mark={row.mark} />
+      {#if row.id !== 'source-dawarich' && !phone}<BrandMark mark={row.mark} />{/if}
       {#key row.id}<div class="way"><ConnectStep {integrations} {row} {begun} {also} {opener} {onconnected} /></div>{/key}
     </div>
   {:else}
@@ -169,6 +169,10 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-4);
     padding-block-end: var(--space-2);
+  }
+
+  .way:only-child {
+    grid-column: 1 / -1;
   }
 
   .tiles {

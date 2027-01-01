@@ -2,6 +2,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import Input from '$lib/forms/input/Input.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import type { HubResult } from '$lib/hub/hub';
   import type { DawarichInput, SourceAccount } from '../api';
   import { labelFor } from './label';
@@ -44,7 +45,6 @@
   </Field>
   <div class="credentials">
     <Field fill label="API key" constraint="From your Dawarich account settings.">
-      {#snippet help()}The hub encrypts your key and never shows it again.{/snippet}
       {#snippet children(link)}<Input {...link} type="password" autocomplete="off" autocapitalize="off" spellcheck="false" bind:value={apiKey} />{/snippet}
     </Field>
     <Field fill label="Name (optional)">
@@ -52,7 +52,10 @@
     </Field>
   </div>
   {#if failure !== ''}<p role="alert">{failure}</p>{/if}
-  <div class="submit"><FormButton type="submit" tone="primary" {busy} aria-disabled={!complete}>Connect</FormButton></div>
+  <div class="submit">
+    <span><Icon name="carbon:locked" size="sm" />Your key is encrypted and never shown again.</span>
+    <FormButton type="submit" tone="primary" {busy} aria-disabled={!complete}>Connect</FormButton>
+  </div>
 </form>
 
 <style>
@@ -78,7 +81,19 @@
 
   .submit {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+  }
+
+  .submit span {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
   }
 
   p {
