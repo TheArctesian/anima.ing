@@ -1,6 +1,9 @@
 # Does the job of two-drive protection (OS3-R42) end well from every place where it can stop? The
 # computers start from a real loader and use the units of the product.
-{ pkgs, workspaceRoot }:
+#
+# Two tests that can run at the same time: "turn-on" and "repair".
+{ pkgs, workspaceRoot, part ? "turn-on" }:
+assert builtins.elem part [ "turn-on" "repair" ];
 let
   storage = import ../../packages/storage-package.nix { inherit pkgs workspaceRoot; };
   system = modules: (import (pkgs.path + "/nixos/lib/eval-config.nix") {
@@ -35,15 +38,16 @@ let
     systemLabel = "ANIMA_OS"; bootLabel = "ANIMA_EFI";
   };
 in pkgs.testers.runNixOSTest {
-  name = "anima-os-two-drives-job";
+  name = "anima-os-two-drives-${part}";
   nodes = { };
-  # About 60 starts. Those on one of two drives wait a minute, and one plan must grow old.
-  globalTimeout = 14400;
+  # Each has 30 to 40 starts. Those on one of two drives wait a minute, and one plan must grow old.
+  globalTimeout = 10200;
   testScript = ''
     IMAGE = "${image}/anima.qcow2"
     QEMU = "${pkgs.qemu_test}/bin/qemu-system-x86_64"
     QEMU_IMG = "${pkgs.qemu_test}/bin/qemu-img"
+    QEMU_IO = "${pkgs.qemu_test}/bin/qemu-io"
     FIRMWARE = "${pkgs.OVMF.firmware}"
     VARIABLES = "${pkgs.OVMF.variables}"
-  '' + builtins.readFile ./two-drives-job/computer.py + builtins.readFile ./two-drives-job/check.py;
+  '' + builtins.readFile ./two-drives-job/computer.py + builtins.readFile (./two-drives-job + "/${part}.py");
 }

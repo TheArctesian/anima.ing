@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    compare,
+    compare::{self, Copies},
     record::{self, Kind},
     start::{self, Start},
 };
@@ -13,6 +13,9 @@ use super::{
 pub enum Cover {
     None,
     Converting,
+    /// Each file has two copies that were compared. A file without checksums has two copies too,
+    /// but nothing can tell which one is right when they differ. That is so for the journal of the
+    /// system: systemd turns checksums off for it (`journal-nocow.conf`).
     Protected,
     Degraded,
     Repairing,
@@ -33,8 +36,7 @@ pub enum Work {
 pub struct Standing {
     pub start: Start,
     pub work: Work,
-    /// Both copies were compared, or the last stop was clean.
-    pub equal: bool,
+    pub copies: Copies,
 }
 
 /// What the filesystem reports.
@@ -56,7 +58,7 @@ pub fn standing() -> Standing {
     Standing {
         start: start::read(),
         work,
-        equal: compare::known_equal(),
+        copies: compare::copies(),
     }
 }
 
@@ -73,8 +75,12 @@ pub fn cover(standing: &Standing, mirror: Mirror) -> Cover {
         Work::Failed(_) => Cover::Degraded,
         Work::None if mirror.members > 2 || !mirror.mirrored => Cover::Converting,
         Work::None if standing.start != Start::Both => Cover::Unknown,
-        Work::None if !standing.equal => Cover::Repairing,
-        Work::None => Cover::Protected,
+        Work::None => match standing.copies {
+            Copies::Equal => Cover::Protected,
+            Copies::NotCompared => Cover::Repairing,
+            Copies::Differ => Cover::Degraded,
+            Copies::Unknown => Cover::Unknown,
+        },
     }
 }
 
@@ -92,7 +98,7 @@ mod tests {
         Standing {
             start,
             work,
-            equal: true,
+            copies: Copies::Equal,
         }
     }
 
@@ -110,11 +116,17 @@ mod tests {
             ..WHOLE
         };
         assert_eq!(cover(&good, gone), Cover::Degraded);
-        let different = Standing {
-            equal: false,
-            ..good
-        };
-        assert_eq!(cover(&different, WHOLE), Cover::Repairing);
+        for (copies, state) in [
+            (Copies::NotCompared, Cover::Repairing),
+            (Copies::Differ, Cover::Degraded),
+            (Copies::Unknown, Cover::Unknown),
+        ] {
+            let other = Standing {
+                copies,
+                ..good.clone()
+            };
+            assert_eq!(cover(&other, WHOLE), state);
+        }
         for start in [Start::Unknown, Start::Single, Start::Joining] {
             assert_eq!(cover(&standing(start, Work::None), WHOLE), Cover::Unknown);
         }

@@ -16,7 +16,7 @@ pub const DAMAGED: Refusal = Refusal::new(
 );
 const CHECK_UNFINISHED: Refusal = Refusal::new(
     "check-failed",
-    "The comparison of the two drives did not end well. Run `anima-os-storage operation resume` to do it again.",
+    "The comparison of the two drives did not end well, or a drive had errors each time. Look at the health of the drives. Run `anima-os-storage operation resume` to do it again.",
 );
 pub const BOOT_COPY: Refusal = Refusal::new(
     "boot-copy-failed",
@@ -41,6 +41,10 @@ pub const TARGET_LOST: Refusal = Refusal::new(
 const SOURCE_LOST: Refusal = Refusal::new(
     "old-drive-lost",
     "The first drive stopped working. The server goes on with what the new drive holds, which may not be able to start the computer yet. Do not restart. Make a backup now, and connect the first drive again if you can.",
+);
+const SOURCE_NEEDED: Refusal = Refusal::new(
+    "old-drive-needed",
+    "The first drive stopped working before every file had a copy on the new one. The server cannot write now. Connect the first drive again, then restart.",
 );
 const MEMBER_LOST: Refusal = Refusal::new(
     "drive-lost",
@@ -70,6 +74,7 @@ pub fn of_problem(problem: Problem) -> Refusal {
         Problem::TargetChanged => CHANGED,
         Problem::TargetLost => TARGET_LOST,
         Problem::SourceLost => SOURCE_LOST,
+        Problem::SourceNeeded => SOURCE_NEEDED,
         Problem::MemberLost => MEMBER_LOST,
     }
 }

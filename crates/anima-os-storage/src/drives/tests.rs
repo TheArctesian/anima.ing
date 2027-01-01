@@ -16,6 +16,7 @@ use crate::{
     Volume,
     btrfs::{Errors, Space},
     protection::{
+        compare::Copies,
         cover::{Standing, Work},
         record::Recorded,
         start::Start,
@@ -86,7 +87,7 @@ fn standing(start: Start) -> Standing {
     Standing {
         start,
         work: Work::None,
-        equal: true,
+        copies: Copies::Equal,
     }
 }
 

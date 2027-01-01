@@ -58,6 +58,8 @@ pub enum Problem {
     TargetLost,
     /// The drive that held the files stopped working. The new drive goes on alone.
     SourceLost,
+    /// The same before every file had two copies. The new drive does not have them all.
+    SourceNeeded,
     /// A check needs both drives.
     MemberLost,
 }
@@ -101,7 +103,11 @@ fn before(kind: Kind, phase: Phase, seen: &Seen) -> Step {
 /// The new drive is a member and works.
 fn after(phase: Phase, seen: &Seen) -> Step {
     if seen.working < 2 || seen.members != 2 {
-        return Step::Fail(Problem::SourceLost);
+        return Step::Fail(if seen.mirrored {
+            Problem::SourceLost
+        } else {
+            Problem::SourceNeeded
+        });
     }
     match seen.balance {
         Balance::Running(_) => return Step::AwaitBalance,

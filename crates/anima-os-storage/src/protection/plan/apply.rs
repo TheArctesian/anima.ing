@@ -131,7 +131,7 @@ pub fn apply(kind: Kind) -> Result<()> {
     }
     let mut operation = planned(waiting);
     operation.save()?;
-    if let Err(error) = job::start() {
+    if let Err(error) = job::begin() {
         // A confirmed erase must not wait for a later start of the server.
         operation.end(Some(job::failure::NOT_STARTED.record()))?;
         return Err(error.into());

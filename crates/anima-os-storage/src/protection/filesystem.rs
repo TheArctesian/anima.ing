@@ -108,6 +108,12 @@ pub fn replace() -> Result<Replace> {
     reports::replace(&text).ok_or(Error::Refused("The state of the replace cannot be read."))
 }
 
+/// The number of the last write in the superblock of a member.
+pub fn generation(path: &str) -> Result<u64> {
+    let text = btrfs::report(&["inspect-internal", "dump-super", path], LIMIT)?;
+    reports::generation(&text).ok_or(UNREADABLE)
+}
+
 pub fn scrub_progress() -> Option<u8> {
     let (_, text) = btrfs::answer(&["scrub", "status", PERSIST], LIMIT).ok()?;
     reports::scrub_progress(&text)

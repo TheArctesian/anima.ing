@@ -171,6 +171,12 @@ fn a_drive_that_goes_away_ends_the_job_and_names_the_side() {
         let step = next(Kind::Replace, phase, &source);
         assert_eq!(step, Step::Fail(Problem::SourceLost));
     }
+    let needed = Seen {
+        mirrored: false,
+        ..source
+    };
+    let step = next(Kind::Protect, Phase::Balancing, &needed);
+    assert_eq!(step, Step::Fail(Problem::SourceNeeded));
 }
 
 #[test]

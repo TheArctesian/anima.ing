@@ -101,6 +101,25 @@ pub fn clear(drives: &[&Disk]) -> Result<()> {
     Ok(())
 }
 
+/// This drive goes on alone from here. An existing mark still has the generation of an earlier
+/// moment, and the start would take what the failed job wrote on the other drive for a second
+/// history. Nothing happens without an old mark: the start makes one when it needs it.
+pub fn part_from_here(source: &Disk, generation: u64) -> Result<()> {
+    with(source, |folder| renew(folder, generation))
+}
+
+fn renew(folder: &Path, generation: u64) -> io::Result<()> {
+    if !folder.join(ALONE).try_exists()? {
+        return Ok(());
+    }
+    durable::replace(
+        &folder.join(ALONE),
+        format!("{generation}\n").as_bytes(),
+        0o600,
+    )?;
+    flush(folder)
+}
+
 /// The job ended before the new drive was of use, so the start must not wait for it.
 pub fn forget(source: &Disk) -> Result<()> {
     with(source, |folder| remove(folder, JOINING))
@@ -116,4 +135,22 @@ fn remove(folder: &Path, name: &str) -> io::Result<()> {
 
 fn flush(folder: &Path) -> io::Result<()> {
     Ok(rustix::fs::syncfs(fs::File::open(folder)?)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_an_existing_mark_gets_the_new_generation() {
+        let folder = std::env::temp_dir().join(format!("anima-marks-{}", std::process::id()));
+        fs::create_dir_all(&folder).expect("a folder");
+        renew(&folder, 1600).expect("no mark");
+        assert!(!folder.join(ALONE).exists());
+        fs::write(folder.join(ALONE), "1000\n").expect("a mark");
+        renew(&folder, 1600).expect("a new mark");
+        let mark = fs::read_to_string(folder.join(ALONE)).expect("a mark");
+        assert_eq!(mark, "1600\n");
+        fs::remove_dir_all(&folder).expect("an empty folder");
+    }
 }

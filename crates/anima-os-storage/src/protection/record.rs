@@ -1,11 +1,12 @@
 //! The one drive job and the two members, in `/persist/anima-drives`.
 use std::path::Path;
 
+use anima_os_maintenance::durable;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::target::{Layout, Target};
-use crate::{Result, clock, saved};
+use crate::{Result, clock, records, saved};
 
 const OPERATION: &str = "operation.json";
 const MIRROR: &str = "mirror.json";
@@ -122,6 +123,21 @@ impl Operation {
 
 pub fn operation() -> Result<Option<Operation>> {
     saved::read(OPERATION)
+}
+
+/// The end of a job that could not be written to the system drive.
+const THIS_START: &str = "/run/anima-os/drive-operation.json";
+
+pub fn keep_for_this_start(operation: &Operation) -> Result<()> {
+    let bytes = serde_json::to_vec(operation)?;
+    Ok(durable::replace(Path::new(THIS_START), &bytes, 0o600)?)
+}
+
+/// How this job ended, when its record could not be written.
+pub fn kept_for_this_start(operation: &Operation) -> Option<Operation> {
+    let bytes = records::protected(Path::new(THIS_START), 64 * 1024).ok()??;
+    let kept: Operation = serde_json::from_slice(&bytes).ok()?;
+    (kept.id == operation.id).then_some(kept)
 }
 
 /// A member of the mirrored system, so that a missing one can still be named.

@@ -262,3 +262,28 @@ fn a_plan_does_not_match_when_the_drive_its_contents_or_the_members_changed() {
     members.filesystem.members[0].devid = 3;
     assert_ne!(plan(Kind::Protect, &members).expect("a plan").basis, before);
 }
+
+#[test]
+fn an_old_copy_that_is_not_the_chosen_drive_must_be_disconnected() {
+    let mut facts = degraded(blank("NEW"));
+    facts
+        .disks
+        .push(disk(installed("/dev/sdc", "TWO", "ANIMA_EFI2")));
+    refused(Kind::Replace, &facts, "old-copy-connected");
+    facts.disks.pop();
+    assert!(plan(Kind::Replace, &facts).is_ok());
+}
+
+#[test]
+fn a_repair_from_a_failing_drive_or_over_an_old_copy_warns() {
+    for health in [Health::Watch, Health::Replace] {
+        let mut facts = degraded(blank("NEW"));
+        facts.in_use = health;
+        let draft = plan(Kind::Replace, &facts).expect("a plan");
+        assert!(draft.warnings.contains(&"system-drive-failing"));
+        assert!(!draft.warnings.contains(&"another-drive-is-safer"));
+    }
+    let old = degraded(installed("/dev/sdb", "TWO", "ANIMA_EFI2"));
+    let draft = plan(Kind::Replace, &old).expect("a plan");
+    assert!(draft.warnings.contains(&"another-drive-is-safer"));
+}

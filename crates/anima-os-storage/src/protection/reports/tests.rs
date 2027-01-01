@@ -131,3 +131,10 @@ fn the_progress_of_a_scrub_is_shown_only_while_it_runs() {
     assert_eq!(scrub_progress(text), Some(41));
     assert_eq!(scrub_progress(&text.replace("running", "finished")), None);
 }
+
+#[test]
+fn the_generation_is_not_one_of_the_others_in_the_superblock() {
+    let text = "chunk_root_generation\t7\ngeneration\t\t1600\ncache_generation\t9\n";
+    assert_eq!(generation(text), Some(1600));
+    assert_eq!(generation("chunk_root_generation\t7\n"), None);
+}

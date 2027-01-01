@@ -9,7 +9,7 @@ use anima_os_disks::{
 use super::super::{
     decision::{Joined, Seen},
     filesystem::{self, Filesystem},
-    record::{Change, Operation},
+    record::{Change, Operation, Phase},
     target::{self, State},
 };
 use crate::{Error, Result};
@@ -59,6 +59,13 @@ impl Now {
             ))
     }
 
+    /// The last write of the filesystem, as the start rule reads it from this drive.
+    pub fn generation(&self, source: &Disk) -> Result<u64> {
+        let member = self.working().find(|(_, disk)| disk.path == source.path);
+        let path = member.and_then(|(member, _)| member.path.as_deref());
+        filesystem::generation(path.unwrap_or(&source.path))
+    }
+
     fn joined(&self, change: &Change) -> Joined {
         let member = self
             .new_member(change)
@@ -91,7 +98,14 @@ fn once(operation: &Operation) -> Result<Seen> {
     let change = operation.change.as_ref();
     let target = change.and_then(|change| {
         let disk = change.target.find(&now.disks)?;
-        Some(change.target.state(&change.layout, disk))
+        let state = change.target.state(&change.layout, disk);
+        let formatted = operation.phase >= Phase::Joining;
+        let used = !target::untouched(change, disk, operation.filesystem, formatted);
+        Some(if state == State::Ours && used {
+            State::Foreign
+        } else {
+            state
+        })
     });
     Ok(Seen {
         target: target.unwrap_or(State::Absent),

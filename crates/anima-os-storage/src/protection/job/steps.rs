@@ -6,7 +6,7 @@ use std::{thread, time::Duration};
 use anima_os_disks::command::{self, running};
 
 use super::super::{
-    compare,
+    compare::{self, Copies},
     decision::Step,
     entries, filesystem,
     record::{self, Change, Kind, Operation, Phase, Recorded},
@@ -85,7 +85,7 @@ fn erase(operation: &mut Operation, change: &Change) -> Result<()> {
     if !boot::marked(Now::read()?.source(change)?, change.layout.system)? {
         return Ok(operation.reach(Phase::Marking)?);
     }
-    disk::prepare(change)?;
+    disk::prepare(change, operation.filesystem)?;
     Ok(operation.reach(Phase::Joining)?)
 }
 
@@ -167,6 +167,7 @@ fn scrub(operation: &mut Operation) -> Result<()> {
     if operation.phase != Phase::Checking {
         operation.reach(Phase::Checking)?;
     }
+    let errors = compare::errors()?;
     // `-f`: after a power cut the saved statistics can still say that a scrub runs. The kernel
     // refuses a second one by itself.
     let mut running = running::start("btrfs", &["scrub", "start", "-B", "-R", "-f", PERSIST])?;
@@ -188,7 +189,10 @@ fn scrub(operation: &mut Operation) -> Result<()> {
     if found.uncorrectable > 0 {
         return Err(failure::DAMAGED.into());
     }
-    compare::now_equal()?;
+    if !compare::now_equal(errors)? {
+        // Something was corrected, or a drive failed again. Compare once more.
+        return Ok(operation.save()?);
+    }
     if operation.kind == Kind::Check {
         Ok(operation.end(None)?)
     } else {
@@ -205,9 +209,11 @@ fn finish(operation: &mut Operation) -> Result<()> {
         // One went away just now. The next look decides.
         return Ok(());
     }
+    if compare::copies() != Copies::Equal {
+        return Ok(operation.reach(Phase::Checking)?);
+    }
     boot::clear(&drives)?;
     start::now_both()?;
-    compare::now_equal()?;
     Ok(operation.end(None)?)
 }
 
@@ -241,5 +247,10 @@ fn take_back(change: &Change) -> Result<()> {
     if filesystem::balance()? != Balance::None {
         Work::Balance.cancel();
     }
-    boot::forget(now.source(change)?)
+    // The mark with the new generation first: with `anima-joining` still there, the next start
+    // goes on with the job, so a stop between the two is safe.
+    command::run("btrfs", &["filesystem", "sync", PERSIST])?;
+    let source = now.source(change)?;
+    boot::part_from_here(source, now.generation(source)?)?;
+    boot::forget(source)
 }

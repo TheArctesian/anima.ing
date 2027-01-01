@@ -1,12 +1,13 @@
 //! Which drive may be erased for the mirror, and what a person must know before. Pure.
 pub mod apply;
+mod fitness;
 pub mod space;
 pub mod survey;
 #[cfg(test)]
 mod tests;
 pub mod token;
 
-use anima_os_disks::{condition::Health, disks::Disk, release::Verdict, unfinished};
+use anima_os_disks::{condition::Health, disks::Disk};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -79,24 +80,9 @@ const SAME_SERIAL: Refusal = Refusal::new(
     "same-serial",
     "Two drives report the same serial number. Disconnect one of them.",
 );
-const SYSTEM: Refusal = Refusal::new("system-drive", "This drive holds the running system.");
-const IN_USE: Refusal = Refusal::new("in-use", "This drive is in use. Stop what uses it first.");
-const DATA: Refusal = Refusal::new("data-volume", "This drive is a data volume of this server.");
-const POOL: Refusal = Refusal::new(
-    "pool-member",
-    "This drive belongs to a set of drives (LVM, RAID or ZFS). Remove it from that set first.",
-);
-const FAILING: Refusal = Refusal::new(
-    "drive-failing",
-    "This drive says that it fails. Use another one.",
-);
 const SYSTEM_FAILING: Refusal = Refusal::new(
     "system-drive-failing",
     "The system drive says that it fails. Make a backup before anything else.",
-);
-const UNSUITABLE: Refusal = Refusal::new(
-    "unsuitable-drive",
-    "The system cannot use this drive. It must be a fixed internal drive of at least 32 GiB.",
 );
 const ENCRYPTED: Refusal = Refusal::new(
     "encrypted",
@@ -121,7 +107,7 @@ const TOO_SMALL: Refusal = Refusal::new("too-small", "This drive is too small.")
 pub fn draft(kind: Kind, id: &str, facts: &Facts) -> Result<Draft, Refusal> {
     let source = source(kind, facts)?;
     let wanted = wanted(id, facts)?;
-    suitable(wanted, facts)?;
+    fitness::check(wanted, facts)?;
     if kind == Kind::Protect && facts.in_use == Health::Replace {
         return Err(SYSTEM_FAILING);
     }
@@ -147,7 +133,7 @@ pub fn draft(kind: Kind, id: &str, facts: &Facts) -> Result<Draft, Refusal> {
             boot_label: boot_label(source, &facts.disks)?,
         },
         system_mib,
-        warnings: warnings(holds, facts.wanted, &room),
+        warnings: warnings(holds, facts, &room),
         room,
         holds,
     })
@@ -199,52 +185,6 @@ fn wanted<'a>(id: &str, facts: &'a Facts) -> Result<&'a Disk, Refusal> {
     Ok(wanted)
 }
 
-fn suitable(wanted: &Disk, facts: &Facts) -> Result<(), Refusal> {
-    let system = facts
-        .filesystem
-        .members
-        .iter()
-        .filter(|member| member.working)
-        .filter_map(|member| member.path.as_deref())
-        .any(|path| filesystem::holds(wanted, path));
-    if system {
-        return Err(SYSTEM);
-    }
-    if facts
-        .volumes
-        .iter()
-        .any(|volume| drives::holds(wanted, &volume.uuid.to_string()))
-    {
-        return Err(DATA);
-    }
-    if wanted.mounted() {
-        return Err(IN_USE);
-    }
-    if facts.wanted == Health::Replace || wanted.health.failure.is_some() {
-        return Err(FAILING);
-    }
-    if belongs_to_a_set(wanted) || !wanted.linked.is_empty() {
-        return Err(POOL);
-    }
-    match wanted.verdict() {
-        Verdict::Ready => Ok(()),
-        // What an earlier job left half done may be erased again.
-        Verdict::NeedsRelease(_) if unfinished::detected(wanted) => Ok(()),
-        Verdict::NeedsRelease(_) => Err(IN_USE),
-        Verdict::Excluded(_) => Err(UNSUITABLE),
-    }
-}
-
-/// Erasing one drive of a set can destroy files on the others.
-fn belongs_to_a_set(disk: &Disk) -> bool {
-    !matches!(disk.kind.as_str(), "disk" | "part")
-        || matches!(
-            disk.fstype.as_deref(),
-            Some("LVM2_member" | "linux_raid_member" | "zfs_member" | "bcache" | "drbd")
-        )
-        || disk.children().iter().any(belongs_to_a_set)
-}
-
 /// A missing member does not tell its size, so the one written down at the start counts.
 fn size(missing: &Member, recorded: &[Recorded]) -> Result<u64, Refusal> {
     let recorded = recorded
@@ -269,8 +209,16 @@ fn holds(wanted: &Disk, facts: &Facts) -> Holds {
     }
 }
 
-fn warnings(holds: Holds, health: Health, room: &Pair) -> Vec<&'static str> {
+fn warnings(holds: Holds, facts: &Facts, room: &Pair) -> Vec<&'static str> {
+    let health = facts.wanted;
     let mut found = Vec::new();
+    if matches!(facts.in_use, Health::Replace | Health::Watch) {
+        found.push("system-drive-failing");
+    }
+    // The old copy can be the only good one of a file that the drive in use cannot read any more.
+    if holds == Holds::OldCopy {
+        found.push("another-drive-is-safer");
+    }
     if holds == Holds::AnotherInstallation {
         found.push("another-installation");
     }

@@ -17,10 +17,11 @@ use std::{
 use anima_os_disks::command;
 
 use super::{
-    compare,
+    compare::{self, Copies},
     decision::{Step, next},
     record::{self, Operation, Phase},
     refusal::{Error, Refusal, Result},
+    start::{self, Start},
 };
 
 const LOCK: &str = "/run/anima-os/drives.lock";
@@ -57,22 +58,30 @@ pub fn lock() -> crate::Result<Option<File>> {
 
 /// The caller has the lock, so no job is at work. `start` could meet the unit while an earlier job
 /// is just ending, and would then do nothing.
-pub fn start() -> crate::Result<()> {
+pub fn begin() -> crate::Result<()> {
     Ok(command::run("systemctl", &["restart", "--no-block", UNIT])?)
 }
 
-/// Go on with a job that failed after the new drive had joined. It erases nothing, so it needs no
-/// new plan.
+/// Go on with a job that failed after the new drive had joined, or compare the copies again when a
+/// drive had errors. It erases nothing, so it needs no new plan.
 pub fn resume() -> Result<()> {
     crate::require_root("Changing the drives needs local root authority.")?;
     let _only = lock()?.ok_or(Error::Busy("A drive job is already at work."))?;
-    let mut operation = record::operation()?
-        .filter(|operation| operation.failed() && operation.phase > Phase::Joining)
-        .ok_or(NOTHING_TO_RESUME)?;
-    operation.resume()?;
-    start()?;
-    status::print(Some(&operation))?;
-    Ok(())
+    let mut operation = record::operation()?;
+    let failed = operation
+        .as_mut()
+        .filter(|operation| operation.failed() && operation.phase > Phase::Joining);
+    if let Some(operation) = failed {
+        operation.resume()?;
+    } else {
+        // The unit asks for the comparison by itself.
+        let whole = start::read() == Start::Both;
+        if !whole || compare::copies() == Copies::Equal {
+            return Err(NOTHING_TO_RESUME.into());
+        }
+    }
+    begin()?;
+    Ok(status::print(operation.as_ref())?)
 }
 
 /// The work of the unit, which also runs at every start.
@@ -87,7 +96,12 @@ pub fn run() -> Result<()> {
         let failure = failure::of(error);
         eprintln!("anima-os-storage: {}: {}", failure.code, failure.message);
         steps::leave(&operation);
-        operation.end(Some(failure))?;
+        if let Err(error) = operation.end(Some(failure)) {
+            // Without the first drive the filesystem can refuse writes. The record stays open, so
+            // the next start goes on, and this start still has an answer for a person.
+            record::keep_for_this_start(&operation)?;
+            return Err(error.into());
+        }
     }
     // The page shows the last reading, which is from before the job.
     Ok(command::run(

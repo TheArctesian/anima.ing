@@ -1,6 +1,6 @@
 //! Two-drive protection (OS3-R42): turn it on, put a new drive in place of a missing one, and keep
 //! both copies equal. Only root can use it; no page and no hub calls it yet.
-mod compare;
+pub(crate) mod compare;
 pub(crate) mod cover;
 mod decision;
 mod entries;

@@ -18,7 +18,7 @@ pub fn join(operation: &mut Operation, change: &Change) -> Result<()> {
     if !boot::marked(Now::read()?.source(change)?, change.layout.system)? {
         boot::mark(Now::read()?.source(change)?, change.layout.system)?;
     }
-    let (hold, system) = disk::ready(change)?;
+    let (hold, system) = disk::ready(change, operation.filesystem)?;
     let mut drives = members()?;
     drives.push(system.clone());
     if let Some(missing) = change.replaces {

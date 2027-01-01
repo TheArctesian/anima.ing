@@ -42,6 +42,14 @@ fn listed(line: &str) -> Option<Listed> {
     })
 }
 
+/// The line `generation    1600` of `btrfs inspect-internal dump-super`.
+pub fn generation(text: &str) -> Option<u64> {
+    text.lines().find_map(|line| {
+        let mut words = line.split_whitespace();
+        (words.next() == Some("generation")).then(|| words.next()?.parse().ok())?
+    })
+}
+
 /// How the blocks are kept, from `btrfs filesystem usage -b`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chunks {
