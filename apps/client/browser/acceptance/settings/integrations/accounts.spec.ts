@@ -80,10 +80,24 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
     test('THR-341: a second account takes one click, and one account shows no name', async ({ page, hub }) => {
       const { held } = await openCodex(page, [account('h1', 'Account 1', { isDefault: true })]);
       await expect(detail(page).getByText('Account 1')).toHaveCount(0);
+      // Codex waits for the copy before opening its page. Keep both clipboard paths inside this test.
+      const copies = await page.evaluateHandle(() => {
+        const values: string[] = [];
+        const clipboard = {
+          write: async ([item]: ClipboardItem[]) => {
+            if (!item) throw new Error('Missing clipboard item');
+            values.push(await (await item.getType('text/plain')).text());
+          },
+          writeText: (value: string) => { values.push(value); return Promise.resolve(); },
+        };
+        Object.defineProperty(navigator, 'clipboard', { value: clipboard });
+        return values;
+      });
       const vendor = page.waitForEvent('popup');
       await detail(page).getByRole('button', { name: 'Add account' }).click();
       await expect.poll(() => push(hub, 'CHALLENGE')).toBe(1);
       await expect((await vendor).getByRole('heading', { name: 'Vendor' })).toBeVisible();
+      expect(await copies.jsonValue()).toEqual(['AB12-CD34E']);
       held.accounts.push(account('h2', 'Account 2', { state: 'NOT_USED', lastWorkedAt: null }));
       push(hub, 'SUCCEEDED');
       await expect(page.getByRole('dialog')).toBeHidden();
