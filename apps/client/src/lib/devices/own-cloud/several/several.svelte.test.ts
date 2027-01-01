@@ -175,6 +175,17 @@ describe('an order that did not end well (CVM-034)', () => {
 describe('one server with the values that are filled in (CVM-035)', () => {
   const ordered = { account: 'a1', name: 'server', location: 'fsn1', image: 'ubuntu', type: 'cx23', sshKeys: [], end: { deleteAfterHours: null, idleMinutes: null } };
 
+  it('labels a fixed location and system without offering redundant choices', async () => {
+    const api = fakeApi();
+    const target = await open(api);
+    const details = [...target.querySelectorAll('dl dt')].map(term => [term.textContent, term.nextElementSibling?.textContent]);
+    expect(details).toContainEqual(['Location', 'Falkenstein']);
+    expect(details).toContainEqual(['System', 'Ubuntu 24.04']);
+    expect(target.querySelector('[role="radiogroup"][aria-label="Location"], [role="radiogroup"][aria-label="System"]')).toBeNull();
+    await press(target, 'Make server');
+    expect(api.create).toHaveBeenCalledExactlyOnceWith(ordered);
+  });
+
   it('orders with one press, and starts the next order with the last choices but never with an automatic delete', async () => {
     const api = fakeApi();
     api.options.mockImplementation(() => ok({ ...OPTIONS, types: [...OPTIONS.types, { id: 'big', name: 'big', cores: 8, memoryMb: 16_384, diskGb: 80, prices: [{ location: 'fsn1', hourly: 0.1, monthly: 60 }] }] }));

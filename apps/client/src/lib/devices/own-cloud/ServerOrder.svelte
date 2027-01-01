@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Stepper from '$lib/forms/stepper/Stepper.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import type { HubError, HubResult } from '$lib/hub/hub';
   import type { Account, CloudApi, Options, Plan } from './api';
   import { KEEP, type Ending } from './ending';
@@ -13,6 +14,7 @@
   import ServerCard from './order/ServerCard.svelte';
   import SizeChoice from './order/SizeChoice.svelte';
   import SystemChoice from './order/SystemChoice.svelte';
+  import { markOf, shortName } from './order/system';
   import ConfirmServers from './several/ConfirmServers.svelte';
   import OrderProgress from './several/OrderProgress.svelte';
   import { BASE, firstImages, firstPlace, firstSize } from './suggested/first';
@@ -60,6 +62,9 @@
   const size = $derived(sizes.find((one) => one.id === chosenSize) ?? firstSize(sizes));
   const images = $derived(options === null ? [] : imagesIn(options, place));
   const image = $derived(images.find((one) => one.id === chosenImage) ?? firstImages(images)[0]);
+  const fixed = $derived(options?.locations.length === 1 && images.length === 1 && image !== undefined
+    ? { location: options.locations[0], system: image }
+    : undefined);
   const count = $derived(/^\d+$/.test(counted.trim()) ? Number(counted) : 0);
   const many = $derived(count > 1);
   const name = $derived(typed ?? (many ? BASE : free));
@@ -152,7 +157,20 @@
       {#snippet amount()}<Stepper bind:value={counted} label="How many" min={1} max={MOST_AT_ONCE} invalid={wrongCount !== null} oncommit={() => { wrongCount = null; }} />{/snippet}
     </ServerCard>
     {#if wrongCount !== null}<p role="alert">{wrongCount}</p>{/if}
-    <PlaceChoice label="Location" places={options.locations} chosen={place} onchoose={(id) => { chosenPlace = id; }} />
+    {#if fixed?.location}
+      <dl class="included">
+        <div>
+          <dt><Icon name="carbon:location" size="sm" />Location</dt>
+          <dd>{fixed.location.name}</dd>
+        </div>
+        <div>
+          <dt><Icon name={markOf(fixed.system.name)} size="sm" />System</dt>
+          <dd>{shortName(fixed.system.name)}</dd>
+        </div>
+      </dl>
+    {:else}
+      <PlaceChoice label="Location" places={options.locations} chosen={place} onchoose={(id) => { chosenPlace = id; }} />
+    {/if}
     {#if byHand}
       <HandSize bind:hand />
     {:else if size === undefined}
@@ -160,10 +178,12 @@
     {:else}
       <SizeChoice {sizes} chosen={size} currency={options.currency} onchoose={(id) => { chosenSize = id; }} />
     {/if}
-    <SystemChoice {images} chosen={image} onchoose={(id) => { chosenImage = id; }} />
+    {#if !fixed?.location}
+      <SystemChoice {images} chosen={image} onchoose={(id) => { chosenImage = id; }} />
+    {/if}
     <Extras bind:ending bind:sshKey sshKeys={options.sshKeys} />
   {:else if problem === null}
-    <p role="status">Reading what the account can make…</p>
+    <p role="status">Loading server options…</p>
   {/if}
   {#if problem !== null}<p role="alert">{problem.message}</p>{/if}
   <OrderBar size={byHand ? undefined : size} {byHand} currency={options?.currency ?? ''} provider={account?.provider.name ?? 'The provider'} count={Math.max(count, 1)} {busy} {ready} {oncancel} />
@@ -176,6 +196,39 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
+  }
+
+  .included {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    padding-block: var(--space-3);
+    background: var(--surface-sunken);
+    border-radius: var(--radius-panel);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .included div {
+    padding-inline: var(--space-3);
+  }
+
+  .included div + div {
+    border-inline-start: var(--border-thin) solid var(--border-subtle);
+  }
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--text-xs);
+  }
+
+  dd {
+    margin: var(--space-1) 0 0;
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-tight);
   }
 
   p {
