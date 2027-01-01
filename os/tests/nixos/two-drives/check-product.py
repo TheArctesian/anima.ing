@@ -143,7 +143,9 @@ passed("a power cut while one drive becomes two does not stop the start, and the
 guest, disks = boot("repair-start", **returned)
 assert up(guest)[0] == "alone DRIVE-ONE old-copy"
 begin_joining(guest)
-guest.succeed(f"btrfs replace start -f 2 {second}-part2 /persist && sync")
+guest.succeed(f"btrfs replace start -f 2 {second}-part2 /persist")
+# The command ends before the work begins. Cut only when the new drive says that it is being filled.
+guest.wait_until_succeeds(f"sync && btrfs inspect-internal dump-super {second}-part2 | grep -E '^dev_item.devid\\s+0$'", timeout=60)
 guest.crash()
 half_filled = disks
 guest, disks = boot("repair-cut", **disks)
