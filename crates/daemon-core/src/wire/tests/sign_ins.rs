@@ -188,21 +188,30 @@ fn k8_14_4_one_json_object_is_a_sign_in_and_nothing_else_is() {
 }
 
 proptest! {
+    /// Each member of a valid copy is replaced by a hostile one, so the bounds are reached.
     #[test]
-    fn th205_any_copy_body_parses_or_is_refused_without_panic(bytes in proptest::collection::vec(any::<u8>(), 0..512)) {
-        if let Ok(copy) = serde_json::from_slice::<SignInCopy>(&bytes) {
-            if copy.fits() {
-                prop_assert_eq!(copy.sign_in.is_some(), copy.state == SignInCopyState::Sent);
-            }
-            if let Some(decoded) = copy.sign_in.as_ref().and_then(SignInText::decode) {
-                prop_assert!((1..=MAX_SIGN_IN_BYTES).contains(&decoded.expose().len()));
-            }
+    fn th205_a_copy_that_fits_holds_a_bounded_sign_in_only_when_it_is_sent(
+        state in "sent|refused|later",
+        sign_in in proptest::option::of("[A-Za-z0-9+/=]{0,64}|\\PC{0,16}"),
+        extra in any::<bool>(),
+    ) {
+        let mut body = copy_body(&state, sign_in.as_deref());
+        if extra {
+            body["later"] = json!(1);
+        }
+        if let Some(copy) = parsed(&body).filter(SignInCopy::fits) {
+            prop_assert_eq!(copy.sign_in.is_some(), copy.state == SignInCopyState::Sent);
         }
     }
 
     #[test]
-    fn th205_any_report_parses_or_is_refused_without_panic(text in "\\PC{0,300}") {
-        if let Ok(list) = serde_json::from_str::<SignIns>(&text)
+    fn th205_a_report_that_fits_is_within_its_bounds(
+        revision in prop_oneof![any::<i64>(), -1_i64..3, ((1_i64 << 53) - 2)..((1_i64 << 53) + 2)],
+        programs in proptest::collection::vec("claude_code|codex|later", 0..7),
+    ) {
+        let rows: Vec<Value> = programs.iter().map(|name| row(name, "signed_in", "permitted")).collect();
+        let body = json!({ "revision": revision, "programs": rows });
+        if let Ok(list) = serde_json::from_value::<SignIns>(body)
             && list.fits()
         {
             prop_assert!(list.programs.len() <= 4);

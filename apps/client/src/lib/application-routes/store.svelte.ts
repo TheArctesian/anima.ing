@@ -4,7 +4,8 @@ import type { HubError, HubResult } from '$lib/hub/hub';
 import type { ApplicationRoute, RouteCalls } from './api';
 import type { Added } from './adding/api';
 import { matches } from '$lib/hosting/toolbar/toolbar';
-import { filterCounts, filtered, isNotLinux, isStream, type RouteFilter, type RouteView } from './route';
+import { inView, viewOf, type RouteView } from './hosts/views';
+import { filterCounts, filtered, isNotLinux, type RouteFilter } from './route';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -17,7 +18,7 @@ export class RoutesStore {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each read, never changed in place
   deviceNames = $state.raw<ReadonlyMap<string, string>>(new Map());
   filter = $state<RouteFilter>('ALL');
-  view = $state<RouteView>('routes');
+  view = $state<RouteView>('hosts');
   /** A part of the name of a route (HSE-021). */
   search = $state('');
   machine = $state('');
@@ -36,8 +37,10 @@ export class RoutesStore {
   checking = $state.raw<ReadonlySet<string>>(new Set());
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each check, never changed in place
   checkProblems = $state.raw<ReadonlyMap<string, string>>(new Map());
-  /** Add a route is open in place of the list (mockup routes, Frames 2 and 4). */
+  /** Add a route is open. */
   adding = $state(false);
+  /** The domain that Add a route starts with; empty for the first one. */
+  addingAt = $state('');
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each add, never changed in place
   sameSiteAsHub = $state.raw<ReadonlySet<string>>(new Set());
   removalNote = $state('');
@@ -59,11 +62,7 @@ export class RoutesStore {
   }
 
   get viewRoutes(): readonly ApplicationRoute[] {
-    switch (this.view) {
-      case 'routes': return this.routes;
-      case 'redirects': return this.routes.filter((route) => route.kind === 'REDIRECT');
-      case 'certificates': return this.routes.filter((route) => !isStream(route.kind));
-    }
+    return inView(this.routes, this.view);
   }
 
   get visible(): ApplicationRoute[] {
@@ -73,6 +72,37 @@ export class RoutesStore {
 
   get counts(): Record<RouteFilter, number> {
     return filterCounts(this.viewRoutes, this.now());
+  }
+
+  /** Opens one list. A choice of the list before it could hide every row of this one. */
+  show(view: RouteView): void {
+    this.view = view;
+    this.selected = null;
+    this.showAll();
+  }
+
+  showAll(): void {
+    this.filter = 'ALL';
+    this.search = '';
+    this.machine = '';
+  }
+
+  add(domain = ''): void {
+    this.addingAt = domain;
+    this.adding = true;
+  }
+
+  /** A link to a route, or to the routes that need the person, opens the list that holds them. */
+  #reveal(): void {
+    const wanted = this.shown ?? (this.filter === 'ALL' || this.visible.length > 0 ? undefined : filtered(this.routes, this.filter, this.now())[0]);
+    if (wanted !== undefined && !this.viewRoutes.includes(wanted)) this.view = viewOf(wanted);
+  }
+
+  /** The choices that the address of the page names. */
+  arrive(filter: RouteFilter, route: string | null): void {
+    this.filter = filter;
+    this.selected = route;
+    this.#reveal();
   }
 
   async load(keepInventory = false): Promise<void> {
@@ -98,6 +128,7 @@ export class RoutesStore {
     this.#observeRemovals(result.value.routes);
     this.deviceNames = result.value.deviceNames;
     if (!this.machines.some((machine) => machine.id === this.machine)) this.machine = '';
+    if (this.readAt === null) this.#reveal();
     this.problem = '';
     this.status = 'ready';
     this.readAt = Date.now();
@@ -127,6 +158,7 @@ export class RoutesStore {
     if (sameSiteAsHub) this.sameSiteAsHub = new Set([...this.sameSiteAsHub, route.id]); // eslint-disable-line svelte/prefer-svelte-reactivity -- replaced whole, never changed in place
     this.adding = false;
     this.selected = route.id;
+    this.#reveal();
   }
 
   async check(id: string): Promise<void> {

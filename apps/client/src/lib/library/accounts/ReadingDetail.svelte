@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import ActionLink from '$lib/forms/ActionLink.svelte';
   import ConnectReading from './ConnectReading.svelte';
   import type { ReadingAccounts } from './reading.svelte';
   import ReadingRow from './ReadingRow.svelte';
@@ -32,7 +33,7 @@
 {:else}
   {#if accounts.length > 0}
     <ul>{#each accounts as account (account.id)}<ReadingRow {reading} {account} />{/each}</ul>
-    <a href={resolve('/library')}>Review what it found in Library</a>
+    <div><ActionLink icon="carbon:book" href={resolve('/library')}>Review what it found in Library</ActionLink></div>
   {/if}
   {#if routesOf(service).length > 0 && (adding || accounts.length === 0)}
     {#if accounts.length > 0}<h4>Connect another account</h4>{/if}
@@ -61,12 +62,5 @@
 
   p {
     color: var(--text-secondary);
-  }
-
-  a {
-    justify-self: start;
-    color: var(--accent);
-    font-size: var(--text-sm);
-    text-underline-offset: var(--space-1);
   }
 </style>

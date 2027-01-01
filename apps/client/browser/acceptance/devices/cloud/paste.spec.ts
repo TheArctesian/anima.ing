@@ -1,5 +1,6 @@
 import { onOperations } from '../../../gallery/steps';
 import { expect, test } from '../../../test-hub';
+import { pasteText } from './paste-text';
 
 test.use({ signedIn: true });
 
@@ -60,11 +61,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
       await paste.scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath('connect.png'), scale: 'css', animations: 'disabled' });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      await paste.evaluate((node, text) => {
-        const clipboardData = new DataTransfer();
-        clipboardData.setData('text/plain', text);
-        node.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-      }, SHOWN);
+      await pasteText(paste, SHOWN);
       await expect(form).toBeHidden();
       await expect(detail.getByLabel('How many')).toBeVisible();
       expect(sent).toEqual([{ input: { provider: 'aws', label: '', credentials: [{ key: 'region', value: 'eu-central-1' }], replaces: null, pasted: SHOWN } }]);

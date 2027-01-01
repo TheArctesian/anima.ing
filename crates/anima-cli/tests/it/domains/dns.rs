@@ -22,6 +22,10 @@ fn account() -> Value {
             "provider": { "key": "cloudflare", "name": "Cloudflare" } })
 }
 
+fn domain() -> Value {
+    json!({ "id": "zone-1", "name": "example.com", "state": "ACTIVE", "owner": "Home account" })
+}
+
 fn content() -> Value {
     json!({ "kind": "A", "name": "paperless.example.com", "value": "203.0.113.20",
             "ttl": null, "proxied": false })
@@ -30,22 +34,21 @@ fn content() -> Value {
 fn change(state: &str) -> Value {
     json!({ "id": CHANGE, "account": ACCOUNT, "domain": "zone-1", "domainName": "example.com",
             "action": "CREATE", "before": null, "after": content(), "digest": DIGEST,
-            "state": state, "fault": null, "expiresAt": "2026-12-31T09:30:00Z" })
+            "state": state, "fault": null, "byPerson": false, "expiresAt": "2026-12-31T09:30:00Z" })
 }
 
 fn answers(hub: &FakeHub) {
     let provider = json!({ "key": "cloudflare", "name": "Cloudflare",
                            "tokenLink": "https://dash.cloudflare.com/profile/api-tokens" });
-    let domain = json!({ "id": "zone-1", "name": "example.com", "state": "ACTIVE",
-                         "owner": "Home account" });
     let record = json!({ "id": "record-1", "madeByAnima": true, "content": content() });
     for (operation, field, answer) in [
         ("DnsProviders", "dnsProviders", json!([provider])),
         ("DnsAccounts", "dnsAccounts", json!([account()])),
-        ("DnsDomains", "dnsDomains", json!([domain])),
+        ("DnsDomains", "dnsDomains", json!([domain()])),
         ("DnsRecords", "dnsRecords", json!([record])),
         ("DnsConnect", "connectDnsAccount", account()),
         ("DnsChangePrepare", "prepareDnsChange", change("WAITING")),
+        ("DnsChanges", "dnsChanges", json!([change("WAITING")])),
         ("DnsChange", "dnsChange", change("WAITING")),
         ("DnsChangeApprove", "approveDnsChange", change("DONE")),
     ] {
@@ -110,6 +113,11 @@ async fn host_076_a_domain_is_named_by_its_name_and_its_change_is_only_prepared(
         said.contains(&format!("anima domain change approve {CHANGE}")),
         "{said}"
     );
+    let waiting = operator.run("domain change list").await;
+    waiting.succeeds();
+    for part in ["203.0.113.20", "nothing is replaced", "a program", CHANGE] {
+        assert!(waiting.stdout.contains(part), "{}", waiting.stdout);
+    }
     let missing = operator.run("domain records example.org").await;
     assert_ne!(missing.code, 0);
     assert!(!hub.operations().contains(&"DnsChangeApprove".to_owned()));
@@ -133,7 +141,9 @@ async fn host_076_only_an_answer_at_a_terminal_approves_a_change() {
         &hub.origin,
     ];
     let mut terminal = Terminal::start(&anima, &line);
+    (terminal.expect("example.com (ACTIVE, owner Home account) in the account Home")).await;
     terminal.expect("paperless.example.com").await;
+    terminal.expect("asked by a program").await;
     terminal.expect("[y/N]").await;
     terminal.type_line("n").await;
     let (code, screen) = terminal.finish().await;
@@ -156,6 +166,8 @@ async fn host_076_only_an_answer_at_a_terminal_approves_a_change() {
 #[tokio::test]
 async fn host_076_the_command_asks_for_a_code_only_when_the_hub_does() {
     let hub = FakeHub::start().await;
+    hub.answer("DnsAccounts", data(json!({ "dnsAccounts": [account()] })));
+    hub.answer("DnsDomains", data(json!({ "dnsDomains": [domain()] })));
     let mut replaced = change("WAITING");
     replaced["action"] = json!("REPLACE");
     replaced["before"] = content();
@@ -205,6 +217,7 @@ async fn host_076_an_agent_reads_and_prepares_and_has_no_tool_to_connect_or_appr
         "anima_dns_accounts",
         "anima_dns_change",
         "anima_dns_change_prepare",
+        "anima_dns_changes",
         "anima_dns_domains",
         "anima_dns_records",
     ];

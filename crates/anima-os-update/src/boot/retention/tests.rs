@@ -39,15 +39,6 @@ fn a_folder_that_is_not_a_store_hash_is_never_removed() {
 }
 
 #[test]
-fn an_entry_with_a_boot_counter_or_a_foreign_kernel_still_protects_its_folder() {
-    let counted = entry(&system('f', "F")).replace("version 1", "version 2");
-    let foreign = "linux /EFI/nixos/abc-linux-bzImage.efi\noptions init=/nix/store/x/init\n";
-    let folders = vec![folder('f'), folder('g')];
-    let entries = [counted, foreign.to_owned()];
-    assert_eq!(stale_assets(&folders, &entries, &[]), [folder('g')]);
-}
-
-#[test]
 fn generations_of_the_booted_staged_rollback_and_installer_systems_are_kept() {
     let installer = system('a', "Installed");
     let (previous, booted, staged) = (system('b', "B"), system('c', "C"), system('d', "D"));

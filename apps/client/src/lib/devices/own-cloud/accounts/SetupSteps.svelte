@@ -1,7 +1,7 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import ActionLink from '../ActionLink.svelte';
+  import ActionLink from '$lib/forms/ActionLink.svelte';
   import type { Provider, Setup } from '../api';
 
   interface Props {

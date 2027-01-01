@@ -3599,8 +3599,9 @@ starts on a computer with no `libdbus-1`, and if the build of the crate needs th
 
 1. Start a trial after the merge. Expected: the job `cli` passes; its log shows `ldd` of the Linux program and no
    "not found"; the artifact `cli` holds two `.tar.gz` files, `SHA256SUMS`, `anima.rb` and `latest.json`.
-2. Do the steps of "`anima` alone" (the key of the tap, the token, the two environments), then set
-   `ANIMA_PUBLIC_CLI`, and release. Expected: the jobs `cli-publish`, `tap` and `crate` pass after `publish`.
+2. Set `ANIMA_PUBLIC_CLI`, and release. Expected: the job `cli-publish` passes after `publish`, and the jobs `tap`
+   and `crate` are skipped (R-1009). Then do the steps of "`anima` alone" for Homebrew, set `ANIMA_PUBLIC_HOMEBREW`,
+   and release: `tap` passes. The crate, with `ANIMA_PUBLIC_CRATE`, waits for R-436; so do its parts of steps 4 and 5.
 3. On a Mac with no Anima: `brew install thearctesian/anima/anima`, then `anima --version`. Expected: the version
    of the release; no desktop application and no daemon is installed. `brew audit --strict --online anima` and
    `brew test anima` pass.
@@ -6629,8 +6630,7 @@ What was built and where: task TH97 of [agent-threads.md](proposals/agent-thread
 `threads/start-health` (2026-11-21, overnight). Before a start, the runner asks the chosen copy of the program for
 its version (20 seconds). When it does not answer, the start is refused with words that name the program, its
 path, what to try, and each other copy that answered in 5 seconds. A started program that says nothing in 10
-minutes is ended with words of the same kind; until then the page shows "Waiting for the first answer of the
-program" with the time it waited and what the program does first. When more than one copy is found, the thread says which one runs
+minutes is ended with words of the same kind; until then the page Code shows "Working for" with the time. When more than one copy is found, the thread says which one runs
 and why. `anima agents start --program-path <path>` takes a different copy, only one the runner finds.
 What the tests did not cover: the real Codex; the page in a desktop window. On this Mac on 2026-11-21,
 `/opt/homebrew/bin/codex` (0.170.0) did not end even for `codex --version`; the Codex of ChatGPT.app (0.169.0)
@@ -6640,18 +6640,14 @@ answered at once.
    Homebrew does not answer: after about 20 seconds, "The Codex at /opt/homebrew/bin/codex did not answer in 20
    seconds. Run `/opt/homebrew/bin/codex --version` once in a terminal ..." and "A different copy answered:
    /Applications/ChatGPT.app/.../codex (codex-cli 0.169.0...)". No thread says "starting".
-   While a thread starts, its view on the page Code says "Waiting for the first answer of the program: <time>"
-   and the time goes up each second.
+   While a thread starts, its view on the page Code says "Working for <time>" and the time goes up each second.
 2. Run the same command again at once. Expected: the same words in less than 2 seconds.
 3. Run it with `--program-path` and the path of the copy of ChatGPT.app from step 1. Expected: the thread starts,
    its first line says "Codex runs from /Applications/ChatGPT.app/... (the copy that the start named)", and it
    comes to `idle`.
-4. On the page Code, start a Codex thread with "New thread". Expected: after about 20 seconds the dialog says
-   "The usual copy of Codex does not answer. A different copy answers:", the path of the copy of ChatGPT.app, and
-   a button "Start with this copy". Press it. Expected: the thread starts with that copy, and "Advanced" shows its
-   path. (Branch `threads/copy-choice`, 2026-11-21.)
-4a. Open "New thread" again, open "Advanced", type `codex` in "Program path" and press Start. Expected: "Give the
-   absolute path of the copy of the program, or leave it empty."
+4. On the page Code, start a Codex thread. Expected: after about 20 seconds the page shows the words of step 1, with
+   the path of the copy of ChatGPT.app. The page does not start that copy (the operator dropped the button "Start with
+   this copy" on 2027-01-01, with the old Threads screen); step 3 does.
 5. After `brew upgrade codex` (by the person), repeat step 1. Expected: the thread starts, and its first line names
    the copy of Homebrew as "the first on the PATH of your login" and the copy of ChatGPT.app as another copy.
 
@@ -15704,7 +15700,7 @@ Result: Open.
 Status: Open. Related: tasks H354 and H357 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-076, R-1006).
 
 Built on the branch `feat/int-domains`: `crates/hub/src/work/domains/dns/`, `anima domain list`, `records`, `account` and `change`, and
-the tools `anima_dns_*`. No page of the client shows it yet (H355). The tests used a program that plays Cloudflare. They did not
+the tools `anima_dns_*`. The Routes page shows it too (H355, HT-561). The tests used a program that plays Cloudflare. They did not
 prove: the link that fills in the permissions of the token, the answers of the real Cloudflare, or a record on live DNS.
 
 Use a hub and an `anima` command of this change, signed in with `anima login`, and a domain at Cloudflare where one more record does no harm.
@@ -15725,6 +15721,31 @@ Use a hub and an `anima` command of this change, signed in with `anima login`, a
 8. Delete the token at Cloudflare, then run `anima domain list`. Expected: it says that Cloudflare refused the token, and
    `anima domain account list` shows the same under "FAULT".
 9. Run `anima domain account disconnect NAME`. Expected: the account is gone from the list, and your records at Cloudflare are the same.
+
+## HT-561 — The Routes page connects Cloudflare, shows the domains and adds one approved record (H355)
+
+Status: Open. Related: task H355 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-076, R-1006); do HT-557 first.
+
+Built on the branch `feat/routes-by-domain`: `apps/client/src/lib/application-routes/` (the folders `hosts`, `panel` and `domains`). The
+tests used made-up domains and a hub inside the browser. They did not prove: the page with a real Cloudflare account, the page in the
+installed app, or the approval on a phone that you hold.
+
+Use a hub and an app of this change, and a domain at Cloudflare where one more record does no harm.
+
+1. Open Hosting, then Routes. Expected: one table of your hosts, the lists Hosts, Domains, Redirects, Streams and Certificates at the
+   top, and a bar "Connect Cloudflare".
+2. Select Connect, then Open Cloudflare. Make the token there, paste it, and select Show my domains. Expected: the list Domains shows
+   every domain of the account, and no screen shows the token.
+3. Open the domain. Expected: its records, the same as at Cloudflare. Only a record that Anima made has a menu.
+4. Select Add a record. Type A, the name `anima-page-test` with your domain, the value `192.0.2.10`, then Review. Expected: the review shows
+   exactly this record, "Automatic TTL. Visitors see this value." and "You, on this page", and Cloudflare has no new record yet.
+5. In a browser that is signed in to the hub, select Add this record. Expected: no code is asked, a note says that the record was added, and
+   Cloudflare has the one new record.
+6. In the installed app, open the menu of that record, select Remove, and approve. Expected: the app asks for the code of your
+   authenticator app, and then the record is gone at Cloudflare.
+7. On a phone, open Routes. Expected: each host is a small card, nothing goes past the edge, and each menu opens inside the screen.
+
+Result: Open.
 
 ## HT-558 — A real refusal and a real test of an account of the hub (TH256)
 

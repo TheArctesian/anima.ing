@@ -43,6 +43,14 @@ pub struct DnsRecords;
     query_path = "src/domains/dns/documents.graphql",
     response_derives = "Debug, Serialize, Clone"
 )]
+pub struct DnsChanges;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/domains/dns/documents.graphql",
+    response_derives = "Debug, Serialize, Clone"
+)]
 pub struct DnsChange;
 
 #[derive(GraphQLQuery)]

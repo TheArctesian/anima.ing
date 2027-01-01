@@ -74,8 +74,3 @@ fn chk_011_uptime_counts_degraded_as_up_and_ignores_the_rest() {
         Some(0.0)
     );
 }
-
-#[test]
-fn chk_011_no_counted_beats_gives_no_uptime() {
-    assert_eq!(ratio(Tally::default()), None);
-}

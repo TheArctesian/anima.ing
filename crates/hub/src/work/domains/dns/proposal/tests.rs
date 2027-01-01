@@ -44,6 +44,7 @@ fn change(action: Action, record: Option<&str>, after: Option<Content>) -> Chang
         fault: None,
         expires_at: DateTime::UNIX_EPOCH,
         approved_at: Some(DateTime::UNIX_EPOCH),
+        by_person: true,
     }
 }
 

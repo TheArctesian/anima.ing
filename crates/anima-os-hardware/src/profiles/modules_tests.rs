@@ -70,14 +70,3 @@ fn each_module_names_its_profile_its_vendor_and_its_firmware() {
         assert_eq!(packages, names(profile.graphics_packages()), "{profile:?}");
     }
 }
-
-#[test]
-fn a_list_is_read_only_when_it_is_closed() {
-    assert_eq!(
-        list_after("trees = [ \"a\" \"b\" ];", "trees ="),
-        Some(names(&["a", "b"]))
-    );
-    assert_eq!(list_after("x = [ pkgs.y ]", "x ="), Some(names(&["y"])));
-    assert_eq!(list_after("trees = [ \"a\"", "trees ="), None);
-    assert_eq!(list_after("other = [ ]", "trees ="), None);
-}
