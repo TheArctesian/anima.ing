@@ -5,7 +5,7 @@ use crate::ids::{
     CloudAccountId, CloudServerId, DeviceId, DnsAccountId, DnsChangeId, IngestTokenId, JobId,
     KeyOfferId, OperationalKeyId, OperatorId, PlaceId, ProjectGroupId, ProjectId, ProposalId,
     RecordLinkId, ReleaseId, ReminderRuleId, RepositoryId, SealedRecordId, SessionId, SiteId,
-    SourceAccountId, WindowId, WorkstreamId,
+    SourceAccountId, UpstreamId, WindowId, WorkstreamId,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -78,6 +78,8 @@ pub enum AuditTarget {
     DnsChange(DnsChangeId),
     /// A workstream, its pieces and its decisions; the change never holds their text (WKS-001).
     Workstream(WorkstreamId),
+    /// A provider of cloud models; never its key (MGW-005).
+    Upstream(UpstreamId),
 }
 
 impl AuditTarget {
@@ -124,6 +126,7 @@ impl AuditTarget {
             Self::DnsAccount(_) => "dns_account",
             Self::DnsChange(_) => "dns_change",
             Self::Workstream(_) => "workstream",
+            Self::Upstream(_) => "model_upstream",
         }
     }
 
@@ -169,6 +172,7 @@ impl AuditTarget {
             Self::DnsAccount(id) => id.to_string(),
             Self::DnsChange(id) => id.to_string(),
             Self::Workstream(id) => id.to_string(),
+            Self::Upstream(id) => id.to_string(),
         }
     }
 }

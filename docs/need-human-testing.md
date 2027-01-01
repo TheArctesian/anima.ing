@@ -15910,3 +15910,23 @@ real hub, the packaged desktop application, and a real session that runs while C
 5. Set Code off and run `anima agents start` for a device. Expect "Code is off. Set it on in Extensions."
 6. Make a new hub. Expect no item Code, and Code with its switch off on the page Extensions. Set it on. Expect the item.
 
+
+## HT-565-upstreams — Connect a real model provider with `anima gateway` (MG-T1)
+
+Status: Open. Tasks MG-T1 and MG-T4 of [extensions-plan.md](plans/extensions-plan.md) (MGW-016, MGW-018 to MGW-020, MGW-022).
+
+Built on the branch `compute/model-gateway`: the hub keeps the key of a model provider and lists its models
+(`crates/hub/src/fleet/model_gateway/`, `crates/anima-cli/src/model_gateway/`). The tests used a provider with sample answers. They did not prove that a
+real provider takes the key, nor the addresses of Amazon Bedrock. No prompt is sent yet: that is task MG-T2.
+
+Use a hub of this work and a key that you can delete after the test.
+
+1. Run `anima gateway connect test --url` with the base address of a provider, for example `https://api.deepinfra.com/v1/openai`. Expect a question
+   that names your hub. Answer y, and paste the key. Expect "Connected", and the key not on the screen.
+2. Run `anima gateway models test`. Expect names that you know from the page of the provider.
+3. Run `anima gateway offer test` with one of these names, then `anima gateway list`. Expect 1 model.
+4. Run `anima gateway connect wrong --anthropic` with a wrong key. Expect "The provider refused the key." and no new row in the list.
+5. If you have an account at Amazon Bedrock, connect it with `--bedrock` and its region. Expect its models in `anima gateway models`.
+6. Run `anima gateway disconnect test`. Expect an empty list. Delete the key at the provider.
+
+Result: Open.

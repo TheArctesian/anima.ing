@@ -11347,3 +11347,21 @@ the one that gives Code its own navigation item. The answer: "yes, make Code an 
 
 It does not decide: that a session that runs stops when Code is set off. The session that built it chose that it continues
 (EXT-022). The entry "AI coding sessions" (XP-11, retired) stays in the list.
+## R-1015 — Build the model gateway, with the models of the person, of Anima.ing and of their own clouds
+
+Operator, 2026-12-31, first-hand in a coding session (XP-15 and Section 4.15 of
+[extensions-plan.md](plans/extensions-plan.md); R-705; R-910; OD-OFR4). The operator named the suppliers to ask and wrote:
+"then would like anima inference to be built out such that it can be inference provider for t3 code etc mixing the users
+self hosted or our models or their foundry/bedrock models".
+
+It decides: (a) The model gateway is to be built. One address gives a program the models that the person hosts, the models of
+Anima.ing and the models of the person's own accounts. (b) The hub offers Amazon Bedrock and Microsoft Foundry as an
+upstream for an account and a key that a person brings. This answers the second open point of R-910. The rule of R-910 stays:
+Anima.ing uses neither as a supplier. (c) DeepInfra is a candidate for the models of Anima.ing.
+
+The session chose these, and the operator can change them: the key of an upstream is sealed by the hub without the Secrets
+extension (MGW-018), a program reaches a cloud model through the model address of its computer (MGW-001, MGW-002), and the
+first version does not change one form of API to a different one (MGW-021).
+
+Not decided here: OD-OFR4, the agreements with the suppliers, and what Anima.ing lists in the registry of the Agent Client
+Protocol. The operator wrote in the same session: "I want to get on ACP too of the centralised agent protocol thjng".

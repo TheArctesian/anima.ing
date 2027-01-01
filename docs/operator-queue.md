@@ -368,7 +368,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (529)
+## 4. Checks that only the operator can do (530)
 
 | Check | What |
 | --- | --- |
@@ -866,6 +866,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-556 | The talk key starts a speech model that stopped |
 | HT-562 | Two real accounts of one coding agent on the page Integrations (IT-10) |
 | HT-564 | Code as an extension on a hub in use and on a new hub (CX-1) |
+| HT-565-upstreams | Connect a real model provider with `anima gateway` (MG-T1) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

@@ -5,6 +5,7 @@
  * with the VPN roots (VP-7, VP-10) and without the recording roots (R-113).
  */
 export const REFUSED_ROOTS: readonly string[] = [
+  "connectModelUpstream", "disconnectModelUpstream", "setModelUpstreamModels", "modelUpstreamCatalogue",
   "connectDnsAccount", "disconnectDnsAccount", "approveDnsChange",
   "answerAgentTerms", "connectCloudAccount", "disconnectCloudAccount", "setCloudAccountLimits", "setCloudServerEnd",
   "importCloudServer", "forgetCloudServer",
@@ -205,6 +206,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
 export const SUBSCRIPTION_ROOTS: readonly string[] = ["hubAgentSignIn"];
 
 export const QUERY_ROOTS: readonly string[] = [
+  "modelUpstreamCatalogue",
   "cloudAccounts", "cloudAccountOptions", "cloudServers", "cloudFoundServers", "cloudServersPlan", "cloudServersOrder",
   "dnsAccounts", "dnsDomains", "dnsRecords", "dnsChanges", "dnsChange",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",

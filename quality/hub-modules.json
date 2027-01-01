@@ -274,6 +274,11 @@
       "events",
       "ssh"
     ],
+    "model_gateway": [
+      "cloud_servers",
+      "credentials",
+      "events"
+    ],
     "machine_checks": [
       "devices"
     ]
@@ -403,6 +408,9 @@
       "metrics"
     ],
     "cloud_servers": [
+      "access"
+    ],
+    "model_gateway": [
       "access"
     ]
   }

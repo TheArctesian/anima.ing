@@ -43,6 +43,7 @@ pub mod mcp;
 pub mod model_address;
 pub mod model_copies;
 pub mod model_fits;
+pub mod model_gateway;
 pub mod model_library;
 pub mod model_search;
 pub mod notifications;
