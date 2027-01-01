@@ -13,6 +13,7 @@ use super::{Runner, Waits, login};
 const ASK_AGAIN: std::time::Duration = std::time::Duration::from_secs(60);
 use crate::threads::wire;
 
+pub(super) mod acp_mode;
 mod asks;
 pub(super) mod hook_files;
 mod new_thread;

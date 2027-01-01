@@ -2,7 +2,7 @@ import type { AgentTermsProgram, AgentTermsVerdict } from '$lib/hub/generated/gr
 
 // The text of the confirmation: Section 4.19.5 of agent-threads.md owns it. Change both in one commit.
 
-export const AGENT_NAMES: Readonly<Record<AgentTermsProgram, string>> = { claude_code: 'Claude Code', codex: 'Codex', grok: 'Grok', copilot: 'GitHub Copilot' };
+export const AGENT_NAMES: Readonly<Record<AgentTermsProgram, string>> = { claude_code: 'Claude Code', codex: 'Codex', grok: 'Grok', copilot: 'GitHub Copilot', opencode: 'OpenCode' };
 
 export const VERDICTS: Readonly<Record<AgentTermsVerdict, string>> = { allowed: 'Allowed', restricted: 'Restricted', unclear: 'Unclear' };
 
@@ -46,6 +46,14 @@ export const TERMS_COPY: Readonly<Record<AgentTermsProgram, TermsCopy>> = {
       'If your work or school pays for Copilot, its rules allow this use.',
     ],
     notes: ['GitHub calls this interface a preview, and its terms do not say whether another app may start Copilot.'],
+  },
+  opencode: {
+    lead: 'Anima.ing will start the official opencode program on this device with the provider signed in here, through its documented agent interface.',
+    confirms: [
+      'The provider account or key is your own, and only you use it.',
+      'The rules of that provider allow its use in OpenCode.',
+    ],
+    notes: ['OpenCode’s free models stay off in Anima, because OpenCode may use what you send them to improve its service.'],
   },
 };
 

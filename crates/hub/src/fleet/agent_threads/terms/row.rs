@@ -15,10 +15,17 @@ pub enum Program {
     Codex,
     Grok,
     Copilot,
+    Opencode,
 }
 
 impl Program {
-    pub(super) const ALL: [Self; 4] = [Self::ClaudeCode, Self::Codex, Self::Grok, Self::Copilot];
+    pub(super) const ALL: [Self; 5] = [
+        Self::ClaudeCode,
+        Self::Codex,
+        Self::Grok,
+        Self::Copilot,
+        Self::Opencode,
+    ];
 
     pub(super) const fn word(self) -> &'static str {
         match self {
@@ -26,6 +33,7 @@ impl Program {
             Self::Codex => "codex",
             Self::Grok => "grok",
             Self::Copilot => "copilot",
+            Self::Opencode => "opencode",
         }
     }
 
@@ -35,6 +43,7 @@ impl Program {
             Self::Codex => &CODEX,
             Self::Grok => &GROK,
             Self::Copilot => &COPILOT,
+            Self::Opencode => &OPENCODE,
         }
     }
 }
@@ -46,6 +55,7 @@ impl From<agent_threads::drive::Program> for Program {
             agent_threads::drive::Program::Codex => Self::Codex,
             agent_threads::drive::Program::Grok => Self::Grok,
             agent_threads::drive::Program::Copilot => Self::Copilot,
+            agent_threads::drive::Program::Opencode => Self::Opencode,
         }
     }
 }
@@ -128,4 +138,12 @@ const COPILOT: Row = Row {
     checked: "2027-01-01",
     usage: "not_used",
     url: "https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features",
+};
+const OPENCODE: Row = Row {
+    program: Program::Opencode,
+    vendor: "OpenCode",
+    verdict: Verdict::Allowed,
+    checked: "2027-01-01",
+    usage: "not_used",
+    url: "https://opencode.ai/legal/terms-of-service",
 };

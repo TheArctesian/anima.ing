@@ -16,7 +16,8 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use super::socket::Caller;
-use super::{Runner, acp, login};
+use super::start::acp_mode;
+use super::{Runner, login};
 
 use super::login::asking;
 use asking::{Fault, Heard};
@@ -182,7 +183,8 @@ impl Asks {
     }
 }
 
-/// The environment of a start of the program, as a thread gets it (THR-040).
+/// The environment of a start of the program that does no work, as a thread in Ask gets it
+/// (THR-040).
 pub(super) fn environment(
     program: Program,
     env: Vec<(String, String)>,
@@ -194,7 +196,7 @@ pub(super) fn environment(
             login::CLAUDE_VARIABLES.map(|(name, value)| (name.to_owned(), value.to_owned())),
         );
     }
-    env
+    acp_mode::with_variables((program, Mode::Ask), None, env)
 }
 
 /// Asks for a usable model catalogue. An empty answer can be requested again after the cooldown.
@@ -228,7 +230,7 @@ fn in_session(agent: &AcpAgent, value: &Value) -> Heard<Listed> {
             .map_or(Heard::Done(Err(Fault::NoModels)), |line| {
                 Heard::Write(vec![line])
             }),
-        Some(Setup::Session) if value["error"]["code"] == acp::NOT_SIGNED_IN => {
+        Some(Setup::Session) if (agent.signed_out)(&value["error"]) => {
             Heard::Done(Err(Fault::NotSignedIn))
         }
         Some(Setup::Initialize | Setup::Session) => Heard::Done(Err(Fault::NoModels)),

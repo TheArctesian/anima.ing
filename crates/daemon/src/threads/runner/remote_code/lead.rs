@@ -175,7 +175,7 @@ fn proved(program: Program, version: Option<&str>) -> Result<(), Refusal> {
         Program::Codex => version
             .and_then(|version| version.strip_prefix("codex-cli "))
             .is_some_and(supports_tree_mcp),
-        Program::Grok | Program::Copilot => false,
+        Program::Grok | Program::Copilot | Program::Opencode => false,
     };
     proved.then_some(()).ok_or(Refusal::ProgramNotPermitted)
 }

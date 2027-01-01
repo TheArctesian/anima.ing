@@ -9,6 +9,7 @@
     codex: { label: 'Codex', vendor: 'OpenAI', terms: 'https://openai.com/policies/terms-of-use/', reviewed: 'November 29, 2026' },
     claude: { label: 'Claude Code', vendor: 'Anthropic', terms: 'https://www.anthropic.com/legal/consumer-terms', reviewed: 'November 29, 2026' },
     copilot: { label: 'GitHub Copilot', vendor: 'GitHub', terms: 'https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features', reviewed: 'January 1, 2027' },
+    opencode: { label: 'OpenCode', vendor: 'OpenCode', terms: 'https://opencode.ai/legal/terms-of-service', reviewed: 'January 1, 2027' },
   };
   let open = $state(false);
   let rows = $state<ProviderPackage[] | null>(null);
@@ -35,7 +36,7 @@
   }
 </script>
 
-<Tile label="Code tools" value="Codex, Claude Code, Copilot" detail="For Code sessions">
+<Tile label="Code tools" value="Codex, Claude Code, Copilot, OpenCode" detail="For Code sessions">
   <FormButton size="sm" aria-expanded={open} aria-controls={id} onclick={() => { open = !open; if (open && !rows) void review(); }}>
     {open ? 'Hide' : 'Review'}
   </FormButton>

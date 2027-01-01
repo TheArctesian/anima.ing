@@ -1,4 +1,5 @@
 import CopilotMark from './CopilotMark.svelte';
+import OpencodeMark from './OpencodeMark.svelte';
 import GrokMark from './GrokMark.svelte';
 import AlarmClock from '@lucide/svelte/icons/alarm-clock';
 import AlarmClockOff from '@lucide/svelte/icons/alarm-clock-off';
@@ -151,6 +152,7 @@ export const CODE_ICONS = {
   openai: OpenAiMark,
   grok: GrokMark,
   copilot: CopilotMark,
+  opencode: OpencodeMark,
   'rows-3': Rows3,
   'columns-2': Columns2,
   'pilcrow': Pilcrow,

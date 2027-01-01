@@ -42,7 +42,9 @@ impl Relays {
         let program = match program {
             Program::ClaudeCode => upstream::Program::ClaudeCode,
             Program::Codex => upstream::Program::Codex,
-            Program::Grok | Program::Copilot => return Err(Refusal::RelayFailed),
+            Program::Grok | Program::Copilot | Program::Opencode => {
+                return Err(Refusal::RelayFailed);
+            }
         };
         let relay = self
             .0
@@ -146,7 +148,7 @@ impl Lease {
         let mut args = start.args.to_vec();
         let mut env = start.env.to_vec();
         match program {
-            Program::Grok | Program::Copilot => {
+            Program::Grok | Program::Copilot | Program::Opencode => {
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::Unsupported,
                     "this program does not support the local relay",

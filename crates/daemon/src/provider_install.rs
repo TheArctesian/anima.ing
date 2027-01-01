@@ -80,7 +80,7 @@ pub(crate) fn provider(home: &Home, name: &str) -> Option<PathBuf> {
     {
         return None;
     }
-    let folder = if name == "codex" {
+    let folder = if matches!(name, "codex" | "opencode") {
         base.join("bin")
     } else {
         base
@@ -113,6 +113,7 @@ fn existing(name: &str) -> bool {
         let program = match name {
             "codex" => Program::Codex,
             "copilot" => Program::Copilot,
+            "opencode" => Program::Opencode,
             _ => Program::ClaudeCode,
         };
         login::find(
@@ -201,7 +202,7 @@ pub async fn reconcile(home: &Home, request: Option<&str>) -> Result<(), std::io
         return Err(denied());
     }
     let mut rows = Vec::new();
-    for name in ["codex", "claude", "copilot"] {
+    for name in ["codex", "claude", "copilot", "opencode"] {
         let Some(pkg) = package(name) else { continue };
         if request == Some("review") {
             rows.push(serde_json::json!({"name":name,"source":pkg.source,"version":pkg.version,"sha256":pkg.sha256,"approved":approved(home,name,pkg),"available":provider(home,name).is_some()||existing(name)}));

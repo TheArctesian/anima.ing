@@ -6,7 +6,7 @@ use crate::{
 };
 use serde_json::{Value, json};
 
-use super::{AcpAgent, ModeCall};
+use super::{AcpAgent, ModeCall, asks_for_sign_in, no_variables};
 
 pub static GROK: AcpAgent = AcpAgent {
     name: "Grok",
@@ -15,11 +15,15 @@ pub static GROK: AcpAgent = AcpAgent {
     mode,
     hooks: None,
     takes: |_| true,
+    sets: no_variables,
+    asks_in: None,
     lead: None,
+    signed_out: asks_for_sign_in,
     signs_in: None,
     model_option: "model",
     effort_option: "reasoning_effort",
     models,
+    late_input: false,
     models_in_session: false,
     fixed: "Start a new Grok thread to change permissions; choose Grok Fast as a model.",
     compacts: "Grok compacts with /compact: send it as a prompt.",
