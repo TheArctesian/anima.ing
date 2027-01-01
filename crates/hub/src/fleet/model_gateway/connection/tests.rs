@@ -23,7 +23,7 @@ async fn connected(pool: &PgPool, name: &str) -> Result<Connection, Error> {
         name,
         upstream: Upstream::openai_compatible("https://api.example.com/v1").unwrap(),
         key: KEY,
-        agreed: false,
+        agreed: true,
     };
     let mut tx = pool.begin().await.unwrap();
     let done = connect(&mut tx, &test_vault(), asked, (trail(&bus), Utc::now())).await;
@@ -47,7 +47,7 @@ fn a_name_is_the_first_part_of_a_model_name() {
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn mgw_005_the_key_is_in_no_column_and_no_log_as_text(pool: PgPool) {
     let connection = connected(&pool, "example").await.unwrap();
-    assert!(connection.agreed_at.is_none());
+    assert_eq!(connection.models, Vec::<String>::new());
 
     let text: String = sqlx::query_scalar(
         "SELECT concat((SELECT string_agg(u::text, ' ') FROM model_gateway.upstreams u), \

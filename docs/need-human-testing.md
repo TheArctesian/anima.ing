@@ -15833,3 +15833,23 @@ Use a hub of this work with a runner, and two accounts at one vendor. A test use
 4. In the menu of the second account, choose Rename, then "Make default". Expect the new name, and "Default" on that row. Reload the page. Expect the same.
 5. In the menu of the first account, choose Remove. Expect that the question says how many bots use it. Confirm. Expect one row with no name.
 6. On a phone, open the same page. Expect each button of the row in reach, and no text cut at the side.
+
+## HT-NEW-gateway-upstreams — Connect a real model provider with `anima gateway` (MG-T1)
+
+Status: Open. Tasks MG-T1 and MG-T4 of [extensions-plan.md](plans/extensions-plan.md) (MGW-016, MGW-018 to MGW-020, MGW-022).
+
+Built on the branch `compute/model-gateway`: the hub keeps the key of a model provider and lists its models
+(`crates/hub/src/fleet/model_gateway/`, `crates/anima-cli/src/model_gateway/`). The tests used a provider with sample answers. They did not prove that a
+real provider takes the key, nor the addresses of Amazon Bedrock. No prompt is sent yet: that is task MG-T2.
+
+Use a hub of this work and a key that you can delete after the test.
+
+1. Run `anima gateway connect test --url` with the base address of a provider, for example `https://api.deepinfra.com/v1/openai`. Expect a question
+   that names your hub. Answer y, and paste the key. Expect "Connected", and the key not on the screen.
+2. Run `anima gateway models test`. Expect names that you know from the page of the provider.
+3. Run `anima gateway offer test` with one of these names, then `anima gateway list`. Expect 1 model.
+4. Run `anima gateway connect wrong --anthropic` with a wrong key. Expect "The provider refused the key." and no new row in the list.
+5. If you have an account at Amazon Bedrock, connect it with `--bedrock` and its region. Expect its models in `anima gateway models`.
+6. Run `anima gateway disconnect test`. Expect an empty list. Delete the key at the provider.
+
+Result: Open.

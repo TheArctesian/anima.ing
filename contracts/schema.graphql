@@ -7740,6 +7740,13 @@ type Query {
   modelKey: ModelKey
   "Available models and aliases from validated copies on nodes that permit model work."
   modelAddressModels: [ModelAddressModel!]!
+  """The connected model providers, by name."""
+  modelUpstreams: [ModelUpstream!]!
+  """
+  The models that the provider has now and that contain `search`: at most 200, by name. The
+  hub asks the provider. For a signed-in person, never an API key (D-23).
+  """
+  modelUpstreamCatalogue(name: String!, search: String! = ""): [String!]!
   """The DNS providers that an account can be connected at (HOST-076)."""
   dnsProviders: [DnsProvider!]!
   """The connected DNS accounts, by label."""
@@ -8330,6 +8337,22 @@ type Mutation {
   setModelPublisherApproval(mode: ModelPublisherApproval!): ModelPublisherApproval!
   "Turns the community search of modelHubSearch on or off and returns the setting (R-746). FORBIDDEN for an agent. Login or browser token only (D-23)."
   setModelHubCommunitySearch(on: Boolean!): Boolean!
+  """
+  Asks the provider for its models with the key, then keeps the key sealed in this hub. A
+  provider that needs no key for its list, or gives none, does not show a wrong key here. For a
+  signed-in person, never an API key (D-23).
+  """
+  connectModelUpstream(input: ConnectModelUpstreamInput!): ModelUpstream!
+  """
+  Replaces the models that programs see: at most 200, by their names at the provider. For a
+  signed-in person, never an API key (D-23).
+  """
+  setModelUpstreamModels(name: String!, models: [String!]!): ModelUpstream!
+  """
+  Forgets the provider and its key, and returns its name. The key works until the person
+  deletes it at the provider. For a signed-in person, never an API key (D-23).
+  """
+  disconnectModelUpstream(name: String!): String!
   """
   Lists the domains with the token and keeps it sealed in this hub. For a signed-in person,
   never an API key (D-23).
@@ -9591,6 +9614,44 @@ input CloudServerSizeInput {
   cores: Int!
   memoryMb: Int!
   diskGb: Int!
+}
+
+# The providers of cloud models that the person connected (XP-15, MGW-018 to MGW-022)
+
+"""The kinds of a model provider (MGW-019)."""
+enum ModelUpstreamKind {
+  """Any provider with the API of `OpenAI`."""
+  OPENAI_COMPATIBLE
+  ANTHROPIC
+  """Amazon Bedrock, in an account of the person."""
+  BEDROCK
+  """Microsoft Foundry, in an account of the person."""
+  FOUNDRY
+}
+
+type ModelUpstream {
+  name: String!
+  kind: ModelUpstreamKind!
+  """The base address, the region or the resource name; empty for `ANTHROPIC`."""
+  place: String!
+  """The models that programs see, by their names at the provider."""
+  models: [String!]!
+  agreedAt: DateTime!
+  connectedAt: DateTime!
+}
+
+input ConnectModelUpstreamInput {
+  """The first part of the name of each model: `name/model`. 1 to 32 small letters, digits and hyphens."""
+  name: String!
+  kind: ModelUpstreamKind!
+  """
+  The base address for `OPENAI_COMPATIBLE`, the region for `BEDROCK`, the resource name for
+  `FOUNDRY`. Empty for `ANTHROPIC`.
+  """
+  place: String! = ""
+  key: String!
+  """The person agrees that prompts go through this hub to the provider (MGW-022). Must be true."""
+  agreed: Boolean!
 }
 
 # The person's accounts at DNS providers, their records and exact changes (HOST-076)

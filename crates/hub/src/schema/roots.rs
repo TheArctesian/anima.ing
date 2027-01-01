@@ -15,8 +15,8 @@ use crate::{
     },
     fleet::{
         access, agent_threads, agent_usage, bots, builds, checks, cloud_servers, compute,
-        credentials, devices, events, link, maintenance, metrics, notifications, os_updates,
-        retention, rollout, sessions, trust, vpn, web_interfaces,
+        credentials, devices, events, link, maintenance, metrics, model_gateway, notifications,
+        os_updates, retention, rollout, sessions, trust, vpn, web_interfaces,
     },
     work::{catalogue, containers, domains, hosting, jobs, projects, routes, workstreams},
 };
@@ -67,6 +67,7 @@ struct CatalogueToDomainsQuery(
     domains::graphql::Query,
     domains::graphql::ingress::Query,
     domains::dns::graphql::Query,
+    model_gateway::graphql::Query,
 );
 
 #[derive(MergedObject, Default)]
@@ -170,6 +171,7 @@ struct ContainersToLinksMutation(
     domains::graphql::Mutation,
     domains::graphql::ingress::Mutation,
     domains::dns::graphql::Mutation,
+    model_gateway::graphql::Mutation,
     devices::graphql::Mutation,
     devices::graphql::screen_sharing::ScreenSharingMutation,
     devices::graphql::keep_awake::KeepAwakeMutation,

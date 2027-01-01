@@ -15,8 +15,21 @@ fn a_compatible_base_keeps_its_path_with_or_without_the_last_slash() {
             address(&upstream, Form::ChatCompletions).as_deref(),
             Some("https://api.deepinfra.com/v1/openai/chat/completions")
         );
-        assert_eq!(address(&upstream, Form::Messages), None);
+        assert_eq!(
+            upstream.models().map(String::from).as_deref(),
+            Some("https://api.deepinfra.com/v1/openai/models")
+        );
     }
+}
+
+#[test]
+fn a_compatible_provider_takes_messages_below_the_same_base() {
+    let upstream = Upstream::openai_compatible("https://api.example.com/v1").unwrap();
+    assert_eq!(
+        address(&upstream, Form::Messages).as_deref(),
+        Some("https://api.example.com/v1/messages")
+    );
+    assert_eq!(upstream.key_header(Form::Messages), KeyHeader::Bearer);
 }
 
 #[test]
@@ -34,6 +47,24 @@ fn a_compatible_base_that_is_not_plain_https_is_refused() {
             Err(Refusal::Base),
             "{base}"
         );
+    }
+}
+
+#[test]
+fn each_base_that_is_taken_can_be_read_again() {
+    let filled = |length: usize, with: &str| {
+        let host = "https://api.example.com/";
+        format!("{host}{}", with.repeat((length - host.len()) / with.len()))
+    };
+    for base in [filled(299, "a"), filled(300, "a"), filled(120, "\u{e9}")] {
+        if let Ok(upstream) = Upstream::openai_compatible(&base) {
+            let (kind, place) = upstream.stored();
+            assert_eq!(Upstream::from_stored(kind, place), Ok(upstream.clone()));
+        }
+    }
+    assert!(Upstream::openai_compatible(&filled(299, "a")).is_ok());
+    for base in [filled(300, "a"), filled(300, "\u{e9}")] {
+        assert_eq!(Upstream::openai_compatible(&base), Err(Refusal::Base));
     }
 }
 

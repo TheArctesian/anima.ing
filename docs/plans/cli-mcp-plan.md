@@ -737,6 +737,10 @@ an API key cannot do it (D-23). `anima domain change approve` has none: it chang
 (MCP-005). The command asks at a terminal, and `--yes` does not answer it. The hub then asks for a new code of the
 second factor for each approval, because a program on the same computer can use that sign-in.
 
+`anima gateway list` (MGW-016, task MG-T4 of [extensions-plan.md](extensions-plan.md)) has the tool `anima_gateway_list` in the tool set `models`.
+`anima gateway connect`, `models`, `offer` and `disconnect` have none: a key never passes through a tool (MCP-004), and only a person decides which
+provider gets prompts (MGW-022), so an API key cannot do it (D-23).
+
 `anima_adopted_apply_status` (read, tool set `devices`) gives the state, reason and health of a start, stop, restart or update of a Compose project adopted at the machine (task H16, R-823). `Mutation.queueAdoptedApply` has no MCP tool (R-823): the hub accepts only a login, a browser token or the `anima` login token. The operator runs `anima containers adopted` and `anima containers adopted-status`.
 `Query.projectBuildPlacement` and `Mutation.setProjectBuildPin` require an
 operator login and have no MCP tool. A project pin authorizes the named

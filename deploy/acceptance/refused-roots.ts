@@ -5,6 +5,7 @@
  * with the VPN roots (VP-7, VP-10) and without the recording roots (R-113).
  */
 export const REFUSED_ROOTS: readonly string[] = [
+  "connectModelUpstream", "disconnectModelUpstream", "setModelUpstreamModels", "modelUpstreamCatalogue",
   "connectDnsAccount", "disconnectDnsAccount", "approveDnsChange",
   "answerAgentTerms", "connectCloudAccount", "disconnectCloudAccount", "setCloudAccountLimits", "setCloudServerEnd",
   "importCloudServer", "forgetCloudServer",

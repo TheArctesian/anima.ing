@@ -27,6 +27,15 @@ impl Form {
             Self::Messages => None,
         }
     }
+
+    /// Below the base of a compatible provider, which can take each form there.
+    const fn compatible_path(self) -> &'static str {
+        match self {
+            Self::ChatCompletions => "chat/completions",
+            Self::Responses => "responses",
+            Self::Messages => "messages",
+        }
+    }
 }
 
 /// The start of the path of a model in the forms of `OpenAI`. Bedrock serves each model under only
@@ -103,6 +112,10 @@ impl Upstream {
         }
         let path = format!("{}/", url.path().trim_end_matches('/'));
         url.set_path(&path);
+        // The parser can make an address longer, and a stored address is checked again when read.
+        if url.as_str().len() > MAX_BASE {
+            return Err(Refusal::Base);
+        }
         Ok(Self::OpenAiCompatible { base: url })
     }
 
@@ -158,7 +171,7 @@ impl Upstream {
     #[must_use]
     pub fn endpoint(&self, form: Form, bedrock: BedrockPath) -> Option<Url> {
         let address = match (self, form) {
-            (Self::OpenAiCompatible { base }, _) => return base.join(form.openai_path()?).ok(),
+            (Self::OpenAiCompatible { base }, _) => return base.join(form.compatible_path()).ok(),
             (Self::Anthropic, Form::Messages) => "https://api.anthropic.com/v1/messages".to_owned(),
             (Self::Anthropic, _) => return None,
             (Self::Bedrock { region }, _) => {
@@ -177,6 +190,30 @@ impl Upstream {
             }
         };
         Url::parse(&address).ok()
+    }
+
+    /// Where the provider lists its models. Foundry has none here: a request there names a
+    /// deployment, which only the person knows.
+    #[must_use]
+    pub fn models(&self) -> Option<Url> {
+        let address = match self {
+            Self::OpenAiCompatible { base } => return base.join("models").ok(),
+            Self::Anthropic => "https://api.anthropic.com/v1/models?limit=1000".to_owned(),
+            Self::Bedrock { region } => {
+                format!("https://bedrock-mantle.{region}.api.aws/v1/models")
+            }
+            Self::Foundry { .. } => return None,
+        };
+        Url::parse(&address).ok()
+    }
+
+    /// The header that carries the key for the list of models.
+    #[must_use]
+    pub const fn models_key_header(&self) -> KeyHeader {
+        match self {
+            Self::Anthropic => KeyHeader::XApiKey,
+            _ => KeyHeader::Bearer,
+        }
     }
 
     #[must_use]

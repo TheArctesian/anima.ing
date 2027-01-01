@@ -9,7 +9,9 @@ CREATE TABLE model_gateway.upstreams (
     place text NOT NULL,
     secret_id uuid NOT NULL,
     -- When the operator agreed that prompts go through the hub to this provider (MGW-022).
-    agreed_at timestamptz,
+    agreed_at timestamptz NOT NULL,
     connected_at timestamptz NOT NULL,
+    -- The models that the operator offers to programs, by their names at the provider (MGW-007).
+    models text[] NOT NULL DEFAULT '{}',
     UNIQUE (name)
 );

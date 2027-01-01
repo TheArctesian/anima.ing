@@ -1,53 +1,40 @@
 //! The only SQL of the schema `model_gateway`.
 
-use chrono::{DateTime, Utc};
-use sqlx::{PgConnection, PgExecutor, PgPool};
+use sqlx::{FromRow, PgConnection, PgExecutor, PgPool, Row as _, postgres::PgRow};
 
 use super::{connection::Connection, upstream::Upstream};
-use crate::ids::{SourceSecretId, UpstreamId};
+use crate::ids::UpstreamId;
 
-#[derive(sqlx::FromRow)]
-struct Row {
-    id: UpstreamId,
-    name: String,
-    kind: String,
-    place: String,
-    secret_id: SourceSecretId,
-    agreed_at: Option<DateTime<Utc>>,
-    connected_at: DateTime<Utc>,
-}
-
-impl Row {
-    fn connection(self) -> Result<Connection, sqlx::Error> {
-        let upstream = Upstream::from_stored(&self.kind, &self.place)
+impl FromRow<'_, PgRow> for Connection {
+    fn from_row(row: &PgRow) -> Result<Self, sqlx::Error> {
+        let upstream = Upstream::from_stored(row.try_get("kind")?, row.try_get("place")?)
             .map_err(|refusal| sqlx::Error::Decode(Box::new(refusal)))?;
-        Ok(Connection {
-            id: self.id,
-            name: self.name,
+        Ok(Self {
+            id: row.try_get("id")?,
+            name: row.try_get("name")?,
             upstream,
-            secret: self.secret_id,
-            agreed_at: self.agreed_at,
-            connected_at: self.connected_at,
+            secret: row.try_get("secret_id")?,
+            agreed_at: row.try_get("agreed_at")?,
+            connected_at: row.try_get("connected_at")?,
+            models: row.try_get("models")?,
         })
     }
 }
 
 pub(super) async fn all(db: &PgPool) -> Result<Vec<Connection>, sqlx::Error> {
-    let rows: Vec<Row> = sqlx::query_as("SELECT * FROM model_gateway.upstreams ORDER BY name")
+    sqlx::query_as("SELECT * FROM model_gateway.upstreams ORDER BY name")
         .fetch_all(db)
-        .await?;
-    rows.into_iter().map(Row::connection).collect()
+        .await
 }
 
 pub(super) async fn named(
     db: impl PgExecutor<'_>,
     name: &str,
 ) -> Result<Option<Connection>, sqlx::Error> {
-    let row: Option<Row> = sqlx::query_as("SELECT * FROM model_gateway.upstreams WHERE name = $1")
+    sqlx::query_as("SELECT * FROM model_gateway.upstreams WHERE name = $1")
         .bind(name)
         .fetch_optional(db)
-        .await?;
-    row.map(Row::connection).transpose()
+        .await
 }
 
 pub(super) async fn insert(
@@ -72,10 +59,25 @@ pub(super) async fn insert(
     .map(drop)
 }
 
-pub(super) async fn delete(conn: &mut PgConnection, id: UpstreamId) -> Result<(), sqlx::Error> {
+/// Whether the upstream is still there.
+pub(super) async fn offer(
+    conn: &mut PgConnection,
+    id: UpstreamId,
+    models: &[String],
+) -> Result<bool, sqlx::Error> {
+    sqlx::query("UPDATE model_gateway.upstreams SET models = $2 WHERE id = $1")
+        .bind(id)
+        .bind(models)
+        .execute(conn)
+        .await
+        .map(|done| done.rows_affected() == 1)
+}
+
+/// Whether this call removed it.
+pub(super) async fn delete(conn: &mut PgConnection, id: UpstreamId) -> Result<bool, sqlx::Error> {
     sqlx::query("DELETE FROM model_gateway.upstreams WHERE id = $1")
         .bind(id)
         .execute(conn)
         .await
-        .map(drop)
+        .map(|done| done.rows_affected() == 1)
 }

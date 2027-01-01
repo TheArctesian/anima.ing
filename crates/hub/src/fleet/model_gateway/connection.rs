@@ -5,7 +5,7 @@ use serde_json::json;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use super::{key as sealed, store, upstream::Upstream};
+use super::{key as sealed, reading::Fault, store, upstream::Upstream};
 use crate::{
     fleet::{
         credentials::{
@@ -17,6 +17,8 @@ use crate::{
 };
 
 const MAX_NAME: usize = 32;
+const MAX_MODELS: usize = 200;
+const MAX_MODEL: usize = 200;
 
 /// Messages are fixed text: no key and no address (LOG-007).
 #[derive(Debug, thiserror::Error)]
@@ -27,8 +29,14 @@ pub enum Error {
     NameTaken,
     #[error("No upstream has this name.")]
     Unknown,
+    #[error("Agree that prompts for these models go through this hub to the provider.")]
+    NotAgreed,
+    #[error("Use at most 200 models, each with 1 to 200 visible characters and no space.")]
+    Models,
     #[error(transparent)]
     Key(#[from] sealed::Refusal),
+    #[error(transparent)]
+    Provider(#[from] Fault),
     #[error("The stored key does not belong to this upstream. Connect it again.")]
     KeyElsewhere,
     #[error("the key cannot be sealed or opened")]
@@ -46,9 +54,11 @@ pub struct Connection {
     pub name: String,
     pub upstream: Upstream,
     pub(super) secret: SourceSecretId,
-    /// `None` until the operator agreed that prompts go to this provider (MGW-022).
-    pub agreed_at: Option<DateTime<Utc>>,
+    /// When the operator agreed that prompts go to this provider (MGW-022).
+    pub agreed_at: DateTime<Utc>,
     pub connected_at: DateTime<Utc>,
+    /// The models that the operator offers to programs, by their names at the provider.
+    pub models: Vec<String>,
 }
 
 /// What the operator gave to connect an upstream.
@@ -91,20 +101,38 @@ pub async fn all(db: &PgPool) -> Result<Vec<Connection>, Error> {
     Ok(store::all(db).await?)
 }
 
+/// # Errors
+/// `Unknown` or `Database`.
+pub async fn named(db: &PgPool, name: &str) -> Result<Connection, Error> {
+    store::named(db, name).await?.ok_or(Error::Unknown)
+}
+
+/// What can be refused before the provider is asked.
+///
+/// # Errors
+/// `Name`, `NotAgreed` or `Key`.
+pub(super) fn check(asked: &Connecting<'_>) -> Result<(), Error> {
+    if !is_name(asked.name.trim()) {
+        return Err(Error::Name);
+    }
+    if !asked.agreed {
+        return Err(Error::NotAgreed);
+    }
+    Ok(sealed::check(asked.key)?)
+}
+
 /// Seals the key and stores the upstream, in the transaction of the caller.
 ///
 /// # Errors
-/// `Name`, `NameTaken`, `Key`, `Sealing`, `Trail` or `Database`.
+/// `Name`, `NotAgreed`, `NameTaken`, `Key`, `Sealing`, `Trail` or `Database`.
 pub async fn connect(
     conn: &mut PgConnection,
     vault: &Vault,
     asked: Connecting<'_>,
     (trail, now): (Trail<'_>, DateTime<Utc>),
 ) -> Result<Connection, Error> {
+    check(&asked)?;
     let name = asked.name.trim();
-    if !is_name(name) {
-        return Err(Error::Name);
-    }
     if store::named(&mut *conn, name).await?.is_some() {
         return Err(Error::NameTaken);
     }
@@ -116,8 +144,9 @@ pub async fn connect(
         name: name.to_owned(),
         upstream: asked.upstream,
         secret,
-        agreed_at: asked.agreed.then_some(now),
+        agreed_at: now,
         connected_at: now,
+        models: Vec::new(),
     };
     store::insert(&mut *conn, &connection)
         .await
@@ -127,6 +156,38 @@ pub async fn connect(
         })?;
     let entry = entry(AuditAction::Create, &connection, "Connected");
     trail.write(&mut *conn, entry).await?;
+    Ok(connection)
+}
+
+/// A name that can be a part of `<upstream>/<model>` and of a JSON body as it is.
+pub(super) fn is_model(name: &str) -> bool {
+    (1..=MAX_MODEL).contains(&name.len()) && name.bytes().all(|byte| byte.is_ascii_graphic())
+}
+
+/// Replaces the models that programs see, in the transaction of the caller.
+///
+/// # Errors
+/// `Models`, `Unknown`, `Trail` or `Database`.
+pub async fn offer(
+    conn: &mut PgConnection,
+    (name, mut models): (&str, Vec<String>),
+    trail: Trail<'_>,
+) -> Result<Connection, Error> {
+    models.sort();
+    models.dedup();
+    if models.len() > MAX_MODELS || !models.iter().all(|model| is_model(model)) {
+        return Err(Error::Models);
+    }
+    let mut connection = store::named(&mut *conn, name)
+        .await?
+        .ok_or(Error::Unknown)?;
+    if !store::offer(&mut *conn, connection.id, &models).await? {
+        return Err(Error::Unknown);
+    }
+    let mut entry = entry(AuditAction::Update, &connection, "Chose the models of");
+    entry.change = json!({ "name": connection.name, "models": models });
+    trail.write(&mut *conn, entry).await?;
+    connection.models = models;
     Ok(connection)
 }
 
@@ -142,7 +203,9 @@ pub async fn disconnect(
     let connection = store::named(&mut *conn, name)
         .await?
         .ok_or(Error::Unknown)?;
-    store::delete(&mut *conn, connection.id).await?;
+    if !store::delete(&mut *conn, connection.id).await? {
+        return Err(Error::Unknown);
+    }
     clear_source_secret(&mut *conn, (connection.secret, vault_id(connection.id))).await?;
     let entry = entry(AuditAction::Delete, &connection, "Disconnected");
     Ok(trail.write(&mut *conn, entry).await?)

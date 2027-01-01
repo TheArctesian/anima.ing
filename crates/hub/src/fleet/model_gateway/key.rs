@@ -27,12 +27,21 @@ struct Stored<'a> {
 
 /// # Errors
 /// [`Refusal::Key`] for a key that cannot be the value of a header.
-pub(super) fn to_secret(upstream: &Upstream, key: &str) -> Result<Secret, Refusal> {
+pub(super) fn check(key: &str) -> Result<(), Refusal> {
     let key = key.trim();
     let visible = key.bytes().all(|byte| byte.is_ascii_graphic());
-    if !visible || !(1..=MAX_KEY).contains(&key.len()) {
-        return Err(Refusal::Key);
+    if visible && (1..=MAX_KEY).contains(&key.len()) {
+        Ok(())
+    } else {
+        Err(Refusal::Key)
     }
+}
+
+/// # Errors
+/// [`Refusal::Key`], as [`check`].
+pub(super) fn to_secret(upstream: &Upstream, key: &str) -> Result<Secret, Refusal> {
+    check(key)?;
+    let key = key.trim();
     let (kind, place) = upstream.stored();
     let stored = Stored {
         v: VERSION,

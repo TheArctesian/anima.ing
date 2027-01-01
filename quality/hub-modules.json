@@ -273,6 +273,7 @@
       "ssh"
     ],
     "model_gateway": [
+      "cloud_servers",
       "credentials",
       "events"
     ],
@@ -405,6 +406,9 @@
       "metrics"
     ],
     "cloud_servers": [
+      "access"
+    ],
+    "model_gateway": [
       "access"
     ]
   }

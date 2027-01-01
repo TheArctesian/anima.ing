@@ -1263,12 +1263,12 @@ Version 2 of MGW-001 to MGW-018 (R-NEW-modelgateway). It writes the text that R-
 - **MGW-013.** The Prometheus endpoint (spec Section 6.9) must give the token counts and the cost, by device, upstream and model.
 - **MGW-014.** The hub must calculate the cost from the token counts and a price for each model. When the upstream gives the cost, the hub must use that value. When there is no price, the cost is unknown and not zero. A model of the operator has no cost.
 - **MGW-015.** `anima gateway setup` must show the settings for a program, and write them only after the person agrees. The programs are T3 Code, OpenCode, Claude Code, Codex and Pi.
-- **MGW-016.** The function must have its commands and its MCP tools (CMD-030): list the upstreams and their state, show the use, show and set the budgets. No tool takes or returns a key (MCP-004). The command reads a key from standard input only.
+- **MGW-016.** The function must have its commands and its MCP tools (CMD-030): list the upstreams and their state, show the use, show and set the budgets. No tool takes or returns a key (MCP-004). The command reads a key from a hidden prompt, from standard input or from a private file, and never from an argument.
 - **MGW-017.** The page must show each upstream with its state, the use by device, by model and by day, the cost for the month, and each budget with the amount that is used.
 - **MGW-018.** The hub must seal the key of an upstream with its credential key, bound to the upstream and to its host. A changed host needs the key again. The gateway thus does not need the Secrets extension; when that exists, an upstream can name a global secret.
 - **MGW-019.** The kinds of an upstream are: OpenAI-compatible, Anthropic, Amazon Bedrock, Microsoft Foundry and Anima. For Bedrock the operator gives a region, and for Foundry a resource name. The hub makes the host from it. The account and the key of Bedrock and of Foundry are of the person; Anima.ing supplies neither (R-910).
-- **MGW-020.** The address of an OpenAI-compatible upstream must be `https`. The hub must refuse an address that resolves to a private, loopback or link-local network, must check the address that it connects to, and must follow no redirect.
-- **MGW-021.** The first version must not change a request from one form of API to a different form. The list of models gives the forms that each model takes. A request in a different form is refused with a fixed reason (RTR-016).
+- **MGW-020.** The address of an OpenAI-compatible upstream must be `https`. The hub must refuse an address that resolves to a private, loopback or link-local network, must check the address that it connects to, and must follow no redirect. At the connection the hub asks the provider for its models. Some providers give that list to anyone, so it proves the address and not always the key.
+- **MGW-021.** The first version must not change a request from one form of API to a different form. The list of models gives the forms that each model takes. A request in a different form is refused with a fixed reason (RTR-016). An OpenAI-compatible provider can take Anthropic Messages below the same base address; the hub sends such a request there and gives back the refusal of a provider that does not.
 - **MGW-022.** Before the first cloud request, the operator must see that the prompts go through the hub to the provider, and must agree for each upstream.
 - **MGW-023.** The Anima upstream is the gateway of the hosted offering (OFR-033). It waits for OD-OFR4.
 
@@ -1276,10 +1276,10 @@ Version 2 of MGW-001 to MGW-018 (R-NEW-modelgateway). It writes the text that R-
 
 | Task | Work | Requirements | Waits for | State |
 | --- | --- | --- | --- | --- |
-| MG-T1 | The upstreams on the hub: the table, the sealed key, the hosts of each kind, the hub API | MGW-018 to MGW-020, MGW-022 | Nothing | In progress (branch `compute/model-gateway`). Built: the hosts and the forms of each kind, the sealed key, the table, connect and disconnect with their audit entries. Not built: the models of an upstream, the check of the address at the connection (MGW-020) and the hub API |
+| MG-T1 | The upstreams on the hub: the table, the sealed key, the hosts of each kind, the list of models, the hub API | MGW-018 to MGW-020, MGW-022 | Nothing | Done (branch `compute/model-gateway`). `connectModelUpstream`, `setModelUpstreamModels`, `disconnectModelUpstream`, `modelUpstreams`, `modelUpstreamCatalogue`. HT-NEW-gateway-upstreams is the test with a real key |
 | MG-T2 | The routes of the hub: the key, the stream, the stop and the record of use | MGW-001 to MGW-003, MGW-005, MGW-006, MGW-012, MGW-021 | MG-T1; a separate security review before the merge | Not started |
 | MG-T3 | The model address: the cloud models in the list, the cloud path, Messages and Responses | MGW-007, MGW-021; RTR-010 to RTR-016 | MG-T2 | Not started |
-| MG-T4 | `anima gateway` and its MCP tools, and the setup of programs | MGW-015, MGW-016 | MG-T1, MG-T3 | Not started |
+| MG-T4 | `anima gateway` and its MCP tools, and the setup of programs | MGW-015, MGW-016 | MG-T1, MG-T3 | In progress (branch `compute/model-gateway`). Built: `anima gateway list`, `connect`, `models`, `offer` and `disconnect`, and the tool `anima_gateway_list`. Not built: `anima gateway setup`, the use and the budgets |
 | MG-T5 | The page Model gateway | MGW-017, MGW-022 | MG-T4 | Not started |
 | MG-T6 | Prices, budgets and metrics | MGW-011, MGW-013, MGW-014 | MG-T2 | Not started |
 | MG-T7 | The Anima upstream | MGW-023 | OD-OFR4; the supplier agreements | Not started |
