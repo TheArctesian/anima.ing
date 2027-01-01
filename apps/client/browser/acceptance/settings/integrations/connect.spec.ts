@@ -194,6 +194,7 @@ for (const size of WIDTHS) {
       await dialog.getByRole('searchbox').fill('dawa');
       await dialog.getByRole('button', { name: /^Dawarich/ }).click();
       await expect(dialog.getByLabel('Address')).toBeFocused();
+      await picture(page, `connect-dawarich-${String(size.width)}`);
       await dialog.getByRole('button', { name: 'All integrations' }).click();
       await expect(page.getByRole('dialog', { name: 'Add an integration' })).toBeVisible();
       expect(await sideways(page)).toBeLessThanOrEqual(0);
