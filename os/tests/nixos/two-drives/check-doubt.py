@@ -24,7 +24,8 @@ guest, disks = boot("replace-cancelled", one=disks["one"], two=half_filled["two"
 state, waited = up(guest)
 assert state == "alone DRIVE-ONE old-copy" and waited < 10, (state, waited)
 holds(guest, "first", "on-one", "after-return")
-# The job can fill the same drive again.
+# The job can fill the same drive again. Like the job, clear what the first try left on it.
+guest.succeed(f"wipefs -a {second}-part2 && udevadm settle")
 guest.succeed(f"btrfs replace start -B -f 2 {second}-part2 /persist", timeout=1800)
 guest.shutdown()
 passed("the target of a replace that ended or was cancelled is left out, and can be filled again")
