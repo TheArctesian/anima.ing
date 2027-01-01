@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { onOperations } from '../../../gallery/steps';
 import { expect, test } from '../../../test-hub';
 
@@ -16,27 +16,32 @@ const options = (account: string) => ({
   sshKeys: [{ id: account + '-id', name: account + ' laptop' }],
 });
 
+async function syntheticOrders(page: Page) {
+  const orders: unknown[] = [];
+  const reads = {
+    CloudAccounts: { cloudAccounts: accounts }, CloudServers: { cloudServers: [] },
+    CloudServersPlan: { cloudServersPlan: { order: 'o1', names: ['server'], monthlyEach: 4, monthly: 4, refusal: null, account: accounts[0] } },
+  };
+  for (const [operation, data] of Object.entries(reads)) {
+    await onOperations(page, [operation], route => route.fulfill({ json: { data } }));
+  }
+  await onOperations(page, ['CloudAccountOptions'], route => {
+    const { account } = (route.request().postDataJSON() as { variables: { account: string } }).variables;
+    return route.fulfill({ json: { data: { cloudAccountOptions: options(account) } } });
+  });
+  await onOperations(page, ['CreateCloudServer'], route => {
+    orders.push((route.request().postDataJSON() as { variables: { input: unknown } }).variables.input);
+    return route.fulfill({ json: { data: { createCloudServer: { id: 's1' } } } });
+  });
+  return orders;
+}
+
 for (const [width, theme] of [[390, 'light'], [1280, 'dark']] as const) {
   const touch = width === 390;
   test.describe('CVM-035 order options at ' + String(width) + 'px ' + theme, () => {
     test.use({ viewport: { width, height: 800 }, hasTouch: touch });
     test('switch account, keep a non-default system and submit only the new account key', async ({ page, watch }, info) => {
-      const orders: unknown[] = [];
-      const reads = {
-        CloudAccounts: { cloudAccounts: accounts }, CloudServers: { cloudServers: [] },
-        CloudServersPlan: { cloudServersPlan: { order: 'o1', names: ['server'], monthlyEach: 4, monthly: 4, refusal: null, account: accounts[0] } },
-      };
-      for (const [operation, data] of Object.entries(reads)) {
-        await onOperations(page, [operation], route => route.fulfill({ json: { data } }));
-      }
-      await onOperations(page, ['CloudAccountOptions'], route => {
-        const { account } = (route.request().postDataJSON() as { variables: { account: string } }).variables;
-        return route.fulfill({ json: { data: { cloudAccountOptions: options(account) } } });
-      });
-      await onOperations(page, ['CreateCloudServer'], route => {
-        orders.push((route.request().postDataJSON() as { variables: { input: unknown } }).variables.input);
-        return route.fulfill({ json: { data: { createCloudServer: { id: 's1' } } } });
-      });
+      const orders = await syntheticOrders(page);
       await page.addInitScript(value => { localStorage.setItem('anima.theme', value); }, theme);
       await page.goto('/devices');
       const activate = (control: Locator) => touch ? control.tap() : control.press('Enter');
