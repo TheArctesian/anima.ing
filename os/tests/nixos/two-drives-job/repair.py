@@ -64,7 +64,8 @@ def members(guest):
 # Until a replace ends, its new drive has the number 0. First both drives from the middle of it.
 # Then the first drive from after the end with the new one from the middle, as when the last write
 # reached only one of them. These are copies of the drives, so no cut has to hit the moment.
-DONE = "btrfs replace status -1 /persist | grep -Eq '^ *[3-9][0-9][.][0-9]+% done'"
+# The percentage is the place on the whole drive, and these drives hold little: it ends below 30.
+DONE = "btrfs replace status -1 /persist | grep -Eq '^ *[1-9][0-9]*[.][0-9]+% done'"
 guest, disks = boot("middle", ONE=single, NEW=blank)
 up(guest)
 begin_and_cut(guest, disks, "replace", "NEW", DONE)
