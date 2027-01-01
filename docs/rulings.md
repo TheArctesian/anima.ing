@@ -10953,6 +10953,18 @@ replacement server they sign in with the same passwords.
 It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
 choose on that server, a deployment, or a stable release.
 
+## R-NEW-twodrives — The system of Anima OS may be on two mirrored drives
+
+Operator, 2027-01-01, first-hand in the chat of the session of the server home. The session had asked: "May Anima OS servers keep their
+system on two mirrored drives, if the owner turns it on?", with the choices "Yes, allow it" and "Not yet". The operator wrote: "Yes, allow it"
+
+It decides: an Anima OS server may keep its system and its data on two mirrored drives. Protection is off until the owner turns it on, it
+uses exactly two drives, and the second drive is erased only after the owner confirms its model and serial number. This changes Decision 13,
+which did not select a multi-disk installation, and it lets a second member of the same filesystem pass the start rule of AOS-036.
+
+It does not decide: whether a server starts on one drive with no person there, protection for an encrypted installation, more than two
+drives, protection in the installer, a merge, a deployment, or a stable release.
+
 ## R-NEW-twodrivetest — The test of a start on one of two mirrored drives lands
 
 Operator, 2027-01-01, first-hand in the chat of the session of the server home. The session had asked: "Shall I start on stage 3, beginning
