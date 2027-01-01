@@ -22,6 +22,7 @@ const NAMESPACES: &[&str] = &[
     "containers",
     "device",
     "devices",
+    "dns",
     "domain",
     "fleet",
     "hosting",

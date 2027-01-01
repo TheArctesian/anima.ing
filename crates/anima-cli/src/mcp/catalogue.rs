@@ -73,6 +73,8 @@ pub enum KeyPermission {
     DeviceThresholdRequest,
     /// Listing, creating and deleting servers in the connected cloud accounts (CVM-030).
     CloudServers,
+    /// Reading the domains of the connected DNS accounts and preparing changes (HOST-076).
+    Dns,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).

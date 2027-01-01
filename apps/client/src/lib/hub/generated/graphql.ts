@@ -1814,6 +1814,11 @@ export type KeyPermission =
   | 'DEVICE_POLICY'
   /** Read the thresholds of exactly one opted-in disposable device (H125). */
   | 'DEVICE_THRESHOLD_REQUEST'
+  /**
+   * Read the domains and records of the connected DNS accounts and prepare exact changes. It
+   * never approves one (HOST-076).
+   */
+  | 'DNS'
   /** Prepare and read a scoped Hosting domain connection request (H115). */
   | 'HOSTING_DOMAIN_REQUEST'
   /** Prepare and follow this key's own Hosting requests (H65). */

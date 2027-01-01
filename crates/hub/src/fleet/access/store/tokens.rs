@@ -155,6 +155,20 @@ pub(in crate::fleet::access) async fn delete_builder_token(
     Ok(done.rows_affected() == 1)
 }
 
+/// Whether the token is there still, and then locked for this transaction. A request that began
+/// before the token was deleted holds its identity still.
+pub(in crate::fleet::access) async fn hold_token(
+    conn: &mut PgConnection,
+    id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let found: Option<Uuid> =
+        sqlx::query_scalar("select id from access.api_tokens where id = $1 for update")
+            .bind(id)
+            .fetch_optional(conn)
+            .await?;
+    Ok(found.is_some())
+}
+
 /// When the token last passed a TOTP code, or `None` (VLT-005). Locks the row, so two reveals
 /// of one token check and count their codes one after the other.
 pub(in crate::fleet::access) async fn lock_token_totp(
@@ -183,17 +197,17 @@ pub(in crate::fleet::access) async fn pass_token_totp(
     Ok(())
 }
 
-/// Counts one wrong TOTP code of the token, and returns the count since it last passed one.
+/// Counts one wrong TOTP code of the token, and returns the count since it last passed one, or
+/// `None` when the token is gone.
 pub(in crate::fleet::access) async fn fail_token_totp(
     conn: &mut PgConnection,
     id: Uuid,
-) -> Result<i16, sqlx::Error> {
-    let count: Option<i16> = sqlx::query_scalar(
+) -> Result<Option<i16>, sqlx::Error> {
+    sqlx::query_scalar(
         "update access.api_tokens set totp_failures = totp_failures + 1 where id = $1 \
          returning totp_failures",
     )
     .bind(id)
     .fetch_optional(conn)
-    .await?;
-    Ok(count.unwrap_or_default())
+    .await
 }

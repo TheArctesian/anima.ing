@@ -59,6 +59,8 @@ enum PermissionArg {
     ApplicationConfiguration,
     /// It costs money: the key can create and delete servers in your cloud accounts.
     CloudServers,
+    /// Read your domains and DNS records and prepare changes. It cannot approve one.
+    Dns,
 }
 
 #[derive(Clone, Debug)]
@@ -199,6 +201,7 @@ impl PermissionArg {
             Self::CatalogueOverrideRequest => key_create::KeyPermission::CATALOGUE_OVERRIDE_REQUEST,
             Self::ApplicationConfiguration => key_create::KeyPermission::APPLICATION_CONFIGURATION,
             Self::CloudServers => key_create::KeyPermission::CLOUD_SERVERS,
+            Self::Dns => key_create::KeyPermission::DNS,
         }
     }
 }

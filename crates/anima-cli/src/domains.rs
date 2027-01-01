@@ -1,5 +1,7 @@
-//! Manual domain connections (H115). The browser operator selects the zone.
+//! The domains of the person: manual connections (H115), where the browser operator selects the
+//! zone, and connected accounts at DNS providers ([`dns`]).
 
+pub(crate) mod dns;
 mod documents;
 pub(crate) mod ingress;
 pub(crate) mod wildcard;
@@ -14,7 +16,21 @@ use crate::{failure::Failure, hub::Hub, invocation::Invocation, output::Table};
 
 #[derive(Debug, clap::Subcommand)]
 pub enum DomainCommand {
-    /// Prepare a domain connection and return its browser review path.
+    /// List every domain in the connected DNS accounts.
+    List(dns::reading::ListArgs),
+    /// List the DNS records of a domain as the provider has them now.
+    Records(dns::reading::RecordsArgs),
+    /// Connected accounts at DNS providers (list, connect, disconnect).
+    Account {
+        #[command(subcommand)]
+        command: dns::account::AccountCommand,
+    },
+    /// Exact changes of DNS records (create, replace, remove, show, approve).
+    Change {
+        #[command(subcommand)]
+        command: dns::change::ChangeCommand,
+    },
+    /// Prepare a manual domain connection and return its browser review path.
     Connect(ConnectArgs),
     /// List the confirmed zones visible to this credential.
     Zones,
@@ -43,7 +59,7 @@ pub(crate) enum Provider {
 
 #[derive(Debug, clap::Args)]
 pub struct ConnectArgs {
-    /// The connection mode. Cloudflare is gated pending provider scope review.
+    /// The connection mode. For Cloudflare, use `anima domain account connect`.
     #[arg(long, default_value = "manual")]
     provider: Provider,
     /// An exact proposed DNS zone. The browser operator can choose it if omitted.
@@ -59,6 +75,10 @@ impl DomainCommand {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         match self {
+            Self::List(args) => args.run(invocation).await,
+            Self::Records(args) => args.run(invocation).await,
+            Self::Account { command } => command.run(invocation).await,
+            Self::Change { command } => command.run(invocation).await,
             Self::Connect(args) => {
                 let request = connect(&hub, args.provider, args.zone).await?;
                 invocation

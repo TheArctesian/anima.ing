@@ -10,6 +10,7 @@ import type { Account, Provider, Server } from '$lib/devices/own-cloud/api';
 import { meaningOf, type ReadingAccount, servicesOf } from '$lib/library/accounts/providers';
 import type { Source } from '$lib/sources/api';
 import { healthWords } from '$lib/sources/health';
+import { type AgentAccount, summary } from './agents/account';
 import type { IconName } from '$lib/icons/icons';
 
 /** `unknown`: the hub did not say it yet, or the read failed. */
@@ -29,6 +30,8 @@ export interface Integration {
   readonly standing: Standing;
   /** One line of facts. */
   readonly line: string;
+  /** The hub has an account of it, also when that account needs attention. */
+  readonly held?: boolean;
 }
 
 export const PROGRAMS: readonly AgentThreadLaunchProgram[] = ['claude_code', 'codex'];
@@ -69,13 +72,17 @@ export function botsOnHub(bots: readonly Bot[], program: string): readonly Bot[]
 
 export interface AgentFacts {
   readonly signIns: readonly HubSignIn[] | null;
+  /** The accounts, in the place of the sign-ins; undefined for a hub that has none of them (TH255). */
+  readonly accounts?: readonly AgentAccount[] | null | undefined;
   readonly bots: readonly Bot[];
   readonly nodes: ReadonlyMap<string, string>;
 }
 
-function agentState(program: AgentThreadLaunchProgram, { signIns, bots, nodes }: AgentFacts): Pick<Integration, 'standing' | 'line'> {
-  if (signIns === null) return { standing: 'unknown', line: NOT_READ };
-  const copy = signIns.find((each) => each.program === program);
+function agentState(program: AgentThreadLaunchProgram, { signIns, accounts, bots, nodes }: AgentFacts): Pick<Integration, 'standing' | 'line' | 'held'> {
+  const held = accounts?.filter((each) => each.program === program) ?? [];
+  if (held.length > 0) return { standing: held.some((each) => each.state === 'NEEDS_SIGN_IN') ? 'attention' : 'connected', line: summary(held, nodes), held: true };
+  if (accounts === null || (accounts === undefined && signIns === null)) return { standing: 'unknown', line: NOT_READ };
+  const copy = accounts === undefined ? signIns?.find((each) => each.program === program) : undefined;
   if (copy !== undefined) return { standing: 'connected', line: placeOf(copy, nodes) };
   const waiting = botsOnHub(bots, program).length;
   if (waiting === 0) return { standing: 'off', line: 'For bots and sessions on the hub' };
@@ -153,7 +160,7 @@ export function shownRows(rows: readonly Integration[], filter: Filter, query: s
 
 export function fits(row: Integration, filter: Filter): boolean {
   if (filter === 'all') return true;
-  if (row.standing === 'attention') return filter === 'attention' || row.kind !== 'agent';
+  if (row.standing === 'attention') return filter === 'attention' || row.kind !== 'agent' || row.held === true;
   return filter === 'connected' && row.standing === 'connected';
 }
 

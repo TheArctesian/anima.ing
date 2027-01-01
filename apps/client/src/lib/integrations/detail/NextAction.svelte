@@ -2,7 +2,8 @@
   import { resolve } from '$app/paths';
   import type { Integration } from '../list';
 
-  const { row }: { row: Integration } = $props();
+  /** `keyed`: the newest account of an agent is a key. */
+  const { row, keyed = false }: { row: Integration; keyed?: boolean } = $props();
 
   interface Next {
     readonly title: string;
@@ -10,7 +11,7 @@
   }
 
   const next = $derived.by((): Next => {
-    if (row.kind === 'agent') return { title: `The hub is signed in to ${row.name}`, actions: [['Start a session', '/code?new'], ['Make a bot', '/code?bot=new']] };
+    if (row.kind === 'agent') return { title: keyed ? 'The hub has the key' : `The hub is signed in to ${row.name}`, actions: [['Start a session', '/code?new'], ['Make a bot', '/code?bot=new']] };
     if (row.id === 'source-github') return { title: 'GitHub is connected. The first sync runs now', actions: [['Open projects', '/projects']] };
     if (row.kind === 'reading') return { title: `${row.name} is connected`, actions: row.standing === 'attention' ? [] : [['Open Library', '/library']] };
     return { title: `${row.name} is connected`, actions: [] };
