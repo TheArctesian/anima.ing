@@ -71,7 +71,7 @@ pub(super) async fn observe() -> Result<Observed, Error> {
     if source_capture::active()? {
         holds.push("source capture".into());
     }
-    if drive_is_replaced() {
+    if drive_job().is_some_and(|job| job.holds_restart()) {
         holds.push("drive replacement".into());
     }
     let workloads = workloads::running().await?;
@@ -87,23 +87,42 @@ pub(super) async fn observe() -> Result<Observed, Error> {
     Ok(Observed { holds, workloads })
 }
 
-/// A restart stops the rebuild of a mirrored drive, and it can then begin again at zero. The other
-/// steps of a drive job hold the maintenance lock or go on after a restart (OS3-R42). A record
-/// that cannot be read holds nothing: the restart is safe for the files, only slow.
-fn drive_is_replaced() -> bool {
-    const RECORD: &str = "/persist/anima-drives/operation.json";
+const DRIVE_JOB: &str = "/persist/anima-drives/operation.json";
 
-    #[derive(Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct Job {
-        kind: String,
-        phase: String,
-        ended_at: Option<String>,
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DriveJob {
+    kind: String,
+    phase: String,
+    ended_at: Option<String>,
+}
+
+impl DriveJob {
+    /// A job that failed has ended too, until a person starts it again.
+    fn runs(&self) -> bool {
+        self.ended_at.is_none()
     }
-    matches!(
-        crate::read_receipt::<Job>(RECORD, 64 * 1024),
-        Ok(Some(job)) if job.ended_at.is_none() && job.kind == "replace" && job.phase == "joining"
-    )
+
+    /// The job changes the boot files or needs the systems that it began with.
+    fn holds_systems(&self) -> bool {
+        self.runs() && matches!(self.kind.as_str(), "protect" | "replace")
+    }
+
+    /// A restart makes the rebuild begin again at zero. Other steps hold the maintenance lock or
+    /// go on after a restart (OS3-R42).
+    fn holds_restart(&self) -> bool {
+        self.runs() && self.kind == "replace" && self.phase == "joining"
+    }
+}
+
+/// A record that cannot be read holds nothing: the files are safe without the hold.
+fn drive_job() -> Option<DriveJob> {
+    crate::read_receipt(DRIVE_JOB, 64 * 1024).ok().flatten()
+}
+
+/// Whether no system may be staged or removed now, because a system drive is being added.
+pub fn drive_job_holds_systems() -> bool {
+    drive_job().is_some_and(|job| job.holds_systems())
 }
 
 /// One line for "waiting on <job>": the first few names and the count of the others.
@@ -141,4 +160,33 @@ fn podman_running() -> Result<bool, Error> {
         }
     }
     Ok(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DriveJob;
+    use serde_json::json;
+
+    fn job(kind: &str, phase: &str, ended: Option<&str>) -> DriveJob {
+        serde_json::from_value(
+            json!({"kind": kind, "phase": phase, "endedAt": ended, "error": null}),
+        )
+        .expect("a job record")
+    }
+
+    #[test]
+    fn a_drive_that_is_added_holds_systems_until_the_job_ends() {
+        assert!(job("protect", "balancing", None).holds_systems());
+        assert!(job("replace", "copying-boot", None).holds_systems());
+        assert!(!job("replace", "done", Some("2027-01-01T00:00:00Z")).holds_systems());
+        assert!(!job("check", "checking", None).holds_systems());
+    }
+
+    #[test]
+    fn only_a_rebuild_that_runs_holds_a_restart() {
+        assert!(job("replace", "joining", None).holds_restart());
+        assert!(!job("replace", "joining", Some("2027-01-01T00:00:00Z")).holds_restart());
+        assert!(!job("replace", "balancing", None).holds_restart());
+        assert!(!job("protect", "joining", None).holds_restart());
+    }
 }

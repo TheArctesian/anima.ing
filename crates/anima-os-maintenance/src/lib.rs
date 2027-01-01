@@ -18,7 +18,7 @@ pub mod source_pipeline;
 pub mod update_window;
 pub mod workloads;
 pub use admission::{WorkAdmission, work_admission};
-pub use observation::impact;
+pub use observation::{drive_job_holds_systems, impact};
 pub use reconcile::{release, status};
 
 use serde::{Deserialize, Serialize};
