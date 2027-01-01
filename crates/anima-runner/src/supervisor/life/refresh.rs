@@ -48,6 +48,8 @@ pub struct Watch {
     /// The name of the home in `/runs`.
     pub home: String,
     pub last: [u8; 32],
+    /// Whether the program can refresh the sign-in: not an API key (THR-344).
+    pub refreshes: bool,
     /// The new git tokens of the run (K12 Section 7.4).
     pub renewals: mpsc::Receiver<Git>,
 }
@@ -78,6 +80,9 @@ impl Life {
     /// refresh of the run and answered the one before. The `last` read, at the end of the run,
     /// first waits for that answer (at most [`super::super::runs::ANSWER_WAIT`]).
     pub(super) async fn look(&self, watch: &mut Watch, last: bool) {
+        if !watch.refreshes {
+            return;
+        }
         while last && self.record().awaits_answer(watch.run, Instant::now()) {
             sleep(ANSWER_POLL).await;
         }

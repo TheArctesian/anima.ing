@@ -51,7 +51,7 @@
 /// browser or command-line token only (THR-233, MCP-005).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 183] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 184] = [
     "connectDnsAccount",
     "disconnectDnsAccount",
     "approveDnsChange",
@@ -225,6 +225,8 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 183] = [
     "replyHubAgentSignIn",
     // The copy of a sign-in from a node and the nodes that can give one: a person only (R-770).
     "copyAgentSignInToHub",
+    // A key of a vendor for the runs of the hub: a person only (THR-344).
+    "addHubAgentAccountKey",
     "agentSignInSources",
     // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
     "agentSessionContent",
