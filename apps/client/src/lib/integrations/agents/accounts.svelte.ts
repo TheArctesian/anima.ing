@@ -1,12 +1,6 @@
-import { type HubResult, needsNewerHub } from '$lib/hub/hub';
-import type { Action, AgentAccount } from './account';
-import type { accountsApi, Target } from './api';
-
-/** What the hub does with accounts. */
-export interface AccountsApi extends ReturnType<typeof accountsApi> {
-  /** Null, and not shown, until the hub takes a key (TH257). It names the programs that take one. */
-  readonly key: { readonly programs: readonly string[]; readonly save: (program: string, key: string, target: Target) => Promise<HubResult<unknown>> } | null;
-}
+import { needsNewerHub } from '$lib/hub/hub';
+import type { AgentAccount } from './account';
+import type { AccountsApi } from './api';
 
 const EVERY = 2000;
 const later = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, EVERY));
@@ -25,10 +19,6 @@ export class AgentAccounts {
 
   of(program: string): readonly AgentAccount[] {
     return this.list?.filter((account) => account.program === program) ?? [];
-  }
-
-  can(action: Action, program: string): boolean {
-    return action !== 'key' || this.api.key?.programs.includes(program) === true;
   }
 
   /** False when the hub is older than accounts: it holds one sign-in for each program (THR-264). */

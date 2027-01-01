@@ -15855,3 +15855,7 @@ Use a hub of this work with a runner, and two accounts at one vendor. A test use
 4. In the menu of the second account, choose Rename, then "Make default". Expect the new name, and "Default" on that row. Reload the page. Expect the same.
 5. In the menu of the first account, choose Remove. Expect that the question says how many bots use it. Confirm. Expect one row with no name.
 6. On a phone, open the same page. Expect each button of the row in reach, and no text cut at the side.
+7. An API key (built on the branch `integrations/account-keys`; it costs a little money). Make a key at the vendor with a small spending limit. Select
+   "Add account", then "Use an API key", and paste the key. Expect that it saves by itself, and a row with "API key" and "Not used yet". Select Test.
+   Expect "Working". If the paste does not save by itself, write the first 10 characters of the key here, never the rest, and select "Save the key".
+8. Delete that key at the vendor, wait one minute, and select Test. Expect that the vendor refused it, and the main button "Change the key".
