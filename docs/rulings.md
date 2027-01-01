@@ -11293,3 +11293,15 @@ text, so that this branch can go to dev?" The answer: "yes".
   proposed files are deleted.
 - It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
 - It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.
+
+## R-NEW-newserverbutton — "New server" is beside "Add device"
+
+Operator, 2027-01-01, relayed by the orchestrating session. It decides OD-CVM6 of [cloud-machines.md](proposals/cloud-machines.md) with
+option A. The words: "add the New server button beside Add device".
+
+- The Devices page shows "New server" beside "Add device" when a cloud account is connected. It opens the order of a server at once.
+- The dialog "Add device" has two groups: "A computer that you have" and "A new server".
+- The Devices page without a device shows both buttons.
+- Two readings of the build session, which the operator can change. The head of the phone keeps its one add button, so "New server" is the
+  next tap, in the dialog. The dialog also has "Your cloud servers", so that the list that was behind "Server in your own cloud" stays.
+- It does not decide the merge into `dev` or a release.
