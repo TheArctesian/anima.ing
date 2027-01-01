@@ -1658,6 +1658,19 @@ Check access to each endpoint and the evidence before search, display or model u
 On revocation, remove derived previews, search matches and suggestions that depend on that access.
 Test indirect disclosure through counts and paths as well as through quotations.
 
+### 4.22 Code
+
+Code is the page of the agent sessions. [agent-threads.md](../proposals/agent-threads.md) owns what it does (THR). This section owns its switch only.
+The operator asked for the switch on 2027-01-01. Before, Code was always in the navigation bar (R-287).
+
+- **EXT-021.** Code must be an extension with the key `code` and data class B. It needs nothing and works with Projects. A new hub has it off (EXT-001). A hub that had an operator account before this change must keep it on.
+- **EXT-022.** While Code is off, the hub must start no session and no run of a bot, and must not read the schedules and the events of the bots. A session that runs must continue, and the operator must be able to read and stop it. The hub must keep all data (EXT-003).
+- **EXT-023.** While Code is off, the client must not show Code in the navigation bar or its page. An address of Code must open the page Extensions. The client must hide Code only when the hub said that it is off: a hub that does not answer, or that does not list Code, must not hide it, because Code on a computer operates without the hub.
+
+| Task | What | State | Commit |
+| --- | --- | --- | --- |
+| CX-1 | The switch of Code: the registry and the migration, the hub, the client, and the texts of the contracts and plans (EXT-021 to EXT-023) | In progress | |
+
 ## 5. Build order: engine first, then one workflow per extension
 
 The extensions start only when the current device manager build is finished: Phase 1 is accepted, `phase-1` is merged into `main`, and the macOS and Linux desktop applications are built.
