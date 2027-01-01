@@ -12,6 +12,7 @@ use crate::{
     hub::Hub,
     invocation::Invocation,
     model_address::{ModelAddressModels, model_address_models},
+    output::text::clean,
 };
 
 #[derive(Debug, clap::Args)]
@@ -75,7 +76,12 @@ async fn models(hub: &Hub) -> Result<Vec<Model>, Failure> {
         context: model.anima.context_length,
         source: Source::Library,
     });
-    Ok(library.chain(cloud).collect())
+    // The names go into commands and steps that the person follows.
+    let models = library.chain(cloud).map(|model| Model {
+        name: clean(&model.name),
+        ..model
+    });
+    Ok(models.collect())
 }
 
 fn refused(message: String, command: &str) -> Failure {

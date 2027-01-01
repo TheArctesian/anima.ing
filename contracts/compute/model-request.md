@@ -604,6 +604,7 @@ sends its request to the route of the same form, and never to a node. It never s
 - `Anima-Node` with a cloud model gets `no_validated_copy`, because the caller asked for a computer.
 - The answer has the name that the caller used. For a stream of chat completions, the model address asks for the counts and hides them from a caller
   that did not ask.
+- Each member of the request stays as the caller wrote it, except `stream_options`. An answer that is not a stream has at most 16 MiB.
 - `Anima-Request` gives the status and the cancellation of Section 12. The answer has no `Anima-Copy`, `Anima-Node` or `Anima-Choice`.
 - The local agents of the daemon (Code and Chat with a local model) do not take this path.
 - `hub_old` (501): "This hub cannot send requests to cloud models. Update the hub."

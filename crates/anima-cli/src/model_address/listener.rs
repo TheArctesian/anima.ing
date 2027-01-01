@@ -145,15 +145,18 @@ impl ModelAddress {
         request: Request<Incoming>,
     ) -> Result<Response<Body>, Refusal> {
         let (head, body) = request.into_parts();
-        let (body, permit) = timeout(BODY_TIMEOUT, read_body(body, &self.bodies))
+        let (body, permit) = timeout(BODY_TIMEOUT, read_bytes(body, &self.bodies))
             .await
             .map_err(|_| Refusal::BODY_TIMEOUT)??;
-        if cloud::is_cloud(&body) {
-            return cloud::submit((&self.hub, &self.requests), endpoint, &head.headers, body).await;
+        if let Some(request) = cloud::Request::read(&body) {
+            drop(body);
+            let hub = (&*self.hub, &self.requests);
+            return cloud::submit(hub, endpoint, &head.headers, request).await;
         }
         if !matches!(endpoint, Endpoint::Chat) {
             return Err(Refusal::UNSUPPORTED);
         }
+        let body = members(&body)?;
         let response = submit(
             Source {
                 pinned: None,
@@ -175,9 +178,21 @@ impl ModelAddress {
 }
 
 pub(super) async fn read_body(
-    mut body: Incoming,
+    body: Incoming,
     budget: &Semaphore,
 ) -> Result<(serde_json::Map<String, Value>, SemaphorePermit<'_>), Refusal> {
+    let (bytes, permit) = read_bytes(body, budget).await?;
+    Ok((members(&bytes)?, permit))
+}
+
+fn members(body: &[u8]) -> Result<serde_json::Map<String, Value>, Refusal> {
+    serde_json::from_slice(body).map_err(|_| Refusal::BODY_INVALID)
+}
+
+async fn read_bytes(
+    mut body: Incoming,
+    budget: &Semaphore,
+) -> Result<(BytesMut, SemaphorePermit<'_>), Refusal> {
     // A stalled upload must not reserve a full 32 MiB before it has sent any
     // bytes. Charge each frame before adding it to the address buffer.
     let mut permit = budget
@@ -199,8 +214,7 @@ pub(super) async fn read_body(
         );
         bytes.extend_from_slice(&data);
     }
-    let body = serde_json::from_slice(&bytes).map_err(|_| Refusal::BODY_INVALID)?;
-    Ok((body, permit))
+    Ok((bytes, permit))
 }
 
 fn answer(status: StatusCode, value: &Value) -> Response<Body> {

@@ -50,7 +50,12 @@ pub(super) async fn send(
     let reply = send_request(server, &input)
         .await
         .inspect_err(|_| tracking.finish("failed", protocol::Usage::default()))?;
-    let shape = (input.caller_model, input.hide_usage, ANSWER_IDLE);
+    let shape = Shape {
+        caller_model: input.caller_model,
+        hide_usage: input.hide_usage,
+        idle: ANSWER_IDLE,
+        most_json: protocol::MAX_JSON_REPLY,
+    };
     response(reply, shape, tracking).await
 }
 
@@ -110,10 +115,20 @@ async fn send_request(
         .map_err(|_| Refusal::NODE)
 }
 
-/// The answer with the name that the caller used. `idle` is the longest silence.
+/// How an answer goes back to the caller.
+pub(super) struct Shape {
+    pub caller_model: String,
+    pub hide_usage: bool,
+    /// The longest silence of the server.
+    pub idle: Duration,
+    /// The most bytes of an answer that is not a stream.
+    pub most_json: usize,
+}
+
+/// The answer with the name that the caller used.
 pub(super) async fn response<B>(
     reply: Response<B>,
-    (caller_model, hide_usage, idle): (String, bool, Duration),
+    shape: Shape,
     mut tracking: Tracking,
 ) -> Result<Response<Body>, Refusal>
 where
@@ -129,10 +144,10 @@ where
     let content = content_type.to_str().map_err(|_| Refusal::NODE)?;
     let media_type = content.split(';').next().unwrap_or_default().trim();
     let body = if media_type == "text/event-stream" && head.status.is_success() {
-        let lines = EventLines::new(caller_model, hide_usage);
-        stream_reply(body, lines, idle, tracking)
+        let lines = EventLines::new(shape.caller_model, shape.hide_usage);
+        stream_reply(body, lines, shape.idle, tracking)
     } else if media_type == "application/json" {
-        let (rewritten, usage) = json_reply(body, &caller_model, idle)
+        let (rewritten, usage) = json_reply(body, &shape)
             .await
             .inspect_err(|_| tracking.finish("failed", protocol::Usage::default()))?;
         tracking.first_byte();
@@ -158,21 +173,17 @@ where
     response.body(body).map_err(|_| Refusal::NODE)
 }
 
-async fn json_reply<B>(
-    body: B,
-    caller_model: &str,
-    idle: Duration,
-) -> Result<(Bytes, protocol::Usage), Refusal>
+async fn json_reply<B>(body: B, shape: &Shape) -> Result<(Bytes, protocol::Usage), Refusal>
 where
     B: hyper::body::Body<Data = Bytes>,
     B::Error: Into<BodyError>,
 {
-    let collected = timeout(idle, Limited::new(body, protocol::MAX_JSON_REPLY).collect())
+    let collected = timeout(shape.idle, Limited::new(body, shape.most_json).collect())
         .await
         .map_err(|_| Refusal::NODE)?
         .map_err(|_| Refusal::NODE)?
         .to_bytes();
-    protocol::json_reply(&collected, caller_model).map_err(|_| Refusal::NODE)
+    protocol::json_reply(&collected, &shape.caller_model).map_err(|_| Refusal::NODE)
 }
 
 fn stream_reply<B>(body: B, lines: EventLines, idle: Duration, tracking: Tracking) -> Body
