@@ -3,14 +3,26 @@ import type { Case, Review } from './register.ts';
 
 /** Resolve a digest in the trusted evidence ledger. Never accept a path supplied by a review. */
 export type ArtifactReader = (sha256: string) => Uint8Array | undefined;
+const pinned = new WeakMap<ArtifactReader, ReadonlySet<string>>();
 
-function artifact(read: ArtifactReader, id: unknown) {
+/** Only a trusted caller can supply pins obtained independently of the scanned tree and evidence ledger. */
+export function withFixturePins(read: ArtifactReader, trusted: readonly string[]): ArtifactReader {
+  const reader = (id: string) => read(id);
+  pinned.set(reader, new Set(trusted));
+  return reader;
+}
+
+export function fixturePinned(read: ArtifactReader, id: string): boolean {
+  return pinned.get(read)?.has(id) === true;
+}
+
+export function artifact(read: ArtifactReader, id: unknown) {
   if (typeof id !== 'string' || !/^[a-f0-9]{64}$/.test(id)) return;
   const bytes = read(id);
   if (bytes?.length && createHash('sha256').update(bytes).digest('hex') === id) return Buffer.from(bytes);
 }
 
-function manifest(read: ArtifactReader, id: string, expected: Record<string, string | number>) {
+export function manifest(read: ArtifactReader, id: string, expected: Record<string, string | number>) {
   const bytes = artifact(read, id);
   if (!bytes) return;
   try {
@@ -25,9 +37,17 @@ function commit(value: unknown): boolean {
   return typeof value === 'string' && /^[0-9a-f]{40}$/.test(value);
 }
 
+export const COMPONENT_FIXTURE = 'Vitest component fixture';
+
+export function browserForNative(item: Case) {
+  return /\b(?:native|packaged)\b/iu.test(item.configuration) &&
+    ('engine' in item || /^(?:browser|playwright|gallery|screen):/.test(item.scenario));
+}
+
 function subject(record: Review, item: Case) {
   const binding = record.bindings.find(row => row.scenario === item.scenario);
-  if (!binding || !commit(record.commit)) return;
+  if (item.scenario.startsWith('component:') || item.configuration === COMPONENT_FIXTURE) return;
+  if (!binding || !commit(record.commit) || browserForNative(item)) return;
   return {
     path: record.path, commit: record.commit, fingerprint: record.fingerprint, platform: record.platform,
     scenario: item.scenario, blob: binding.blob, steps: binding.steps, state: item.state,
