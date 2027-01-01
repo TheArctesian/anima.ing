@@ -19,7 +19,7 @@
 # types from Section 12 of K12 into this file.
 # R-1007 (operator, 2026-12-31; CON-001) approves the accounts of agent programs on the hub
 # (contracts/proposed/agent-accounts-k1.graphql). TH255 moves HubAgentAccount, its reads and its changes into this file, and
-# TH256 the test, NotificationKind.AGENT_ACCOUNT and BotRunReason.SIGN_IN_REFUSED; the API key (TH257) stays there until its task serves it.
+# TH256 the test, NotificationKind.AGENT_ACCOUNT and BotRunReason.SIGN_IN_REFUSED, and TH257 addHubAgentAccountKey.
 # R-786 (operator, 2026-12-09; CON-001) adds hardwareProfiles and HardwareProfile (OD-AOS17 A of
 # docs/proposals/spare-computer-os.md, AOS-051). There is no mutation.
 # R-911 (operator, 2026-12-18; CON-001; task TRL-T3) adds MacAddressSource and Device.macAddressSource (RA-075),
@@ -7886,6 +7886,8 @@ type Mutation {
   confirmBotTerms(id: ID!, revision: Int!, hubLoad: Boolean! = false): Bot!
   "Copy the sign-in of a program from a node to the hub, for the bots that run on the hub (THR-264, BOT-020 exception; K8 Section 14, R-770). The node must be up and its switch must permit the program, or UNAVAILABLE; the hub waits at most 20 seconds. A refusal of the node is VALIDATION on the field device; NOT_FOUND for an unknown device. With account: a new value for that account, of the same program and not an API_KEY, or VALIDATION. With label: a new account. With neither: the default account, or the first one when the program has none (THR-348). Tier confirm. Person only: a login, browser or command-line token (R-771); never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). Command: `anima code bot copy-sign-in`."
   copyAgentSignInToHub(program: AgentThreadLaunchProgram!, device: ID!, account: ID, label: String): HubAgentSignIn!
+  "Keep a key as an account. With account, it replaces the key of that account, which must be an API_KEY. VALIDATION for a program that takes no key on the hub, a taken label, or a key that is empty, over 4 KiB or not printable ASCII. The hub does not test it: call testHubAgentAccount. The first account of a program becomes its default. Tier confirm. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004)."
+  addHubAgentAccountKey(program: String!, key: String!, label: String, account: ID): HubAgentAccount!
   "Person only."
   renameHubAgentAccount(id: ID!, label: String!): HubAgentAccount!
   "Start one short run with a fixed prompt and no project, to see if the vendor takes the account (THR-347). It uses a little of the account. It answers at once with testing true; read hubAgentAccounts for the result. An account that the vendor refused can be tested again. CONFLICT while a test of it runs or within one minute of the last. UNAVAILABLE when the hub has no runner that is ready, and while the runner installs the program. Write: also an API key and an MCP tool."

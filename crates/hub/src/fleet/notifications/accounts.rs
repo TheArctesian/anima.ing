@@ -23,13 +23,16 @@ pub struct AccountNotice {
     pub program: &'static str,
     pub label: String,
     pub end: AccountEnd,
+    /// Whether the account holds an API key: the person gives a new one, and does not sign in.
+    pub key: bool,
     /// The bots that use the account.
     pub bots: Vec<String>,
 }
 
 impl AccountNotice {
     fn title(&self) -> String {
-        format!("{} needs a new sign-in", self.program)
+        let new = if self.key { "key" } else { "sign-in" };
+        format!("{} needs a new {new}", self.program)
     }
 
     fn body(&self) -> String {
@@ -50,7 +53,12 @@ impl AccountNotice {
                 format!("The computer of the account {label} signed out, or left the hub.")
             }
         };
-        format!("{why} {waits} Sign in again in Anima.")
+        let next = if self.key {
+            "Give a new key in Anima."
+        } else {
+            "Sign in again in Anima."
+        };
+        format!("{why} {waits} {next}")
     }
 }
 
@@ -76,6 +84,7 @@ mod tests {
             program: "Codex",
             label: "Work".to_owned(),
             end: AccountEnd::Refused,
+            key: false,
             bots: (1..=7).map(|n| format!("b{n}")).collect(),
         };
         assert!(
@@ -85,5 +94,9 @@ mod tests {
         );
         notice.bots.truncate(1);
         assert!(notice.body().contains("wait for it: b1."));
+        assert!(notice.body().ends_with("Sign in again in Anima."));
+        notice.key = true;
+        assert_eq!(notice.title(), "Codex needs a new key");
+        assert!(notice.body().ends_with("Give a new key in Anima."));
     }
 }
