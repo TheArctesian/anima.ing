@@ -167,9 +167,9 @@ def whole(guest, *names):
     for wrong in (",single", ",DUP"):
         assert wrong not in usage.replace("GlobalReserve,single", ""), usage
     assert "both" == guest.succeed("cat /run/anima-drives/state").strip()
-    guest.succeed("mkdir -p /run/look")
+    guest.succeed("mkdir -p /run/look")  # one of the two is /boot, so a read-only mount is refused
     for part in guest.succeed("lsblk -nrpo PATH,LABEL | awk '$2 ~ /^ANIMA_EFI/ { print $1 }'").split():
-        guest.succeed(f"mount -o ro {part} /run/look", "test ! -e /run/look/anima-joining -a ! -e /run/look/anima-alone",
+        guest.succeed(f"mount {part} /run/look", "test ! -e /run/look/anima-joining -a ! -e /run/look/anima-alone",
                       "test -s /run/look/EFI/BOOT/BOOTX64.EFI", "umount /run/look")
     holds(guest, *names)
 
