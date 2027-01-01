@@ -4,7 +4,10 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { expect, test } from '../../../test-hub';
 
-const PREVIEW = 'https://workspace.invalid';
+// Firefox otherwise requests an implicit favicon even though these documents contain no images.
+test.use({ launchOptions: { firefoxUserPrefs: { 'browser.chrome.site_icons': false } } });
+
+const PREVIEW = 'https://workspace.annex.example';
 const CONNECT = PREVIEW + '/.anima/connect';
 const HANDOFF = PREVIEW + '/.anima/handoff';
 const TOKEN = 'x'.repeat(43);
@@ -95,10 +98,11 @@ for (const width of [390, 1440]) {
       await visible(page, 'Opening preview…');
       await page.clock.fastForward(1100);
       await visible(page, FAILURE);
-      await page.screenshot({ path: info.outputPath('timeout.png') });
       expect(posts).toEqual([]);
       expect(watch.cspViolations).toEqual([]);
       expect(watch.pageErrors).toEqual([]);
+      // WebKit's screenshot synchronisation injects a style tag. Check the document before that happens.
+      await page.screenshot({ path: info.outputPath('timeout.png') });
     });
 
     for (const outcome of ['accepted', 'refused', 'offline'] as const) {
