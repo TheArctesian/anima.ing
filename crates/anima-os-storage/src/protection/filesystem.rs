@@ -1,0 +1,138 @@
+//! The members of the system filesystem as the kernel uses them now.
+use std::{fs, path::PathBuf, time::Duration};
+
+use anima_os_disks::disks::Disk;
+use uuid::Uuid;
+
+use super::reports::{self, Balance, Chunks, Listed, Replace};
+use crate::{Error, PERSIST, Result, btrfs};
+
+const LIMIT: Duration = Duration::from_secs(30);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Member {
+    pub devid: u64,
+    pub bytes: u64,
+    pub path: Option<String>,
+    /// Connected, opened by the filesystem and written to. An old copy that came back has a path
+    /// and is still not used.
+    pub working: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Filesystem {
+    pub uuid: Uuid,
+    pub members: Vec<Member>,
+}
+
+impl Filesystem {
+    pub fn read(disks: &[Disk]) -> Result<Self> {
+        let text = btrfs::report(
+            &["filesystem", "show", "--raw", "--mounted", PERSIST],
+            LIMIT,
+        )?;
+        let (uuid, listed) = reports::listing(&text).ok_or(UNREADABLE)?;
+        let members = listed
+            .into_iter()
+            .map(|member| {
+                let used = used(uuid, member.devid);
+                Member::of(member, disks, used)
+            })
+            .collect();
+        Ok(Self { uuid, members })
+    }
+
+    /// The members without the target of a replace, which has the number 0.
+    pub fn expected(&self) -> impl Iterator<Item = &Member> {
+        self.members.iter().filter(|member| member.devid != 0)
+    }
+
+    pub fn working(&self) -> impl Iterator<Item = &Member> {
+        self.expected().filter(|member| member.working)
+    }
+
+    pub fn missing(&self) -> impl Iterator<Item = &Member> {
+        self.expected().filter(|member| !member.working)
+    }
+
+    pub fn at(&self, path: &str) -> Option<&Member> {
+        self.members
+            .iter()
+            .find(|member| member.path.as_deref() == Some(path))
+    }
+}
+
+impl Member {
+    fn of(listed: Listed, disks: &[Disk], used: bool) -> Self {
+        let there = listed
+            .path
+            .as_deref()
+            .is_some_and(|path| disks.iter().any(|disk| holds(disk, path)));
+        Self {
+            devid: listed.devid,
+            bytes: listed.bytes,
+            path: listed.path,
+            working: there && used,
+        }
+    }
+}
+
+/// Whether the kernel uses this member, from what Btrfs documents in `/sys/fs/btrfs`.
+pub fn used(uuid: Uuid, devid: u64) -> bool {
+    let folder = PathBuf::from(format!("/sys/fs/btrfs/{uuid}/devinfo/{devid}"));
+    let says = |name: &str, value: &str| {
+        fs::read_to_string(folder.join(name)).is_ok_and(|text| text.trim() == value)
+    };
+    says("missing", "0") && says("writeable", "1")
+}
+
+const UNREADABLE: Error = Error::Refused("The members of the system filesystem cannot be read.");
+
+/// The disk has a partition or another layer with this path.
+pub fn holds(disk: &Disk, path: &str) -> bool {
+    disk.path == path || disk.children().iter().any(|child| holds(child, path))
+}
+
+pub fn chunks() -> Result<Chunks> {
+    let text = btrfs::report(&["filesystem", "usage", "-b", PERSIST], LIMIT)?;
+    reports::chunks(&text).ok_or(UNREADABLE)
+}
+
+pub fn balance() -> Result<Balance> {
+    let (_, text) = btrfs::answer(&["balance", "status", PERSIST], LIMIT)?;
+    reports::balance(&text).ok_or(Error::Refused("The state of the balance cannot be read."))
+}
+
+pub fn replace() -> Result<Replace> {
+    let text = btrfs::report(&["replace", "status", "-1", PERSIST], LIMIT)?;
+    reports::replace(&text).ok_or(Error::Refused("The state of the replace cannot be read."))
+}
+
+pub fn scrub_progress() -> Option<u8> {
+    let (_, text) = btrfs::answer(&["scrub", "status", PERSIST], LIMIT).ok()?;
+    reports::scrub_progress(&text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn an_old_copy_that_came_back_has_a_path_and_does_not_work() {
+        let disk: Disk =
+            serde_json::from_value(json!({"path":"/dev/vdb","type":"disk","children":[
+            {"path":"/dev/vdb2","type":"part"}]}))
+            .expect("a disk");
+        let listed = |path: Option<&str>| Listed {
+            devid: 2,
+            bytes: 10,
+            path: path.map(str::to_owned),
+        };
+        let here = listed(Some("/dev/vdb2"));
+        assert!(Member::of(here.clone(), std::slice::from_ref(&disk), true).working);
+        assert!(!Member::of(here.clone(), std::slice::from_ref(&disk), false).working);
+        assert!(!Member::of(here, &[], true).working);
+        assert!(!Member::of(listed(None), &[disk], true).working);
+    }
+}

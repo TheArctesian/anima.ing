@@ -4,7 +4,10 @@ mod place;
 #[cfg(test)]
 mod tests;
 
-use std::time::{Duration, Instant};
+use std::{
+    collections::BTreeMap,
+    time::{Duration, Instant},
+};
 
 use anima_os_disks::{
     condition::Health,
@@ -14,9 +17,16 @@ use anima_os_disks::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub(crate) use compose::drive_id;
+pub(crate) use place::{holds, is_drive};
+
 use crate::{
     Error, PERSIST, RECORD_NAME, Result, VOLUME_MOUNTS,
     btrfs::{self, Errors, Members},
+    protection::{
+        cover::{self, Cover, Standing},
+        record::{self, Recorded},
+    },
     records, saved,
 };
 use place::{Filesystem, Place};
@@ -57,16 +67,6 @@ struct Protection {
     state: Cover,
     /// How many more drives may fail before data is lost.
     can_lose: u8,
-}
-
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-enum Cover {
-    None,
-    Converting,
-    Protected,
-    Degraded,
-    Unknown,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -128,6 +128,9 @@ pub fn drives() -> Result<DriveReport> {
         volumes: &volumes,
         filesystems: &filesystems,
         space: btrfs::space(PERSIST, deadline.next()).ok(),
+        standing: cover::standing(),
+        // Without the record a missing drive has no name, and nothing else changes.
+        recorded: record::mirror().ok().flatten().unwrap_or_default(),
     };
     let answers = answers(&disks, &deadline, smart::read);
     Ok(compose::reading(
@@ -168,6 +171,15 @@ pub fn save_drives() -> Result<DriveReport> {
 pub fn saved_drives() -> Result<Option<DriveReport>> {
     crate::require_root("Reading drives needs local root authority.")?;
     saved::read(saved::HEALTH)
+}
+
+/// What each drive last said about itself, by its name in the reading.
+pub(crate) fn saved_health() -> BTreeMap<String, Health> {
+    let kept = saved::read::<DriveReport>(saved::HEALTH).ok().flatten();
+    kept.into_iter()
+        .flat_map(|report| report.drives)
+        .map(|drive| (drive.id, drive.health))
+        .collect()
 }
 
 /// The filesystems of Anima OS. Without the one of the system, its drives would read as unused, so

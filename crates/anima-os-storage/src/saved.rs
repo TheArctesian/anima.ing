@@ -13,7 +13,7 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use crate::{Error, Result, records};
 
-const DIRECTORY: &str = "/persist/anima-drives";
+pub const DIRECTORY: &str = "/persist/anima-drives";
 const MAX_BYTES: u64 = 256 * 1024;
 /// Another timer holds the lock only while it writes one small file.
 const LOCK_LIMIT: Duration = Duration::from_secs(10);

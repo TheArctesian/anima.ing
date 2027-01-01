@@ -7,7 +7,7 @@ let
   };
 in pkgs.writeShellApplication {
   name = "anima-os-storage";
-  runtimeInputs = [ pkgs.coreutils pkgs.util-linux pkgs.btrfs-progs pkgs.smartmontools pkgs.docker-client ];
+  runtimeInputs = [ pkgs.coreutils pkgs.util-linux pkgs.btrfs-progs pkgs.smartmontools pkgs.docker-client pkgs.dosfstools pkgs.systemd ];
   text = ''
     exec ${binary}/bin/anima-os-storage "$@"
   '';

@@ -3,7 +3,7 @@ use crate::{
     update_window,
     workloads::{self, Strategy, Workload},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{fs, io, time::SystemTime};
 
 #[derive(Serialize)]
@@ -71,6 +71,9 @@ pub(super) async fn observe() -> Result<Observed, Error> {
     if source_capture::active()? {
         holds.push("source capture".into());
     }
+    if drive_is_replaced() {
+        holds.push("drive replacement".into());
+    }
     let workloads = workloads::running().await?;
     holds.extend(
         workloads
@@ -82,6 +85,25 @@ pub(super) async fn observe() -> Result<Observed, Error> {
         holds.push("legacy Podman workloads".into());
     }
     Ok(Observed { holds, workloads })
+}
+
+/// A restart stops the rebuild of a mirrored drive, and it can then begin again at zero. The other
+/// steps of a drive job hold the maintenance lock or go on after a restart (OS3-R42). A record
+/// that cannot be read holds nothing: the restart is safe for the files, only slow.
+fn drive_is_replaced() -> bool {
+    const RECORD: &str = "/persist/anima-drives/operation.json";
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Job {
+        kind: String,
+        phase: String,
+        ended_at: Option<String>,
+    }
+    matches!(
+        crate::read_receipt::<Job>(RECORD, 64 * 1024),
+        Ok(Some(job)) if job.ended_at.is_none() && job.kind == "replace" && job.phase == "joining"
+    )
 }
 
 /// One line for "waiting on <job>": the first few names and the count of the others.

@@ -1,12 +1,12 @@
 #![cfg(target_os = "linux")]
 
-mod arrival;
 mod btrfs;
 mod clock;
 mod command;
 mod drives;
 mod inventory;
 mod mounts;
+pub mod protection;
 mod records;
 mod saved;
 mod usage;

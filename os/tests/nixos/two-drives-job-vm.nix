@@ -1,0 +1,49 @@
+# Does the job of two-drive protection (OS3-R42) end well from every place where it can stop? The
+# computers start from a real loader and use the units of the product.
+{ pkgs, workspaceRoot }:
+let
+  storage = import ../../packages/storage-package.nix { inherit pkgs workspaceRoot; };
+  system = modules: (import (pkgs.path + "/nixos/lib/eval-config.nix") {
+    system = pkgs.stdenv.hostPlatform.system;
+    modules = [ (pkgs.path + "/nixos/modules/testing/test-instrumentation.nix") {
+      system.stateVersion = "26.05";
+      networking.hostName = "anima";
+      networking.useDHCP = false;
+      boot.loader.systemd-boot.enable = true;
+      boot.loader.efi.canTouchEfiVariables = false;
+      boot.initrd.systemd.enable = true;
+      boot.initrd.availableKernelModules = [ "virtio_pci" "virtio_blk" "virtio_console" ];
+      environment.systemPackages = [ storage pkgs.btrfs-progs pkgs.util-linux ];
+      documentation.enable = false;
+    } ] ++ modules;
+  }).config;
+  product = system [ ../../modules/start-drives.nix ../../modules/drives.nix ../../modules/updates.nix {
+    _module.args = { inherit workspaceRoot; };
+    services.anima-os-updates.automatic = false;
+  } ];
+  # An entry of a system from before the start rule, which the job must remove.
+  byLabel = system [ {
+    fileSystems = builtins.listToAttrs (map (name: {
+      name = if name == "root" then "/" else "/${name}";
+      value = { device = "/dev/disk/by-label/ANIMA_OS"; fsType = "btrfs"; options = [ "subvol=@${name}" "compress=zstd" ]; };
+    }) [ "root" "nix" "var" "persist" ]);
+  } ];
+  image = import ./image.nix {
+    inherit pkgs;
+    systemA = product.system.build.toplevel; systemB = byLabel.system.build.toplevel;
+    paramsA = product.boot.kernelParams; paramsB = byLabel.boot.kernelParams;
+    systemLabel = "ANIMA_OS"; bootLabel = "ANIMA_EFI";
+  };
+in pkgs.testers.runNixOSTest {
+  name = "anima-os-two-drives-job";
+  nodes = { };
+  # About 60 starts. Those on one of two drives wait a minute, and one plan must grow old.
+  globalTimeout = 14400;
+  testScript = ''
+    IMAGE = "${image}/anima.qcow2"
+    QEMU = "${pkgs.qemu_test}/bin/qemu-system-x86_64"
+    QEMU_IMG = "${pkgs.qemu_test}/bin/qemu-img"
+    FIRMWARE = "${pkgs.OVMF.firmware}"
+    VARIABLES = "${pkgs.OVMF.variables}"
+  '' + builtins.readFile ./two-drives-job/computer.py + builtins.readFile ./two-drives-job/check.py;
+}

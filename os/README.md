@@ -24,7 +24,7 @@ controller. Calamares passes the reviewed disk selection to the separate
 | --- | --- |
 | [`anima-osd`](../crates/anima-osd) | Local observations and diagnostic jobs over a Unix socket. |
 | [`anima-os-update`](../crates/anima-os-update) | Signed update verification, staging, activation and rollback. |
-| [`anima-os-storage`](../crates/anima-os-storage) | Mount recorded data filesystems by UUID at boot. Read drive health and what fills the system drive. |
+| [`anima-os-storage`](../crates/anima-os-storage) | Mount recorded data filesystems by UUID at boot. Read drive health and what fills the system drive. Root can turn on and repair protection with two system drives (`protect`, `replace`, `operation`). |
 | [`anima-os-folders`](../crates/anima-os-folders) | Keep folders with limits, access and restore points. |
 | [`anima-os-hardware`](../crates/anima-os-hardware) | The GPU hardware profiles: the set that the PCI devices need, and the check at each start. |
 | [`anima-os-maintenance`](../crates/anima-os-maintenance) | Shared maintenance leases, hosting pressure and admission reservations. |

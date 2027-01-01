@@ -86,3 +86,45 @@ fn a_member_that_went_away_while_mounted_is_missing_though_its_path_stays() {
         assert_eq!((last.role, last.health), (Role::Missing, Health::Missing));
     }
 }
+
+#[test]
+fn an_old_copy_that_came_back_is_unused_and_its_member_is_missing_by_name() {
+    let clean = Errors::default();
+    let disks = [disk("/dev/sda", "1", SYSTEM), disk("/dev/sdb", "2", SYSTEM)];
+    let mounted = [system(&[("/dev/sda2", clean), ("/dev/sdb2", clean)])];
+    let recorded = ["1", "2"].map(|serial| Recorded {
+        devid: 1,
+        model: Some("Model".into()),
+        serial: Some(serial.into()),
+        bytes: 1000,
+    });
+    let space = Space {
+        mirrored: true,
+        ..ALONE
+    };
+    let alone = Place {
+        standing: standing(Start::Alone("1".into())),
+        recorded: recorded.to_vec(),
+        ..place(&disks, &mounted, Some(space))
+    };
+    let reading = compose::reading(
+        disks.iter().map(|disk| (disk, good())).collect(),
+        &alone,
+        None,
+        now(),
+    );
+    let roles: Vec<_> = reading
+        .drives
+        .iter()
+        .map(|drive| (drive.role, drive.serial.as_deref()))
+        .collect();
+    assert_eq!(
+        roles,
+        [
+            (Role::System, Some("1")),
+            (Role::Unused, Some("2")),
+            (Role::Missing, Some("2"))
+        ]
+    );
+    assert_eq!(reading.protection.state, Cover::Degraded);
+}
