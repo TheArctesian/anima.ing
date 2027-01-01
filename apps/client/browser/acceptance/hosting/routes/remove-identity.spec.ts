@@ -4,8 +4,10 @@ import { onOperations } from '../../../gallery/steps';
 import { expect, test } from '../../../test-hub';
 
 async function removalFixture(page: Page, mismatch = true, failRead = false) {
-  const [web, redirect] = inventory.routes;
-  if (!web || !redirect) throw new Error('Two synthetic routes are required.');
+  const [web, second] = inventory.routes;
+  if (!web || !second) throw new Error('Two synthetic routes are required.');
+  // Both rows are in the list Hosts.
+  const other = { ...second, kind: 'WEB', port: 3000, redirectTo: null };
   const writes: string[] = [];
   let absent = false;
   let release!: () => void;
@@ -15,7 +17,7 @@ async function removalFixture(page: Page, mismatch = true, failRead = false) {
       return request.fulfill({ json: { errors: [{ message: 'Routes unavailable.', extensions: { code: 'UNAVAILABLE' } }] } });
     }
     return request.fulfill({ json: { data: {
-      applicationRoutes: absent ? [redirect] : [web, redirect],
+      applicationRoutes: absent ? [other] : [web, other],
       devices: { edges: [{ node: { id: web.deviceId, name: 'atlas' } }] },
     } } });
   });
@@ -23,9 +25,9 @@ async function removalFixture(page: Page, mismatch = true, failRead = false) {
     const { variables } = request.request().postDataJSON() as { variables: { id: string } };
     writes.push(variables.id);
     await waiting;
-    return request.fulfill({ json: { data: { removeApplicationRoute: mismatch && writes.length === 1 ? redirect.id : web.id } } });
+    return request.fulfill({ json: { data: { removeApplicationRoute: mismatch && writes.length === 1 ? other.id : web.id } } });
   });
-  return { web, redirect, writes, release, remove: () => { absent = true; } };
+  return { web, other, writes, release, remove: () => { absent = true; } };
 }
 
 for (const width of [320, 1280]) {
@@ -33,9 +35,9 @@ for (const width of [320, 1280]) {
   test.describe('Route receipt at ' + String(width), () => {
     test.use({ signedIn: true, reducedMotion: 'reduce', hasTouch: phone, viewport: { width, height: phone ? 640 : 844 } });
     test('H113: reject a different removal ID and verify the requested route on reread', async ({ page, watch }, info) => {
-      const { web, redirect, writes, release, remove } = await removalFixture(page);
+      const { web, other, writes, release, remove } = await removalFixture(page);
       const activate = (target: Locator) => phone ? target.tap() : target.press('Enter');
-      const row = (name: string) => page.getByRole('button').filter({ has: page.getByText(name, { exact: true }) });
+      const row = (name: string) => page.getByRole('button', { name, exact: true });
       const capture = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
       await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), phone ? 'dark' : 'light');
       await page.goto('/hosting/routes');
@@ -62,7 +64,7 @@ for (const width of [320, 1280]) {
       await expect(opener).toBeFocused();
       if (phone) await page.keyboard.press('Escape');
       await expect(row(web.name)).toBeVisible();
-      await expect(row(redirect.name)).toBeVisible();
+      await expect(row(other.name)).toBeVisible();
       await activate(refresh);
       if (phone) await activate(row(web.name));
       else await expect(row(web.name)).toHaveAttribute('aria-pressed', 'true');
@@ -83,7 +85,7 @@ for (const width of [320, 1280]) {
       await expect(verified).toBeFocused();
       await expect(verified).toBeInViewport({ ratio: 1 });
       await expect(row(web.name)).toHaveCount(0);
-      await expect(row(redirect.name)).toBeVisible();
+      await expect(row(other.name)).toBeVisible();
       await capture('verified');
       expect(writes).toEqual([web.id, web.id]);
       expect(watch.pageErrors).toEqual([]);
@@ -96,8 +98,8 @@ test.describe('Delayed removal', () => {
 
   for (const failRead of [false, true]) for (const destination of ['other route', 'search']) {
     test('H113: keep focus on ' + destination + ' while an earlier removal completes' + (failRead ? ' with a failed read' : ''), async ({ page, watch }, info) => {
-      const { web, redirect, writes, release, remove } = await removalFixture(page, false, failRead);
-      const row = (name: string) => page.getByRole('button').filter({ has: page.getByText(name, { exact: true }) });
+      const { web, other, writes, release, remove } = await removalFixture(page, false, failRead);
+      const row = (name: string) => page.getByRole('button', { name, exact: true });
       const opener = page.getByRole('region', { name: 'Remove', exact: true }).getByRole('button', { name: 'Remove route' });
       const modal = page.getByRole('dialog', { name: 'Remove ' + web.name + '?' });
       const search = page.getByRole('searchbox', { name: 'Find a route' });
@@ -109,11 +111,11 @@ test.describe('Delayed removal', () => {
         await expect.poll(() => writes).toEqual([web.id]);
         await page.keyboard.press('Escape');
         await expect(modal).toHaveCount(0);
-        await row(redirect.name).press('Enter');
+        await row(other.name).press('Enter');
         await expect(opener).toBeEnabled();
         await row(web.name).press('Enter');
         await expect(opener).toBeDisabled({ timeout: 2000 });
-        await row(redirect.name).press('Enter');
+        await row(other.name).press('Enter');
         if (destination === 'search') await search.fill('go.example');
       } finally {
         release();
@@ -122,20 +124,20 @@ test.describe('Delayed removal', () => {
         await expect(page.getByText(/Showing the last inventory/)).toBeVisible({ timeout: 2500 });
       } else await expect(page.getByRole('status').filter({ hasText: 'still lists ' + web.name })).toBeVisible();
       await page.screenshot({ path: info.outputPath('retained.png'), animations: 'disabled', scale: 'css' });
-      await expect(row(redirect.name)).toHaveAttribute('aria-pressed', 'true');
-      await expect(destination === 'search' ? search : row(redirect.name)).toBeFocused();
+      await expect(row(other.name)).toHaveAttribute('aria-pressed', 'true');
+      await expect(destination === 'search' ? search : row(other.name)).toBeFocused();
       if (destination === 'search') await expect(search).toHaveValue('go.example');
       if (failRead) {
         if (destination === 'other route') {
           await row(web.name).press('Enter');
           await expect(opener).toBeDisabled();
-          await row(redirect.name).press('Enter');
+          await row(other.name).press('Enter');
         }
         remove();
         await page.getByRole('button', { name: 'Refresh', exact: true }).press('Enter');
         await expect(page.getByText(/Showing the last inventory/)).toHaveCount(0);
         await expect(page.getByRole('status').filter({ hasText: 'Removed the route for ' + web.name })).toBeVisible();
-        await expect(row(redirect.name)).toHaveAttribute('aria-pressed', 'true');
+        await expect(row(other.name)).toHaveAttribute('aria-pressed', 'true');
         if (destination === 'search') await expect(search).toHaveValue('go.example');
       }
       expect(writes).toEqual([web.id]);

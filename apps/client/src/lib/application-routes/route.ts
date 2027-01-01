@@ -11,7 +11,6 @@ export interface Status {
 }
 
 export type RouteFilter = 'ALL' | 'NEEDS_YOU' | 'PROVEN' | 'PUBLIC' | 'PRIVATE';
-export type RouteView = 'routes' | 'redirects' | 'certificates';
 
 const CERTIFICATE_GROUPS: readonly { tone: Tone; label: string }[] = [
   { tone: 'down', label: 'Expired' },

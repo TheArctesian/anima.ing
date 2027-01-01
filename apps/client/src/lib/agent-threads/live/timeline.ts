@@ -1,7 +1,7 @@
 /** A runner-driven thread folded into a timeline (TH14, THR-014, THR-030); the time of each update is a parameter. */
 
 import { cellOf, readExec, waited } from '../codex/exec';
-import type { Entry, Program, Thread, ToolCall, ToolKind } from '../thread';
+import type { Entry, Thread, ToolCall, ToolKind } from '../thread';
 import type { Ask, RunRow, Said, Update } from './run';
 
 export const OUTPUT_CHARS = 20_000;
@@ -170,16 +170,6 @@ export function liveParts(entries: readonly LiveEntry[]): readonly LivePart[] {
   }
   if (run.length > 0) out.push({ kind: 'tools', tools: run });
   return out;
-}
-
-/** The time the runner gives a program for its first answer before it ends it (TH97); the same as the runner. */
-export const FIRST_ANSWER_MINUTES = 10;
-
-export function waitingWords(program: Program, started: Date, now: Date): string {
-  const seconds = Math.max(0, Math.floor((now.getTime() - started.getTime()) / 1000));
-  const waited = seconds < 60 ? `${String(seconds)} s` : `${String(Math.floor(seconds / 60))} min ${String(seconds % 60)} s`;
-  const first = { claude_code: 'Claude Code reads its sign-in first', codex: 'Codex loads its plugins first', grok: 'Grok initializes its session first', copilot: 'GitHub Copilot reads its sign-in first', opencode: 'OpenCode reads its sign-in first' }[program];
-  return `Waiting for the first answer of the program: ${waited}. ${first}; on a busy computer this can take minutes. The runner ends it after ${String(FIRST_ANSWER_MINUTES)} minutes with no answer.`;
 }
 
 export interface SentPrompt {

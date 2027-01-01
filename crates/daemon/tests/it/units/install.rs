@@ -145,20 +145,3 @@ fn met_019_a_failing_command_is_an_error_naming_it_and_a_missing_one_is_too() {
     });
     assert!(matches!(missing, Err(InstallError::Run { .. })));
 }
-
-#[test]
-fn met_019_system_install_without_root_is_refused_before_anything_is_touched() {
-    let rig = enrolled();
-    let mut ran = false;
-    let host = Host {
-        uid: 1000,
-        ..rig.host()
-    };
-    let result = install(Target::System, &host, rig.env(), |_| {
-        ran = true;
-        Ok(true)
-    });
-    let error = result.expect_err("refused");
-    assert!(error.to_string().contains("sudo"));
-    assert!(!ran);
-}

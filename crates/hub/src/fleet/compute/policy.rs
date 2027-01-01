@@ -1,10 +1,9 @@
 //! The device policy of a compute node (CMP-002, CAP-010 to CAP-013): its limits, whether it
-//! takes model work now and the drain when it stops. The switch "takes work" is the one of the
+//! takes model work now. The switch "takes work" is the one of the
 //! work route (USE-004, OD-C8, R-165); this domain reads it and adds no second switch.
 //!
-//! Pure: `rules`, `verdict`, `drain`. I/O: `store`, and the join of [`statuses`].
+//! Pure: `rules`, `verdict`. I/O: `store`, and the join of [`statuses`].
 
-mod drain;
 mod rules;
 mod standing;
 mod store;
@@ -16,7 +15,6 @@ use chrono::{DateTime, Utc};
 use daemon_core::wire::Switch;
 use sqlx::{PgConnection, PgPool};
 
-pub use drain::{DRAIN_LIMIT, Drain};
 pub use rules::{
     DEFAULT_DISK_SHARE, DEFAULT_MEMORY_SHARE, DevicePolicy, PolicyError, QuietHours, quiet_hours,
 };

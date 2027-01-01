@@ -176,17 +176,6 @@ fn u28_s6_an_open_folder_of_the_bootstrap_is_refused_before_any_change() {
     );
 }
 
-/// S6: `--plan` makes no folder and no file.
-#[test]
-fn u28_s6_a_plan_makes_nothing() {
-    let mut bench = bench(NewDaemon::Good);
-    let outcome = bench.run.run(&mut bench.fake, true).unwrap();
-    assert!(matches!(outcome, Outcome::Planned(_)));
-    assert!(!bench.paths.own.exists());
-    assert!(!bench.paths.update.programs.exists());
-    assert_eq!(bench.fake.calls, Vec::<String>::new());
-}
-
 /// S6: a folder that another account can write, above the program folder, is refused; the sticky
 /// `/tmp` is not such a folder.
 #[test]

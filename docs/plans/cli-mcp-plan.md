@@ -729,9 +729,9 @@ that a person made, so an API key cannot do it (D-23). For the same reason `anim
 `anima_cloud_servers_create`, `anima_cloud_servers_order` and `anima_cloud_servers_retry`. The first and the third only read. The plan
 gives the names, the price of each and the total; the tool tells the agent to get a yes for that total before the order.
 
-`anima domain list`, `anima domain records`, `anima domain account list` and `anima domain change create|replace|remove|show`
+`anima domain list`, `anima domain records`, `anima domain account list` and `anima domain change create|replace|remove|list|show`
 (HOST-076, tasks H354 and H357 of [hosted-applications-plan.md](hosted-applications-plan.md)) have the tools `anima_dns_domains`,
-`anima_dns_records`, `anima_dns_accounts`, `anima_dns_change_prepare` and `anima_dns_change` in the tool set `web`. An API key needs
+`anima_dns_records`, `anima_dns_accounts`, `anima_dns_change_prepare`, `anima_dns_changes` and `anima_dns_change` in the tool set `web`. An API key needs
 the permission `DNS`. `anima domain account connect` and `disconnect` have no tool: a token never passes through one (MCP-004), and
 an API key cannot do it (D-23). `anima domain change approve` has none: it changes live DNS, which is a decision of a person
 (MCP-005). The command asks at a terminal, and `--yes` does not answer it. The hub then asks for a new code of the

@@ -11318,3 +11318,16 @@ text, so that this branch can go to dev?" The answer: "yes".
   proposed files are deleted.
 - It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
 - It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.
+## R-1009 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
+
+Operator, 2027-01-01, first-hand in the session that records it. The session had checked the release and found that the variable
+`ANIMA_PUBLIC_CLI` starts three jobs together: the files of `anima` alone, which the one-line install of HM-T70 needs, the Homebrew formula,
+whose environment does not exist, and the crate, which cannot be packaged and waits by R-436. The question: "Want me to make the fix in
+step 1 and push it on its own branch for the train to merge into `dev`, leaving `ANIMA_PUBLIC_CLI` off?" Step 1 was: "give Homebrew and
+crates.io their own switches, both off". The operator answered: "Make the fix".
+
+It decides: `ANIMA_PUBLIC_CLI` lets a release publish only the files. The formula also needs `ANIMA_PUBLIC_HOMEBREW`, and the crate also
+needs `ANIMA_PUBLIC_CRATE`. Both new variables stay unset. This amends R-436 in one point: what keeps the crate off is now
+`ANIMA_PUBLIC_CRATE`. The rest of R-436 stays: nothing is published to crates.io now.
+
+It does not decide: to set `ANIMA_PUBLIC_CLI`, a release, the key of the tap, or a date for Homebrew or the crate.

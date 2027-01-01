@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import ActionLink from './ActionLink.svelte';
+  import ActionLink from '$lib/forms/ActionLink.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import AccountRow from './accounts/AccountRow.svelte';
   import { type ComponentProps, untrack } from 'svelte';

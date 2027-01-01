@@ -7748,6 +7748,8 @@ type Query {
   dnsDomains(account: ID!): [DnsDomain!]!
   """Each record of a domain now, with whether Anima made it. The hub asks the provider."""
   dnsRecords(account: ID!, domain: ID!): [DnsRecord!]!
+  """The changes that wait for the approval of a person, the first proposal first."""
+  dnsChanges: [DnsChange!]!
   """One proposed change with its state."""
   dnsChange(id: ID!): DnsChange!
   """The providers that an account can be connected at, with the form of each."""
@@ -9693,6 +9695,8 @@ type DnsChange {
   state: DnsChangeState!
   """Why the change failed or is not known."""
   fault: String
+  """False when a program proposed it: an API key or a declared agent."""
+  byPerson: Boolean!
   """No approval is possible after this time."""
   expiresAt: DateTime!
 }

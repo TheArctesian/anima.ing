@@ -91,6 +91,10 @@ fn b2_a_run_after_a_cut_run_only_rolls_back_with_no_release() {
     let away = folder.with_extension("away");
     std::fs::rename(&folder, &away).unwrap();
     let starts = bench.fake.starts;
+    assert_eq!(
+        bench.run.run(&mut bench.fake, true).unwrap(),
+        Outcome::Planned(Action::RollBackFirst)
+    );
     let outcome = bench.run.run(&mut bench.fake, false).unwrap();
     assert_eq!(outcome, Outcome::CutRunRolledBack);
     assert_eq!(bench.fake.running.as_deref(), Some(LEGACY));
@@ -107,6 +111,13 @@ fn b2_a_run_after_a_cut_run_only_rolls_back_with_no_release() {
         bench.run.run(&mut bench.fake, false).unwrap(),
         Outcome::Kept { .. }
     ));
+    let stops = bench
+        .fake
+        .calls
+        .iter()
+        .filter(|call| call.starts_with("disable --now"))
+        .count();
+    assert_eq!(stops, 1, "one rollback, then one new install");
 }
 
 /// B2: only a run that begins fetches a release; the rollback of a cut run fetches nothing.

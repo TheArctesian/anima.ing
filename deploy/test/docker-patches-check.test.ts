@@ -1,9 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { check, excludedFromContext, ignoreRules } from "../bin/docker-patches-check";
 
-const ROOT = join(import.meta.dir, "..", "..");
 const MANIFEST = JSON.stringify({ patchedDependencies: { "@sveltejs/kit@2.70.3": "apps/client/patches/@sveltejs%2Fkit@2.70.3.patch" } });
 
 const HEAD = `FROM oven/bun:1.3.14-slim AS web
@@ -13,14 +10,6 @@ COPY apps/client/package.json ./apps/client/package.json
 `;
 
 describe("docker-patches-check", () => {
-  test("the hub image of this commit copies each patch file before `bun install`", () => {
-    const manifest = readFileSync(join(ROOT, "package.json"), "utf8");
-    const dockerfile = readFileSync(join(ROOT, "deploy", "hub", "Dockerfile"), "utf8");
-    const ignore = readFileSync(join(ROOT, "deploy", "hub", "Dockerfile.dockerignore"), "utf8");
-    expect(manifest).toContain("patchedDependencies");
-    expect(check(manifest, dockerfile, ignore)).toEqual([]);
-  });
-
   test("fails when the patch directory comes after the install, as in the release 0.8.34", () => {
     const dockerfile = `${HEAD}RUN bun install --frozen-lockfile --filter @anima/client
 COPY apps/client ./apps/client

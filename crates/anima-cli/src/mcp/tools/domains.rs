@@ -55,7 +55,7 @@ const CONNECTION: &str = "The opaque request ID and expiry, same-origin browser 
      A confirmed manual zone remains PENDING_DNS_PROOF.";
 
 impl DomainTool {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Connect,
         Self::Zones,
         Self::Status,
@@ -66,6 +66,7 @@ impl DomainTool {
         Self::Dns(DnsTool::Domains),
         Self::Dns(DnsTool::Records),
         Self::Dns(DnsTool::Prepare),
+        Self::Dns(DnsTool::Changes),
         Self::Dns(DnsTool::Change),
     ];
 
