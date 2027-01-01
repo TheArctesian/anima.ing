@@ -1,4 +1,5 @@
-//! The files of one Linux reading: seven `/proc` files and the power supplies (MET-002, MET-032).
+//! The files of one Linux reading: six `/proc` files, the mount table and the power supplies
+//! (MET-002, MET-027, MET-032).
 
 use std::path::Path;
 use std::time::Duration;
@@ -6,6 +7,7 @@ use std::time::Duration;
 use daemon_core::readings::{
     Battery,
     batteries::{self, POWER_SUPPLY, SUPPLY_FILES},
+    mounts::ReadOnly,
 };
 
 use crate::readers::command::blocking::{self, Busy};
@@ -24,18 +26,18 @@ pub(super) struct Roots<'a> {
 /// The files of one reading, as bytes; a file that cannot be read is `None`.
 #[derive(Default)]
 pub(super) struct Files {
-    pub proc: [Option<Vec<u8>>; 7],
+    pub proc: [Option<Vec<u8>>; 6],
+    pub read_only: ReadOnly,
     pub batteries: Option<Vec<Battery>>,
 }
 
-pub(super) const PROC_FILES: [&str; 7] = [
+pub(super) const PROC_FILES: [&str; 6] = [
     "stat",
     "meminfo",
     "net/dev",
     "uptime",
     "loadavg",
     "diskstats",
-    "mounts",
 ];
 
 /// One blocking job; late means that all files are unknown (see [`blocking::within`]).
@@ -52,7 +54,24 @@ pub(super) async fn now() -> Files {
 pub(super) fn read(roots: &Roots<'_>) -> Files {
     Files {
         proc: PROC_FILES.map(|name| std::fs::read(roots.proc.join(name)).ok()),
+        read_only: read_only(roots.proc),
         batteries: battery_list(roots.power_supply),
+    }
+}
+
+/// The mount table of process 1 is the computer's. The daemon's own shows each disk as read-only,
+/// because its unit has `ProtectSystem=strict`; it is read only when process 1 is hidden
+/// (`ProtectProc=invisible` in the system unit).
+fn read_only(proc: &Path) -> ReadOnly {
+    if let Ok(table) = std::fs::read(proc.join("1/mounts")) {
+        return ReadOnly::linux(&table);
+    }
+    match std::fs::read(proc.join("self/mountinfo")) {
+        Ok(table) => ReadOnly::linux_file_systems(&table),
+        Err(error) => {
+            tracing::debug!(%error, "no mount table was read");
+            ReadOnly::default()
+        }
     }
 }
 

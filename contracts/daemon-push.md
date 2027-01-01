@@ -330,8 +330,8 @@ Request:
     and `ip -4 -o addr show`. macOS: `/sbin/ifconfig`, `/sbin/route -n get default` and
     `/usr/sbin/networksetup -listallhardwareports`. Each command has a limit of 2 seconds. Windows sends none yet.
   - *When.* The daemon reads them at start and each minute. It sends the whole list in its first batch after
-    start and again when the list that it reads changes, and with each next batch until one is accepted, except
-    after `MALFORMED`: then it waits for the next change. Absent means "unchanged". A read that fails sends
+    start, again when the list that it reads changes and again when 24 hours have passed since it last sent it, and
+    with each next batch until one is accepted, except after `MALFORMED`: then it waits for the next of these. Absent means "unchanged". A read that fails sends
     nothing; `[]` means that the computer has no interface to report now.
   - `kind`: `wired` (an Ethernet card on a bus: Linux type 1 with a `device` and no `bridge`; macOS a hardware
     port other than Wi-Fi that is not a bridge), `wireless` (Linux `wireless` or `phy80211`; macOS the port
