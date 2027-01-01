@@ -121,6 +121,7 @@ fn drive_job() -> Option<DriveJob> {
 }
 
 /// Whether no system may be staged or removed now, because a system drive is being added.
+#[must_use]
 pub fn drive_job_holds_systems() -> bool {
     drive_job().is_some_and(|job| job.holds_systems())
 }
