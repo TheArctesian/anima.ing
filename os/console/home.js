@@ -65,10 +65,10 @@ window.AnimaHome = (() => {
   }
 
   /** Every need as one row: what is wrong, what to do, one link. Each fact comes from one read only. */
-  function wanted(home, {state, admission, updateReady, driveCheck}) {
+  function wanted(home, {state, admission, updateReady, driveCheck, driveNeed}) {
     const told = driveCheck ? ['drive-replace', 'drive-watch'] : [];
     const items = (home?.needsYou?.value?.items ?? []).filter(entry => !live.has(entry.id) && !told.includes(entry.id)).map(described);
-    const drives = (driveCheck?.needs ?? []).map(({title, detail, severity}) => ({title, severity, row: pageLink('Storage', title, detail)}));
+    const drives = [driveNeed ?? [], driveCheck?.needs ?? []].flat().map(({title, detail, severity}) => ({title, severity, row: pageLink('Storage', title, detail)}));
     const rank = entry => ['problem', 'warning', 'info'].indexOf(entry.severity);
     const serious = [...drives, ...items].sort((a, b) => rank(a) - rank(b));
     const copies = items.some(entry => entry.id.startsWith('backup-')) ? ['backup', 'backup-test', 'backup-cleanup'] : [];

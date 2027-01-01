@@ -76,7 +76,8 @@ window.AnimaDrives = (() => {
     };
   }
 
-  function create({call, supports, size, changed}) {
+  /** live: what is known now about the second copy, when the reading can be older. */
+  function create({call, supports, size, changed, live = () => undefined}) {
     const drives = AnimaReading.create({call, op: 'drives', accept: shape('drives'), keepOnFailure: true, changed});
     const usage = AnimaReading.create({call, op: 'usage', accept: shape('kinds'), keepOnFailure: true, changed});
 
@@ -134,10 +135,13 @@ window.AnimaDrives = (() => {
 
     /** What a failed drive costs. Without a reading it never says that the data is safe. */
     function risk() {
-      const cover = absent() ? undefined : drives.value.report.protection?.state;
+      const cover = live() ?? (absent() ? undefined : drives.value.report.protection?.state);
       if (cover === 'protected') return ['good', 'One system drive may fail', 'Anima OS and app data are on two drives. Data drives are separate: if one fails, what is on it is lost.'];
       if (cover === 'degraded') return ['down', 'A drive is missing', 'Your data is on the drive that is left. If that one fails too, you lose it.'];
       if (cover === 'converting') return ['warning', 'You can still lose data', 'The second copy is not finished. Until then, a failed drive can lose what is on it.'];
+      if (cover === 'refilling') return ['warning', 'You can still lose data', 'The repair is not finished. Until then, your data is on one drive only.'];
+      if (cover === 'comparing') return ['quiet', 'Both drives are being compared', 'Anima OS and app data are on two drives. Data drives are separate: if one fails, what is on it is lost.'];
+      if (cover === 'differ') return ['warning', 'The two drives are not equal', 'If a drive fails now, you can lose some files. Keep another copy of anything you need.'];
       if (cover === 'none') return ['warning', 'A failed drive loses what is on it', 'No drive holds a copy of another. Keep another copy of anything you need.'];
       return ['warning', 'Expect a failed drive to lose what is on it', 'Anima OS cannot confirm a second copy of your data. Keep another copy of anything you need.'];
     }
@@ -147,8 +151,9 @@ window.AnimaDrives = (() => {
       return html`<div class="line" data-drive-risk><span class="dot tone-${tone}" aria-hidden="true"></span><div><strong>${title}</strong><small>${detail}</small></div></div>`;
     }
 
-    /** The one count of drive health; Home and Drives both speak from it. Undefined without a report. */
-    function check() {
+    /** The one count of drive health; Home and Drives both speak from it. Undefined without a report.
+     * told: the missing system drive already has a need of its own. */
+    function check({told = false} = {}) {
       if (absent()) return undefined;
       const {report} = drives.value;
       const age = ageOf(drives);
@@ -156,7 +161,7 @@ window.AnimaDrives = (() => {
       const total = found.length;
       const some = count => total === 1 ? 'The drive' : `${count} of ${total} drives`;
       const needs = troubles.flatMap(([state, severity, one, many]) => {
-        const hit = found.filter(each => each.state === state);
+        const hit = found.filter(each => each.state === state && !(told && state === 'missing' && each.entry.ofSystem));
         if (!hit.length) return [];
         const detail = hit.length === 1 ? `${hit[0].entry.model || 'Unnamed drive'} · ${why(hit[0])}` : 'See what was found on each';
         return [{id: `drive-${state}`, severity, title: `${some(hit.length)} ${hit.length === 1 ? one : many}`, detail}];
@@ -209,6 +214,9 @@ window.AnimaDrives = (() => {
       refresh, list, warning, check, bar, shares,
       verdict: () => absent() ? '' : html`<p data-drive-verdict>${verdict()}</p>`,
       clear() { drives.clear(); usage.clear(); },
+      get report() { return drives.value?.report; },
+      /** How old the reading is, when that is too old to speak of now. */
+      get old() { const age = drives.value?.report ? ageOf(drives) : {}; return age.state === 'stale' ? ago(age.seconds) : age.state === 'unknown' ? 'at an unknown time' : ''; },
       get listed() { return !absent(); },
       get loading() { return drives.loading || usage.loading; },
     };

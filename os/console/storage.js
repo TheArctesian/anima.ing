@@ -1,7 +1,8 @@
 window.AnimaStorage = {
-  create({call, supports, redraw, size}) {
+  create({call, supports, redraw, size, dialog, unlocked, shows}) {
     const {action, html, pageHeader, pageLink, reading, row, section} = AnimaParts;
-    const drives = AnimaDrives.create({call, supports, size, changed: redraw});
+    const drives = AnimaDrives.create({call, supports, size, changed: redraw, live: () => twoDrives.cover()});
+    const twoDrives = AnimaTwoDrives.create({call, supports, dialog, unlocked, shows, size, drives, changed: redraw});
     const volumes = AnimaReading.create({
       call, op: 'data-volumes', notifyStart: true, changed: redraw,
       accept(value) {
@@ -56,7 +57,7 @@ window.AnimaStorage = {
     function render(state) {
       const again = action({label: 'Refresh', action: 'storage-refresh', busy: volumes.loading || drives.loading, glyph: 'renew', ariaLabel: 'Refresh drives and volumes'});
       return html`<div class="page-top"><div>${pageHeader({title: 'Drives', detail: line(state?.storage)})}</div>${again}</div>
-        <div class="home-grid"><div class="home-main">${
+        <div class="home-grid"><div class="home-main">${twoDrives.render()}${
         section({title: 'What fills the system drive', children: html`<div class="card">${system(state?.storage)}${drives.shares()}</div>`})}${
         drives.list()}${dataVolumes()}${devices(state)}</div>
         <div class="home-side">${section({title: 'If a drive fails', children: html`<div class="card">${drives.warning()}</div>`})}${
@@ -67,11 +68,19 @@ window.AnimaStorage = {
       html`<p class="free">${line(state?.storage)}</p>`}${drives.bar(state?.storage)}${drives.verdict()}${drives.warning()}${
       pageLink('Storage', 'See drives', '')}</div>`});
 
+    /** Home tells the missing system drive once, as the need of the two-drive protection. */
+    const driveCheck = () => drives.check({told: Boolean(twoDrives.need())});
+    /** The work is read after the drives, because it says what the kept reading does not know yet. */
+    async function readDrives() {
+      await drives.refresh();
+      if (unlocked()) await twoDrives.refresh();
+    }
+
     return {
-      render, summary, driveCheck: drives.check, readDrives: drives.refresh,
-      settled: async () => { if (drives.loading) await drives.refresh(); },
-      clear() { volumes.clear(); drives.clear(); },
-      refresh: () => Promise.all([volumes.refresh(), drives.refresh()]),
+      render, summary, driveCheck, driveNeed: twoDrives.need, readDrives, handle: twoDrives.handle, submit: twoDrives.submit,
+      settled: async () => { if (drives.loading) await readDrives(); },
+      clear() { volumes.clear(); drives.clear(); twoDrives.clear(); },
+      refresh: () => Promise.all([volumes.refresh(), readDrives()]),
     };
   },
 };

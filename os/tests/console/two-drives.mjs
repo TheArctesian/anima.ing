@@ -1,0 +1,269 @@
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {keyboard} from './backups.mjs';
+import {FITS} from './looks.mjs';
+
+/** Two-drive protection on Drives and on Home: each state, the way to an erase, and each refusal. */
+const DESKTOP = {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false};
+const PHONE = {width: 390, height: 844, deviceScaleFactor: 1, mobile: false};
+const part = `document.querySelector('[data-two-drives]')`;
+const said = `(${part}?.innerText ?? '')`;
+const dialog = `(document.querySelector('.dialog')?.innerText ?? '')`;
+const closed = `document.querySelector('.overlay').hidden`;
+const spoken = `document.querySelector('[data-home-status]').textContent`;
+const needs = `document.querySelector('[data-needs]').innerText`;
+const calls = op => `fixture.twoDrives.calls.filter(call => call.op === '${op}')`;
+const buttons = `JSON.stringify([...${part}.querySelectorAll('button')].map(button => button.innerText.trim()))`;
+/** Words of the trade that the page does not use. */
+const JARGON = /\b(raid|mirror|btrfs|degraded|scrub|balance|volume|uuid|boot|partition)\b/i;
+
+/** state, its dot, what the page says, and its buttons. */
+const STATES = {
+  single: ['quiet', ['Off. No second drive is connected', 'at least 32 GiB'], ['Look for drives']],
+  off: ['quiet', ['Off. The other drive cannot be used', 'Small stick'], ['Look for drives', 'See why']],
+  ready: ['quiet', ['Off. Ready to turn on', 'WD Red SA500 · Serial WD-22A0F81C9E3'], ['Turn on protection']],
+  working: ['warning', ['Your files are not protected yet', 'Step 4 of 7: Copying your files, 38%'], []],
+  protected: ['good', ['Protected', 'Serial S5Y1NJ0R4417A and WD Red SA500'], []],
+  alone: ['down', ['The server runs on one drive', 'Missing: WD Red SA500 · Serial WD-22A0F81C9E3'], ['Replace the drive', 'Look again']],
+  returned: ['down', ['A drive came back with old data', 'its copy is old and is not used'], ['Add it back', 'Use another drive']],
+  repairing: ['warning', ['Repairing. Your files are not protected yet', 'Step 3 of 7: Adding the new drive, 62%'], []],
+  comparing: ['quiet', ['Comparing both drives', '12%', 'Your files are on both drives.'], []],
+  differ: ['warning', ['The two drives are not equal'], ['Compare again']],
+  unfinished: ['warning', ['Your files are not protected yet', 'not complete'], ['Try again']],
+  unknown: ['warning', ['The state of the drives is not known', 'Do not count on a second copy.'], ['Look again']],
+  failed: ['down', ['Two-drive protection did not finish', 'Free some space, then try again.'], ['Try again']],
+  lost: ['down', ['The repair did not finish', 'The new drive stopped working.', 'Missing: WD Red SA500'], ['Choose a drive']],
+};
+/** What Home says: the need and its words, or nothing. */
+const NEEDS = {
+  alone: 'Replace WD Red SA500 · Serial WD-22A0F81C9E3', returned: 'came back with old data', repairing: 'The server is not protected yet',
+  differ: 'The two drives are not equal', failed: 'Two-drive protection needs you', lost: 'The server runs on one drive', unfinished: 'The second copy is not complete',
+};
+
+export async function checkTwoDrives(tools) {
+  const {js, click, cmd} = tools;
+  await cmd('Emulation.setDeviceMetricsOverride', DESKTOP);
+  await checkCodes(tools);
+  await checkStates(tools);
+  await checkHome(tools);
+  await checkTurnOn(tools);
+  await checkReplace(tools);
+  await checkRefusals(tools);
+  await checkWork(tools);
+  await checkLateReading(tools);
+  await js('delete fixture.twoDrives; delete fixture.drives; fixture.quietServer()');
+  await click('nav [data-page=Overview]');
+}
+
+async function visit({js, click, until}, scene, code = '') {
+  await js(`fixture.useTwoDrives('${scene}'); ${code}`);
+  await click('nav [data-page=Overview]');
+  await click('nav [data-page=Storage]');
+  await until('fixture.pending === 0');
+}
+const quiet = ({until}) => until('fixture.pending === 0');
+
+const source = path => readFileSync(resolve(import.meta.dir, '../../../crates', path), 'utf8');
+const found = (code, pattern) => [...code.matchAll(pattern)].map(([, name]) => name);
+
+/** A code of the programs without words on the page fails here. */
+async function checkCodes({js}) {
+  const program = name => source(`anima-os-storage/src/protection/${name}`);
+  const files = ['plan.rs', 'plan/fitness.rs', 'plan/apply.rs', 'entries.rs', 'job.rs', 'refusal.rs'].map(program).join('\n');
+  const session = source('anima-os-session/src/linux/storage/protection.rs');
+  const refusals = [...found(files, /Refusal::new\(\s*"([a-z-]+)"/g), ...found(files, /\("([a-z-]+)", [a-z*]+, 4\)/g),
+    ...found(session, /coded\(\s*"([a-z-]+)"/g), ...found(session.match(/fn refused[^]*?\n}/)[0], /=> "([a-z-]+)",/g)];
+  const failures = [...found(program('job/failure.rs'), /Refusal::new\(\s*"([a-z-]+)"/g), ...found(program('job/failure.rs'), /code: "([a-z-]+)"/g)];
+  const kebab = name => name.replace(/(?!^)([A-Z])/g, '-$1').toLowerCase();
+  const variants = (code, name) => found(code.match(new RegExp(`enum ${name} \\{([^}]+)\\}`))[1], /^ {4}([A-Z]\w+),/gm).map(kebab);
+  const sources = {refusals, failures, warnings: found(program('plan.rs'), /found\.push\("([a-z-]+)"\)/g),
+    holds: variants(program('plan.rs'), 'Holds'), phases: variants(program('record.rs'), 'Phase')};
+  // So that a change of the form of the sources cannot empty a list without notice.
+  const least = {refusals: 24, failures: 15, warnings: 6, holds: 4, phases: 8};
+  for (const [list, codes] of Object.entries(sources)) {
+    const unique = [...new Set(codes)];
+    if (unique.length < least[list]) throw Error(`Only ${unique.length} ${list} were found in the sources: ${unique.join(', ')}`);
+    const own = await js(`Object.keys(AnimaDriveWords.codes.${list})`);
+    const silent = unique.filter(code => !own.includes(code));
+    if (silent.length) throw Error(`The page has no words for the ${list} ${silent.join(', ')}`);
+    const idle = own.filter(code => !unique.includes(code));
+    if (idle.length) throw Error(`The page has words for ${list} that no program gives: ${idle.join(', ')}`);
+  }
+  const words = await js('JSON.stringify(AnimaDriveWords.codes)');
+  if (JARGON.test(words.replace(/"[a-z-]+":/g, ''))) throw Error(`Words of the trade: ${words.match(JARGON)[0]}`);
+}
+
+async function checkStates(tools) {
+  const {js, assert, cmd, shot} = tools;
+  for (const [scene, [tone, lines, actions]] of Object.entries(STATES)) {
+    await visit(tools, scene);
+    await assert(`${lines.map(line => `${said}.includes(${JSON.stringify(line)})`).join(' && ')} && !!${part}.querySelector('.dot.tone-${tone}')`, `${scene}: the page says what is the case`);
+    await assert(`${buttons} === ${JSON.stringify(JSON.stringify(actions))}`, `${scene}: the buttons fit the state`);
+    await assert(`${said}.includes('This is not a backup: a file that you delete is deleted on both drives. The space is that of the smaller drive.')`, `${scene}: the limits are told`);
+    if (await js(`${JARGON}.test(${said} + document.querySelector('[data-drive-risk]').innerText)`)) throw Error(`${scene}: a word of the trade is on the page`);
+    await assert(`['data-drive-list', 'data-data-volumes', 'data-drive-risk'].every(name => document.querySelector('main [' + name + ']')) && !!document.querySelector('main [data-action=storage-refresh]') && !!document.querySelector('main [data-page=Updates]')`, `${scene}: every earlier part stays`);
+    for (const [name, size] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+      await cmd('Emulation.setDeviceMetricsOverride', size);
+      await assert(FITS, `${scene} fits ${name}`);
+      await shot(`two-drives-${scene}-${name}`);
+    }
+    await cmd('Emulation.setDeviceMetricsOverride', DESKTOP);
+  }
+  await visit(tools, 'single', `fixture.drives.drives[0].health = 'good'; fixture.drives.protection = {state: 'protected', canLose: 1}; fixture.drives.age = {state: 'stale', seconds: 50400}`);
+  await assert(`${said}.includes('Protected when it was last checked, 14 hours ago') && !${part}.querySelector('.tone-good')`, 'An old reading is not called protection of now');
+}
+
+async function checkHome(tools) {
+  const {js, click, assert, cmd, shot} = tools;
+  for (const scene of Object.keys(STATES)) {
+    await js(`fixture.useTwoDrives('${scene}')`);
+    await click('nav [data-page=Storage]');
+    await click('nav [data-page=Overview]');
+    await quiet(tools);
+    if (NEEDS[scene]) await assert(`${needs}.includes(${JSON.stringify(NEEDS[scene])}) && !${needs}.includes('is not connected')`, `${scene}: Home tells it once`);
+    else await assert(`!/drive|protect/i.test(${needs})`, `${scene}: Home stays calm`);
+    if (!['alone', 'repairing'].includes(scene)) continue;
+    for (const [name, size] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+      await cmd('Emulation.setDeviceMetricsOverride', size);
+      await assert(FITS, `Home with ${scene} fits ${name}`);
+      await shot(`two-drives-home-${scene}-${name}`);
+    }
+    await cmd('Emulation.setDeviceMetricsOverride', DESKTOP);
+  }
+  await js(`fixture.useTwoDrives('alone')`);
+  await click('main [data-action=home-refresh]');
+  await assert(`document.querySelector('main h1').textContent.includes('The server runs on one drive.')`, 'The headline of Home is the one drive');
+  await click('main [data-needs] [data-page=Storage]');
+  await assert(`${part}?.dataset.twoDrives === 'alone'`, 'One button of Home opens the page');
+}
+
+const type = (js, text) => js(`{ const field = document.querySelector('#two-drives-form [name=last]'); field.value = ${JSON.stringify(text)}; field.form.requestSubmit(); }`);
+
+async function picture({cmd, assert, shot}, name) {
+  for (const [form, size] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+    await cmd('Emulation.setDeviceMetricsOverride', size);
+    await assert(FITS, `${name} fits ${form}`);
+    await shot(`two-drives-${name}-${form}`);
+  }
+  await cmd('Emulation.setDeviceMetricsOverride', DESKTOP);
+}
+
+async function checkTurnOn(tools) {
+  const {js, click, assert, shot} = tools;
+  await visit(tools, 'ready', `fixture.drives.drives.push({...fixture.drives.drives[1], id: '99aa99aa99aa99aa', model: 'Backup <disk>', serial: 'K4'});
+    fixture.twoDrives.refuse['drive-plan'] = ({drive}) => drive === '99aa99aa99aa99aa' ? 'data-volume' : undefined; fixture.twoDrives.warnings = ['health-unknown', 'another-installation']; fixture.twoDrives.holds = 'another-installation'`);
+  await click('[data-two-drives] [data-action=two-drives-choose]');
+  await assert(`!!document.querySelector('[data-two-drives-list]')`, 'The drives are listed');
+  await assert(`${calls('drive-look')}.length === 1 && ${calls('drive-plan')}.every(call => call.args.kind === 'protect')`, 'The choice reads the drives again first');
+  await assert(`['WD Red SA500', '931.3 GiB · Serial WD-22A0F81C9E3', 'It holds another installed system', 'Backup <disk>', 'It is a data drive of this server.'].every(line => ${dialog}.includes(line)) &&
+    document.querySelectorAll('[data-two-drives-list] button').length === 1 && !document.querySelector('.dialog disk')`, 'Each drive has its model, size, serial and contents, or why it cannot be used');
+  await picture(tools, 'flow-choose');
+  await click('.dialog [data-action=two-drives-plan]');
+  await assert(`['This drive will be ERASED', 'WD Red SA500', 'Serial WD-22A0F81C9E3', 'You cannot get it back.', 'Space afterwards', 'The health of this drive could not be read.', 'You lose it.', 'This is not a backup'].every(line => ${dialog}.includes(line))`, 'The plan says what goes and what comes');
+  await assert(`document.activeElement === document.querySelector('#two-drives-form [name=last]') && document.querySelector('#two-drives-form [type=submit]').matches('.danger')`, 'The erase is marked and does not have the focus');
+  await picture(tools, 'flow-plan');
+  await type(js, '9E4X');
+  await assert(`document.querySelector('.dialog .message').textContent.includes('not the last characters') && document.activeElement.name === 'last' && ${calls('drive-erase')}.length === 1`, 'Wrong characters stay in the dialog, and the field has the focus');
+  await shot('two-drives-flow-wrong-desktop');
+  await js(`fixture.twoDrives.refuse['drive-erase'] = 'busy'`);
+  await type(js, '9e3');
+  await assert(`document.querySelector('.dialog .message').textContent.includes('busy with other work')`, 'A busy server keeps the plan');
+  await js(`delete fixture.twoDrives.refuse['drive-erase']`);
+  await type(js, 'c9e3');
+  await assert(`${closed} && ${part}.dataset.twoDrives === 'working' && ${said}.includes('Step 1 of 7: Getting ready')`, 'After the confirmation the page shows the work');
+  const sent = JSON.parse(await js(`JSON.stringify(${calls('drive-erase')}.at(-1).args)`));
+  const wanted = {kind: 'protect', plan: 'ab'.repeat(32), drive: {model: 'WD Red SA500', serial: 'WD-22A0F81C9E3'}, lastFour: 'c9e3', confirmed: true};
+  if (JSON.stringify(sent) !== JSON.stringify(wanted)) throw Error(`The erase was sent as ${JSON.stringify(sent)}`);
+  await checkKeyboard(tools);
+}
+
+/** The whole way to the last step with keys only, and Escape out of it. */
+async function checkKeyboard(tools) {
+  const {assert} = tools;
+  const keys = keyboard(tools);
+  await visit(tools, 'ready');
+  await keys.enter('[data-two-drives] [data-action=two-drives-choose]');
+  await assert(`document.activeElement.dataset.action === 'two-drives-plan'`, 'The first drive has the focus');
+  await keys.enter('[data-action=two-drives-plan]');
+  await assert(`document.activeElement.name === 'last'`, 'The field of the plan has the focus');
+  await keys.escape();
+  await assert(`${closed} && document.activeElement.dataset.action === 'two-drives-choose' && ${calls('drive-erase')}.length === 0`, 'Escape erases nothing and goes back to the button');
+}
+
+async function checkReplace(tools) {
+  const {js, click, assert} = tools;
+  await visit(tools, 'returned', `fixture.twoDrives.holds = 'old-copy'; fixture.twoDrives.warnings = ['another-drive-is-safer']`);
+  await click('[data-two-drives] [data-action=two-drives-add]');
+  await assert(`!!document.querySelector('#two-drives-form') && ${calls('drive-plan')}.length === 1 && ${calls('drive-plan')}[0].args.kind === 'replace' && ${dialog}.includes('It holds an old copy of this server') && ${dialog}.includes('Add the drive back') && ${dialog}.includes('An empty drive is safer.')`, 'Adding back goes to the plan of that drive');
+  await picture(tools, 'flow-add-back');
+  await click('.dialog [data-action=close]');
+  await visit(tools, 'replaceable');
+  await click('[data-two-drives] [data-action=two-drives-choose]');
+  await click('.dialog [data-action=two-drives-plan]');
+  await assert(`${dialog}.includes('Crucial <MX500>') && ${dialog}.includes('Unused') && ${dialog}.includes('The rest of it stays unused.')`, 'The unused space of a larger drive is told');
+  await type(js, '9B1C');
+  await assert(`${closed} && ${part}.dataset.twoDrives === 'repairing' && ${calls('drive-erase')}.at(-1).args.kind === 'replace'`, 'The replacement starts');
+}
+
+async function checkRefusals(tools) {
+  const {js, click, assert, shot} = tools;
+  const begin = async code => {
+    await visit(tools, 'ready', code);
+    await click('[data-two-drives] [data-action=two-drives-choose]');
+  };
+  for (const [code, words] of [['plan-expired', 'ten minutes'], ['plan-changed', 'Something about the drives changed'], ['brand-new-code', 'did not accept this']]) {
+    await begin('');
+    await click('.dialog [data-action=two-drives-plan]');
+    await js(`fixture.twoDrives.refuse['drive-erase'] = '${code}'`);
+    await type(js, 'C9E3');
+    await assert(`!!document.querySelector('[data-two-drives-list]') && ${dialog}.includes('${words}') && ${dialog}.includes('Nothing was erased.')`, `${code} goes back to the choice with its reason`);
+    if (code === 'plan-expired') await shot('two-drives-flow-expired-desktop');
+    await click('.dialog [data-action=close]');
+  }
+  await begin(`fixture.twoDrives.refuse['drive-plan'] = 'system-drive-failing'`);
+  await assert(`${dialog}.includes('Make a backup before anything else.') && !document.querySelector('[data-two-drives-list]')`, 'What is wrong with the server is told once and not for each drive');
+  await click('.dialog [data-action=close]');
+  await begin(`fixture.twoDrives.refuse['drive-look'] = ''`);
+  await assert(`${dialog}.includes('The drives could not be read.')`, 'A failed look is told');
+  await click('.dialog [data-action=close]');
+  await begin('');
+  await click('.dialog [data-action=two-drives-plan]');
+  await js(`fixture.twoDrives.refuse['drive-erase'] = ''`);
+  await type(js, 'C9E3');
+  await assert(`${dialog}.includes('did not say whether the work started')`, 'Without an answer the page does not claim that nothing happened');
+  await click('.dialog [data-action=close]');
+  await visit(tools, 'failed', `fixture.twoDrives.refuse['drive-resume'] = 'nothing-to-resume'`);
+  await click('[data-two-drives] [data-action=two-drives-resume]');
+  await assert(`${dialog}.includes('no stopped work to go on with')`, 'A refused second try has its words');
+  await click('.dialog [data-action=close]');
+  await js(`delete fixture.twoDrives.refuse['drive-resume']`);
+  await click('[data-two-drives] [data-action=two-drives-resume]');
+  await assert(`${part}.dataset.twoDrives === 'working'`, 'Try again goes on with the work');
+  for (const [phase, label] of [['erasing', 'Choose a drive'], ['checking', 'Try again']]) {
+    await visit(tools, 'failed', `fixture.twoDrives.job.operation = fixture.driveWork.stopped('protect', '${phase}', 'step-failed')`);
+    await assert(`${buttons} === ${JSON.stringify(JSON.stringify([label]))}`, `Work that stopped while ${phase} offers what the program accepts`);
+  }
+}
+
+async function checkWork(tools) {
+  const {js, assert} = tools;
+  await visit(tools, 'working');
+  await js(`fixture.twoDrives.job.operation.percent = 55`);
+  await assert(`${said}.includes('55%') && ${part}.querySelector('progress').value === 55`, 'The page follows the work by itself');
+  await js(`Object.assign(fixture.twoDrives.job.operation, {phase: 'checking', percent: null})`);
+  await assert(`${spoken}.includes('Step 5 of 7: Comparing both drives') && !${part}.querySelector('progress')`, 'A new step is announced');
+  await js(`fixture.twoDrives.found = () => { fixture.drives.protection = {state: 'protected', canLose: 1}; }; fixture.twoDrives.job.start = 'both';
+    Object.assign(fixture.twoDrives.job.operation, {phase: 'done', endedAt: new Date().toISOString()})`);
+  await assert(`${part}.dataset.twoDrives === 'protected' && ${spoken}.startsWith('Protected.') && ${calls('drive-look')}.length === 1`, 'The end is announced and the drives are read once more');
+}
+
+/** The kept reading is from before a start on one drive. */
+async function checkLateReading(tools) {
+  const {js, click, assert} = tools;
+  await js(`fixture.useTwoDrives('alone'); fixture.lateDrives = fixture.drives.drives; fixture.useTwoDrives('protected'); fixture.twoDrives.job.start = 'alone';
+    fixture.twoDrives.found = () => { fixture.drives.drives = fixture.lateDrives; fixture.drives.protection = {state: 'degraded', canLose: 0}; }`);
+  await click('nav [data-page=Overview]');
+  await assert(`${needs}.includes('Replace WD Red SA500 · Serial WD-22A0F81C9E3')`, 'A start on one drive is told at once, and the drives are read again to name it');
+  await assert(`${calls('drive-look')}.length === 1`, 'The drives are read once for one start');
+  await js('delete fixture.lateDrives');
+}

@@ -323,6 +323,13 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 /* The state of a volume stands beside its name, where a person reads it first. */
 #anima-console .row[data-volume-state]{align-items:flex-start}
 @media(max-width:650px),(orientation:portrait){#anima-console .row[data-volume-state] .value{text-align:left}}
+#anima-console [data-two-drives] .card p{max-width:none;margin-bottom:.625rem}
+#anima-console [data-two-drives] .card .line{padding-top:0}
+#anima-console [data-two-drives] .card .job{margin-bottom:.875rem}
+#anima-console [data-two-drives] .card .hint{margin:.875rem 0 0}
+#anima-console [data-two-drives-plan] .row{border:0;padding:0 0 .875rem}
+#anima-console [data-two-drives-plan]>p{margin-bottom:.625rem}
+#anima-console [data-two-drives-plan] .notice{margin:.625rem 0}
 
 </style><style>
 /* The Backups page. The grid, cards and tones come from home.css. */
@@ -629,7 +636,7 @@ const consoleBridge={
  if(r.op==='workloads')value={runtime:'docker',scope:'system',dockerAvailable:true,hosting:fixture.hosting,workAdmission:fixture.workAdmission===undefined?(fixture.drain?'draining':'clear'):fixture.workAdmission,containers:fixture.containers||[],managed:{admissionReconciled:true,workspaces:{entries:fixture.workspaces||[{workspace:'00000000-0000-4000-8000-000000000001',generation:1,phase:'running',resources:{memory_bytes:1073741824,cpu_millis:500,tasks:128},storageBytes:2147483648,storageUsageBytes:134217728}],truncated:false},builds:{entries:fixture.builds||[],truncated:false}}};
  if(r.op==='activity')value={actions:fixture.actions===undefined?{entries:[{action:'Hold new work',account:'admin',outcome:'Accepted',atMs:1795518000001}],complete:true}:fixture.actions,system:[{service:'Private link',transition:'Started',atMs:1795518000000}],builds:{entries:fixture.builds||[],truncated:false}};
  if(['home','drives','usage'].includes(r.op))value=fixture[r.op]===undefined?quietServer[r.op]:fixture[r.op];
- const backup=fixture.answerBackup?.(r.op,r.args)??fixture.answerFolders?.(r.op,r.args)??fixture.answerSharing?.(r.op,r.args);if(backup)value=backup.value;
+ const backup=fixture.answerBackup?.(r.op,r.args)??fixture.answerFolders?.(r.op,r.args)??fixture.answerSharing?.(r.op,r.args)??fixture.answerDrives?.(r.op,r.args);if(backup)value=backup.value;
  if(r.op==='code-attention')value=fixture.attention??{entries:[],complete:true};
  if(r.op==='migration-accounts')value={accounts:[{uid:1000,user:'admin',defaultStorageDetected:true}],complete:false,note:'Synthetic standard-storage inventory.'};
  if(r.op==='migration-inventory')value=fixture.migration||{uid:1000,user:'admin',runtimeContext:{rootless:true,storage:{root:'/home/admin/.local/share/containers/storage',volumes:'/home/admin/.local/share/containers/storage/volumes',driver:'overlay'},idMappings:{uidmap:[{container_id:0,host_id:1000,size:1},{container_id:1,host_id:100000,size:65536}],gidmap:[{container_id:0,host_id:100,size:1},{container_id:1,host_id:100000,size:65536}]}},containers:[],volumes:[],networks:[{name:'example-internal',driver:'bridge',internal:true,dnsEnabled:true,subnets:[{subnet:'10.78.0.0/24',gateway:'10.78.0.1'}]}],startup:{quadlets:[{name:'workshop.container',path:'/home/admin/.config/containers/systemd/workshop.container',unit:'workshop.service'}],units:[{name:'workshop.service',enablement:'generated',evidence:'quadlet'}]},remaining:['Application-consistent backup','Owner-authorized cutover and health verification']};
@@ -702,7 +709,7 @@ const consoleBridge={
   if(r.op==='machine-check')value=fixture.machineReport;
  const failed=r.op==='machine-check'&&fixture.failMachineCheck||!!backup?.error||r.op==='home'&&fixture.failHome||['drives','usage'].includes(r.op)&&fixture.failDrives||r.op==='unlock'&&fixture.failUnlock||r.op==='data-volumes'&&fixture.failDataVolumes||r.op==='scan'&&fixture.failScan||r.op==='work-admission'&&fixture.failWorkAdmission||r.op==='workloads'&&fixture.failWorkloads||r.op==='workload-logs'&&fixture.failLog||r.op==='remote-access-status'&&fixture.failRemoteCheck||r.op==='workload-build-logs'&&fixture.failBuildLog;
  const delay=backup?.delay??(r.op==='scan'?fixture.scanDelay:r.op==='status'?(fixture.statusDelay||20):r.op==='workloads'?(fixture.workloadDelay||20):r.op==='workload-logs'?(fixture.logDelay||20):20);
- setTimeout(()=>callbacks.answer(JSON.stringify({id:r.id,ok:!failed,value,error:backup?.error??'The local request could not finish.'})),delay);
+ setTimeout(()=>callbacks.answer(JSON.stringify({id:r.id,ok:!failed,value,error:backup?.error??'The local request could not finish.',code:backup?.code})),delay);
  }};
 window.qt={webChannelTransport:{}};
 window.QWebChannel=function(transport,ready){ready({objects:{console:consoleBridge}});};
@@ -1303,6 +1310,11 @@ fixture.operations={
   "data-volumes": "background",
   "diagnostics": "read",
   "displays": "read",
+  "drive-erase": "destructive",
+  "drive-job": "background",
+  "drive-look": "background",
+  "drive-plan": "background",
+  "drive-resume": "change",
   "drives": "background",
   "enroll": "change",
   "enroll-install": "change",
@@ -2873,7 +2885,8 @@ window.AnimaDrives = (() => {
     };
   }
 
-  function create({call, supports, size, changed}) {
+  /** live: what is known now about the second copy, when the reading can be older. */
+  function create({call, supports, size, changed, live = () => undefined}) {
     const drives = AnimaReading.create({call, op: 'drives', accept: shape('drives'), keepOnFailure: true, changed});
     const usage = AnimaReading.create({call, op: 'usage', accept: shape('kinds'), keepOnFailure: true, changed});
 
@@ -2931,10 +2944,13 @@ window.AnimaDrives = (() => {
 
     /** What a failed drive costs. Without a reading it never says that the data is safe. */
     function risk() {
-      const cover = absent() ? undefined : drives.value.report.protection?.state;
+      const cover = live() ?? (absent() ? undefined : drives.value.report.protection?.state);
       if (cover === 'protected') return ['good', 'One system drive may fail', 'Anima OS and app data are on two drives. Data drives are separate: if one fails, what is on it is lost.'];
       if (cover === 'degraded') return ['down', 'A drive is missing', 'Your data is on the drive that is left. If that one fails too, you lose it.'];
       if (cover === 'converting') return ['warning', 'You can still lose data', 'The second copy is not finished. Until then, a failed drive can lose what is on it.'];
+      if (cover === 'refilling') return ['warning', 'You can still lose data', 'The repair is not finished. Until then, your data is on one drive only.'];
+      if (cover === 'comparing') return ['quiet', 'Both drives are being compared', 'Anima OS and app data are on two drives. Data drives are separate: if one fails, what is on it is lost.'];
+      if (cover === 'differ') return ['warning', 'The two drives are not equal', 'If a drive fails now, you can lose some files. Keep another copy of anything you need.'];
       if (cover === 'none') return ['warning', 'A failed drive loses what is on it', 'No drive holds a copy of another. Keep another copy of anything you need.'];
       return ['warning', 'Expect a failed drive to lose what is on it', 'Anima OS cannot confirm a second copy of your data. Keep another copy of anything you need.'];
     }
@@ -2944,8 +2960,9 @@ window.AnimaDrives = (() => {
       return html`<div class="line" data-drive-risk><span class="dot tone-${tone}" aria-hidden="true"></span><div><strong>${title}</strong><small>${detail}</small></div></div>`;
     }
 
-    /** The one count of drive health; Home and Drives both speak from it. Undefined without a report. */
-    function check() {
+    /** The one count of drive health; Home and Drives both speak from it. Undefined without a report.
+     * told: the missing system drive already has a need of its own. */
+    function check({told = false} = {}) {
       if (absent()) return undefined;
       const {report} = drives.value;
       const age = ageOf(drives);
@@ -2953,7 +2970,7 @@ window.AnimaDrives = (() => {
       const total = found.length;
       const some = count => total === 1 ? 'The drive' : `${count} of ${total} drives`;
       const needs = troubles.flatMap(([state, severity, one, many]) => {
-        const hit = found.filter(each => each.state === state);
+        const hit = found.filter(each => each.state === state && !(told && state === 'missing' && each.entry.ofSystem));
         if (!hit.length) return [];
         const detail = hit.length === 1 ? `${hit[0].entry.model || 'Unnamed drive'} · ${why(hit[0])}` : 'See what was found on each';
         return [{id: `drive-${state}`, severity, title: `${some(hit.length)} ${hit.length === 1 ? one : many}`, detail}];
@@ -3006,6 +3023,9 @@ window.AnimaDrives = (() => {
       refresh, list, warning, check, bar, shares,
       verdict: () => absent() ? '' : html`<p data-drive-verdict>${verdict()}</p>`,
       clear() { drives.clear(); usage.clear(); },
+      get report() { return drives.value?.report; },
+      /** How old the reading is, when that is too old to speak of now. */
+      get old() { const age = drives.value?.report ? ageOf(drives) : {}; return age.state === 'stale' ? ago(age.seconds) : age.state === 'unknown' ? 'at an unknown time' : ''; },
       get listed() { return !absent(); },
       get loading() { return drives.loading || usage.loading; },
     };
@@ -3014,10 +3034,525 @@ window.AnimaDrives = (() => {
   return {create};
 })();
 </script><script>
+/*
+ * What the codes of two-drive protection say on the page. The storage program owns the codes
+ * (crates/anima-os-storage/src/protection) and os/tests/console/two-drive-codes.mjs finds one without words.
+ */
+window.AnimaDriveWords = (() => {
+  const TRY = 'Try again';
+  /** Why a drive, or the whole server, was refused. `whole` is not about the one drive that was asked for. */
+  const refusals = {
+    'unknown-drive': {text: 'This drive is not connected any more.'},
+    'no-serial': {text: 'It reports no serial number, so it cannot be told apart from another drive.'},
+    'same-serial': {text: 'Two drives report the same serial number. Disconnect one of them.'},
+    'system-drive': {text: 'The server runs from this drive.'},
+    'in-use': {text: 'It is in use. Stop what uses it first.'},
+    'data-volume': {text: 'It is a data drive of this server.'},
+    'pool-member': {text: 'It belongs to a set of drives. Erasing it can destroy files on the others. Take it out of that set first.'},
+    'drive-failing': {text: 'It says that it is failing. Use another drive.'},
+    'unsuitable-drive': {text: 'The server cannot use this drive. It must be a fixed, internal drive of at least 32 GiB.'},
+    'too-small': {text: 'It is too small for what is on this server.'},
+    'old-copy-connected': {text: 'Another connected drive holds an old copy of this server. Choose that drive, or disconnect it first.'},
+    'system-drive-failing': {whole: true, text: 'The drive that the server runs on is failing. Make a backup before anything else.'},
+    encrypted: {whole: true, text: 'This server is encrypted. Two-drive protection does not work with that yet.'},
+    'no-start-rule': {whole: true, text: 'This server cannot start from two drives yet. Update Anima OS and restart first.'},
+    'already-two-drives': {whole: true, text: 'The server already uses two drives.'},
+    'one-drive': {whole: true, text: 'The server uses one drive only. Turn on two-drive protection instead.'},
+    'nothing-missing': {whole: true, text: 'No drive is missing, so there is nothing to replace.'},
+    'unknown-layout': {whole: true, text: 'The drives are not in a state that Anima OS knows, so nothing can be changed here.'},
+    'update-open': {whole: true, text: 'A system update is in progress. Finish it and restart first.'},
+    busy: {whole: true, text: 'The server is busy with other work on the drives or with an update. Wait a moment, then try again.'},
+    'plan-expired': {text: 'You had ten minutes to confirm, and they are over. Nothing was erased. Choose the drive again.'},
+    'plan-changed': {text: 'Something about the drives changed after you chose. Nothing was erased. Choose the drive again.'},
+    'not-confirmed': {text: 'The confirmation did not fit the drive. Nothing was erased. Choose the drive again.'},
+    'last-four': {text: 'These are not the last characters of the serial number. Nothing was erased. Look at the label of the drive and type them again.'},
+    'nothing-to-resume': {text: 'There is no stopped work to go on with. Choose a drive instead.'},
+    refused: {text: 'The server did not accept this. Nothing was erased.'},
+  };
+  /** Why the work ended early. next: `again` goes on, `choose` needs a drive again, `none` is only advice. */
+  const failures = {
+    'not-started': {next: 'choose', text: 'The work did not start. Nothing was erased.'},
+    'damaged-files': {next: 'again', text: 'Some files are damaged on both drives. Bring them back from a backup or delete them, then try again. The system log has their names.'},
+    'check-failed': {next: 'again', text: 'The two drives could not be compared to the end. Look at the health of both drives below, then try again.'},
+    'boot-copy-failed': {next: 'again', text: 'Your files are on both drives, but the server cannot start from the new one yet.'},
+    'boot-partition': {next: 'again', text: 'The start files on one of the drives cannot be written. Look at the health of both drives below, then try again.'},
+    'not-mirrored': {next: 'again', text: 'Not everything fits on both drives. Free some space, then try again.'},
+    'step-failed': {next: 'again', text: 'A step did not work. The server goes on with the drive that holds your files.'},
+    busy: {next: 'again', text: 'The server was busy with other work on the drives.'},
+    'new-drive-absent': {next: 'choose', text: 'The new drive is not connected. Connect it, then choose it again.'},
+    'new-drive-changed': {next: 'choose', text: 'The new drive was in use, or it changed after you confirmed. It was not erased.'},
+    'new-drive-lost': {next: 'choose', text: 'The new drive stopped working. Check its cable, or use another drive.'},
+    'drive-lost': {next: 'choose', text: 'One of the two drives is gone. Check its cable, or replace it.'},
+    'no-progress': {next: 'choose', text: 'The new drive could not be filled. Check it, or use another drive.'},
+    'old-drive-lost': {next: 'none', text: 'The first drive stopped working. Do not restart the server: it may not start again. Make a backup now, and connect the first drive again if you can.'},
+    'old-drive-needed': {next: 'none', text: 'The first drive stopped working before everything was copied, and the server cannot save anything now. Connect the first drive again, then restart.'},
+  };
+  const warnings = {
+    'system-drive-failing': 'The drive that the server runs on now shows errors. Make a backup before you go on.',
+    'another-drive-is-safer': 'An empty drive is safer. If the drive in use has damaged files, the old copy on this one can be the last good one.',
+    'another-installation': 'Another installed system is on this drive. You lose it.',
+    'health-unknown': 'The health of this drive could not be read.',
+    'health-watch': 'This drive shows early signs of trouble. A healthy one is better.',
+    'space-unused': 'One drive is larger than the other. The rest of it stays unused.',
+  };
+  const holds = {
+    nothing: 'It is empty', 'old-copy': 'It holds an old copy of this server',
+    'another-installation': 'It holds another installed system', files: 'It holds files',
+  };
+  const phases = {
+    marking: 'Getting ready', erasing: 'Erasing the new drive', joining: 'Adding the new drive', balancing: 'Copying your files',
+    checking: 'Comparing both drives', 'copying-boot': 'Making both drives able to start the server', finishing: 'Finishing', done: 'Done',
+  };
+  const order = Object.keys(phases).slice(0, -1);
+  const known = (list, key) => Object.hasOwn(list, key) ? list[key] : undefined;
+
+  /** The sentence for an error of the session. Undefined when it has no code, so nothing certain is known. */
+  const refusal = error => error.code === undefined ? undefined : known(refusals, error.code) ?? {text: refusals.refused.text, unknown: true};
+  const failure = code => known(failures, code) ?? {next: 'again', text: 'The work stopped early. The server goes on with the drive that holds your files.'};
+
+  /** "Step 4 of 7: Copying your files, 38%". The comparison alone has no steps. */
+  function step({kind, phase, percent}) {
+    const at = order.indexOf(phase);
+    const name = known(phases, phase) ?? 'Working';
+    const words = kind === 'check' || at < 0 ? name : `Step ${at + 1} of ${order.length}: ${name}`;
+    return Number.isFinite(percent) ? `${words}, ${Math.round(percent)}%` : words;
+  }
+
+  return {
+    TRY, refusal, failure, step, order,
+    warning: code => known(warnings, code) ?? 'The server found something unusual about this drive.',
+    holds: code => known(holds, code) ?? 'It is not known what is on it',
+    codes: {refusals, failures, warnings, holds, phases},
+  };
+})();
+</script><script>
+/*
+ * The one state of two-drive protection, from the last reading of the drives and the job of now. The reading
+ * can be hours old or from before a restart, so how the server started and what the job does count first.
+ */
+window.AnimaTwoDrivesState = (() => {
+  const SMALLEST = 32 * 1024 ** 3;
+  /** From these steps on the new drive is in use, so the work can go on without erasing again. */
+  const LATER = ['balancing', 'checking', 'copying-boot', 'finishing'];
+
+  const system = report => (report?.drives ?? []).filter(drive => drive.role === 'system');
+  const unused = report => (report?.drives ?? []).filter(drive => drive.role === 'unused');
+  const lost = report => (report?.drives ?? []).find(drive => drive.role === 'missing' && drive.ofSystem);
+  const newer = (at, than) => new Date(at) > new Date(than ?? 0);
+
+  /** The reading is from before the server started on one drive, or from before the work ended. */
+  function outdated(report, {operation, start}) {
+    if (!report) return false;
+    if (operation?.endedAt && newer(operation.endedAt, report.readAt)) return true;
+    return start === 'alone' && !operationActive(operation) && report.protection?.state !== 'degraded';
+  }
+  const operationActive = operation => Boolean(operation) && !operation.endedAt;
+
+  function working(operation) {
+    return {state: {protect: 'working', replace: 'repairing'}[operation.kind] ?? 'comparing', operation};
+  }
+
+  function failed(operation, report) {
+    const {text, next} = AnimaDriveWords.failure(operation.error.code);
+    // Work that stopped before the new drive was in use needs a new choice. A comparison has no such step.
+    const early = operation.kind !== 'check' && !LATER.includes(operation.phase);
+    return {state: 'failed', operation, text, next: next === 'again' && early ? 'choose' : next, missing: lost(report)};
+  }
+
+  function alone(report) {
+    const missing = lost(report);
+    const back = missing?.serial ? unused(report).find(drive => drive.serial === missing.serial) : undefined;
+    return {state: back ? 'returned' : 'alone', missing, back};
+  }
+
+  function off(report) {
+    const spare = unused(report);
+    if (!spare.length) return {state: 'single'};
+    const fits = spare.filter(drive => drive.bytes >= SMALLEST && drive.serial && drive.health !== 'replace');
+    return fits.length ? {state: 'ready', spare: fits} : {state: 'off', spare};
+  }
+
+  function find(report, job) {
+    const {operation, start} = job;
+    if (operationActive(operation)) return working(operation);
+    const cover = report?.protection?.state;
+    const one = start === 'alone' || (cover === 'degraded' && lost(report));
+    if (operation?.error) {
+      const problem = failed(operation, report);
+      // A drive that went away later is the newer problem, and no work can go on without it.
+      if (!(one && problem.next === 'again')) return problem;
+    }
+    if (one) return alone(report);
+    if (operation?.endedAt && outdated(report, job)) return {state: 'protected'};
+    return ({
+      none: () => off(report), protected: () => ({state: 'protected'}), degraded: () => ({state: 'differ'}),
+      repairing: () => ({state: 'comparing'}), converting: () => ({state: 'unfinished'}),
+    }[cover] ?? (() => ({state: report ? 'unknown' : 'unread'})))();
+  }
+
+  /** What a failed drive costs in this state: the key of `risk` in drives.js. */
+  function cover(found) {
+    if (found.state === 'failed') return found.missing ? 'degraded' : found.operation.kind === 'protect' ? 'converting' : 'differ';
+    return {working: 'converting', unfinished: 'converting', alone: 'degraded', returned: 'degraded', repairing: 'refilling',
+      comparing: 'comparing', differ: 'differ', protected: 'protected'}[found.state];
+  }
+
+  return {find, cover, outdated, active: operationActive, system, unused};
+})();
+</script><script>
+/* The part "Two-drive protection" of the page Drives, and its one line on Home. It only draws. */
+window.AnimaTwoDrivesPage = (() => {
+  const {action, html, notice, section} = AnimaParts;
+  const named = drive => `${drive?.model || 'Unnamed drive'}${drive?.serial ? ` · Serial ${drive.serial}` : ''}`;
+  const together = list => list.map(named).join(' and ');
+  const choose = (label, kind, tone = 'primary') => action({label, action: 'two-drives-choose', tone, glyph: null, data: {kind}});
+  const again = label => action({label, action: 'two-drives-resume', tone: 'primary', glyph: 'renew'});
+  const look = (label, tone, busy) => action({label, action: 'two-drives-look', tone, glyph: 'renew', busy});
+  const LIMITS = 'This is not a backup: a file that you delete is deleted on both drives. The space is that of the smaller drive.';
+  const OFF = 'With a second drive, this server keeps everything on both. If one drive fails, it goes on with the other.';
+  const KEEP = 'You can use the server. Leave it on if you can. After a restart the work goes on.';
+
+  /** tone, title, lines and buttons of each state. */
+  const states = {
+    unread: (found, {looking}) => ['quiet', 'The drives have not been read yet', [], look('Look for drives', 'default', looking)],
+    unknown: (found, {looking}) => ['warning', 'The state of the drives is not known',
+      ['Do not count on a second copy. Make a backup of anything you need, then look again.'], look('Look again', 'default', looking)],
+    single: (found, {looking}) => ['quiet', 'Off. No second drive is connected',
+      [OFF, 'Connect an internal drive of at least 32 GiB, then look again.'], look('Look for drives', 'primary', looking)],
+    off: ({spare}, {looking}) => ['quiet', 'Off. The other drive cannot be used',
+      [OFF, `Connected: ${together(spare)}. It needs at least 32 GiB, a serial number and good health.`],
+      [look('Look for drives', 'primary', looking), choose('See why', 'protect', 'default')]],
+    ready: ({spare}) => ['quiet', 'Off. Ready to turn on', [OFF, `Connected: ${together(spare)}.`], choose('Turn on protection', 'protect')],
+    working: found => ['warning', 'Your files are not protected yet', [KEEP], '', found.operation],
+    repairing: found => ['warning', 'Repairing. Your files are not protected yet', [KEEP], '', found.operation],
+    comparing: found => ['quiet', 'Comparing both drives', ['Your files are on both drives. The server compares them after it did not shut down normally, or when you ask. You can use it.'], '', found.operation],
+    protected: (found, {report, old}) => old
+      ? ['quiet', `Protected when it was last checked, ${old}`, [`Everything was on both drives: ${together(AnimaTwoDrivesState.system(report))}.`], '']
+      : ['good', 'Protected', [AnimaTwoDrivesState.system(report).length === 2 ? `Everything is on both drives: ${together(AnimaTwoDrivesState.system(report))}.` : 'Everything is on both drives.'], ''],
+    unfinished: () => ['warning', 'Your files are not protected yet', ['The second copy is not complete.'], again('Try again')],
+    alone: ({missing}, {looking}) => ['down', 'The server runs on one drive', [
+      missing ? `Missing: ${named(missing)}.` : looking ? 'Looking for the drive that is missing…' : 'The other drive is missing.',
+      'Your files are on the drive that is left. If that one fails too, you lose them. Check the cable of the missing drive, or replace it.'],
+    [choose('Replace the drive', 'replace'), look('Look again', 'default', looking)]],
+    returned: ({back}) => ['down', 'A drive came back with old data', [
+      `${named(back)}. The server went on without it, so its copy is old and is not used.`, 'The server runs on one drive until you add this one again. Adding it erases it and copies everything to it.'],
+    [action({label: 'Add it back', action: 'two-drives-add', tone: 'primary', glyph: null, data: {drive: back.id}}), choose('Use another drive', 'replace', 'default')]],
+    differ: () => ['warning', 'The two drives are not equal', ['The server found errors on a drive, so not every file is known to be good on both. Compare them again. If this comes back, replace the drive with errors.'], again('Compare again')],
+    failed: ({text, next, operation, missing}) => ['down', operation.kind === 'check' ? 'The comparison did not finish' : operation.kind === 'replace' ? 'The repair did not finish' : 'Two-drive protection did not finish', [text, missing ? `Missing: ${named(missing)}.` : ''],
+      next === 'again' ? again(AnimaDriveWords.TRY) : next === 'choose' ? choose('Choose a drive', operation.kind === 'protect' ? 'protect' : 'replace') : ''],
+  };
+
+  function progress(operation, unread) {
+    if (!operation) return '';
+    const percent = Number.isFinite(operation.percent) ? Math.min(100, Math.max(0, operation.percent)) : undefined;
+    // The title of the page already says that the drives are compared.
+    const line = operation.kind !== 'check' ? AnimaDriveWords.step(operation) : percent === undefined ? '' : `${Math.round(percent)}%`;
+    return html`<div class="job" data-two-drives-step>${line ? html`<div class="job-line"><span>${line}</span></div>` : ''}${
+      percent === undefined ? '' : html`<progress max="100" value="${percent}" aria-label="${AnimaDriveWords.step({...operation, percent: undefined})}"></progress>`}${
+      unread ? html`<small>The progress could not be read just now.</small>` : ''}</div>`;
+  }
+
+  function render(found, view) {
+    const [tone, title, lines, actions, operation] = states[found.state](found, view);
+    return section({title: 'Two-drive protection', attributes: {'data-two-drives': found.state}, children: html`<div class="card"><div class="line"><span class="dot tone-${tone}" aria-hidden="true"></span><strong>${title}</strong></div>${
+      progress(operation, view.unread)}${lines.filter(Boolean).map(line => html`<p>${line}</p>`)}${
+      view.problem ? notice({tone: 'warning', title: view.problem, live: true}) : ''}${
+      actions ? html`<div class="actions">${actions}</div>` : ''}<p class="hint">${LIMITS}</p></div>`});
+  }
+
+  const title = (found, view) => states[found.state](found, view)[1];
+
+  /** What Home says until the protection is complete again. A comparison, and turning it on, are calm. */
+  function need(found) {
+    const {state, missing, back, operation} = found;
+    const row = (severity, heading, detail) => ({id: 'two-drives', severity, title: heading, detail});
+    if (state === 'alone') return row('problem', 'The server runs on one drive', missing ? `Replace ${named(missing)}` : 'Replace the missing drive');
+    if (state === 'returned') return row('problem', 'The server runs on one drive', `${named(back)} came back with old data. Add it again`);
+    if (state === 'repairing') return row('warning', 'The server is not protected yet', AnimaDriveWords.step(operation));
+    if (state === 'differ') return row('warning', 'The two drives are not equal', 'Compare them again');
+    if (state === 'unfinished') return row('warning', 'The server is not protected yet', 'The second copy is not complete');
+    if (state !== 'failed') return undefined;
+    return missing ? row('problem', 'The server runs on one drive', `The repair did not finish. Replace ${named(missing)}`)
+      : row('problem', 'Two-drive protection needs you', found.text);
+  }
+
+  return {render, need, title, named, LIMITS};
+})();
+</script><script>
+/*
+ * Choosing a drive, its plan, and the last four characters of its serial number. Nothing is erased before the
+ * owner typed them, and the session and the storage program compare the drive again.
+ */
+window.AnimaTwoDrivesFlow = {
+  create({call, dialog, unlocked, size, report, look, started}) {
+    const {action, busy, html, notice, row} = AnimaParts;
+    const words = AnimaDriveWords;
+    const {named, LIMITS} = AnimaTwoDrivesPage;
+    const cancel = action({label: 'Cancel', action: 'close'});
+    const FORM = 'two-drives-form';
+    const TYPED = 4;
+    const UNCERTAIN = 'The server did not say whether the work started. Close this and look at the page before you try again.';
+    const titles = {protect: 'Turn on two-drive protection', replace: 'Replace the missing drive', back: 'Add the drive back'};
+    const buttons = {protect: 'Erase this drive and turn on', replace: 'Erase this drive and repair'};
+    const ask = request => dialog.guard(request, {active: unlocked});
+    let offer = null;
+
+    const wait = (kind, line) => dialog.modal(titles[kind], html`<p role="status" data-two-drives-wait>${line}</p>`, cancel);
+
+    /** The plan of one drive, or why it has none. Undefined when the dialog is gone. */
+    async function plan(kind, drive) {
+      try {
+        const answer = await ask(call('drive-plan', {kind, drive: drive.id}));
+        if (answer === dialog.superseded) return undefined;
+        if (!Array.isArray(answer?.erase) || answer.erase.length !== 1) throw Error('Unknown plan.');
+        return {kind, drive, plan: answer, erase: answer.erase[0]};
+      } catch (error) {
+        return {kind, drive, refused: words.refusal(error) ?? {text: 'The server could not check this drive. Try again.'}};
+      }
+    }
+
+    function choiceRow(found) {
+      const {drive, erase, refused} = found;
+      return row({
+        title: drive.model || 'Unnamed drive', attributes: {'data-two-drives-drive': drive.id},
+        details: [[size(drive.bytes), drive.serial ? `Serial ${drive.serial}` : 'No serial number'].join(' · '),
+          erase ? words.holds(erase.holds) : html`<span class="tone-warning">${refused.text}</span>`],
+        actions: erase ? action({label: 'Choose', action: 'two-drives-plan', glyph: null, data: {drive: drive.id}, ariaLabel: `Choose ${named(drive)}`}) : undefined,
+      });
+    }
+
+    /** reason: why an earlier choice came back to this list. */
+    async function choose(kind, reason = '') {
+      offer = null;
+      wait(kind, 'Looking for drives…');
+      try {
+        if (await ask(look()) === dialog.superseded) return;
+      } catch {
+        return stop(kind, 'The drives could not be read. Try again in a moment.');
+      }
+      const offers = [];
+      for (const drive of AnimaTwoDrivesState.unused(report())) {
+        const found = await plan(kind, drive);
+        if (!found) return;
+        offers.push(found);
+        if (found.refused?.whole) return stop(kind, found.refused.text);
+      }
+      offer = offers;
+      const list = offers.length ? html`<p>Everything on the drive you choose will be erased.</p><div data-two-drives-list>${offers.map(choiceRow)}</div>`
+        : html`<p>No other drive is connected. Connect an internal drive of at least 32 GiB, then look again.</p>`;
+      dialog.modal(titles[kind], html`${reason ? notice({tone: 'warning', title: reason, live: true}) : ''}${list}`,
+        html`${offers.some(found => found.plan) ? '' : action({label: 'Look again', action: 'two-drives-choose', glyph: 'renew', data: {kind}})}${cancel}`);
+    }
+
+    function stop(kind, text) {
+      dialog.modal(titles[kind], notice({tone: 'warning', title: text, live: true}), html`${
+        action({label: 'Try again', action: 'two-drives-choose', glyph: 'renew', data: {kind}})}${action({label: 'Close', action: 'close'})}`);
+    }
+
+    /** A drive that came back needs no choice, only its plan. */
+    async function add(id) {
+      const drive = AnimaTwoDrivesState.unused(report()).find(entry => entry.id === id);
+      if (!drive) return choose('replace', words.refusal({code: 'unknown-drive'}).text);
+      wait('back', 'Checking the drive…');
+      const found = await plan('replace', drive);
+      if (!found) return undefined;
+      if (found.refused) return found.refused.whole ? stop('replace', found.refused.text) : choose('replace', `${named(drive)}: ${found.refused.text}`);
+      offer = [{...found, title: 'back'}];
+      return confirm(id);
+    }
+
+    function confirm(id) {
+      const found = offer?.find(entry => entry.drive.id === id && entry.plan);
+      if (!found) return;
+      const {kind, title = kind, erase, plan: {usableAfter, unused, warnings}} = found;
+      const short = [...erase.serial.trim()].length <= TYPED;
+      const figure = (label, value) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
+      dialog.modal(titles[title], html`<div data-two-drives-plan><p class="tone-down"><strong>This drive will be ERASED</strong></p>
+        ${row({title: erase.model || 'Unnamed drive', details: [`${size(erase.bytes)} · Serial ${erase.serial}`, `${words.holds(erase.holds)}.${erase.holds === 'nothing' ? '' : ' You cannot get it back.'}`]})}
+        <dl class="figures">${figure('Space afterwards', size(usableAfter))}${unused > 0 ? figure('Unused', size(unused)) : ''}</dl>
+        ${(warnings ?? []).map(code => notice({tone: 'warning', title: words.warning(code)}))}<p class="hint">${LIMITS}</p></div>
+        <form id="${FORM}" data-drive="${id}"><label>${short ? 'Type the serial number of this drive' : 'Type the last 4 characters of the serial number'}<input name="last" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="two-drives-message"></label>
+        <p class="message" id="two-drives-message" role="alert"></p>${action({label: buttons[kind], tone: 'danger', glyph: null, submit: true})}</form>`, cancel);
+    }
+
+    async function erase(form) {
+      const found = offer?.find(entry => entry.drive.id === form.dataset.drive);
+      if (!found) return;
+      const {kind, plan: {plan: token}, erase: {model, serial}} = found;
+      form.querySelector('.message').textContent = '';
+      const release = busy(form.querySelector('[type=submit]'));
+      try {
+        const done = await ask(call('drive-erase', {kind, plan: token, drive: {model, serial}, lastFour: form.elements.last.value, confirmed: true}));
+        if (done === dialog.superseded) return;
+        offer = null;
+        await started();
+        if (unlocked()) dialog.close();
+      } catch (error) {
+        await refused(kind, error, form);
+      } finally {
+        release();
+      }
+    }
+
+    /** Wrong characters and a busy server leave the plan as it is. Any other refusal used it up. */
+    async function refused(kind, error, form) {
+      const told = words.refusal(error);
+      if (!told) {
+        void started();
+        throw Error(UNCERTAIN);
+      }
+      if (['last-four', 'busy'].includes(error.code)) {
+        form.elements.last.select();
+        throw Error(told.text);
+      }
+      await choose(kind, told.text);
+    }
+
+    return {
+      choose, add, confirm,
+      submit: form => form.id === FORM ? erase(form) : undefined,
+      clear() { offer = null; },
+    };
+  },
+};
+</script><script>
+/* Two-drive protection: reads what the work does now, keeps the page up to date, and starts what the owner asks. */
+window.AnimaTwoDrives = {
+  create({call, supports, dialog, unlocked, shows, size, drives, changed}) {
+    const ACTIVE = 3000;
+    const CALM = 15_000;
+    const words = AnimaDriveWords;
+    const NO_JOB = {operation: null, start: 'unknown'};
+    let looking = false;
+    let problem = '';
+    let timer = null;
+    let told = '';
+    let failed = false;
+    /** The last start or end of work for which the drives were read again. */
+    let looked = '';
+    const job = AnimaReading.create({
+      call, op: 'drive-job', keepOnFailure: true, changed,
+      accept(value) {
+        if (value?.schema !== 1 || value.operation === undefined) throw Error('Unknown reading.');
+        return value;
+      },
+      equal(before, now) {
+        const same = failed === job.failed && JSON.stringify(before) === JSON.stringify(now);
+        failed = job.failed;
+        return same;
+      },
+    });
+    const able = () => supports('drive-job');
+    const current = () => job.value ?? NO_JOB;
+    const report = () => drives.report;
+    /** Undefined while nothing was read, and on a system without this. */
+    const found = () => able() && (report() !== undefined || job.value) ? AnimaTwoDrivesState.find(report(), current()) : undefined;
+    const view = () => ({looking, problem, report: report(), old: drives.old, unread: job.failed});
+
+    async function look() {
+      looking = true;
+      problem = '';
+      changed();
+      try {
+        await call('drive-look');
+        if (unlocked()) await drives.refresh();
+      } finally {
+        looking = false;
+        if (unlocked()) changed();
+      }
+    }
+
+    /** What the person asked for by a button, so a failure is told on the page. */
+    async function lookNow() {
+      if (looking) return;
+      try {
+        await look();
+      } catch {
+        if (!unlocked()) return;
+        problem = 'The drives could not be read. Try again in a moment.';
+        changed();
+      }
+      await refresh();
+    }
+
+    /** One new reading for each start on one drive and each end of work, which the kept reading does not have. */
+    function catchUp() {
+      const {operation, start} = current();
+      if (looking || !AnimaTwoDrivesState.outdated(report(), current())) return;
+      const key = JSON.stringify([start, operation?.id, operation?.endedAt]);
+      if (key === looked) return;
+      looked = key;
+      look().catch(() => {});
+    }
+
+    /** The state and the step, not each percent, in the region that stays when the page is drawn again. */
+    function announce() {
+      const now = found();
+      if (!now || !shows()) return;
+      const text = `${AnimaTwoDrivesPage.title(now, view())}.${now.operation && !now.operation.endedAt ? ` ${words.step({...now.operation, percent: undefined})}.` : ''}`;
+      if (told && told !== text) document.querySelector('[data-home-status]').textContent = text;
+      told = text;
+    }
+
+    function poll() {
+      clearTimeout(timer);
+      if (!able() || !unlocked() || !shows()) return;
+      timer = setTimeout(() => { if (unlocked() && shows()) void refresh(); }, AnimaTwoDrivesState.active(current().operation) ? ACTIVE : CALM);
+    }
+
+    async function refresh() {
+      if (!able()) return;
+      await job.refresh();
+      if (!unlocked()) return;
+      catchUp();
+      announce();
+      poll();
+    }
+
+    async function resume() {
+      try {
+        await call('drive-resume');
+      } catch (error) {
+        const known = words.refusal(error);
+        throw known ? Error(known.text) : error;
+      } finally {
+        if (unlocked()) await settled();
+      }
+    }
+    /** A read that started before a change can still show the old state. */
+    async function settled() {
+      if (job.loading) await job.refresh();
+      await refresh();
+    }
+
+    const flow = AnimaTwoDrivesFlow.create({call, dialog, unlocked, size, report, look, started: settled});
+    const clicks = {
+      'two-drives-look': lookNow, 'two-drives-resume': resume, 'two-drives-choose': data => flow.choose(data.kind),
+      'two-drives-add': data => flow.add(data.drive), 'two-drives-plan': data => flow.confirm(data.drive),
+    };
+
+    return {
+      refresh, submit: flow.submit,
+      handle: (name, data) => Object.hasOwn(clicks, name) ? Promise.resolve(clicks[name](data)) : undefined,
+      render() { const now = found(); return now ? AnimaTwoDrivesPage.render(now, view()) : ''; },
+      need() { const now = found(); return now && AnimaTwoDrivesPage.need(now); },
+      cover() { const now = found(); return now && AnimaTwoDrivesState.cover(now); },
+      clear() {
+        clearTimeout(timer);
+        job.clear();
+        flow.clear();
+        looking = failed = false;
+        problem = told = looked = '';
+      },
+    };
+  },
+};
+</script><script>
 window.AnimaStorage = {
-  create({call, supports, redraw, size}) {
+  create({call, supports, redraw, size, dialog, unlocked, shows}) {
     const {action, html, pageHeader, pageLink, reading, row, section} = AnimaParts;
-    const drives = AnimaDrives.create({call, supports, size, changed: redraw});
+    const drives = AnimaDrives.create({call, supports, size, changed: redraw, live: () => twoDrives.cover()});
+    const twoDrives = AnimaTwoDrives.create({call, supports, dialog, unlocked, shows, size, drives, changed: redraw});
     const volumes = AnimaReading.create({
       call, op: 'data-volumes', notifyStart: true, changed: redraw,
       accept(value) {
@@ -3072,7 +3607,7 @@ window.AnimaStorage = {
     function render(state) {
       const again = action({label: 'Refresh', action: 'storage-refresh', busy: volumes.loading || drives.loading, glyph: 'renew', ariaLabel: 'Refresh drives and volumes'});
       return html`<div class="page-top"><div>${pageHeader({title: 'Drives', detail: line(state?.storage)})}</div>${again}</div>
-        <div class="home-grid"><div class="home-main">${
+        <div class="home-grid"><div class="home-main">${twoDrives.render()}${
         section({title: 'What fills the system drive', children: html`<div class="card">${system(state?.storage)}${drives.shares()}</div>`})}${
         drives.list()}${dataVolumes()}${devices(state)}</div>
         <div class="home-side">${section({title: 'If a drive fails', children: html`<div class="card">${drives.warning()}</div>`})}${
@@ -3083,11 +3618,19 @@ window.AnimaStorage = {
       html`<p class="free">${line(state?.storage)}</p>`}${drives.bar(state?.storage)}${drives.verdict()}${drives.warning()}${
       pageLink('Storage', 'See drives', '')}</div>`});
 
+    /** Home tells the missing system drive once, as the need of the two-drive protection. */
+    const driveCheck = () => drives.check({told: Boolean(twoDrives.need())});
+    /** The work is read after the drives, because it says what the kept reading does not know yet. */
+    async function readDrives() {
+      await drives.refresh();
+      if (unlocked()) await twoDrives.refresh();
+    }
+
     return {
-      render, summary, driveCheck: drives.check, readDrives: drives.refresh,
-      settled: async () => { if (drives.loading) await drives.refresh(); },
-      clear() { volumes.clear(); drives.clear(); },
-      refresh: () => Promise.all([volumes.refresh(), drives.refresh()]),
+      render, summary, driveCheck, driveNeed: twoDrives.need, readDrives, handle: twoDrives.handle, submit: twoDrives.submit,
+      settled: async () => { if (drives.loading) await readDrives(); },
+      clear() { volumes.clear(); drives.clear(); twoDrives.clear(); },
+      refresh: () => Promise.all([volumes.refresh(), readDrives()]),
     };
   },
 };
@@ -3662,6 +4205,7 @@ window.AnimaBackupWords = (() => {
 
   /** The size of one file or copy, also when it is small. */
   function amount(bytes, large) {
+    if (bytes === 1) return '1 byte';
     if (bytes >= 1024 ** 3) return large(bytes);
     const [unit, name] = bytes >= 1024 ** 2 ? [1024 ** 2, 'MiB'] : bytes >= 1024 ? [1024, 'KiB'] : [1, 'bytes'];
     return `${unit === 1 ? bytes : (bytes / unit).toFixed(1)} ${name}`;
@@ -6275,10 +6819,10 @@ window.AnimaHome = (() => {
   }
 
   /** Every need as one row: what is wrong, what to do, one link. Each fact comes from one read only. */
-  function wanted(home, {state, admission, updateReady, driveCheck}) {
+  function wanted(home, {state, admission, updateReady, driveCheck, driveNeed}) {
     const told = driveCheck ? ['drive-replace', 'drive-watch'] : [];
     const items = (home?.needsYou?.value?.items ?? []).filter(entry => !live.has(entry.id) && !told.includes(entry.id)).map(described);
-    const drives = (driveCheck?.needs ?? []).map(({title, detail, severity}) => ({title, severity, row: pageLink('Storage', title, detail)}));
+    const drives = [driveNeed ?? [], driveCheck?.needs ?? []].flat().map(({title, detail, severity}) => ({title, severity, row: pageLink('Storage', title, detail)}));
     const rank = entry => ['problem', 'warning', 'info'].indexOf(entry.severity);
     const serious = [...drives, ...items].sort((a, b) => rank(a) - rank(b));
     const copies = items.some(entry => entry.id.startsWith('backup-')) ? ['backup', 'backup-test', 'backup-cleanup'] : [];
@@ -6446,7 +6990,7 @@ const checkRemoteAccess=AnimaRemoteAccess.checks({root,call,dialog,connectionTex
 const workloadDialogs=AnimaWorkloads.dialogs({call,dialog,active:()=>!locked&&['Workloads','Activity'].includes(page),open:(id,name,user)=>bridge.applicationTerminal(id,name,user)});
 const workAdmission=AnimaWorkAdmission.create(call,()=>drawHome());
 const size=value=>value<1024**4?(value/1024**3).toFixed(1)+' GiB':(value/1024**4).toFixed(1)+' TiB';
-const storage=AnimaStorage.create({call,supports,redraw:()=>{if(!locked&&['Overview','Storage'].includes(page))draw();},size});
+const storage=AnimaStorage.create({call,supports,redraw:()=>{if(!locked&&['Overview','Storage'].includes(page))draw();},size,dialog,unlocked,shows:()=>page==='Storage'});
 const backups=AnimaBackups.create({call,supports,dialog,unlocked,size,changed:()=>{if(!locked&&page==='Backups')draw();}});
 const folders=AnimaFolders.create({call,supports,dialog,unlocked,onPage:()=>page==='Folders',size,
  space:()=>state?.storage?size(state.storage.available??state.storage.total-state.storage.used)+' free':'',changed:()=>{if(!locked&&page==='Folders')draw();}});
@@ -6478,7 +7022,7 @@ function draw(){
  root.querySelector('#node-label').textContent=state?.hostname?state.hostname+' · Anima OS':'Anima OS';
  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.page===(settingsPages.includes(page)?'Settings':page)?'page':'false'));
  const screens={
- Overview:()=>home.render({state,connection:AnimaConnection.panel({state,signedIn,email}),drives:storage.summary(state),driveCheck:storage.driveCheck(),admission:workAdmission.overview(),accepted:workAdmission.accepted(),updateReady:updates.ready,stale:refreshFailed}),
+ Overview:()=>home.render({state,connection:AnimaConnection.panel({state,signedIn,email}),drives:storage.summary(state),driveCheck:storage.driveCheck(),driveNeed:storage.driveNeed(),admission:workAdmission.overview(),accepted:workAdmission.accepted(),updateReady:updates.ready,stale:refreshFailed}),
  Workloads:()=>AnimaWorkloads.render(),
  Activity:()=>AnimaActivity.render(),
  Network:()=>AnimaNetwork.screen({state,available,scanState}),
@@ -6638,7 +7182,7 @@ root.addEventListener('click',async e=>{
  if(whileBusy.has(name)){await whileBusy.get(name)(b);return;}
  if(pending&&!updates.working()&&!b.dataset.page&&!folders.moves(name))return;
  try{
-  const delegated=maintenance.handle(name,b.dataset)||workloadDialogs(name,b.dataset)||backups.handle(name,b.dataset)||folders.handle(name,b.dataset);
+  const delegated=maintenance.handle(name,b.dataset)||workloadDialogs(name,b.dataset)||storage.handle(name,b.dataset)||backups.handle(name,b.dataset)||folders.handle(name,b.dataset);
   if(delegated){await delegated;return;}
   if(b.dataset.page){await go(b.dataset.page);return;}
   if(name?.startsWith('wifi-')){wifiDialog(available[Number(name.slice(5))]);return;}
@@ -6662,7 +7206,7 @@ root.addEventListener('submit',async e=>{
    return;
   }
   if(locked)return;
-  const step=backups.submit(form)||folders.submit(form);if(step){await step;return;}
+  const step=storage.submit(form)||backups.submit(form)||folders.submit(form);if(step){await step;return;}
   if(form.id==='activation-window-form'){await updates.saveWindow(form);return;}
   if(form.id==='install-code-form'||form.id==='selfhost-form'){await enrollment.submit(form);return;}
   if(form.id==='wifi-form'){
@@ -6685,7 +7229,7 @@ new QWebChannel(qt.webChannelTransport,channel=>{
  bridge=channel.objects.console;
  bridge.telemetryChanged.connect(text=>{const sample=JSON.parse(text);AnimaTelemetry.update(sample,motion);showConnectionStatus(sample?.remoteConnections);});
  bridge.hardwareChanged.connect(text=>{AnimaHardware.update(JSON.parse(text));drawHome();});bridge.telemetry();bridge.hostname(AnimaLockWelcome.nameComputer);
- bridge.answer.connect(text=>{const answer=JSON.parse(text),task=waiting.get(answer.id);if(!task)return;waiting.delete(answer.id);if(!task.quiet)pending=Math.max(0,pending-1);answer.ok?task.resolve(answer.value):task.reject(Error(answer.error));});
+ bridge.answer.connect(text=>{const answer=JSON.parse(text),task=waiting.get(answer.id);if(!task)return;waiting.delete(answer.id);if(!task.quiet)pending=Math.max(0,pending-1);answer.ok?task.resolve(answer.value):task.reject(Object.assign(Error(answer.error),{code:answer.code}));});
  bridge.locked.connect(()=>{
   const heroMotion=!screenOffPending;screenOffPending=false;lockEpoch++;
   for(const task of waiting.values())task.reject(Error('The local session is locked.'));

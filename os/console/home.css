@@ -66,3 +66,10 @@
 /* The state of a volume stands beside its name, where a person reads it first. */
 #anima-console .row[data-volume-state]{align-items:flex-start}
 @media(max-width:650px),(orientation:portrait){#anima-console .row[data-volume-state] .value{text-align:left}}
+#anima-console [data-two-drives] .card p{max-width:none;margin-bottom:.625rem}
+#anima-console [data-two-drives] .card .line{padding-top:0}
+#anima-console [data-two-drives] .card .job{margin-bottom:.875rem}
+#anima-console [data-two-drives] .card .hint{margin:.875rem 0 0}
+#anima-console [data-two-drives-plan] .row{border:0;padding:0 0 .875rem}
+#anima-console [data-two-drives-plan]>p{margin-bottom:.625rem}
+#anima-console [data-two-drives-plan] .notice{margin:.625rem 0}
