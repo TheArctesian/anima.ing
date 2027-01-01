@@ -497,7 +497,7 @@ For the page of the download and for a message to the persons who have 0.2.1. Th
 - **Versions.** The version is now the number of the release commit, for example 0.8.15. The numbers are higher than 0.2.1 and have gaps; each is one commit of `main`.
 - **Updates.** From this version, the application gets each change of `main` that changes it, with no step of a person. Settings > Updates shows the version and the check.
 
-### `anima` alone: the one-line install, Homebrew and crates.io (R-217 to R-219, R-1009)
+### `anima` alone: the one-line install, Homebrew and crates.io (R-217 to R-219, R-1011)
 
 Built, and never run with a switch on. A release of the desktop application can also release `anima` alone, in three jobs after the job `publish`:
 
@@ -509,7 +509,7 @@ Built, and never run with a switch on. A release of the desktop application can 
 
 The job `cli`, with no secret, makes the files first: each `anima` is the program inside the application that the same run built (the macOS one has its Developer ID signature), and the job starts the Linux program to see that it runs alone. A trial runs `cli` and none of the three jobs above. Each archive also carries the licence files of `deploy/release/licences.txt` beside `anima`, and the formula installs them in its prefix (`LICENSE`, and the `NOTICE` and `LICENSE-APACHE` of `crates/shortening`, whose Apache-2.0 parts need them in each copy); the bundles that the release workflow and the Windows trial build carry them under `licences/` (task B8k). The bundles of the Builds view carry them too (`bundle_settings` of `builder/carried.rs`).
 
-**The switches (R-1009).** `ANIMA_PUBLIC_CLI` lets a release put the files of `anima` alone in the bucket. The one-line install (`https://anima.ing/install.sh`, HM-T70) needs these files and nothing else: no key of the tap and no token of crates.io. The formula and the crate each need one more variable, `ANIMA_PUBLIC_HOMEBREW` and `ANIMA_PUBLIC_CRATE`. A job whose switch is not `on` is skipped, and the release stays green. None of the three variables exists today, and the desktop jobs never wait for these jobs.
+**The switches (R-1011).** `ANIMA_PUBLIC_CLI` lets a release put the files of `anima` alone in the bucket. The one-line install (`https://anima.ing/install.sh`, HM-T70) needs these files and nothing else: no key of the tap and no token of crates.io. The formula and the crate each need one more variable, `ANIMA_PUBLIC_HOMEBREW` and `ANIMA_PUBLIC_CRATE`. A job whose switch is not `on` is skipped, and the release stays green. None of the three variables exists today, and the desktop jobs never wait for these jobs.
 
 To publish the files, the operator sets the first switch before the promotion that must carry them. A release reads the switch when it starts, so a switch that is set later waits for the next release of the desktop application:
 

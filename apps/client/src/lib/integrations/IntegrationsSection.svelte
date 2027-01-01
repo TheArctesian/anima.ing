@@ -18,6 +18,8 @@
   import type { LinkOpening } from '$lib/sources/connect/browser';
   import { SourcesStore } from '$lib/sources/store.svelte';
   import AddDialog from './add/AddDialog.svelte';
+  import { AgentAccounts } from './agents/accounts.svelte';
+  import { accountsApi } from './agents/api';
   import { begin, type Begun, programOf } from './add/ways';
   import { alsoFor, exitKeyFor } from './detail/exit-key';
   import FirstUse from './FirstUse.svelte';
@@ -48,7 +50,7 @@
   const integrations = untrack(() => {
     const bots = new BotsState(botsApi(hub));
     const cloud = new OwnCloudState(cloudApi(hub));
-    return new IntegrationsState({ bots, signIns: new HubSignIns(bots), sources: new SourcesStore(sourcesApi(hub)), cloud, reading: new ReadingAccounts(hub), library: () => library });
+    return new IntegrationsState({ bots, signIns: new HubSignIns(bots), accounts: new AgentAccounts({ ...accountsApi(hub), key: null }), sources: new SourcesStore(sourcesApi(hub)), cloud, reading: new ReadingAccounts(hub), library: () => library });
   });
   /** Null until the person chooses one: then the page shows what is connected first. */
   let picked = $state<Filter | null>(null);

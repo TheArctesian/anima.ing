@@ -14,6 +14,9 @@ const runner = {
   memoryMib: 8192, processors: 4, seenAt: at, egress: 'RESTRICTED',
 };
 
+// This hub is older than the accounts of an agent, so the page keeps its one sign-in for each program (IT-10).
+const OLDER = { data: null, errors: [{ message: 'Unknown field "hubAgentAccounts" on type "Query".' }] };
+
 async function openAgent(page: Page) {
   await page.context().route('https://claude.com/**', route => route.fulfill({ contentType: 'text/html', body: '<h1>Vendor</h1>' }));
   const replies: unknown[] = [];
@@ -23,6 +26,7 @@ async function openAgent(page: Page) {
     CodeHubRunner: { hubRunner: runner },
     CodeHubSignInReply: { replyHubAgentSignIn: true },
   };
+  await onOperations(page, ['CodeHubAccounts'], (route) => route.fulfill({ json: OLDER }));
   await onOperations(page, Object.keys(answers), async route => {
     const { query, variables } = route.request().postDataJSON() as { query: string; variables: unknown };
     const name = /^\s*(?:query|mutation)\s+(\w+)/.exec(query)?.[1] ?? '';

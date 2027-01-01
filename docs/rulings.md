@@ -11284,7 +11284,7 @@ It decides OD-THR169 (option A) of [agent-threads.md](proposals/agent-threads.md
 It does not decide: a download of either program (the operator is asked for each one, with its name, source and size), a sign-in with a real account, a
 merge into `dev` or a release.
 
-## R-NEW-copilotask — GitHub Copilot has no Ask in a repository with hook files
+## R-1012 — GitHub Copilot has no Ask in a repository with hook files
 
 Operator, 2027-01-01, in chat, first-hand: "refuse Ask in repositories with hook files". The question was: "What should Ask mode do for Copilot
 in a repository that has hook files?", with the options A (refuse Ask there, say why and offer Full access; recommended), B (ask one time
@@ -11295,7 +11295,7 @@ of a repository with the first prompt, and a hook can allow a command with no qu
 
 It does not decide: a sign-in with a real account, a merge into `dev` or a release.
 
-## R-NEW-copilotservers — Ask of GitHub Copilot starts in a repository that names MCP servers
+## R-1013 — Ask of GitHub Copilot starts in a repository that names MCP servers
 
 Operator, 2027-01-01, in chat, first-hand: "A". The session that plans the integrations asked the question and wrote the answer to the session
 that builds the agents. The question was: "Should Copilot's Ask mode work in repositories that list their own tool servers (A), or be refused
@@ -11318,7 +11318,7 @@ text, so that this branch can go to dev?" The answer: "yes".
   proposed files are deleted.
 - It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
 - It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.
-## R-1009 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
+## R-1011 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
 
 Operator, 2027-01-01, first-hand in the session that records it. The session had checked the release and found that the variable
 `ANIMA_PUBLIC_CLI` starts three jobs together: the files of `anima` alone, which the one-line install of HM-T70 needs, the Homebrew formula,

@@ -1,27 +1,8 @@
-/**
- * The accounts of one agent program on the hub, in words (THR-341 to THR-348, IT-10). Pure. The types follow
- * `contracts/proposed/agent-accounts-k1.graphql`; the generated ones take their place when the hub serves them (TH255).
- */
+/** The accounts of one agent program on the hub, in words (THR-341 to THR-348, IT-10). Pure. */
 import { agoText } from '$lib/sources/health';
+import type { HubAccount } from './api';
 
-export interface AgentAccount {
-  readonly id: string;
-  readonly program: string;
-  /** The words of the person. It is unique for the program. */
-  readonly label: string;
-  readonly kind: 'HUB_SIGN_IN' | 'COMPUTER_COPY' | 'API_KEY';
-  readonly deviceId: string | null;
-  readonly isDefault: boolean;
-  readonly state: 'NOT_USED' | 'WORKING' | 'NEEDS_SIGN_IN';
-  readonly failure: 'REFUSED' | 'COMPUTER_SIGNED_OUT' | 'VALUE_MISSING' | null;
-  readonly lastWorkedAt: string | null;
-  readonly lastFailedAt: string | null;
-  readonly testing: boolean;
-  readonly addedAt: string;
-  readonly signedInAt: string;
-  /** The names of the bots that use it, also through the default. */
-  readonly bots: readonly string[];
-}
+export type AgentAccount = Readonly<HubAccount>;
 
 export type Action = 'test' | 'sign-in' | 'copy' | 'key' | 'default' | 'rename' | 'remove';
 

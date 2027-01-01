@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { useScreen } from '$lib/code/screen.fixture';
 import type { HubResult } from '$lib/hub/hub';
 import { account } from '$lib/sources/sources.fixture';
+import { anAccount } from './agents/accounts.fixture';
 import IntegrationsSection from './IntegrationsSection.svelte';
 
 const mocks = vi.hoisted(() => ({ hub: undefined as unknown, on: [] as string[] }));
@@ -17,6 +18,9 @@ const HETZNER = { key: 'hetzner', name: 'Hetzner Cloud', fields: [{ key: 'token'
 const VULTR = { ...HETZNER, key: 'vultr', name: 'Vultr' };
 const WORK = { id: 'a1', label: 'Work', state: 'CONNECTED', fault: null, currency: 'EUR', monthlyLimit: null, mostServers: null, monthlyCost: 0, unpricedServers: 0, provider: { key: 'hetzner', name: 'Hetzner Cloud', sizedByHand: false } };
 
+/** The answer of a hub that is older than the operation. */
+const OLDER = Symbol('older');
+
 const ANSWERS: Readonly<Record<string, unknown>> = {
   Sources: { sources: [{ key: 'github', name: 'GitHub', accounts: [account('g', 'Personal')] }, { key: 'dawarich', name: 'Dawarich', accounts: [] }] },
   GithubConnect: { githubConnect: null },
@@ -24,7 +28,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   CloudProviders: { cloudProviders: [HETZNER, VULTR] },
   CloudAccounts: { cloudAccounts: [WORK] },
   CloudServers: { cloudServers: [] },
-  CodeHubSignIns: { hubAgentSignIns: [] },
+  CodeHubAccounts: { hubAgentAccounts: [] },
   CodeSignInSources: { agentSignInSources: [] },
   ConnectDawarich: { connectDawarich: account('d', 'Home', { sourceKey: 'dawarich' }) },
 };
@@ -39,6 +43,7 @@ async function open(props: Shown = {}, answers: Readonly<Record<string, unknown>
       const operation = document.definitions[0]?.name?.value ?? '';
       sent.push({ operation, variables });
       const value = { ...ANSWERS, ...answers }[operation];
+      if (value === OLDER) return Promise.resolve({ ok: false, error: { code: 'unserved', message: 'This hub is older than this application.' } });
       return Promise.resolve(value === undefined ? { ok: false, error: { code: 'INTERNAL', message: `No ${operation}.` } } : { ok: true, value });
     },
     subscribe: () => () => undefined,
@@ -162,7 +167,7 @@ it('ITG-013: when only the bots cannot be read, the page names the coding agents
 });
 
 it('ITG-013: a part that fails is named and the other rows stay', async () => {
-  await open({}, { CloudProviders: undefined, CodeHubSignIns: undefined });
+  await open({}, { CloudProviders: undefined, CodeHubAccounts: undefined });
   const alert = document.querySelector('.unread') ?? expect.fail('no words');
   expect(alert.textContent).toContain('Could not read the clouds: No CloudProviders.');
   expect(alert.textContent).toContain('Could not read the coding agents');
@@ -209,8 +214,8 @@ it('ITG-001: with nothing connected, each service is a tile, and a press opens i
 });
 
 it('ITG-012: a press on the tile of an agent starts its sign-in, and its end leads to the next thing', async () => {
-  const signedIn = { hubAgentSignIns: [] as object[] };
-  await open({}, { ...NOTHING, CodeHubSignIns: signedIn, CodeBots: { bots: [], devices: { edges: [] } } });
+  const signedIn = { hubAgentAccounts: [] as object[] };
+  await open({}, { ...NOTHING, CodeHubAccounts: signedIn, CodeBots: { bots: [], devices: { edges: [] } } });
   const steps: { next: (value: unknown) => void }[] = [];
   (mocks.hub as { subscribe: unknown }).subscribe = (_: unknown, variables: { program?: string }, sink: { next: (value: unknown) => void }) => {
     if (variables.program === 'claude_code') steps.push(sink);
@@ -226,7 +231,7 @@ it('ITG-012: a press on the tile of an agent starts its sign-in, and its end lea
   sink?.next({ hubAgentSignIn: { session: 's', state: 'CHALLENGE', url, code: null, expiresAt: null } });
   await settled();
   expect(visited, 'with no second press').toEqual([url]);
-  signedIn.hubAgentSignIns = [{ program: 'claude_code', deviceId: null, copiedAt: '2026-12-31T10:00:00Z' }];
+  signedIn.hubAgentAccounts = [anAccount({ program: 'claude_code' })];
   sink?.next({ hubAgentSignIn: { session: 's', state: 'SUCCEEDED', url: null, code: null, expiresAt: null } });
   await vi.waitFor(() => { flushSync(); expect(document.querySelector('.next')?.textContent).toContain('The hub is signed in to Claude Code'); });
   expect([...document.querySelectorAll('.next a')].map((each) => [each.textContent, each.getAttribute('href')])).toEqual([['Start a session', '/code?new'], ['Make a bot', '/code?bot=new']]);
@@ -244,10 +249,52 @@ it('ITG-009: Add shows the kinds, and its search looks through all of them', asy
   expect([...(dialog()?.querySelectorAll('[data-service]') ?? [])].map((each) => each.getAttribute('data-service'))).toEqual(['source-dawarich']);
 });
 
-it('IT-10: until the hub has accounts, the page keeps one sign-in for each agent and asks for no account', async () => {
-  const sent = await open({}, { CodeHubSignIns: { hubAgentSignIns: [{ program: 'codex', deviceId: null, copiedAt: '2026-12-31T10:00:00Z' }] } });
+it('IT-10: a hub before accounts keeps one sign-in for each agent, and gets no request of an account', async () => {
+  const sent = await open({}, { CodeBots: { bots: [], devices: { edges: [] } }, CodeHubAccounts: OLDER, CodeHubSignIns: { hubAgentSignIns: [{ program: 'codex', deviceId: null, copiedAt: '2026-12-31T10:00:00Z' }] } });
+  expect(document.querySelector('[role="alert"]'), 'an older hub is no fault').toBeNull();
   await choose('Codex');
   expect(detail().textContent).toContain('Signed in on the hub');
+  expect(detail().textContent).toContain('Remove the sign-in');
   expect(detail().textContent).not.toMatch(/Test|Add account|API key/);
-  expect(sent.filter(({ operation }) => /account/i.test(operation) && operation.startsWith('CodeHub'))).toEqual([]);
+  expect(sent.map(({ operation }) => operation).filter((name) => name.startsWith('CodeHubAccount'))).toEqual(['CodeHubAccounts']);
+});
+
+it('THR-341: Add account signs in to a second account with a name of its own', async () => {
+  const held = { hubAgentAccounts: [anAccount()] };
+  const sent = await open({}, { CodeHubAccounts: held });
+  const started: unknown[] = [];
+  let sink: { next: (value: unknown) => void } | undefined;
+  (mocks.hub as { subscribe: unknown }).subscribe = (_: unknown, variables: { program?: string }, to: { next: (value: unknown) => void }) => {
+    if (variables.program !== undefined) { started.push(variables); sink = to; }
+    return () => undefined;
+  };
+  vi.stubGlobal('open', () => null);
+  await choose('Codex');
+  expect(sent.some(({ operation }) => operation === 'CodeHubSignIns'), 'the old read is for an older hub').toBe(false);
+  [...detail().querySelectorAll('button')].find((each) => each.textContent.trim() === 'Add account')?.click();
+  await settled();
+  expect(started).toEqual([{ program: 'codex', label: 'Account 2' }]);
+  held.hubAgentAccounts = [anAccount(), anAccount({ id: 'a2', label: 'Account 2', isDefault: false })];
+  sink?.next({ hubAgentSignIn: { session: 's', state: 'SUCCEEDED', url: null, code: null, expiresAt: null } });
+  await vi.waitFor(() => { flushSync(); expect(detail().textContent).toContain('Account 2'); });
+  expect(dialog()).toBeNull();
+});
+
+it('THR-347: Test asks the hub for that account and reads the list until the hub has the result', async () => {
+  const held = { hubAgentAccounts: [anAccount({ state: 'NOT_USED', lastWorkedAt: null })] };
+  const sent = await open({ asked: 'agent-codex' }, { CodeHubAccounts: held, CodeHubAccountTest: { testHubAgentAccount: { id: 'a1' } } });
+  vi.useFakeTimers();
+  try {
+    [...detail().querySelectorAll('button')].find((each) => each.textContent.trim() === 'Test')?.click();
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+    expect(detail().textContent).toContain('Testing now');
+    held.hubAgentAccounts = [anAccount({ lastWorkedAt: new Date().toISOString() })];
+    await vi.advanceTimersByTimeAsync(2000);
+    flushSync();
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(detail().textContent).toContain('Working. Last worked');
+  expect(sent.find(({ operation }) => operation === 'CodeHubAccountTest')?.variables).toEqual({ id: 'a1' });
 });
