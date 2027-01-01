@@ -11,7 +11,7 @@ mod records;
 mod saved;
 mod usage;
 
-pub use drives::{DriveReport, drives, save_drives, saved_drives};
+pub use drives::{DriveReport, drives, save_drives, saved_drives, watch_drives};
 pub use inventory::{VolumeObservation, inventory};
 pub use mounts::mount_recorded;
 pub use records::{MAX_VOLUMES, RECORD_NAME, Volume};

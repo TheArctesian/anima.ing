@@ -12,15 +12,15 @@ pub const NOT_STARTED: Refusal = Refusal::new(
 );
 pub const DAMAGED: Refusal = Refusal::new(
     "damaged-files",
-    "Some files are damaged on both drives, so there are not two good copies. Look in the system log for their names, restore or delete them, then run `anima-os-storage operation resume`.",
+    "Some files are damaged on both drives, so there are not two good copies. Look in the system log for their names, restore or delete them, then go on with the job.",
 );
 const CHECK_UNFINISHED: Refusal = Refusal::new(
     "check-failed",
-    "The comparison of the two drives did not end well, or a drive had errors each time. Look at the health of the drives. Run `anima-os-storage operation resume` to do it again.",
+    "The comparison of the two drives did not end well, or a drive had errors each time. Look at the health of the drives, then compare them again.",
 );
 pub const BOOT_COPY: Refusal = Refusal::new(
     "boot-copy-failed",
-    "The files are on both drives, but the computer cannot start from the new drive yet. Run `anima-os-storage operation resume` to try again.",
+    "The files are on both drives, but the computer cannot start from the new drive yet. Go on with the job to try again.",
 );
 pub const MARK: Refusal = Refusal::new(
     "boot-partition",
@@ -52,7 +52,7 @@ const MEMBER_LOST: Refusal = Refusal::new(
 );
 const NOT_MIRRORED: Refusal = Refusal::new(
     "not-mirrored",
-    "Not everything could get a second copy, most likely because too little space is free. Free some space, then run `anima-os-storage operation resume`.",
+    "Not everything could get a second copy, most likely because too little space is free. Free some space, then go on with the job.",
 );
 const REPEATED: Refusal = Refusal::new(
     "no-progress",
@@ -93,9 +93,48 @@ pub fn of(error: Error) -> Failure {
     match error {
         Error::Refused(refusal) | Error::Stale(refusal) => refusal.record(),
         Error::Usage(message) | Error::Busy(message) => Refusal::new("busy", message).record(),
-        Error::Failed(error) => Failure {
-            code: "step-failed".to_owned(),
-            message: format!("{error} The server works on the drive that holds the files."),
-        },
+        Error::Failed(error) => {
+            // The name of a program is for the journal, not for the person who reads the answer.
+            eprintln!("anima-os-storage: {error}");
+            let why = match error {
+                crate::Error::Refused(why) => why,
+                _ => "A step of the job did not work. The system log says why.",
+            };
+            Failure {
+                code: "step-failed".to_owned(),
+                message: format!("{why} The server works on the drive that holds the files."),
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_message_has_a_command_or_the_name_of_a_program() {
+        let messages = [
+            NOT_STARTED,
+            DAMAGED,
+            CHECK_UNFINISHED,
+            BOOT_COPY,
+            MARK,
+            ABSENT,
+            CHANGED,
+            TARGET_LOST,
+            SOURCE_LOST,
+            SOURCE_NEEDED,
+            MEMBER_LOST,
+            NOT_MIRRORED,
+            REPEATED,
+        ]
+        .map(|refusal| refusal.record().message);
+        let failed = of(crate::Error::Command("sfdisk").into()).message;
+        for message in messages.iter().chain([&failed]) {
+            for word in ["`", "anima-os", "sfdisk", "btrfs", "--"] {
+                assert!(!message.contains(word), "{message}");
+            }
+        }
     }
 }

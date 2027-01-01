@@ -27,6 +27,8 @@ mod linux {
             ["drives"] => print(anima_os_storage::drives()),
             ["drives", "--save"] => anima_os_storage::save_drives().map(drop),
             ["drives", "--saved"] => print(anima_os_storage::saved_drives()),
+            // For the unit in `os/modules/drives.nix`.
+            ["drives", "--watch"] => anima_os_storage::watch_drives(),
             ["usage"] => print(anima_os_storage::usage()),
             ["usage", "--save"] => anima_os_storage::save_usage().map(drop),
             ["usage", "--saved"] => print(anima_os_storage::saved_usage()),

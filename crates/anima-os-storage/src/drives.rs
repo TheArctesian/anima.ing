@@ -3,6 +3,7 @@ mod compose;
 mod place;
 #[cfg(test)]
 mod tests;
+mod watch;
 
 use std::{
     collections::BTreeMap,
@@ -19,6 +20,7 @@ use uuid::Uuid;
 
 pub(crate) use compose::drive_id;
 pub(crate) use place::{holds, is_drive};
+pub use watch::watch_drives;
 
 use crate::{
     Error, PERSIST, RECORD_NAME, Result, VOLUME_MOUNTS,

@@ -7,6 +7,24 @@ begin(guest, "protect", "TWO")
 whole(guest, *FILES)
 guest.shutdown()
 pair = disks
+
+# A drive of a protected server drops out while it runs. Nobody asks for a reading here.
+guest, disks = boot("unplugged", **pair)
+assert up(guest) == "both"
+guest.wait_for_unit("anima-drive-watch.service")
+guest.succeed("systemctl start anima-drive-health.service")
+saved = program(guest, "drives --saved")[1]
+assert saved["protection"] == {"state": "protected", "canLose": 1}, saved
+guest.sleep(70)
+assert program(guest, "drives --saved")[1]["readAt"] == saved["readAt"], "a reading with no reason"
+unplug(guest, "TWO")
+guest.wait_until_succeeds(f"{STORAGE} drives --saved | grep '\"state\":\"degraded\"'", timeout=120)
+saved = program(guest, "drives --saved")[1]
+assert saved["protection"]["canLose"] == 0, saved
+assert [drive["serial"] for drive in saved["drives"] if drive["role"] == "missing"] == ["TWO"], saved
+guest.shutdown()
+passed("a drive that drops out of a running server is in the saved reading within two minutes")
+
 guest, disks = boot("dead", ONE=pair["ONE"])
 assert up(guest) == "alone ONE missing"
 write(guest, "alone")

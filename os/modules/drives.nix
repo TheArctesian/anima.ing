@@ -6,39 +6,41 @@
 { pkgs, workspaceRoot, ... }:
 let
   storage = import ../packages/storage-package.nix { inherit pkgs workspaceRoot; };
+  confined = {
+    Nice = 15;
+    IOSchedulingClass = "idle";
+    UMask = "0077";
+    MemoryMax = "256M";
+    TasksMax = 64;
+    ProtectSystem = "strict";
+    ProtectHome = true;
+    PrivateTmp = true;
+    PrivateNetwork = true;
+    ProtectKernelTunables = true;
+    ProtectKernelModules = true;
+    ProtectKernelLogs = true;
+    ProtectControlGroups = true;
+    ProtectClock = true;
+    ProtectHostname = true;
+    NoNewPrivileges = true;
+    RestrictAddressFamilies = [ "AF_UNIX" ];
+    RestrictNamespaces = true;
+    RestrictRealtime = true;
+    RestrictSUIDSGID = true;
+    LockPersonality = true;
+    MemoryDenyWriteExecute = true;
+    SystemCallArchitectures = "native";
+    LimitCORE = 0;
+  };
   reading = { description, arguments, extra ? { } }: {
     inherit description;
     unitConfig.RequiresMountsFor = "/persist";
-    serviceConfig = {
+    serviceConfig = confined // {
       Type = "oneshot";
       ExecStart = "${storage}/bin/anima-os-storage ${arguments} --save";
       # Longer than the program gives itself, so a stuck drive cannot stop it from saving.
       TimeoutStartSec = "3min";
-      Nice = 15;
-      IOSchedulingClass = "idle";
-      UMask = "0077";
-      MemoryMax = "256M";
-      TasksMax = 64;
-      ProtectSystem = "strict";
       ReadWritePaths = [ "/persist/anima-drives" ];
-      ProtectHome = true;
-      PrivateTmp = true;
-      PrivateNetwork = true;
-      ProtectKernelTunables = true;
-      ProtectKernelModules = true;
-      ProtectKernelLogs = true;
-      ProtectControlGroups = true;
-      ProtectClock = true;
-      ProtectHostname = true;
-      NoNewPrivileges = true;
-      RestrictAddressFamilies = [ "AF_UNIX" ];
-      RestrictNamespaces = true;
-      RestrictRealtime = true;
-      RestrictSUIDSGID = true;
-      LockPersonality = true;
-      MemoryDenyWriteExecute = true;
-      SystemCallArchitectures = "native";
-      LimitCORE = 0;
     } // extra;
   };
   program = "${storage}/bin/anima-os-storage";
@@ -94,6 +96,22 @@ in {
       # again, which can wake it.
       DevicePolicy = "closed";
       DeviceAllow = [ "block-* r" "char-nvme r" ];
+    };
+  };
+  # Starts the reading above when a system drive is lost or has errors. It only looks at what the
+  # kernel has in memory, and it is one long run so that no start of a unit is logged each minute.
+  systemd.services.anima-drive-watch = {
+    description = "Notice a system drive that fails";
+    wantedBy = [ "multi-user.target" ];
+    unitConfig = { RequiresMountsFor = "/persist"; ConditionPathExists = "/run/anima-drives/state"; };
+    serviceConfig = confined // {
+      Type = "exec";
+      ExecStart = "${program} drives --watch";
+      Restart = "on-failure";
+      RestartSec = "10min";
+      MemoryMax = "64M";
+      CapabilityBoundingSet = "";
+      DevicePolicy = "closed";
     };
   };
   systemd.services.anima-drive-usage = reading {
