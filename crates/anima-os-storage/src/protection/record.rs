@@ -1,12 +1,11 @@
 //! The one drive job and the two members, in `/persist/anima-drives`.
 use std::path::Path;
 
-use anima_os_maintenance::durable;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::new_drive::{Layout, Target};
-use crate::{Result, clock, records, saved};
+use crate::{Result, clock, saved};
 
 const OPERATION: &str = "operation.json";
 const MIRROR: &str = "mirror.json";
@@ -116,6 +115,11 @@ impl Operation {
         self.save()
     }
 
+    fn or_its_end(self, kept: Option<Self>) -> Self {
+        kept.filter(|kept| self.active() && kept.id == self.id)
+            .unwrap_or(self)
+    }
+
     pub fn save(&self) -> Result<()> {
         saved::write(OPERATION, self)
     }
@@ -126,18 +130,16 @@ pub fn operation() -> Result<Option<Operation>> {
 }
 
 /// The end of a job that could not be written to the system drive.
-const THIS_START: &str = "/run/anima-os/drive-operation.json";
+const KEPT: &str = "drive-operation.json";
 
 pub fn keep_for_this_start(operation: &Operation) -> Result<()> {
-    let bytes = serde_json::to_vec(operation)?;
-    Ok(durable::replace(Path::new(THIS_START), &bytes, 0o600)?)
+    saved::keep_for_this_start(KEPT, operation)
 }
 
-/// How this job ended, when its record could not be written.
-pub fn kept_for_this_start(operation: &Operation) -> Option<Operation> {
-    let bytes = records::protected(Path::new(THIS_START), 64 * 1024).ok()??;
-    let kept: Operation = serde_json::from_slice(&bytes).ok()?;
-    (kept.id == operation.id).then_some(kept)
+/// The job with its end, also when only this start knows it.
+pub fn operation_with_its_end() -> Result<Option<Operation>> {
+    let kept = saved::kept_for_this_start(KEPT).ok().flatten();
+    Ok(operation()?.map(|operation| operation.or_its_end(kept)))
 }
 
 /// A member of the mirrored system, so that a missing one can still be named.
@@ -159,4 +161,27 @@ pub fn save_mirror(members: &[Recorded]) -> Result<()> {
 
 pub fn folder() -> &'static Path {
     Path::new(saved::DIRECTORY)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_end_that_only_this_start_knows_is_shown_for_its_own_open_job() {
+        let open = Operation::new(Kind::Replace, Uuid::nil(), None);
+        let mut ended = open.clone();
+        ended.ended_at = Some(clock::now());
+        ended.error = Some(Failure {
+            code: "server-read-only".into(),
+            message: "why".into(),
+        });
+        assert_eq!(open.clone().or_its_end(Some(ended.clone())), ended);
+        assert_eq!(open.clone().or_its_end(None), open);
+        let later = Operation::new(Kind::Replace, Uuid::nil(), None);
+        assert_eq!(later.clone().or_its_end(Some(ended.clone())), later);
+        let mut written = ended.clone();
+        written.error = None;
+        assert_eq!(written.clone().or_its_end(Some(ended)), written);
+    }
 }

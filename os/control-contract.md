@@ -358,6 +358,8 @@ The answers are those of the program. `drive-job` also has `start`: how this ser
 
 `drive-erase` compares `lastFour` with the end of the serial number, in small or capital letters, before it runs the program. A serial number of four characters or fewer is typed whole. Characters that do not fit give the code `last-four`, and the plan stays valid.
 
+`drives` and the saved reading have `readOnly: true` at the top level while the system drive takes no more writes, also without a job; otherwise the field is absent. The protection is then `degraded` with `canLose` 0, unless the server has one drive by choice. The kernel does this when it cannot write to two drives at once, as when a new drive is lost during a repair. The job then ends with the code `server-read-only`. Only a restart ends this state, and a person decides it: `restart` works without its records, and the job ends or goes on by itself after the start.
+
 Exits 3 (refused), 4 (busy) and 5 (the plan is too old or does not fit any more) give a reply with `code` next to `error`: `{"id","ok":false,"error","code"}`. The code is that of the program; without a usable one it is `refused`, `busy` or `plan-changed`. Other failures have no `code`, and the page then does not claim that nothing was erased. The page has its own words for each code (`os/console/drive-words.js`), and the console checks fail when a code of the program has none. The action history keeps `drive-erase` and `drive-resume` without the drive.
 
 In `drives`, a missing drive with `ofSystem: true` held one of the two copies of the system. A missing data volume does not have it.

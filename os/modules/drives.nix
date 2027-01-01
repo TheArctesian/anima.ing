@@ -91,6 +91,8 @@ in {
     description = "Read the health of the drives";
     arguments = "drives";
     extra = {
+      # It keeps the reading in /run when the system drive takes no more writes.
+      ReadWritePaths = [ "/persist/anima-drives" "/run/anima-os" ];
       CapabilityBoundingSet = [ "CAP_SYS_ADMIN" "CAP_SYS_RAWIO" ];
       # smartctl opens drives for reading only. Closing one opened for writing makes udev read it
       # again, which can wake it.

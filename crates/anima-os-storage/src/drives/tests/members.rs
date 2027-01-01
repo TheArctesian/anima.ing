@@ -69,6 +69,27 @@ fn protection_is_claimed_only_for_two_present_drives_with_two_copies_of_everythi
 }
 
 #[test]
+fn a_server_that_cannot_write_says_so_and_is_not_protected() {
+    let disks = [disk("/dev/sda", "1", SYSTEM), disk("/dev/sdb", "2", SYSTEM)];
+    let clean = Errors::default();
+    let mounted = [system(&[("/dev/sda2", clean), ("/dev/sdb2", clean)])];
+    let space = Space {
+        mirrored: true,
+        ..ALONE
+    };
+    let whole = place(&disks, &mounted, Some(space));
+    let works = read(&disks[0], good(), &whole, None).when(false);
+    assert_eq!(works.protection.can_lose, 1);
+    let text = serde_json::to_value(&works).expect("JSON");
+    assert!(text.get("readOnly").is_none());
+
+    let text = serde_json::to_value(works.when(true)).expect("JSON");
+    assert_eq!(text["readOnly"], true);
+    assert_eq!(text["protection"]["state"], "degraded");
+    assert_eq!(text["protection"]["canLose"], 0);
+}
+
+#[test]
 fn a_member_that_went_away_while_mounted_is_missing_though_its_path_stays() {
     let clean = Errors::default();
     let mounted = [system(&[("/dev/sda2", clean), ("/dev/sdb2", clean)])];

@@ -71,7 +71,8 @@ pub(super) async fn observe() -> Result<Observed, Error> {
     if source_capture::active()? {
         holds.push("source capture".into());
     }
-    if drive_job().is_some_and(|job| job.holds_restart()) {
+    // Without writes the rebuild has stopped, and its record cannot say so.
+    if drive_job().is_some_and(|job| job.holds_restart()) && !crate::system_refuses_writes() {
         holds.push("drive replacement".into());
     }
     let workloads = workloads::running().await?;

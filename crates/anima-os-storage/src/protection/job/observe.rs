@@ -13,6 +13,7 @@ use super::super::{
     record::{Change, Operation, Phase},
     start,
 };
+use super::failure::Gone;
 use crate::{Error, Result};
 
 const TRIES: usize = 5;
@@ -67,6 +68,13 @@ impl Now {
         filesystem::generation(path.unwrap_or(&source.path))
     }
 
+    /// Whether the new drive is a member that works.
+    pub fn has_new(&self, change: &Change) -> bool {
+        self.new_member(change)
+            .and_then(|path| self.filesystem.at(path))
+            .is_some_and(|member| member.working)
+    }
+
     fn joined(&self, change: &Change) -> Joined {
         let member = self
             .new_member(change)
@@ -76,6 +84,19 @@ impl Now {
             Some(member) if member.working => Joined::Member,
             _ => Joined::No,
         }
+    }
+}
+
+pub fn gone(change: Option<&Change>) -> Gone {
+    let Some((change, now)) = change.zip(Now::read().ok()) else {
+        return Gone::Unknown;
+    };
+    if now.source(change).is_err() {
+        Gone::First
+    } else if change.target.find(&now.disks).is_none() {
+        Gone::New
+    } else {
+        Gone::Unknown
     }
 }
 

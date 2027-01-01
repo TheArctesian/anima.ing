@@ -69,6 +69,7 @@ pub fn reading(
     DriveReport {
         schema: 1,
         read_at: clock::text(now),
+        read_only: false,
         protection: protection(place),
         drives,
     }

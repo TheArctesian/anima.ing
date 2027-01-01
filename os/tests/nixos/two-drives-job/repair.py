@@ -106,6 +106,30 @@ guest.shutdown()
 unchanged(disks["NEW"])
 passed("a new drive with other contents is not erased without a new plan")
 
+
+def restart_from_console(guest):
+    """The request of the console. The computer ends when it would start again. The answer goes to the
+    console of the computer, because the restart can come before it reaches the test."""
+    request = json.dumps({"id": "power", "op": "restart", "args": {"confirmed": True}})
+    guest.succeed(f"(sleep 1; echo '{request}' | anima-os-session) >/dev/console 2>&1 &")
+    guest.process.wait(timeout=600)
+    guest.wait_for_shutdown()
+
+
+def stopped_saving(guest, operation, mark):
+    """The dead drive and the new one are two that cannot be written to, so the kernel stops all
+    writes. The marks of the job stay, and both readings say what happened."""
+    assert operation["error"]["code"] == "server-read-only", operation
+    guest.fail("touch /persist/refused")
+    guest.succeed("test -e /boot/anima-joining")
+    assert int(guest.succeed("cat /boot/anima-alone")) == mark
+    guest.wait_until_succeeds("test -e /run/anima-os/drive-health.json", timeout=300)
+    for reading in ("drives", "drives --saved"):
+        shown = program(guest, reading)[1]
+        assert shown["readOnly"] is True, shown
+        assert shown["protection"] == {"state": "degraded", "canLose": 0}, shown
+
+
 # A repair fails because the new drive drops out, and the drive comes back at the next start.
 for phase in ("joining", "checking"):
     guest, disks = boot(f"drops-{phase}", ONE=single, NEW=blank)
@@ -115,7 +139,18 @@ for phase in ("joining", "checking"):
     before = int(guest.succeed("cat /boot/anima-alone"))
     lose(guest, "NEW")
     operation = ended(guest)
+    if phase == "joining":
+        stopped_saving(guest, operation, before)
+        restart_from_console(guest)
+        # Without the new drive, the job ends by itself and the server works.
+        guest, started = boot("drops-restarted", ONE=disks["ONE"])
+        disks |= started
+        assert up(guest) == "alone ONE missing"
+        operation = ended(guest)
+        assert operation["error"]["code"] == "new-drive-absent", operation
+        holds(guest, *ALL)
     assert operation["error"] is not None, operation
+    assert "readOnly" not in program(guest, "drives")[1]
     guest.succeed("test ! -e /boot/anima-joining")
     assert int(guest.succeed("cat /boot/anima-alone")) > before, "the mark has the old number"
     assert protection(guest) == {"state": "degraded", "canLose": 0}

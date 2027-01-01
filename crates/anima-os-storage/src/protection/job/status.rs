@@ -31,12 +31,7 @@ struct Progress<'a> {
 
 pub fn show() -> Result<()> {
     crate::require_root("Reading the drive job needs local root authority.")?;
-    let operation = record::operation()?;
-    let ended = operation
-        .as_ref()
-        .filter(|operation| operation.active())
-        .and_then(record::kept_for_this_start);
-    print(ended.as_ref().or(operation.as_ref()))
+    print(record::operation_with_its_end()?.as_ref())
 }
 
 pub fn print(operation: Option<&Operation>) -> Result<()> {

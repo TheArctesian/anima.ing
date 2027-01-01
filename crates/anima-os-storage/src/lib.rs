@@ -46,6 +46,11 @@ impl From<anima_os_disks::Error> for Error {
     }
 }
 
+/// The system drive takes no more writes until a restart. Unknown counts as no.
+fn read_only() -> bool {
+    anima_os_maintenance::durable::refuses_writes(std::path::Path::new(PERSIST)).unwrap_or(false)
+}
+
 fn require_root(refusal: &'static str) -> Result<()> {
     if rustix::process::geteuid().is_root() {
         Ok(())

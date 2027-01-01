@@ -14,6 +14,8 @@ use serde::{Serialize, de::DeserializeOwned};
 use crate::{Error, Result, records};
 
 pub const DIRECTORY: &str = "/persist/anima-drives";
+/// For what cannot be written to the system drive any more. A restart empties it.
+const THIS_START: &str = "/run/anima-os";
 const MAX_BYTES: u64 = 256 * 1024;
 /// Another timer holds the lock only while it writes one small file.
 const LOCK_LIMIT: Duration = Duration::from_secs(10);
@@ -24,7 +26,16 @@ pub const USAGE: &str = "usage.json";
 
 /// The saved reading, or `None` before the first one.
 pub fn read<T: DeserializeOwned>(name: &str) -> Result<Option<T>> {
-    let Some(bytes) = records::protected(&Path::new(DIRECTORY).join(name), MAX_BYTES)? else {
+    read_in(DIRECTORY, name)
+}
+
+/// What was kept instead of a file that could not be written.
+pub fn kept_for_this_start<T: DeserializeOwned>(name: &str) -> Result<Option<T>> {
+    read_in(THIS_START, name)
+}
+
+fn read_in<T: DeserializeOwned>(directory: &str, name: &str) -> Result<Option<T>> {
+    let Some(bytes) = records::protected(&Path::new(directory).join(name), MAX_BYTES)? else {
         return Ok(None);
     };
     serde_json::from_slice(&bytes)
@@ -49,6 +60,12 @@ pub fn write(name: &str, reading: &impl Serialize) -> Result<()> {
         &serde_json::to_vec(reading)?,
         0o600,
     )?)
+}
+
+pub fn keep_for_this_start(name: &str, reading: &impl Serialize) -> Result<()> {
+    let bytes = serde_json::to_vec(reading)?;
+    let path = Path::new(THIS_START).join(name);
+    Ok(durable::replace(&path, &bytes, 0o600)?)
 }
 
 /// Wait for the other timer, so that a finished reading is not lost.

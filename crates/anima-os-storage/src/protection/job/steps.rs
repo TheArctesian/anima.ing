@@ -228,9 +228,10 @@ fn finish(operation: &mut Operation) -> Result<()> {
 }
 
 /// After a failure: stop work that cannot end, and take the mark back when the new drive is not a
-/// working member, so that the next start does not use what is on it.
+/// working member, so that the next start does not use what is on it. Without writes the marks stay as
+/// they are: the next start then goes on with the job, and the job takes them back itself.
 pub fn leave(operation: &Operation) {
-    let Some(change) = &operation.change else {
+    let Some(change) = operation.change.as_ref().filter(|_| !crate::read_only()) else {
         return;
     };
     if let Err(error) = take_back(change) {
@@ -241,11 +242,7 @@ pub fn leave(operation: &Operation) {
 
 fn take_back(change: &Change) -> Result<()> {
     let now = Now::read()?;
-    let works = now
-        .new_member(change)
-        .and_then(|path| now.filesystem.at(path))
-        .is_some_and(|member| member.working);
-    if works {
+    if now.has_new(change) {
         return Ok(());
     }
     if matches!(

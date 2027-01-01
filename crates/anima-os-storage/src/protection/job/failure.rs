@@ -62,6 +62,16 @@ const REPEATED: Refusal = Refusal::new(
     "no-progress",
     "The new drive could not be filled. Look in the system log, check the new drive, then make a new plan.",
 );
+/// The kernel stops all writes when it cannot write to two drives at once: the lost one and the one
+/// that a repair fills.
+const SERVER_READ_ONLY: Refusal = Refusal::new(
+    "server-read-only",
+    "The new drive was lost, and the server cannot save anything until it restarts. Files that were saved before are on the other drive. Restart the server.",
+);
+const STOPPED_SAVING: Refusal = Refusal::new(
+    "server-read-only",
+    "The server had an error with its drives and cannot save anything until it restarts. Files that were saved before are still there. Restart the server.",
+);
 
 impl Refusal {
     pub fn record(self) -> Failure {
@@ -81,6 +91,23 @@ pub fn of_problem(problem: Problem) -> Refusal {
         Problem::SourceLost => SOURCE_LOST,
         Problem::SourceNeeded => SOURCE_NEEDED,
         Problem::MemberLost => MEMBER_LOST,
+    }
+}
+
+/// The drive that the system cannot use, when it takes no more writes.
+#[derive(Clone, Copy)]
+pub enum Gone {
+    New,
+    First,
+    Unknown,
+}
+
+/// A restart is only good advice while the drive that has every file is here.
+pub fn of_read_only(gone: Gone) -> Refusal {
+    match gone {
+        Gone::New => SERVER_READ_ONLY,
+        Gone::First => SOURCE_NEEDED,
+        Gone::Unknown => STOPPED_SAVING,
     }
 }
 
@@ -134,6 +161,8 @@ mod tests {
             MEMBER_LOST,
             NOT_MIRRORED,
             REPEATED,
+            SERVER_READ_ONLY,
+            STOPPED_SAVING,
         ]
         .map(|refusal| refusal.record().message);
         let failed = of(crate::Error::Command("sfdisk").into()).message;

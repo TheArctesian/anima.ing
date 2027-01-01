@@ -60,8 +60,26 @@ impl Deadline {
 pub struct DriveReport {
     schema: u8,
     read_at: String,
+    /// The kernel stopped all writes to the system drive, and only a restart ends that.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    read_only: bool,
     protection: Protection,
     drives: Vec<Drive>,
+}
+
+impl DriveReport {
+    /// Without writes nothing is repaired, and no second copy is kept up.
+    fn when(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
+        let state = self.protection.state;
+        if read_only && !matches!(state, Cover::None | Cover::Choose | Cover::Unknown) {
+            self.protection = Protection {
+                state: Cover::Degraded,
+                can_lose: 0,
+            };
+        }
+        self
+    }
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -142,12 +160,8 @@ pub fn drives() -> Result<DriveReport> {
         recorded: record::mirror().ok().flatten().unwrap_or_default(),
     };
     let answers = answers(&disks, &deadline, smart::read);
-    Ok(compose::reading(
-        answers,
-        &place,
-        before.as_ref(),
-        chrono::Utc::now(),
-    ))
+    let report = compose::reading(answers, &place, before.as_ref(), chrono::Utc::now());
+    Ok(report.when(crate::read_only()))
 }
 
 /// Ask each drive in turn. One that gets no time is still in the reading, as timed out.
@@ -163,23 +177,37 @@ fn answers<'a>(
         .collect()
 }
 
+/// The reading of a server that cannot write.
+const KEPT: &str = "drive-health.json";
+
 /// Read every drive now and keep the result for the page.
 ///
 /// # Errors
 /// The reading or the write fails.
 pub fn save_drives() -> Result<DriveReport> {
     let drives = drives()?;
-    saved::write(saved::HEALTH, &drives)?;
+    let Err(error) = saved::write(saved::HEALTH, &drives) else {
+        return Ok(drives);
+    };
+    let drives = drives.when(crate::read_only());
+    if !drives.read_only {
+        return Err(error);
+    }
+    saved::keep_for_this_start(KEPT, &drives)?;
     Ok(drives)
 }
 
-/// The last kept reading.
+/// The last kept reading, and whether the server can write now.
 ///
 /// # Errors
 /// The caller is not root, or the kept file is damaged.
 pub fn saved_drives() -> Result<Option<DriveReport>> {
     crate::require_root("Reading drives needs local root authority.")?;
-    saved::read(saved::HEALTH)
+    let report = match saved::kept_for_this_start(KEPT)? {
+        Some(report) => Some(report),
+        None => saved::read::<DriveReport>(saved::HEALTH)?,
+    };
+    Ok(report.map(|report| report.when(crate::read_only())))
 }
 
 /// What each drive last said about itself, by its name in the reading.

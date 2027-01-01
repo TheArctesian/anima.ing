@@ -19,7 +19,7 @@ use anima_os_disks::command;
 use super::{
     compare::{self, Copies},
     decision::{Problem, Step, next},
-    record::{self, Operation, Phase},
+    record::{self, Failure, Operation, Phase},
     refusal::{Error, Refusal, Result},
     start::{self, Start},
 };
@@ -93,21 +93,37 @@ pub fn run() -> Result<()> {
         return Ok(());
     };
     if let Err(error) = carry_out(&mut operation) {
-        let failure = failure::of(error);
-        eprintln!("anima-os-storage: {}: {}", failure.code, failure.message);
-        steps::leave(&operation);
-        if let Err(error) = operation.end(Some(failure)) {
-            // Without the first drive the filesystem can refuse writes. The record stays open, so
-            // the next start goes on, and this start still has an answer for a person.
-            record::keep_for_this_start(&operation)?;
-            return Err(error.into());
-        }
+        end_with(&mut operation, failure::of(error))?;
     }
     // The page shows the last reading, which is from before the job.
     Ok(command::run(
         "systemctl",
         &["start", "--no-block", READING],
     )?)
+}
+
+/// Also the work after a failure, and the write of the record, can be what makes the kernel stop all
+/// writes. So the answer is looked at again after each.
+fn end_with(operation: &mut Operation, failure: Failure) -> crate::Result<()> {
+    steps::leave(operation);
+    let failure = still_true(operation, failure);
+    eprintln!("anima-os-storage: {}: {}", failure.code, failure.message);
+    if let Err(error) = operation.end(Some(failure.clone())) {
+        eprintln!("anima-os-storage: the end of the job is kept for this start only: {error}");
+        // The record stays open, so the next start goes on, and this start has an answer for a person.
+        operation.error = Some(still_true(operation, failure));
+        record::keep_for_this_start(operation)?;
+    }
+    Ok(())
+}
+
+/// Most failures say that the server works. It does not when it cannot write.
+fn still_true(operation: &Operation, failure: Failure) -> Failure {
+    if crate::read_only() {
+        failure::of_read_only(observe::gone(operation.change.as_ref())).record()
+    } else {
+        failure
+    }
 }
 
 fn patient_lock() -> Result<File> {
@@ -127,6 +143,10 @@ fn carry_out(operation: &mut Operation) -> Result<()> {
     let mut done = Vec::new();
     let patience = Instant::now() + PATIENCE;
     while operation.phase != Phase::Done {
+        if crate::read_only() {
+            // No step can work until a restart, also when the drive comes back.
+            return Err(failure::of_read_only(observe::gone(operation.change.as_ref())).into());
+        }
         let seen = observe::seen(operation)?;
         let step = next(operation.kind, operation.phase, &seen);
         if let Step::Fail(problem) = step {

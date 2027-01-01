@@ -6,6 +6,10 @@
 assert builtins.elem part [ "turn-on" "repair" ];
 let
   storage = import ../../packages/storage-package.nix { inherit pkgs workspaceRoot; };
+  session = import ../../packages/session-package.nix { inherit pkgs workspaceRoot; };
+  # No container runs. A restart asks for them.
+  docker = pkgs.writeShellScriptBin "docker" "exit 0";
+  inherit (pkgs) lib;
   system = modules: (import (pkgs.path + "/nixos/lib/eval-config.nix") {
     system = pkgs.stdenv.hostPlatform.system;
     modules = [ (pkgs.path + "/nixos/modules/testing/test-instrumentation.nix") {
@@ -23,6 +27,12 @@ let
   product = system [ ../../modules/start-drives.nix ../../modules/drives.nix ../../modules/updates.nix {
     _module.args = { inherit workspaceRoot; };
     services.anima-os-updates.automatic = false;
+    # For a restart as the console asks for it, in "repair".
+    environment.systemPackages = lib.optionals (part == "repair") [ session docker ];
+    systemd.tmpfiles.rules = [
+      "d /persist/anima-admission/reservations 0700 root root -"
+      "d /persist/anima-console-activity 0700 root root -"
+    ];
   } ];
   # An entry of a system from before the start rule, which the job must remove.
   byLabel = system [ {
