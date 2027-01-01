@@ -22,7 +22,7 @@ impl Thread {
                 vec![Step::Write(ClaudeInput::initialize("anima-initialize"))]
             }
             Driver::Codex(codex) => vec![Step::Write(codex.begin())],
-            Driver::Grok(_) => Vec::new(),
+            Driver::Acp(_) => Vec::new(),
         }
     }
 
@@ -47,7 +47,7 @@ impl Thread {
             && match &self.driver {
                 Driver::Codex(codex) => codex.thread.is_some(),
                 Driver::Claude(_) => true,
-                Driver::Grok(_) => false,
+                Driver::Acp(_) => false,
             }
     }
 

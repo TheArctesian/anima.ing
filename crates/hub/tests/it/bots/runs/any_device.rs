@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::{INSTRUCTIONS, READY, Scene, at, confirm, started, ticking, triggers};
-use crate::bots::{DEVICE, input, make_query};
+use crate::bots::{DEVICE, add_account, input, make_query};
 
 const PLACE: &str = "query($id: ID!) { bot(id: $id) { place { anyDevice deviceId folder } } }";
 
@@ -103,4 +103,38 @@ async fn thr_291_with_no_machine_the_time_waits_with_no_machine(pool: PgPool) {
         "{shown:?}"
     );
     assert!(scene.active_run(&bot).await.is_null());
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn thr_342_a_bot_on_any_device_never_leaves_the_account_that_it_names(pool: PgPool) {
+    let scene = Scene::new(&pool).await;
+    let work = add_account(&pool, "Work", b"{}").await;
+    let mut value = input("named", INSTRUCTIONS);
+    value["anyDevice"] = json!(true);
+    value["account"] = json!(work);
+    let made = scene
+        .bots
+        .post(&make_query(), json!({ "input": value }))
+        .await;
+    let bot = made["data"]["makeBot"]["id"].as_str().unwrap().to_owned();
+    confirm(&scene.bots, &bot).await;
+    sqlx::query(
+        "UPDATE bots.agent_accounts SET state = 'needs_sign_in', failure = 'refused' \
+         WHERE label = 'Work'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let read = scene
+        .bots
+        .post(
+            "query($id: ID!) { bot(id: $id) { state reason } }",
+            json!({ "id": bot }),
+        )
+        .await;
+    assert_eq!(
+        read["data"]["bot"],
+        json!({ "state": "BROKEN", "reason": "HUB_SIGN_IN_MISSING" }),
+        "it waits for its account: {read}"
+    );
 }

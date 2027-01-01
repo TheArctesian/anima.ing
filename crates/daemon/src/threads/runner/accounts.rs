@@ -93,7 +93,7 @@ impl Models {
     pub fn offers(&self, program: Program, asked: &Asked<'_>) -> bool {
         let effort = asked
             .effort
-            .filter(|effort| program == Program::Grok || !effort.common());
+            .filter(|effort| program.acp().is_some() || !effort.common());
         let speed = asked.speed.filter(|speed| *speed != STANDARD);
         if effort.is_none() && speed.is_none() {
             return true;

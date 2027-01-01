@@ -53,7 +53,7 @@ chain of 4 confirmations. No code of the routes reads their result, so no name n
 | Cloudflare sign-in (OAuth) | about 3, and about 2 for changes | 2 | 4 | 1 | What the person approved at Cloudflare |
 
 - The operator chose one token that reads and changes, for all domains, without the verifier (2026-12-31;
-  R-NEW-dnswrite). One confirmation before each change stays.
+  R-1006). One confirmation before each change stays.
 - The 7 steps: Connect, open the link, Continue, Create, copy, paste, Show my domains. The link fills in the permissions.
 - A private name with changes on: Add a name, then one confirmation that shows the exact record and who can open it.
 - By hand, two more: open the domain at the provider, make the record. A public name adds two: choose Everyone, and

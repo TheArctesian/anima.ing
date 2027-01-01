@@ -4,7 +4,8 @@
 //! the command line (R-771) or a request that declares an AI agent, so no MCP tool reaches
 //! them (MCP-004). `HubAgentSignIn` holds the
 //! program, the node and the time: no value, no path, no account. `copyAgentSignInToHub` is in
-//! [`super::sign_in_copy`] (TH205): R-771 keeps the token of the command line for it.
+//! [`super::sign_in_copy`] (TH205): R-771 keeps the token of the command line for it. Both know one
+//! sign-in for each program, so they are deprecated: [`super::accounts`] serves each account.
 
 use async_graphql::{Context, ID, Object, Result, SimpleObject};
 use chrono::{DateTime, Utc};
@@ -14,15 +15,11 @@ use super::{
     types::{launch_program, program as bot_program},
 };
 use crate::{
-    api_errors::{begin, commit, internal, pool},
+    api_errors::pool,
     fleet::{
         access::Authenticated,
         agent_threads::graphql::LaunchProgram,
-        bots::{
-            runner::{channel::Link, on_channel},
-            sign_ins::{self, CopiedSignIn, Removal},
-        },
-        events::Trail,
+        bots::sign_ins::{self, CopiedSignIn},
     },
 };
 
@@ -64,9 +61,12 @@ pub struct Query;
 
 #[Object(name = "HubSignInQuery")]
 impl Query {
-    /// The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264).
+    /// The sign-in of the default account of each program, with no value and no API key (THR-264).
     /// Person only.
-    #[graphql(guard = "Authenticated")]
+    #[graphql(
+        guard = "Authenticated",
+        deprecation = "Use hubAgentAccounts: a program can have several accounts."
+    )]
     async fn hub_agent_sign_ins(&self, ctx: &Context<'_>) -> Result<Vec<HubAgentSignIn>> {
         person_asks(ctx)?;
         let copies = sign_ins::list(pool(ctx)?).await.map_err(to_graphql)?;
@@ -79,30 +79,24 @@ pub struct Mutation;
 
 #[Object(name = "HubSignInMutation")]
 impl Mutation {
-    /// Deletes the copy of the sign-in of a program on the hub. Each bot on the hub with that
-    /// program becomes Broken with `HUB_SIGN_IN_MISSING`, and each of its runs stops at once
+    /// Deletes the default account of a program when it holds a sign-in. Each bot on the hub that uses
+    /// it becomes Broken with `HUB_SIGN_IN_MISSING`, and each of its runs stops at once
     /// (`forgetSignIn`, OD-THR157 A). False when the hub held no copy. Person only.
-    #[graphql(guard = "Authenticated")]
+    #[graphql(
+        guard = "Authenticated",
+        deprecation = "Use removeHubAgentAccount: a program can have several accounts."
+    )]
     async fn remove_hub_agent_sign_in(
         &self,
         ctx: &Context<'_>,
         program: LaunchProgram,
     ) -> Result<bool> {
         person_asks(ctx)?;
-        let trail = Trail::from_context(ctx)?;
-        let mut tx = begin(ctx).await?;
-        let removed = sign_ins::remove(&mut tx, bot_program(program), (Removal::Person, None))
-            .await
-            .map_err(to_graphql)?;
-        let Some(copy) = removed else {
-            return Ok(false);
-        };
-        let entry = sign_ins::removed_entry(&copy, Removal::Person);
-        trail.write(&mut tx, entry).await.map_err(internal)?;
-        commit(tx).await?;
-        if let Some(runner) = ctx.data_opt::<Link>() {
-            runner.forget_sign_in(on_channel(copy.program), copy.copy);
+        let program = bot_program(program);
+        let held = sign_ins::list(pool(ctx)?).await.map_err(to_graphql)?;
+        match held.into_iter().find(|held| held.program == program) {
+            Some(held) => super::accounts::remove(ctx, held.account).await,
+            None => Ok(false),
         }
-        Ok(true)
     }
 }

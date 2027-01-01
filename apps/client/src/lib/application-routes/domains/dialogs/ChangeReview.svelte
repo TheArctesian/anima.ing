@@ -78,7 +78,7 @@
     if (waits && error.code === 'CONFLICT') say(error.message);
     else if (waits || !now.ok) {
       lost = true;
-      say('The hub did not answer. Your approval can still arrive: look again.');
+      say(`${error.message} Your approval can still arrive: look again.`);
     }
   }
 
@@ -132,6 +132,7 @@
   {:else if !lost}
     <p role="status">{outcome(change)}</p>
   {/if}
+  {#if open && dns.faults[change.account] !== undefined}<p>The page cannot read the domains of this account now.</p>{/if}
   {#if open && nowhere}<p class="problem" role="alert">The page cannot read the account of this change, so nobody can approve it here now.</p>{/if}
   {#if asksCode && open && !elsewhere}
     <Field label="Authenticator code" error={problem}>

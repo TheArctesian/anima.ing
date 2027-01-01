@@ -1,6 +1,6 @@
 use anima_runner_channel::{
     admission::Need,
-    message::{FromHub, Program, RefreshOutcome, StopReason},
+    message::{FromHub, RefreshOutcome, StopReason},
 };
 use chrono::TimeDelta;
 use serde_json::json;
@@ -128,9 +128,10 @@ async fn k12_8_2_a_refresh_passes_for_its_program_and_revision_once_in_four_minu
         assert_eq!(acked(&mut peer).await, RefreshOutcome::Refused);
     }
     peer.send(&refresh(7, "codex")).await;
-    let Some(StoreFrame::Refresh(passed)) = kept.recv().await else {
+    let Some(StoreFrame::Refresh(account, passed)) = kept.recv().await else {
         panic!("a refresh for the store");
     };
+    assert_eq!(account, given::account(given::ACCOUNT), "of its start");
     assert_eq!(passed.sign_in.expose(), b"{\"new\":1}");
     peer.send(&refresh(7, "codex")).await;
     assert_eq!(acked(&mut peer).await, RefreshOutcome::Refused, "too soon");
@@ -160,21 +161,46 @@ async fn th218_a_removal_sends_forget_and_refuses_each_later_refresh_of_its_runs
         .start(given::start_frame(given::RUN))
         .expect("started");
     next(&mut peer).await;
-    peer.link.forget_sign_in(Program::Codex, 7);
+    peer.link.forget_sign_in(given::account(given::ACCOUNT), 7);
     let Some(FromHub::ForgetSignIn(forget)) = next(&mut peer).await else {
         panic!("a forgetSignIn");
     };
-    assert_eq!((forget.program, forget.copy), (Program::Codex, 7));
+    assert_eq!(
+        (forget.account.to_string().as_str(), forget.copy),
+        (given::ACCOUNT, 7)
+    );
     peer.send(&refresh(7, "codex")).await;
     assert_eq!(acked(&mut peer).await, RefreshOutcome::Refused);
     assert!(kept.try_recv().is_err(), "nothing reached the store");
 }
 
 #[tokio::test(start_paused = true)]
+async fn thr_341_a_removal_of_a_different_account_leaves_the_run_alone() {
+    let mut peer = Peer::admitted().await;
+    let mut kept = peer.link.store_frames();
+    let _reports = peer
+        .link
+        .start(given::start_frame(given::RUN))
+        .expect("started");
+    next(&mut peer).await;
+    peer.link
+        .forget_sign_in(given::account(given::OTHER_ACCOUNT), 9);
+    assert!(matches!(
+        next(&mut peer).await,
+        Some(FromHub::ForgetSignIn(_))
+    ));
+    peer.send(&refresh(7, "codex")).await;
+    assert!(
+        matches!(kept.recv().await, Some(StoreFrame::Refresh(..))),
+        "both accounts are of one program, and the run keeps its own"
+    );
+}
+
+#[tokio::test(start_paused = true)]
 async fn th218_a_forget_with_no_channel_goes_first_at_the_next_ready() {
     let link = Link::new(Need::PLACEHOLDER);
-    link.forget_sign_in(Program::ClaudeCode, 3);
-    link.forget_sign_in(Program::ClaudeCode, 2);
+    link.forget_sign_in(given::account(given::OTHER_ACCOUNT), 3);
+    link.forget_sign_in(given::account(given::OTHER_ACCOUNT), 2);
     let mut peer = Peer::admitted_with(link).await;
     peer.send(&given::ready(&[(given::OTHER_RUN, "running")]))
         .await;
@@ -182,8 +208,8 @@ async fn th218_a_forget_with_no_channel_goes_first_at_the_next_ready() {
         panic!("the forgetSignIn first");
     };
     assert_eq!(
-        (forget.program, forget.copy),
-        (Program::ClaudeCode, 3),
+        (forget.account.to_string().as_str(), forget.copy),
+        (given::OTHER_ACCOUNT, 3),
         "one frame, with the highest revision"
     );
     assert!(matches!(next(&mut peer).await, Some(FromHub::Stop(_))));

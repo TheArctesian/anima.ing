@@ -196,6 +196,6 @@ fn k12_11_the_event_of_a_refused_protocol_names_both_versions_and_no_more() {
     let message = listen::refusal_message(&refusal, Some(&Version::new("2.0.0").expect("v")), &hub);
     assert_eq!(
         message,
-        "runner.refused: protocol (runner 2.0.0 protocol 1, hub 0.9.3 protocol 2)"
+        "runner.refused: protocol (runner 2.0.0 protocol 1, hub 0.9.3 protocol 3)"
     );
 }

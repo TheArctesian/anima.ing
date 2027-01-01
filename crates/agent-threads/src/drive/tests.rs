@@ -13,6 +13,7 @@ mod evaluations;
 mod kept;
 mod launch;
 mod prompt_files;
+mod refusals;
 mod turn_facts;
 
 const CLAUDE_FULL: &str = include_str!("tests/fixtures/claude-full-access.jsonl");

@@ -123,6 +123,7 @@ const FAILURE_WORDS: Readonly<Partial<Record<BotRunReason, string>>> = {
   LIMIT_DISK: 'it used too much disk',
   BUFFER_FULL: 'its output was not taken in time',
   SIGN_IN_REMOVED: 'the sign-in was removed',
+  SIGN_IN_REFUSED: 'the vendor refused the account',
   TURN_FAILED: 'the last turn failed',
   START_FAILED: 'the program did not start',
   PROGRAM_FAILED: 'the program ended with an error',

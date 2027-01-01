@@ -221,6 +221,7 @@ impl Drive for Vendor {
             control: commands
                 .is_some()
                 .then(|| Control::new(prepared.program, Uuid::now_v7())),
+            check: prepared.check.then_some(prepared.program),
         };
         let ending = tokio::select! {
             cause = stop_cause(stopped) => Ending { outcome: code("stopped"), cause: Some(cause) },

@@ -9,7 +9,7 @@ use super::{
     reading, text,
 };
 use crate::{
-    failure::Failure,
+    failure::{Failure, Hint},
     hub::{Hub, HubError},
     invocation::Invocation,
     output::Table,
@@ -280,6 +280,28 @@ impl Wanted {
     }
 }
 
+/// The domain with its state, its owner and its account: two accounts, and one account, can have
+/// two domains of one name.
+async fn place(hub: &Hub, change: &dns_change::DnsChangeParts) -> Result<String, Failure> {
+    let accounts = super::accounts(hub).await?;
+    let account = accounts.iter().find(|one| one.id == change.account);
+    let gone = || Failure::NotFound {
+        message: "The account of this change does not have its domain any more.".to_owned(),
+        hint: Some(Hint::run("anima domain list")),
+    };
+    let account = account.ok_or_else(gone)?;
+    let domains = super::domains(hub, account).await?;
+    let domain = (domains.iter().find(|one| one.id == change.domain)).ok_or_else(gone)?;
+    let state = to_value(&domain.state).unwrap_or_default();
+    Ok(format!(
+        "{} ({}, owner {}) in the account {}",
+        domain.name,
+        text(Some(&state)),
+        domain.owner,
+        account.label
+    ))
+}
+
 /// `--yes` does not answer this question: a person approves each change of a live record.
 async fn approve(invocation: &Invocation, hub: &Hub, id: String) -> Result<(), Failure> {
     if !invocation.prompter.interactive() {
@@ -290,15 +312,11 @@ async fn approve(invocation: &Invocation, hub: &Hub, id: String) -> Result<(), F
     }
     let change = show(hub, id).await?;
     let shown = to_value(&change).unwrap_or_default();
-    // Two accounts can have a domain of one name.
-    let accounts = super::accounts(hub).await?;
-    let account = (accounts.iter().find(|one| one.id == change.account))
-        .map_or(&*change.account, |one| &*one.label);
+    let place = place(hub, &change).await?;
     invocation.before_question(&format!(
-        "{} on the live DNS of {}, in the account {}\n  now:   {}\n  after: {}\n  asked by {}",
+        "{} on the live DNS of {}\n  now:   {}\n  after: {}\n  asked by {}",
         text(shown.get("action")),
-        change.domain_name,
-        account,
+        place,
         content(&shown, "before"),
         content(&shown, "after"),
         asked_by(&shown)

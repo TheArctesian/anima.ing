@@ -71,9 +71,11 @@ pub struct Git {
     pub expires_at: DateTime<Utc>,
 }
 
-/// The plain sign-in of a run and the revision of the copy that it came from (K12 Section 8).
+/// The plain sign-in of a run, the account of the hub that it belongs to (THR-341) and the revision of
+/// its value (K12 Section 8).
 #[derive(Serialize, Deserialize)]
 pub struct SignInCopy {
+    pub account: Uuid,
     pub copy: u64,
     #[serde(with = "sign_in_base64")]
     pub bytes: SignIn,
@@ -196,7 +198,8 @@ pub struct Stop {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ForgetSignIn {
-    pub program: Program,
+    /// Only the runs of this account end: a different account of the program goes on (THR-342).
+    pub account: Uuid,
     pub copy: u64,
 }
 

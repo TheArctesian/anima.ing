@@ -21,7 +21,7 @@ use tokio::{io::AsyncWriteExt as _, net::UnixListener};
 )]
 async fn managed_sign_in_shares_only_the_selected_provider_and_permitted_source(pool: PgPool) {
     use crate::fleet::{
-        bots::{model::Program, runner::SignIn, sign_ins},
+        bots::{accounts, model::Program, runner::SignIn, sign_ins},
         credentials::test_vault,
     };
     use tokio::io::AsyncReadExt;
@@ -42,10 +42,14 @@ async fn managed_sign_in_shares_only_the_selected_provider_and_permitted_source(
             .await
             .unwrap();
         let value = SignIn::new(format!(r#"{{"fixture":"{name}"}}"#).into_bytes()).unwrap();
+        let mut conn = pool.acquire().await.unwrap();
+        let to = accounts::destination(&mut conn, program, accounts::Target::Default)
+            .await
+            .unwrap();
         sign_ins::keep(
-            &mut pool.acquire().await.unwrap(),
+            &mut conn,
             (&vault, &value),
-            (program, Some(source)),
+            (&to, Some(source)),
             workspace.now,
         )
         .await

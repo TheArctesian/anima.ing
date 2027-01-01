@@ -110,6 +110,8 @@ entity_id! {
     RouteId,
     /// A bot of Code, a standing agent (THR-261, task TH189).
     BotId,
+    /// An account of an agent program on the hub (THR-341, task TH255).
+    AgentAccountId,
     /// One trigger of a bot and what it did (THR-265, THR-280).
     BotTriggerId,
     /// A rollout of a daemon release to the machines of a hub (ROL-022, task U6-hub).

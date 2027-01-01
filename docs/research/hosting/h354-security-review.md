@@ -57,7 +57,7 @@ What stays, and why:
   takes no condition with a write.
 - Two hub processes on one database could each write a change of one name. One hub runs one process.
 - The reviewer could not check the real answers of Cloudflare. The entry for the operator is in
-  [need-human-testing.md](../../need-human-testing.md) (HT-NEW-dnsaccount).
+  [need-human-testing.md](../../need-human-testing.md) (HT-557).
 
 Found sound: the refusal of API keys and of signed-out callers, one write for each approval, the check for changed records, the
 records that Anima made, the seal of the token to its account, the fixed address of the provider with no redirect, and that no tool,

@@ -1,6 +1,8 @@
-//! Grok ACP session lifecycle. No prompt goes before the requested model and effort are accepted.
+//! The session of a thread whose program speaks ACP. No prompt goes before the program took the
+//! model and the effort that the start names.
 use agent_threads::control::ThreadRow;
-use agent_threads::drive::{DriveEvent, ProgramRequestId, Prompt, TurnOutcome, grok};
+use agent_threads::drive::acp::{AcpAgent, Setting, Setup};
+use agent_threads::drive::{DriveEvent, Model, ProgramRequestId, Prompt, TurnOutcome};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -16,7 +18,8 @@ pub struct Saved {
 }
 
 #[derive(Debug)]
-pub struct Grok {
+pub struct Acp {
+    agent: &'static AcpAgent,
     pub saved: Saved,
     row: ThreadRow,
     first: Option<Prompt>,
@@ -24,9 +27,10 @@ pub struct Grok {
     pub failed: bool,
 }
 
-impl Grok {
-    pub fn new(row: &ThreadRow) -> Self {
+impl Acp {
+    pub fn new(agent: &'static AcpAgent, row: &ThreadRow) -> Self {
         Self {
+            agent,
             saved: Saved::default(),
             row: row.clone(),
             first: None,
@@ -35,10 +39,23 @@ impl Grok {
         }
     }
 
+    pub fn name(&self) -> &'static str {
+        self.agent.name
+    }
+
+    pub fn agent(&self) -> &'static AcpAgent {
+        self.agent
+    }
+
+    /// The session is not ready or a turn runs: no prompt and no change can go.
+    pub fn busy(&self) -> bool {
+        !self.saved.ready || self.saved.turn.is_some()
+    }
+
     pub fn begin(&mut self, prompt: &Prompt) -> String {
         self.first = Some(prompt.clone());
-        self.saved.setup = Some("grok-initialize".into());
-        grok::initialize()
+        self.asks(Setup::Initialize);
+        self.agent.initialize()
     }
 
     pub fn prompt(&mut self, prompt: &Prompt) -> Vec<String> {
@@ -46,9 +63,8 @@ impl Grok {
             return Vec::new();
         };
         self.saved.last += 1;
-        let id = format!("grok-turn-{}", self.saved.last);
-        let line = grok::prompt(&id, session, prompt);
-        self.saved.turn = Some(id);
+        let line = self.agent.prompt(self.saved.last, session, prompt);
+        self.saved.turn = Some(self.agent.turn_id(self.saved.last));
         vec![line]
     }
 
@@ -57,7 +73,7 @@ impl Grok {
         self.saved
             .session
             .as_deref()
-            .map(grok::cancel)
+            .map(|session| self.agent.cancel(session))
             .into_iter()
             .collect()
     }
@@ -74,13 +90,15 @@ impl Grok {
             if self.saved.session.is_none() && value.get("id").is_none() {
                 return Vec::new();
             }
-            if value["params"]["sessionId"].as_str() != self.saved.session.as_deref() {
+            // Also before the session has an ID: then no request can be of this thread.
+            let session = value["params"]["sessionId"].as_str();
+            if session.is_none() || session != self.saved.session.as_deref() {
                 return self.failure();
             }
         }
         let was_starting = self.saved.turn.is_none();
         let mut events = Vec::new();
-        for event in grok::read(line) {
+        for event in self.agent.read(line) {
             match event {
                 DriveEvent::Reply {
                     id: ProgramRequestId::Text(id),
@@ -131,45 +149,47 @@ impl Grok {
             });
             return events;
         }
-        if !matches!(
-            id,
-            "grok-initialize" | "grok-session" | "grok-model" | "grok-effort"
-        ) {
+        let Some(setup) = self.agent.setup(id) else {
             return vec![DriveEvent::Reply {
                 id: ProgramRequestId::Text(id.to_owned()),
                 ok,
                 result: result.clone(),
             }];
-        }
+        };
         if !ok || self.saved.setup.as_deref() != Some(id) {
             return self.failure();
         }
         self.saved.setup = None;
-        match id {
-            "grok-initialize" => {
-                if result["protocolVersion"] != 1 {
-                    return self.failure();
-                }
-                self.saved.setup = Some("grok-session".into());
-                self.writes.push(grok::new_session(
-                    &self.row.folder.to_string_lossy(),
-                    self.row.mode,
-                ));
-                grok::models(&result["_meta"]["modelState"])
-                    .into_iter()
-                    .collect()
-            }
-            "grok-session" => self.session(result),
-            "grok-model" => {
+        match setup {
+            Setup::Initialize => self.initialized(result),
+            Setup::Session => self.session(result),
+            Setup::Model => {
                 self.effort();
                 Vec::new()
             }
-            "grok-effort" => {
+            Setup::Effort => {
                 self.ready();
                 Vec::new()
             }
-            _ => Vec::new(),
         }
+    }
+
+    /// Only the answer to this request is taken next.
+    fn asks(&mut self, setup: Setup) {
+        self.saved.setup = Some(self.agent.setup_id(setup));
+    }
+
+    fn initialized(&mut self, result: &Value) -> Vec<DriveEvent> {
+        if result["protocolVersion"] != 1 {
+            return self.failure();
+        }
+        let folder = self.row.folder.to_string_lossy();
+        let Ok(line) = self.agent.new_session(&folder, self.row.mode) else {
+            return self.failure();
+        };
+        self.asks(Setup::Session);
+        self.writes.push(line);
+        self.agent.models(result).into_iter().collect()
     }
 
     fn session(&mut self, result: &Value) -> Vec<DriveEvent> {
@@ -183,16 +203,15 @@ impl Grok {
         let event = DriveEvent::Session {
             id: id.to_owned(),
             model: self.row.model.clone().or_else(|| {
-                result["models"]["currentModelId"]
-                    .as_str()
-                    .map(str::to_owned)
+                let named = result["models"]["currentModelId"].as_str()?;
+                Model::new(named)
+                    .ok()
+                    .map(|model| model.as_str().to_owned())
             }),
             mode: None,
         };
-        if let Some(model) = &self.row.model {
-            self.saved.setup = Some("grok-model".into());
-            self.writes
-                .push(grok::configure("grok-model", id, "model", model));
+        if let Some(model) = self.row.model.clone() {
+            self.sets(Setup::Model, Setting::Model(&model));
         } else {
             self.effort();
         }
@@ -200,17 +219,21 @@ impl Grok {
     }
 
     fn effort(&mut self) {
-        if let (Some(session), Some(effort)) = (&self.saved.session, self.row.effort) {
-            self.saved.setup = Some("grok-effort".into());
-            self.writes.push(grok::configure(
-                "grok-effort",
-                session,
-                "reasoning_effort",
-                effort.as_str(),
-            ));
+        if let Some(effort) = self.row.effort {
+            self.sets(Setup::Effort, Setting::Effort(effort));
         } else {
             self.ready();
         }
+    }
+
+    fn sets(&mut self, setup: Setup, setting: Setting<'_>) {
+        let Some(session) = &self.saved.session else {
+            return;
+        };
+        let id = self.agent.setup_id(setup);
+        self.writes
+            .push(self.agent.configure(&id, session, setting));
+        self.asks(setup);
     }
 
     fn ready(&mut self) {
@@ -231,6 +254,11 @@ impl Grok {
     fn failure(&mut self) -> Vec<DriveEvent> {
         self.failed = true;
         self.first = None;
-        vec![DriveEvent::Notice { text:"Grok did not complete the expected session exchange. The thread stopped; check the selected model, effort and Grok sign-in.".into() }]
+        let name = self.agent.name;
+        vec![DriveEvent::Notice {
+            text: format!(
+                "{name} did not complete the expected session exchange. The thread stopped; check the selected model, effort and {name} sign-in."
+            ),
+        }]
     }
 }

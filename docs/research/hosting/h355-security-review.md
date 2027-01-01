@@ -44,4 +44,4 @@ What stays, and why:
 - A person cannot refuse a change. It ends after 30 minutes.
 
 Not tested: a real Cloudflare account, a record on live DNS, two real domains with one name, a password manager on the field of the token, and
-the page in the installed app. HT-NEW-routespage and HT-NEW-dnsaccount have the steps of the operator.
+the page in the installed app. HT-NEW-routespage and HT-557 have the steps of the operator.

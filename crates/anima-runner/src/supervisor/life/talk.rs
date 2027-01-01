@@ -23,7 +23,7 @@ use zeroize::Zeroizing;
 
 use super::{
     Ending, code,
-    control::Control,
+    control::{Control, declined},
     conversation::{Conversation, Finish},
     failed,
     transcript::Transcript,
@@ -44,6 +44,13 @@ impl Decoder {
         match program {
             Program::ClaudeCode => Self::Claude(ClaudeDecoder::new()),
             Program::Codex => Self::Codex(CodexDecoder::new()),
+        }
+    }
+
+    const fn refused_sign_in(&self) -> bool {
+        match self {
+            Self::Claude(decoder) => decoder.refused_sign_in(),
+            Self::Codex(decoder) => decoder.refused_sign_in(),
         }
     }
 
@@ -99,6 +106,8 @@ pub(super) struct Talk<'run> {
     pub outbound: &'run mpsc::Sender<FromRunner>,
     /// The control of a person: `Some` for a session only.
     pub control: Option<Control>,
+    /// The program of a test of an account (THR-347); `None` for each other run.
+    pub check: Option<Program>,
 }
 
 impl Talk<'_> {
@@ -120,6 +129,9 @@ impl Talk<'_> {
 
     /// Sends the entry of `event`, unless the events that wait for the hub are full.
     async fn send(&mut self, event: DriveEvent) -> Result<(), Ending> {
+        if self.check.is_some() {
+            return Ok(());
+        }
         let acked = self.record().acked(self.run);
         let frame = self
             .transcript
@@ -162,7 +174,8 @@ impl Talk<'_> {
 
     /// The events of one line: each is answered and sent; the end of the turn comes after the
     /// last event of its line, so the thread holds the state that the line ended with. A session
-    /// goes on after the end of a turn; a refused step ends it.
+    /// goes on after the end of a turn; a refused step ends it, and so does a refused sign-in: a
+    /// session keeps the sign-in that it started with, so no later turn can pass (THR-345).
     pub(super) async fn heard(&mut self, line: &[u8]) -> Option<Ending> {
         let mut finished = None;
         for event in self.decoder.read(line) {
@@ -170,10 +183,13 @@ impl Talk<'_> {
             if let Err(ending) = self.write(lines).await {
                 return Some(ending);
             }
-            let declined = self
-                .control
-                .as_mut()
-                .map_or_else(Vec::new, |control| control.heard(&event));
+            let declined = match (&mut self.control, self.check, &event) {
+                (Some(control), ..) => control.heard(&event),
+                (None, Some(program), DriveEvent::Request(request)) => {
+                    declined(program, request, "This is a test of the account")
+                }
+                _ => Vec::new(),
+            };
             if let Err(ending) = self.write(declined).await {
                 return Some(ending);
             }
@@ -183,6 +199,9 @@ impl Talk<'_> {
             finished = finished.or(finish);
         }
         match finished {
+            Some(Finish::Turn(TurnOutcome::Failed)) if self.decoder.refused_sign_in() => {
+                Some(failed("sign_in_refused"))
+            }
             Some(Finish::Turn(_)) if self.control.is_some() => None,
             other => other.map(ending_of),
         }
@@ -190,6 +209,9 @@ impl Talk<'_> {
 
     /// The last entry of the thread: the state `stopped`.
     pub(super) async fn close(&mut self) {
+        if self.check.is_some() {
+            return;
+        }
         let acked = self.record().acked(self.run);
         if let Ok(events) = self.transcript.ended(acked, Utc::now()) {
             self.record().sent(self.run, events.sequence);

@@ -5,7 +5,7 @@
 | Document | K1 and K10 Hosting additions under CON-001 |
 | Version | 1.2 |
 | Date | 2026-12-31 |
-| Status | Approved by the operator in R-831, R-830, R-832 and R-870. R-NEW-dnswrite approves the DNS accounts. Hosting action executors need the reviews below. |
+| Status | Approved by the operator in R-831, R-830, R-832 and R-870. R-1006 approves the DNS accounts. Hosting action executors need the reviews below. |
 
 ## H65 operator handoff
 
@@ -146,7 +146,7 @@ selected zone, account when available, observed capabilities, most recent
 verification, expiry when known and reconnect reason.
 
 `prepareHostingDomainConnection` stays the manual path. A Cloudflare account is connected
-as the next section says (R-NEW-dnswrite).
+as the next section says (R-1006).
 
 CLI `domain connect/zones/status` and MCP `anima_domain_connect`,
 `anima_domain_zones` and `anima_domain_status` call those Hub operations. All
@@ -155,7 +155,7 @@ steps keep provider change approval and public route consent separate.
 
 ## DNS accounts and exact changes
 
-R-NEW-dnswrite approves this section (HOST-076, tasks H354 and H357). It replaces the
+R-1006 approves this section (HOST-076, tasks H354 and H357). It replaces the
 Cloudflare gate of H115.
 
 `connectDnsAccount` takes the token of one provider account from a signed-in

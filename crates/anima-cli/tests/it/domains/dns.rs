@@ -22,6 +22,10 @@ fn account() -> Value {
             "provider": { "key": "cloudflare", "name": "Cloudflare" } })
 }
 
+fn domain() -> Value {
+    json!({ "id": "zone-1", "name": "example.com", "state": "ACTIVE", "owner": "Home account" })
+}
+
 fn content() -> Value {
     json!({ "kind": "A", "name": "paperless.example.com", "value": "203.0.113.20",
             "ttl": null, "proxied": false })
@@ -36,13 +40,11 @@ fn change(state: &str) -> Value {
 fn answers(hub: &FakeHub) {
     let provider = json!({ "key": "cloudflare", "name": "Cloudflare",
                            "tokenLink": "https://dash.cloudflare.com/profile/api-tokens" });
-    let domain = json!({ "id": "zone-1", "name": "example.com", "state": "ACTIVE",
-                         "owner": "Home account" });
     let record = json!({ "id": "record-1", "madeByAnima": true, "content": content() });
     for (operation, field, answer) in [
         ("DnsProviders", "dnsProviders", json!([provider])),
         ("DnsAccounts", "dnsAccounts", json!([account()])),
-        ("DnsDomains", "dnsDomains", json!([domain])),
+        ("DnsDomains", "dnsDomains", json!([domain()])),
         ("DnsRecords", "dnsRecords", json!([record])),
         ("DnsConnect", "connectDnsAccount", account()),
         ("DnsChangePrepare", "prepareDnsChange", change("WAITING")),
@@ -139,7 +141,7 @@ async fn host_076_only_an_answer_at_a_terminal_approves_a_change() {
         &hub.origin,
     ];
     let mut terminal = Terminal::start(&anima, &line);
-    terminal.expect("in the account Home").await;
+    (terminal.expect("example.com (ACTIVE, owner Home account) in the account Home")).await;
     terminal.expect("paperless.example.com").await;
     terminal.expect("asked by a program").await;
     terminal.expect("[y/N]").await;
@@ -164,6 +166,8 @@ async fn host_076_only_an_answer_at_a_terminal_approves_a_change() {
 #[tokio::test]
 async fn host_076_the_command_asks_for_a_code_only_when_the_hub_does() {
     let hub = FakeHub::start().await;
+    hub.answer("DnsAccounts", data(json!({ "dnsAccounts": [account()] })));
+    hub.answer("DnsDomains", data(json!({ "dnsDomains": [domain()] })));
     let mut replaced = change("WAITING");
     replaced["action"] = json!("REPLACE");
     replaced["before"] = content();
@@ -171,7 +175,6 @@ async fn host_076_the_command_asks_for_a_code_only_when_the_hub_does() {
     replaced["after"]["ttl"] = json!(300);
     replaced["after"]["proxied"] = json!(true);
     hub.answer("DnsChange", data(json!({ "dnsChange": replaced })));
-    hub.answer("DnsAccounts", data(json!({ "dnsAccounts": [account()] })));
     let field = json!([{ "field": "totpCode", "message": "Give a new code." }]);
     let asks = json!({ "errors": [{ "message": "Give a new code.",
                        "extensions": { "code": "VALIDATION", "fields": field } }] });

@@ -9,6 +9,7 @@ use std::io::Read as _;
 use graphql_client::GraphQLQuery;
 
 use crate::{
+    agent_accounts::resolve as resolve_account,
     devices::get::resolve,
     failure::{Failure, Hint},
     hub::{Hub, scalars::DateTime, token::TokenKind},
@@ -77,6 +78,8 @@ pub(crate) struct StartAsk {
     pub folder: Option<String>,
     pub access: Option<String>,
     pub prompt: String,
+    /// The ID of an account of the hub (THR-342); `None` for the default of the program.
+    pub account: Option<String>,
     /// An imported reference to continue; a person login only.
     pub continues: Option<String>,
     pub hub_options: HubOptions,
@@ -107,6 +110,7 @@ pub(crate) async fn start(hub: &Hub, ask: StartAsk) -> Result<Receipt, Failure> 
         prompt: ask.prompt,
         local_model: ask.hub_options.local_model,
         continues: ask.continues,
+        account: ask.account,
         hub_load: ask.hub_options.hub_load,
         persist_workspace: ask.hub_options.persist_workspace.then_some(true),
     };
@@ -195,6 +199,10 @@ pub struct StartArgs {
     /// The launch ID of an earlier try, to retry it without a second start.
     #[arg(long)]
     launch: Option<String>,
+    /// The account of the hub that a session on the hub uses, by ID or label; left out, the default
+    /// of the program. A computer uses its own sign-in.
+    #[arg(long, conflicts_with = "on")]
+    account: Option<String>,
     #[command(flatten)]
     hub_options: HubOptions,
 }
@@ -251,7 +259,12 @@ impl StartArgs {
             Some(prompt) => prompt,
             None => read_prompt()?,
         };
+        let account = match &self.account {
+            Some(account) => Some(resolve_account(&hub, Some(&self.program), account).await?),
+            None => None,
+        };
         let ask = StartAsk {
+            account,
             launch: self
                 .launch
                 .unwrap_or_else(|| uuid::Uuid::new_v4().to_string()),
