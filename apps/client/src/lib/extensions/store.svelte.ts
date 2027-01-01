@@ -1,6 +1,7 @@
 import { createContext } from 'svelte';
 import { read, write } from '$lib/vpn/runtime/preferences';
 import type { Extension, ExtensionsApi } from './api';
+import { codeWasOn, rememberCode } from './code';
 
 export type ExtensionsStatus = 'loading' | 'ready' | 'failed';
 
@@ -19,10 +20,15 @@ export class ExtensionsStore {
 
   readonly shown = $derived(this.#all.map((each) => ({ ...each, on: this.#pending[each.key] ?? each.on })));
 
+  #codeWas = $state(true);
+  /** EXT-023: off only when the hub said so. A hub that did not answer, or that is too old to list Code, hides nothing. */
+  readonly codeOn = $derived(this.shown.find((each) => each.key === 'code')?.on ?? (this.status === 'ready' || this.#codeWas));
+
   vpnOn = $state(false);
   sessionOnly = $state(false);
 
   constructor(private readonly api: ExtensionsApi, private readonly origin?: string) {
+    this.#codeWas = codeWasOn(origin);
     if (origin) this.vpnOn = read(origin, '.extension') === 'on';
   }
 
@@ -50,6 +56,7 @@ export class ExtensionsStore {
       this.#all = result.value;
       this.loadProblem = '';
       this.status = 'ready';
+      rememberCode(this.origin, this.codeOn);
     } else {
       this.loadProblem = result.error.message;
       this.status = 'failed';

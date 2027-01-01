@@ -76,7 +76,7 @@ fn apply(mut on_now: HashSet<Key>, changed: &[Key], want: bool) -> HashSet<Key> 
     on_now
 }
 
-/// The registry with every extension built, so the property covers all fifteen.
+/// The registry with every extension built, so the property covers all sixteen.
 fn all_built() -> Vec<Entry> {
     registry()
         .iter()

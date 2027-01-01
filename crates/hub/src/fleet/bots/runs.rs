@@ -159,11 +159,33 @@ impl Starter {
         self.held_runs().contains(&run)
     }
 
+    /// A round that starts no run while Code is off (EXT-022). The runs that are active are still
+    /// settled, so that each one ends as it would.
+    ///
+    /// # Errors
+    /// As [`Self::round`], and `Switch`.
+    pub async fn round_while_on(&self, now: DateTime<Utc>) -> Result<Round, Error> {
+        if super::code_is_on(&self.running.pool).await? {
+            self.round(now).await
+        } else {
+            self.settle_all(now).await
+        }
+    }
+
     /// One round at `now`.
     ///
     /// # Errors
     /// `Database`, `Unreadable` or `Audit`: the round stops, and the next round tries again.
     pub async fn round(&self, now: DateTime<Utc>) -> Result<Round, Error> {
+        let mut round = self.settle_all(now).await?;
+        for bot in store::list(&self.running.pool).await? {
+            round.started += usize::from(self.start(&bot, now).await?);
+        }
+        Ok(round)
+    }
+
+    /// Refuses the events that waited too long and settles the runs that ended.
+    async fn settle_all(&self, now: DateTime<Utc>) -> Result<Round, Error> {
         let pool = &self.running.pool;
         reconcile::records(pool, now).await?;
         let mut round = Round::default();
@@ -175,9 +197,6 @@ impl Starter {
                 continue;
             };
             round.ended += usize::from(self.settle(&bot, run, now).await?);
-        }
-        for bot in store::list(pool).await? {
-            round.started += usize::from(self.start(&bot, now).await?);
         }
         Ok(round)
     }
@@ -321,7 +340,7 @@ pub fn start_runs(starter: Starter, every: Duration) -> JoinHandle<()> {
         loop {
             ticks.tick().await;
             let now = starter.running.clock.now();
-            if let Err(error) = starter.round(now).await {
+            if let Err(error) = starter.round_while_on(now).await {
                 tracing::warn!(job = "bot_runs", %error, "the runs of the bots were not started");
             }
         }

@@ -90,7 +90,7 @@ pub fn tick_schedules(ticking: Ticking, clock: Arc<dyn Clock>, every: Duration) 
         ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
         loop {
             ticks.tick().await;
-            if let Err(error) = ticking.round(clock.now()).await {
+            if let Err(error) = ticking.round_while_on(clock.now()).await {
                 tracing::warn!(job = "bot_schedule", %error, "the schedules of the bots were not read");
             }
         }
@@ -108,6 +108,19 @@ pub fn planned(bot: &Bot, now: DateTime<Utc>) -> Vec<DateTime<Utc>> {
 }
 
 impl Ticking {
+    /// A round, or nothing while Code is off (EXT-022). The times that come meanwhile are handled when
+    /// it is on again, as those of a hub that was down.
+    ///
+    /// # Errors
+    /// As [`Self::round`], and `Switch`.
+    pub async fn round_while_on(&self, now: DateTime<Utc>) -> Result<Tick, Error> {
+        if super::code_is_on(&self.pool).await? {
+            self.round(now).await
+        } else {
+            Ok(Tick::default())
+        }
+    }
+
     /// Handles the schedule of each bot at `now`. A bot whose node cannot be read is counted and
     /// left for the next round.
     ///

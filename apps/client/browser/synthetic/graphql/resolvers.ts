@@ -78,7 +78,7 @@ export function rootValue(state: HubState): Record<string, unknown> {
     places: () => [],
     ...mapFields(state),
     sites: () => state.fixtures.sites,
-    extensions: () => extensionRows(state.fixtures.extensionsOn),
+    extensions: () => extensionRows(state.fixtures.extensionsOn, state.fixtures.codeOff),
     projects: projectConnection,
     tags: () => [...new Set(state.fixtures.devices.flatMap((device) => (device.tags ?? []) as string[]))],
     device: ({ id }: { id: string }) => deviceOf(state, id),

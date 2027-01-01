@@ -9,7 +9,7 @@ export interface NavDestination {
 }
 
 export const DEVICES: NavDestination = { href: '/devices', label: 'Devices', icon: 'carbon:bare-metal-server' };
-/** Only in the desktop application (THR-017). */
+/** In the desktop application and on a phone, while its extension is on (THR-017, EXT-023). */
 export const THREADS: NavDestination = { href: '/code', label: 'Code', icon: 'carbon:terminal' };
 /** Directly below Code, or below Devices where Code is not shown (HSE-001). */
 export const HOSTING: NavDestination = { href: '/hosting', label: 'Hosting', icon: 'carbon:data-base' };
@@ -28,8 +28,10 @@ export function optionalDestinations(projectsOn: boolean, builds: boolean, libra
   return [...(libraryOn ? [LIBRARY] : []), ...(projectsOn ? [PROJECTS] : []), ...(builds ? [BUILDS] : []), ...(vpnOn ? [VPN] : [])];
 }
 
-/** The phone bar, in its order (MOB-010). The pages of the extensions open from Extensions, and the logs from Settings. */
-export const PHONE_DESTINATIONS: readonly NavDestination[] = [DEVICES, HOSTING, THREADS, EXTENSIONS, SETTINGS];
+/** The phone bar, in its order (MOB-010). The pages of the other extensions open from Extensions, and the logs from Settings. */
+export function phoneDestinations(codeOn: boolean): readonly NavDestination[] {
+  return [DEVICES, HOSTING, ...(codeOn ? [THREADS] : []), EXTENSIONS, SETTINGS];
+}
 
 /** The item that the phone bar marks for a page it has no place for: the item that opens the page (MOB-010). */
 const PHONE_PARENT: readonly (readonly [NavDestination, readonly NavDestination[]])[] = [

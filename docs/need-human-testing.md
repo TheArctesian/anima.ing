@@ -15833,3 +15833,18 @@ Use a hub of this work with a runner, and two accounts at one vendor. A test use
 4. In the menu of the second account, choose Rename, then "Make default". Expect the new name, and "Default" on that row. Reload the page. Expect the same.
 5. In the menu of the first account, choose Remove. Expect that the question says how many bots use it. Confirm. Expect one row with no name.
 6. On a phone, open the same page. Expect each button of the row in reach, and no text cut at the side.
+
+## HT-NEW-codeswitch — Code as an extension on a hub in use and on a new hub (CX-1)
+
+Status: Open. Task CX-1 of [extensions-plan.md](plans/extensions-plan.md), EXT-021 to EXT-023, R-NEW-codeswitch.
+
+Built on the branch `extensions/code-switch`. The tests used a throwaway database and a hub with sample answers. They did not prove: the update of a
+real hub, the packaged desktop application, and a real session that runs while Code is set off.
+
+1. Update a hub that you use. Open the desktop application. Expect Code in the navigation bar, with your sessions.
+2. Start a session in Code and let it work. Open Extensions and set Code off. Expect that the item Code goes, also on a phone, where four items stay.
+3. Wait until the session had time to end its turn. Set Code on again. Expect that the session continued.
+4. Set Code off. Quit and open the application. Expect no item Code, also not for a moment at the start.
+5. Set Code off and run `anima agents start` for a device. Expect "Code is off. Set it on in Extensions."
+6. Make a new hub. Expect no item Code, and Code with its switch off on the page Extensions. Set it on. Expect the item.
+

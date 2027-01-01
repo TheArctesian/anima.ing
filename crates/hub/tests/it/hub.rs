@@ -277,6 +277,18 @@ pub async fn confirm_agent_terms(pool: &PgPool) {
     .unwrap();
 }
 
+/// Sets the switch of Code (EXT-021), which a new hub has off.
+pub async fn set_code(pool: &PgPool, on: bool) {
+    sqlx::query(
+        "INSERT INTO extensions.switches (key, is_on, changed_at, changed_by) \
+         VALUES ('code', $1, now(), 'test') ON CONFLICT (key) DO UPDATE SET is_on = $1",
+    )
+    .bind(on)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
 pub async fn set_operator(pool: &PgPool) {
     access::set_operator(pool, USERNAME, Password::new(PASSWORD.to_owned()), start())
         .await

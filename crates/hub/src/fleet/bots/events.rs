@@ -66,7 +66,7 @@ pub fn watch_events(watching: Watching, every: Duration) -> JoinHandle<()> {
         ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
         loop {
             ticks.tick().await;
-            match watching.round().await {
+            match watching.round_while_on().await {
                 Ok(round) if round.unrecorded > 0 => tracing::info!(
                     job = "bot_events",
                     unrecorded = round.unrecorded,
@@ -98,6 +98,18 @@ fn by_repository(bots: Vec<Bot>) -> Vec<(RepositoryId, Vec<Bot>)> {
 }
 
 impl Watching {
+    /// A round, or nothing while Code is off (EXT-022): the hub then asks GitHub nothing for a bot.
+    ///
+    /// # Errors
+    /// As [`Self::round`], and `Switch`.
+    pub async fn round_while_on(&self) -> Result<Round, Error> {
+        if super::code_is_on(&self.scheduling.pool).await? {
+            self.round().await
+        } else {
+            Ok(Round::default())
+        }
+    }
+
     /// Reads each repository of a bot that listens to an event once, and uses each new event
     /// for each of its bots. A repository that cannot be read now is left for the next round.
     ///

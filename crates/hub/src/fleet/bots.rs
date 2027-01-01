@@ -34,6 +34,7 @@ use uuid::Uuid;
 use self::definition::Refusal;
 use self::model::{Bot, Definition, Place, Run, RunResult, Terms, Trigger, TriggerOutcome};
 use crate::{
+    engine::extensions::{self, CODE},
     fleet::{
         agent_threads::remote::{self, Pair},
         credentials, devices,
@@ -89,8 +90,17 @@ pub enum Error {
     Sealing(#[source] credentials::Error),
     #[error("a notification could not be queued")]
     Notice(#[source] crate::fleet::notifications::Error),
+    /// Code is off, or its switch could not be read.
+    #[error("the switch of Code: {0}")]
+    Switch(#[from] extensions::Error),
     #[error("database error")]
     Database(#[from] sqlx::Error),
+}
+
+/// Whether Code is on. While it is off the hub reads no schedule and no event of a bot, and starts no
+/// run (EXT-022).
+async fn code_is_on(db: &PgPool) -> Result<bool, Error> {
+    Ok(extensions::on_keys(db).await?.contains(&CODE))
 }
 
 impl Error {
