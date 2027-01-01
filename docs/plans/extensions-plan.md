@@ -1263,6 +1263,12 @@ A model that the operator tuned with Unsloth is a local model. A local model ser
 - **MGW-017.** The page must show: each upstream with its state, the use by device, by model and by day, the cost for the month, and each budget with the amount that is used.
 - **MGW-018.** The model gateway needs the Secrets extension (EXT-010), because each upstream key is a global secret. Thus a key has one store and the operator rotates it in one place (SCR-014).
 
+**Tasks.**
+
+| Task | Work | Requirements | Waits for | State |
+| --- | --- | --- | --- | --- |
+| MG-T1 | The upstreams on the hub: the table, the sealed key, the hosts of each kind, the hub API | MGW-018 | Nothing | In progress (branch `compute/model-gateway`) |
+
 #### The model address on each computer (RTR-001 to RTR-042)
 
 R-465 (operator, 2026-11-23) decided OD-AI1 of [ai-direction.md](../proposals/ai-direction.md): the model gateway owns the model address on each computer, the list of models and the record of use, and the compute plan owns the machines (the runtimes, the pulls and the placement). The requirements RTR-001 to RTR-042 thus moved here from Section 6 of [compute-plan.md](compute-plan.md) with their numbers and their text, as that plan said they would. The tasks that build them stay in Section 12.4 of the compute plan (L1-9 to L1-18; R-466 names L1-10 there), because they build on the machines of that plan. The contract of the model address is `contracts/compute/model-request.md` (task L1-10, R-466).
