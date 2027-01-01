@@ -368,7 +368,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (533)
+## 4. Checks that only the operator can do (528)
 
 | Check | What |
 | --- | --- |
@@ -411,7 +411,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-160 | a fault of the child fetch process has its own cause |
 | HT-124 | the child fetch process downloads a real release |
 | HT-120 | the model work of the daemon on the Mac and on `pop-os` |
-| HT-121 | the hardware values agree with what each system shows |
 | HT-004 | no window of Apple on a Mac without the developer tools |
 | HT-005 | the tool inventory of a daemon that runs as a system unit |
 | HT-145 | a Codex thread in the home folder cannot write in the folder of the daemon (THR-041) |
@@ -432,7 +431,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-031 | a hosted hub reaches SSH of a computer on its link (HM-T12) |
 | HT-077 | the switches of the open ports in Settings (HMD-049; task HM-T13) |
 | HT-070 | a hosted hub opens a VNC session to a computer on its link (HMD-048, HMD-049; task HM-T14) |
-| HT-023 | the hash chain of the audit log on the real hub (GH-2 L0, LOG-021 to LOG-028) |
 | HT-033 | an SSH session on a phone, with the key row |
 | HT-025 | a phone joins a hub with an invite, through the link in the app |
 | HT-032 | the containers of a real device, and the log of one (HOST-001, HOST-013; tasks H1 to H4) |
@@ -627,7 +625,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-225 | Nightly updater isolation and stable promotion rehearsal |
 | HT-306 | The install of a catalogue entry on a real machine (H60) |
 | HT-226 | Brand marks in their real colours |
-| HT-227 | Read-only file systems are not disks |
 | HT-235 | A check and a web interface entry for an installed application |
 | HT-232 | Switch between the installed desktop channels |
 | HT-308 | The Hosting page of one machine |
@@ -798,7 +795,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-490 | A display session is open in one tab or window of the web client |
 | HT-484 | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) |
 | HT-487 | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) |
-| HT-496 | The MAC address filled from the daemon on a real Mac and on real Linux (RA-075) |
 | HT-495 | The wake relay sends to the broadcast address of each of its networks (RA-075) |
 | HT-497 | The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005) |
 | HT-501 | The notice "connection unstable" on a real slow network (RA-070) |
@@ -902,7 +898,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | CLI-2 | The MCP section in Settings in the real desktop application |
 | CLI-3 | Linux: the crate compiles; the Secret Service token store and its file fallback |
 | CLI-4 | macOS: the Keychain item and its access control |
-| CLI-5 | TLS against a hub with a bad certificate |
 | CLI-6 | The list of GH-60 against the production hub: sign-in, `anima ssh`, `anima files`, a confirmation prompt |
 | REL-1 | A real release confirms the signature, the notarization and the AppImage launcher (OD-16 to OD-18) |
 
