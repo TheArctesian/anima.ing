@@ -10953,6 +10953,18 @@ replacement server they sign in with the same passwords.
 It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
 choose on that server, a deployment, or a stable release.
 
+## R-1008 — The test of a start on one of two mirrored drives lands
+
+Operator, 2027-01-01, first-hand in the chat of the session of the server home. The session had asked: "Shall I start on stage 3, beginning
+with a plan and a test for two-drive protection?" The operator wrote: "yes". After the session pushed the test for testing only, the
+operator wrote: "then get it on dev"
+
+It decides: OS3-R41 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work and lands in `dev` after it passed: the VM test
+`twoDrives` and the start rule that only this test uses.
+
+It does not decide: a mirrored system drive in the product (Decision 13 stands), a start on one drive with no person there, a page that
+offers protection, a deployment, or a stable release.
+
 ## R-1004 — Daily restore points of Anima OS land
 
 Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R39 on the branch
@@ -11137,7 +11149,33 @@ application, `anima billing` and the MCP tool never take card data.
 
 It does not decide: a different layout of the account panel, the history of charges, or a release.
 
-## R-NEW-agentaccounts — Several accounts for each agent program on the hub, with API keys and a state
+## R-1006 — Anima connects Cloudflare with one token that can read and change DNS
+
+Operator, 2026-12-31, in chat, to the question "May Anima connect Cloudflare with a read-only token, without independent proof of its limits?":
+"Read and Write please as much perms as possible".
+
+It decides OD-HOST-147, wider than its option A, and under CON-001 the text of K1, K2 and K3 that the connection needs:
+
+1. **One token that can read and change, for all domains.** A person connects a Cloudflare account one time. The link of
+   Anima fills in the permissions to change for each area of a domain that Cloudflare lets a link name. It replaces, for
+   this connection, the words "Scope access to the selected zone" of point 3 of R-815 and the gate of the H115 contract.
+2. **No independent verifier.** The connection does not wait for OD-HOST-117 to OD-HOST-119. Anima says that it cannot
+   see which permissions the token has.
+3. **DNS changes are authorized (point 3 of R-815).** This is the separate authorization for changes to live DNS, for
+   this connection only. OD-HOST-89 does not stop it, because no hostname hold is used.
+
+What the answer did not change, so it stays: a person approves each exact change before Anima writes it (point 3 of
+R-815); the consent at the machine for a public application (R-390, point 2 of R-815); a token is typed only by a
+person and is never in a tool, a log or an answer (MCP-004, LOG-007); and Anima changes only the records that it made.
+
+Three limits that the session set, and that the operator can change: the link does not ask for rights over the
+Cloudflare account itself (billing, members, API tokens), because a stolen token could then make more tokens; Anima
+uses only the DNS permission today; and an approval in the desktop application or the command needs a new code of the second
+factor each time (a browser needs none), because an agent on the same computer can use the sign-in of the command. A person who can open the sealed data of the hub can use the token at Cloudflare for all that it allows, until
+the person revokes it there.
+
+It does not decide: a merge into `dev`, a release, the layout of the Routes page (H353), or a different provider (H356).
+## R-1007 — Several accounts for each agent program on the hub, with API keys and a state
 
 Operator, 2026-12-31, in chat: "Approve option A", relayed to the session that builds it. The operator then answered "i approve" first-hand in
 that session, after its question "Do you approve the contract for several accounts per agent, API keys included?". The question that the first
@@ -11231,7 +11269,7 @@ It decides, under CON-001:
 
 It does not decide a release.
 
-## R-NEW-acpregistry — Agent programs come from a checked copy of the ACP registry, GitHub Copilot first
+## R-1009 — Agent programs come from a checked copy of the ACP registry, GitHub Copilot first
 
 Operator, 2027-01-01, in chat, first-hand: "A". The question was: "do you approve the rules for new agent programs, and which program comes
 first?", with the options "A. Copilot first, then OpenCode (my recommendation)" and "B. OpenCode first".
@@ -11270,3 +11308,13 @@ still asks ([record](research/agent-threads/th261-github-copilot.md), Section 4)
 The operator knew the weakness: after the trust, a later version of the file can start a different program with no new question.
 
 It does not change THR-357: hook files still refuse Ask. It does not decide a sign-in with a real account, a merge into `dev` or a release.
+## R-1010 — The API text for several cloud servers in one order and for one paste
+
+Operator, 2027-01-01, in chat. The session asked OD-CVM4 of [cloud-machines.md](proposals/cloud-machines.md): "Do you accept the new API
+text, so that this branch can go to dev?" The answer: "yes".
+
+- It accepts the K1 text of CVM-034 and CVM-036 (CON-001): the plan, the order and "Try again" of several servers, and the page, the
+  rights, the command and the one paste that connect an account. The text only adds. `contracts/schema.graphql` holds it, so the two
+  proposed files are deleted.
+- It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
+- It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.

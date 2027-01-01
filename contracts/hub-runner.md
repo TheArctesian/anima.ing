@@ -282,7 +282,7 @@ and each `nonce` is new. The token, the challenge, the nonce and both proofs go 
 
 | `type` | Members | Limit | What the runner does |
 | --- | --- | --- | --- |
-| `hello` | `protocol` (3), `challenge` (base64 of 32 bytes) | 1 KiB | Section 4.2. |
+| `hello` | `protocol` (4), `challenge` (base64 of 32 bytes) | 1 KiB | Section 4.2. |
 | `welcome` | `proof`, `hubVersion` | 1 KiB | Section 4.2. |
 | `install` | `request` (UUID), `program` (`claude_code` or `codex`) | 1 KiB | Installs the version of its own catalogue (Section 6). |
 | `start` | Section 5.4 | 512 KiB | Starts a run (Section 7). |
@@ -321,7 +321,7 @@ runner, and counts it. Ten such frames in one minute end the channel with the ca
 ```json
 {
   "type": "ready",
-  "protocol": 3,
+  "protocol": 4,
   "runnerVersion": "0.9.3",
   "catalogue": [ { "program": "claude_code", "version": "2.3.1" }, { "program": "codex", "version": "0.71.0" } ],
   "installed": [ { "program": "codex", "version": "0.71.0" } ],
@@ -354,7 +354,7 @@ sends `ready` again when a value changes by more than 10 percent, at most each 6
   "prompt": "…the instructions of the bot, the header line and the fence of THR-269, the trigger…",
   "workspace": { "repository": "https://github.com/o/r.git", "base": "main", "branch": "bot/triage/1d8e…" },
   "git": { "token": "ghs_…", "expiresAt": "2026-12-08T13:00:00Z" },
-  "signIn": { "account": "7c1f…", "copy": 7, "bytes": "<standard base64>" },
+  "signIn": { "account": "7c1f…", "copy": 7, "form": "login_file", "bytes": "<standard base64>" },
   "limits": { "seconds": 14400 }
 }
 ```
@@ -375,7 +375,8 @@ sends `ready` again when a value changes by more than 10 percent, at most each 6
   `contents: write` and `metadata: read` only, and the time at which GitHub ends it (at most 1 hour). The hub sends a
   new one in a `command` of the kind `git` 10 minutes before the end, while the run lives. Absent when the project has
   no GitHub repository.
-- `signIn`: the plain login file of the program, which the hub opened from its sealed copy for this run only,
+- `signIn`: the plain login file of the program, or with `form` `api_key` a key of its vendor (THR-344; 1 byte to 4 KiB of
+  printable ASCII; `form` is `login_file` or `api_key`), which the hub opened from its sealed copy for this run only,
   `account`, the account of the hub that it belongs to (THR-341), and `copy`, the revision of its value (Section 8). OD-THR153: the hub unseals; the runner never holds the hub key.
 - `limits.seconds`: the longest time of the run, from 1 to 86,400 (one day); a `start` out of that range closes the
   channel with the cause `malformed`. The default of the hub is 4 hours (14,400). At the end of that time the run ends
@@ -422,6 +423,10 @@ not into the volume or the image of the hub. Section 6.15.3 of agent-threads.md 
    of the program (`.claude/.credentials.json` or `.codex/auth.json`, the paths of `login_file` of TH204) in the home,
    mode `0600`, with `O_NOFOLLOW` and `O_EXCL`, and the git token in a file of the home, mode `0600`. The supervisor
    wipes its buffers of both at once (`zeroize`). The child wipes its buffers when the files are written.
+   With `form` `api_key`, Codex gets a login file that holds the key (`auth_mode` `apikey`), and Claude Code gets no login file:
+   the supervisor keeps the key until step 6 and gives it to the program in the variable `ANTHROPIC_API_KEY` of its environment. The key is never an argument, and no other process of the runner gets it: the clone and each helper start with an
+   empty environment. The agent of the run can read its own key, as it can read the login file. A key that breaks its form ends
+   the run with `secret_failed`.
 5. The child makes the workspace `/var/lib/anima-runner/work/<random 128 bits>` with mode `0700` (the folder `work/`
    is `1733`), clones the repository there with the git token through a credential helper (`anima-runner credential`,
    which reads the file of the home), and makes the branch from `base`. The token is never in an argument, a remote
@@ -440,7 +445,9 @@ A failure in steps 3 to 6 ends the run with `failed` and the cause `isolation_fa
 
 ### 7.2 What the supervisor keeps of the sign-in
 
-The supervisor keeps the plain sign-in only between the frame `start` and the end of step 4. It keeps no copy for a
+The supervisor keeps the plain sign-in only between the frame `start` and the end of step 4, and an API key that a program
+reads from its environment until that program started (step 6). The operating system call that starts the program copies its
+environment, and that copy is freed with no wipe; the supervisor writes no core file. It keeps no copy for a
 later run: each run gets its sign-in from the hub in its own `start`. The Rust type of the bytes has no `Debug`,
 `Display`, `Clone` or `Serialize`, and wipes on drop, as `SignIn` of TH204.
 
@@ -548,6 +555,7 @@ old, and when the vendor replaces the refresh token at each refresh, the next ru
   that the run got or last sent, it sends `refresh` once, with the revision that the run holds. One `refresh` of a run
   waits for its answer at a time (at most 30 seconds). The read at the end of the run first waits for the answer to
   the refresh before it, and its `refresh` has `last: true`.
+- A run with `form` `api_key` sends no `refresh`, and the hub refuses one for an account that holds a key (THR-344).
 - The hub checks: the run is a run of this runner with this program; `copy` is the revision that the run holds (the
   one of `start`, or of its last `kept` refresh); the account of the run still holds a value; at most one
   `refresh` of a run each 4 minutes, except one `refresh` with `last: true`, which passes also within the 4 minutes;
@@ -660,7 +668,7 @@ waits for the firewall step."; `TOO_SMALL` "This hub is too small for a run on t
 
 ## 11. Versions and an update
 
-- `protocol` is an integer. This text is protocol 3 (`account` in `signIn`, `forgetSignIn` and `login`, TH255; Section 8.4 made protocol 2). The hub accepts a runner with the same `protocol` only. On a
+- `protocol` is an integer. This text is protocol 4 (`form` in `signIn`, TH257; `account` in `signIn`, `forgetSignIn` and `login`, TH255, made protocol 3, and Section 8.4 protocol 2). The hub accepts a runner with the same `protocol` only. On a
   different one it answers `welcome` with no proof and the member `refused: "protocol"`, ends the channel, writes
   the event `runner.refused` with both versions, and `hubRunner.state` is `VERSION_MISMATCH`. Each bot on the hub then
   waits with RUNNER_NOT_READY.
@@ -722,7 +730,7 @@ meaning; the Home names the cause from `hubRunner.state`.
 | --- | --- |
 | [deploy/compose.yaml](../deploy/compose.yaml), `deploy/runner/`, `bin/make-secrets`, `bin/preflight`, `deploy/headscale/vps/nftables.conf`, the README, the deploy procedure | Section 2 (TH214), with no profile; the install and upgrade path applies the firewall (Section 2.4). |
 | K1 [schema.graphql](schema.graphql) | Section 12 (TH215). |
-| K2 [database.md](database.md) | The column `copy` (Section 8.1), in the range of `bots`. Approved by R-772; since TH255 in `bots.agent_account_values` (R-NEW-agentaccounts). |
+| K2 [database.md](database.md) | The column `copy` (Section 8.1), in the range of `bots`. Approved by R-772; since TH255 in `bots.agent_account_values` (R-1007). |
 | K7 [conventions.md](conventions.md) | The settings `ANIMA_RUNNER_SOCKET`, `ANIMA_RUNNER_UID` and `ANIMA_RUNNER_TOKEN_FILE` of the hub, and the settings that `anima-runner` reads (`ANIMA_RUNNER_HUB_SOCKET`, `ANIMA_RUNNER_TOKEN_FILE`, `ANIMA_RUNNER_SLOTS`, `ANIMA_RUNNER_RUN_DISK`, `ANIMA_RUNNER_PROBES`, `ANIMA_RUNNER_DATA`, `ANIMA_RUNNER_RUNS`, `ANIMA_LOG`); the runner token in the list of values that are never logged. |
 | K8 Section 14.2 ([agent-sign-in-copy.md](agent-sign-in-copy.md)) | The removal on `revokeDaemonToken`, cause `device_revoked` (Section 8.3). Approved by R-772. |
 | THR-264, THR-290 and BOT-031 | "The runner of the hub" is the service of this text. The program goes into the volume of the runner, as the install user of the runner, not into the data volume of the hub as the hub user. |

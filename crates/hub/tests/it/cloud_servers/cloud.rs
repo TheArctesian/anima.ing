@@ -35,6 +35,8 @@ pub struct State {
     pub orders: Vec<Value>,
     pub fault: Option<Fault>,
     pub hides_prices: bool,
+    /// The provider refuses an order with this name.
+    pub refuses: Option<&'static str>,
     /// The release has a newer install script than the hub.
     pub newer_script: bool,
 }
@@ -81,6 +83,9 @@ impl FakeCloud {
             }
             (Method::Post, _, _) => {
                 let order: Value = serde_json::from_slice(call.body.as_ref().unwrap()).unwrap();
+                if state.refuses.is_some_and(|name| order["name"] == name) {
+                    return Ok(refusal(422, "server limit reached"));
+                }
                 let id = 40 + state.orders.len();
                 let made = server(id, order["name"].as_str().unwrap());
                 state.orders.push(order);

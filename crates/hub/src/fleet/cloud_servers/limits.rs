@@ -52,14 +52,20 @@ fn month_of(offer: &Offer, order: &Order) -> Option<f64> {
         .or_else(|| price.hourly.map(|hour| hour * HOURS_IN_MONTH))
 }
 
-/// Why the account may not have one more server at `monthly`, or `None` when it may.
-fn refusal(account: &Account, standing: Standing, monthly: Option<f64>) -> Option<String> {
+/// Why the account may not have `count` more servers of `monthly` each, or `None` when it may.
+pub(super) fn refusal(
+    account: &Account,
+    standing: Standing,
+    (count, monthly): (usize, Option<f64>),
+) -> Option<String> {
     let limits = account.limits;
+    let more = i64::try_from(count).unwrap_or(i64::MAX);
     if let Some(most) = limits.servers
-        && standing.servers >= i64::from(most)
+        && standing.servers.saturating_add(more) > i64::from(most)
     {
         return Some(format!(
-            "The limit of this account is {most} servers. Delete one, or a person can change the limit."
+            "The limit of this account is {most} servers, and it has {}. Delete one, or a person can change the limit.",
+            standing.servers
         ));
     }
     let limit = limits.monthly?;
@@ -74,13 +80,31 @@ fn refusal(account: &Account, standing: Standing, monthly: Option<f64>) -> Optio
             "This account has a limit of {limit:.2} {currency} a month, and the price of a server that it has is not known."
         ));
     }
-    let total = standing.monthly + monthly;
-    (total > limit + HALF_A_CENT).then(|| {
+    let asked = total(monthly, count);
+    (standing.monthly + asked > limit + HALF_A_CENT).then(|| {
+        let (what, smaller) = match count {
+            1 => ("This server costs".to_owned(), "a smaller one"),
+            _ => (format!("These {count} servers cost"), "fewer or smaller ones"),
+        };
         format!(
-            "This server costs {monthly:.2} {currency} a month. With the {:.2} that count now, it passes the limit of {limit:.2} {currency} a month. Delete a server, choose a smaller one, or a person can change the limit.",
+            "{what} {asked:.2} {currency} a month. With the {:.2} that count now, it passes the limit of {limit:.2} {currency} a month. Delete a server, choose {smaller}, or a person can change the limit.",
             standing.monthly
         )
     })
+}
+
+/// The price of a month of `count` servers.
+pub(super) fn total(monthly: f64, count: usize) -> f64 {
+    monthly * f64::from(u32::try_from(count).unwrap_or(u32::MAX))
+}
+
+/// Whether two prices are the same money, or both are not known.
+pub(super) fn same_money(one: Option<f64>, other: Option<f64>) -> bool {
+    match (one, other) {
+        (Some(one), Some(other)) => (one - other).abs() < HALF_A_CENT,
+        (None, None) => true,
+        _ => false,
+    }
 }
 
 /// The end of the hour of `server` that is running at `now`: providers bill a started hour.
@@ -160,17 +184,18 @@ impl CloudServers {
     }
 }
 
-/// Refuses a server that passes a limit. It locks the account until the end of the transaction,
-/// so two orders at the same time cannot pass the limit together.
+/// Refuses `servers`, which cost the same each, when they pass a limit together. It locks the
+/// account until the end of the transaction, so two orders at the same time cannot pass it.
 pub(super) async fn admit(
     conn: &mut PgConnection,
-    server: &CloudServer,
-    now: DateTime<Utc>,
+    id: CloudAccountId,
+    (servers, now): (&[CloudServer], DateTime<Utc>),
 ) -> Result<(), Error> {
-    let account = store::locked_account(&mut *conn, server.account_id).await?;
+    let account = store::locked_account(&mut *conn, id).await?;
     let account = account.ok_or(Error::NotFound(NO_ACCOUNT))?;
-    let standing = store::standing(&mut *conn, account.id, now).await?;
-    match refusal(&account, standing, server.monthly) {
+    let standing = store::standing(&mut *conn, id, now).await?;
+    let monthly = servers.first().and_then(|server| server.monthly);
+    match refusal(&account, standing, (servers.len(), monthly)) {
         Some(words) => Err(Error::Limit(words)),
         None => Ok(()),
     }

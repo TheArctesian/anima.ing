@@ -19,6 +19,7 @@ mod contract;
 mod credentials;
 mod daemon;
 mod devices;
+mod dns_accounts;
 mod edge;
 mod events;
 mod extensions;

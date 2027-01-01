@@ -48,7 +48,7 @@ async fn k12_4_2_a_hub_whose_proof_is_wrong_is_not_trusted() {
     let (mut hub_end, mut runner_end) = duplex(4096);
     // A false hub: it sends a challenge, then a welcome with a proof made without the token.
     let hub = tokio::spawn(async move {
-        let hello = json!({"type": "hello", "protocol": 3, "challenge": STANDARD.encode([3; 32])});
+        let hello = json!({"type": "hello", "protocol": 4, "challenge": STANDARD.encode([3; 32])});
         frame::write(&mut hub_end, &serde_json::to_vec(&hello).expect("json"))
             .await
             .expect("sent");

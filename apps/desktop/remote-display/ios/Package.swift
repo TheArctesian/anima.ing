@@ -17,6 +17,10 @@ let package = Package(
     .target(
       name: "tauri-plugin-remote-display",
       dependencies: [.byName(name: "Tauri"), .product(name: "RemoteDisplay", package: "RemoteDisplay")],
-      path: "Sources")
+      path: "Sources"),
+    .testTarget(
+      name: "RemoteDisplayBridgeTests",
+      dependencies: [.target(name: "tauri-plugin-remote-display"), .byName(name: "Tauri")],
+      path: "Tests")
   ]
 )

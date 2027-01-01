@@ -35,6 +35,9 @@ pub enum Permission {
     DeviceThresholdRequest,
     /// List, create and delete servers in the connected cloud accounts (CVM-030). It costs money.
     CloudServers,
+    /// Read the domains and records of the connected DNS accounts and prepare exact changes. It
+    /// never approves one (HOST-076).
+    Dns,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
@@ -108,6 +111,15 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
     ("cloudFoundServers", Permission::CloudServers),
     ("createCloudServer", Permission::CloudServers),
     ("deleteCloudServer", Permission::CloudServers),
+    ("cloudServersPlan", Permission::CloudServers),
+    ("cloudServersOrder", Permission::CloudServers),
+    ("createCloudServers", Permission::CloudServers),
+    ("retryCloudServers", Permission::CloudServers),
+    ("dnsAccounts", Permission::Dns),
+    ("dnsDomains", Permission::Dns),
+    ("dnsRecords", Permission::Dns),
+    ("dnsChange", Permission::Dns),
+    ("prepareDnsChange", Permission::Dns),
 ];
 
 impl Permission {
@@ -125,6 +137,7 @@ impl Permission {
             Self::ApplicationConfiguration => "APPLICATION_CONFIGURATION",
             Self::DeviceThresholdRequest => "DEVICE_THRESHOLD_REQUEST",
             Self::CloudServers => "CLOUD_SERVERS",
+            Self::Dns => "DNS",
         }
     }
 
@@ -142,6 +155,7 @@ impl Permission {
             "APPLICATION_CONFIGURATION" => Some(Self::ApplicationConfiguration),
             "DEVICE_THRESHOLD_REQUEST" => Some(Self::DeviceThresholdRequest),
             "CLOUD_SERVERS" => Some(Self::CloudServers),
+            "DNS" => Some(Self::Dns),
             _ => None,
         }
     }

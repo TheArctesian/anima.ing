@@ -91,10 +91,10 @@
     {#if asking === 'no' && install === null}
       {#if problem !== null}<p role="alert" class="fault">{problem.message}</p>{/if}
       <div class="actions">
-        {#if server.takesInstall}<FormButton size="sm" aria-label="Install command for {server.name}" aria-disabled={busy} onclick={renew}>Install command</FormButton>{/if}
-        <FormButton size="sm" aria-label="Automatic delete of {server.name}" onclick={() => { problem = null; ending = KEEP; asking = 'end'; }}>Automatic delete</FormButton>
-        <FormButton size="sm" aria-label="Delete server {server.name}" onclick={() => { problem = null; asking = 'delete'; }}>Delete</FormButton>
-        {#if server.imported}<FormButton size="sm" tone="ghost" aria-label="Remove {server.name} from this list" aria-disabled={busy} onclick={forget}>Remove from list</FormButton>{/if}
+        {#if server.takesInstall}<FormButton icon="carbon:terminal" size="sm" aria-label="Install command for {server.name}" aria-disabled={busy} onclick={renew}>Install command</FormButton>{/if}
+        <FormButton icon="carbon:timer" size="sm" aria-label="Automatic delete of {server.name}" onclick={() => { problem = null; ending = KEEP; asking = 'end'; }}>Automatic delete</FormButton>
+        <FormButton icon="carbon:trash-can" size="sm" aria-label="Delete server {server.name}" onclick={() => { problem = null; asking = 'delete'; }}>Delete</FormButton>
+        {#if server.imported}<FormButton icon="carbon:subtract" size="sm" tone="ghost" aria-label="Remove {server.name} from this list" aria-disabled={busy} onclick={forget}>Remove from list</FormButton>{/if}
       </div>
     {/if}
   </div>
@@ -108,7 +108,7 @@
       </Field>
       <div class="actions">
         <FormButton aria-disabled={busy} onclick={cancel}>Cancel</FormButton>
-        <FormButton type="submit" tone="danger" {busy} aria-disabled={typed !== server.name}>Delete server</FormButton>
+        <FormButton icon="carbon:trash-can" type="submit" tone="danger" {busy} aria-disabled={typed !== server.name}>Delete server</FormButton>
       </div>
     </form>
   {:else if asking === 'end'}
@@ -117,7 +117,7 @@
       {#if problem !== null}<p role="alert" class="fault">{problem.message}</p>{/if}
       <div class="actions">
         <FormButton aria-disabled={busy} onclick={cancel}>Cancel</FormButton>
-        <FormButton type="submit" tone="primary" {busy}>Save</FormButton>
+        <FormButton icon="carbon:checkmark" type="submit" tone="primary" {busy}>Save</FormButton>
       </div>
     </form>
   {/if}

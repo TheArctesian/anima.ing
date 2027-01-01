@@ -129,7 +129,7 @@ for (const size of WIDTHS) {
       expect(await seen(page)).toEqual({ clicks: 1, copied: [CODE] });
     });
 
-    test('IT-9: a cloud opens its own form with the focus in the key', async ({ page, context }) => {
+    test('IT-9 CVM-035: a cloud opens its own form with the focus in the key, and then its first server', async ({ page, context }) => {
       await openEmpty(page, context);
       await tile(page, 'Hetzner Cloud').click();
       const dialog = page.getByRole('dialog', { name: 'Connect Hetzner Cloud' });
@@ -139,7 +139,7 @@ for (const size of WIDTHS) {
       await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
       await expect(dialog).toBeHidden();
       await expect(page.getByText('Hetzner Cloud is connected')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'New server' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Make server' })).toBeVisible();
       expect((await seen(page)).clicks).toBe(2);
       await picture(page, `connected-hetzner-${String(size.width)}`);
     });
@@ -189,6 +189,7 @@ for (const size of WIDTHS) {
       await dialog.getByRole('searchbox').fill('dawa');
       await dialog.getByRole('button', { name: /^Dawarich/ }).click();
       await expect(dialog.getByLabel('Address')).toBeFocused();
+      await picture(page, `connect-dawarich-${String(size.width)}`);
       await dialog.getByRole('button', { name: 'All integrations' }).click();
       await expect(page.getByRole('dialog', { name: 'Add an integration' })).toBeVisible();
       expect(await sideways(page)).toBeLessThanOrEqual(0);

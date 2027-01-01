@@ -15,7 +15,13 @@ const SECRET = 'JBSWY3DPEHPK3PXP';
 const URI = `otpauth://totp/Anima:ann?secret=${SECRET}&issuer=Anima`;
 const PASSWORD = 'correct horse battery';
 let app: ReturnType<typeof mount> | undefined;
-const consoleSpies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((name) => vi.spyOn(console, name).mockImplementation(() => undefined));
+const consoleSpies = [
+  vi.spyOn(console, 'log').mockImplementation(() => undefined),
+  vi.spyOn(console, 'info').mockImplementation(() => undefined),
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined),
+  vi.spyOn(console, 'error').mockImplementation(() => undefined),
+  vi.spyOn(console, 'debug').mockImplementation(() => undefined),
+];
 
 async function settle(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -63,6 +69,8 @@ afterEach(async () => {
   if (app !== undefined) await unmount(app);
   app = undefined;
   document.body.innerHTML = '';
+  // LOG-007 covers validation, QR setup and teardown as well as code entry.
+  for (const spy of consoleSpies) expect(spy).not.toHaveBeenCalled();
 });
 
 it('FRN-003: the account step refuses a bad name and a short password, then hands on the name and password', async () => {

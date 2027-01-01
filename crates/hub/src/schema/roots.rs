@@ -57,6 +57,7 @@ struct CatalogueToDomainsQuery(
     checks::graphql::Query,
     cloud_servers::graphql::Query,
     cloud_servers::graphql::ImportQuery,
+    cloud_servers::graphql::SeveralQuery,
     compute::graphql::Query,
     compute::model_key::graphql::Query,
     compute::model_address::operator::Query,
@@ -65,6 +66,7 @@ struct CatalogueToDomainsQuery(
     credentials::graphql::Query,
     domains::graphql::Query,
     domains::graphql::ingress::Query,
+    domains::dns::graphql::Query,
 );
 
 #[derive(MergedObject, Default)]
@@ -149,6 +151,7 @@ struct BuildsToComputeMutation(
     checks::graphql::Mutation,
     cloud_servers::graphql::Mutation,
     cloud_servers::graphql::ImportMutation,
+    cloud_servers::graphql::SeveralMutation,
     CloudServerRemoval,
     compute::graphql::Mutation,
     compute::model_key::graphql::Mutation,
@@ -166,6 +169,7 @@ struct ContainersToLinksMutation(
     credentials::graphql::Mutation,
     domains::graphql::Mutation,
     domains::graphql::ingress::Mutation,
+    domains::dns::graphql::Mutation,
     devices::graphql::Mutation,
     devices::graphql::screen_sharing::ScreenSharingMutation,
     devices::graphql::keep_awake::KeepAwakeMutation,

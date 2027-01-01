@@ -37,9 +37,9 @@ use tower::ServiceExt as _;
 
 use crate::hub::{CLIENT, PASSWORD, USERNAME, dependencies};
 
-const PUBLIC: &str = "https://hub.anima.ing";
+pub(crate) const PUBLIC: &str = "https://hub.anima.ing";
 
-const SIGN_IN: &str = "mutation($input: LoginInput!) { \
+pub(crate) const SIGN_IN: &str = "mutation($input: LoginInput!) { \
     signInBrowser(input: $input) { expiresAt operator { username totpEnabled } } }";
 
 fn browser_hub(pool: &PgPool, now: DateTime<Utc>) -> Router {
@@ -60,13 +60,13 @@ fn browser_hub_with_schema_clock(
     )
 }
 
-struct Answer {
+pub(crate) struct Answer {
     headers: HeaderMap,
     body: String,
 }
 
 impl Answer {
-    fn json(&self) -> Value {
+    pub(crate) fn json(&self) -> Value {
         serde_json::from_str(&self.body).unwrap()
     }
 
@@ -77,14 +77,19 @@ impl Answer {
             .collect()
     }
 
-    fn token(&self) -> String {
+    pub(crate) fn token(&self) -> String {
         let [cookie] = self.set_cookies().try_into().expect("one Set-Cookie");
         let value = cookie.strip_prefix("__Host-anima=").expect("the cookie");
         value.split(';').next().unwrap().to_owned()
     }
 }
 
-async fn post(router: &Router, headers: &[(&str, &str)], query: &str, variables: Value) -> Answer {
+pub(crate) async fn post(
+    router: &Router,
+    headers: &[(&str, &str)],
+    query: &str,
+    variables: Value,
+) -> Answer {
     let body = json!({ "query": query, "variables": variables }).to_string();
     let mut request = Request::post("/graphql").header(header::CONTENT_TYPE, "application/json");
     for (name, value) in headers {
@@ -118,7 +123,7 @@ async fn browser_token(router: &Router) -> String {
     answer.token()
 }
 
-fn cookie(token: &str) -> String {
+pub(crate) fn cookie(token: &str) -> String {
     format!("__Host-anima={token}")
 }
 

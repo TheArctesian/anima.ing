@@ -57,7 +57,7 @@ pub fn start(run: &str) -> Value {
     use base64::Engine as _;
     json!({
         "type": "start", "run": run, "program": "codex", "kind": "bot_run", "access": "full",
-        "prompt": "zq-prompt-marker", "signIn": {"account": ACCOUNT, "copy": 7, "bytes": base64::engine::general_purpose::STANDARD.encode(SIGN_IN)},
+        "prompt": "zq-prompt-marker", "signIn": {"account": ACCOUNT, "copy": 7, "form": "login_file", "bytes": base64::engine::general_purpose::STANDARD.encode(SIGN_IN)},
         "limits": {"seconds": 14400}
     })
 }
