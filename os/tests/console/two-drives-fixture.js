@@ -14,7 +14,8 @@
   const old = (rest = {}) => spare({id: '0a1b2c3d4e5f6072', bytes: 128 * GB, ...rest});
   const work = (kind, phase, rest = {}) => ({id: '019b0000-0000-7000-8000-000000000001', kind, phase, percent: null, startedAt: iso(1200), endedAt: null, error: null, corrected: 0, ...rest});
   const stopped = (kind, phase, code) => work(kind, phase, {endedAt: iso(120), error: {code, message: 'text of the program'}});
-  const scenes = {
+  /** New objects each time, so that no check changes the drives of a later one. */
+  const scenes = () => ({
     single: ['none', [one()], 'single'],
     off: ['none', [one(), spare({model: 'Small stick', bytes: 8e9})], 'single'],
     ready: ['none', [one(), spare()], 'single'],
@@ -30,10 +31,10 @@
     unknown: ['unknown', [one(), two()], 'unknown'],
     failed: ['converting', [one(), two()], 'joining', stopped('protect', 'balancing', 'not-mirrored')],
     lost: ['degraded', [one(), gone()], 'alone', stopped('replace', 'joining', 'new-drive-lost')],
-  };
+  });
 
   fixture.useTwoDrives = name => {
-    const [state, drives, start, operation = null] = scenes[name];
+    const [state, drives, start, operation = null] = scenes()[name];
     fixture.drives = driveReport(drives);
     fixture.drives.protection = {state, canLose: state === 'protected' ? 1 : 0};
     fixture.twoDrives = {job: {schema: 1, operation, start}, calls: [], refuse: {}, erase: {}, warnings: [], holds: 'files'};

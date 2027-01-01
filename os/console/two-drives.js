@@ -37,6 +37,8 @@ window.AnimaTwoDrives = {
       changed();
       try {
         await call('drive-look');
+        // A read that started before the look can still have the old drives.
+        if (unlocked() && drives.loading) await drives.refresh();
         if (unlocked()) await drives.refresh();
       } finally {
         looking = false;
