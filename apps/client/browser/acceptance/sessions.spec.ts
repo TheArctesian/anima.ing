@@ -130,6 +130,7 @@ test('MOB-021: on an iPhone VNC fills the screen in each orientation, with one b
     const bar = await toolbar.boundingBox();
     expect(shown).toMatchObject({ x: 0, y: 0, width });
     expect(bar?.y).toBeGreaterThanOrEqual((shown?.y ?? 0) + (shown?.height ?? 0));
+    expect((await back.boundingBox())?.y).toBeGreaterThanOrEqual((shown?.y ?? 0) + (shown?.height ?? 0));
     expect(height - (shown?.height ?? 0)).toBeLessThanOrEqual(48);
   }
 
