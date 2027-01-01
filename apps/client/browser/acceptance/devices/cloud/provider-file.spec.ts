@@ -6,6 +6,11 @@ test.use({ signedIn: true });
 
 async function checkActions(region: Locator, name: string, phone: boolean) {
   const control = region.getByRole('button', { name, exact: true });
+  // The dialog enters at 98% scale. Measure the rendered target once the surface settles.
+  await region.evaluate(async dialog => {
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    await Promise.all(dialog.getAnimations().map(animation => animation.finished));
+  });
   const box = await control.boundingBox();
   if (!box) throw new Error('Missing cloud action: ' + name);
   if (!phone) {
