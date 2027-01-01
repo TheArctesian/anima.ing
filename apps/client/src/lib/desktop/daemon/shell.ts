@@ -181,7 +181,7 @@ async function ownsHost(hub: Hub, host: string): Promise<boolean> {
 }
 
 export interface ProviderPackage {
-  name: 'codex' | 'claude';
+  name: 'codex' | 'claude' | 'copilot';
   version: string;
   sha256: string;
   source: string;

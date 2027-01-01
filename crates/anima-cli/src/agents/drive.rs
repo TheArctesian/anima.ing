@@ -317,6 +317,7 @@ pub(super) const fn program_key(program: Program) -> &'static str {
         Program::ClaudeCode => "claude_code",
         Program::Codex => "codex",
         Program::Grok => "grok",
+        Program::Copilot => "copilot",
     }
 }
 

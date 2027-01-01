@@ -11306,6 +11306,31 @@ It decides OD-THR169 (option A) of [agent-threads.md](proposals/agent-threads.md
 
 It does not decide: a download of either program (the operator is asked for each one, with its name, source and size), a sign-in with a real account, a
 merge into `dev` or a release.
+
+## R-1012 — GitHub Copilot has no Ask in a repository with hook files
+
+Operator, 2027-01-01, in chat, first-hand: "refuse Ask in repositories with hook files". The question was: "What should Ask mode do for Copilot
+in a repository that has hook files?", with the options A (refuse Ask there, say why and offer Full access; recommended), B (ask one time
+for trust in the hook files) and C (Full access only, in each repository).
+
+It decides OD-THR170 (option A) of [agent-threads.md](proposals/agent-threads.md) and approves THR-357. The reason: Copilot runs the hook files
+of a repository with the first prompt, and a hook can allow a command with no question ([record](research/agent-threads/th261-github-copilot.md)).
+
+It does not decide: a sign-in with a real account, a merge into `dev` or a release.
+
+## R-1013 — Ask of GitHub Copilot starts in a repository that names MCP servers
+
+Operator, 2027-01-01, in chat, first-hand: "A". The session that plans the integrations asked the question and wrote the answer to the session
+that builds the agents. The question was: "Should Copilot's Ask mode work in repositories that list their own tool servers (A), or be refused
+there (B)?", with the strengths and the weaknesses of both.
+
+It decides OD-THR171 (option A) of [agent-threads.md](proposals/agent-threads.md): a file of a repository that names MCP servers does not stop a
+start of GitHub Copilot in Ask. Copilot starts such a server only in a folder that the person trusted in Copilot, and each command and change
+still asks ([record](research/agent-threads/th261-github-copilot.md), Section 4).
+
+The operator knew the weakness: after the trust, a later version of the file can start a different program with no new question.
+
+It does not change THR-357: hook files still refuse Ask. It does not decide a sign-in with a real account, a merge into `dev` or a release.
 ## R-1010 — The API text for several cloud servers in one order and for one paste
 
 Operator, 2027-01-01, in chat. The session asked OD-CVM4 of [cloud-machines.md](proposals/cloud-machines.md): "Do you accept the new API
@@ -11316,7 +11341,7 @@ text, so that this branch can go to dev?" The answer: "yes".
   proposed files are deleted.
 - It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
 - It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.
-## R-1009 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
+## R-1011 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
 
 Operator, 2027-01-01, first-hand in the session that records it. The session had checked the release and found that the variable
 `ANIMA_PUBLIC_CLI` starts three jobs together: the files of `anima` alone, which the one-line install of HM-T70 needs, the Homebrew formula,

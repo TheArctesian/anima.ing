@@ -17,8 +17,13 @@ const TOKEN = { key: 'token', label: 'API token', secret: true, file: false, req
 const HETZNER = { key: 'hetzner', name: 'Hetzner Cloud', sizedByHand: false };
 const WIDTHS = [{ width: 1440, height: 900 }, { width: 390, height: 844 }] as const;
 
+const heldAccount = (program: string, more: object = {}) => ({
+  id: `${program}-1`, program, label: 'Account 1', kind: 'HUB_SIGN_IN', deviceId: null, isDefault: true, state: 'NOT_USED', failure: null, lastWorkedAt: null, lastFailedAt: null,
+  testing: false, addedAt: '2026-12-31T10:00:00Z', signedInAt: '2026-12-31T10:00:00Z', bots: [], ...more,
+});
+
 interface Held {
-  signIns: object[];
+  accounts: object[];
   clouds: object[];
   replies: unknown[];
   attempt: object | null;
@@ -26,20 +31,20 @@ interface Held {
 }
 
 async function openEmpty(page: Page, context: BrowserContext): Promise<Held> {
-  const held: Held = { signIns: [], clouds: [], replies: [], attempt: null, attemptReads: 0 };
+  const held: Held = { accounts: [], clouds: [], replies: [], attempt: null, attemptReads: 0 };
   const answers: Record<string, () => object> = {
     Sources: () => ({ sources: [{ key: 'github', name: 'GitHub', accounts: [] }, { key: 'dawarich', name: 'Dawarich', accounts: [] }] }),
     CloudProviders: () => ({ cloudProviders: [{ key: 'hetzner', name: 'Hetzner Cloud', fields: [TOKEN] }] }),
     CloudAccounts: () => ({ cloudAccounts: held.clouds }),
     CloudServers: () => ({ cloudServers: [] }),
-    CodeHubSignIns: () => ({ hubAgentSignIns: held.signIns }),
+    CodeHubAccounts: () => ({ hubAgentAccounts: held.accounts }),
     CodeSignInSources: () => ({ agentSignInSources: [] }),
     CodeHubRunner: () => ({ hubRunner: null }),
     GithubBrowserFlow: () => ({ sources: [{ key: 'github', connectPageUrl: GITHUB }] }),
     GithubConnect: () => ({ githubConnect: held.attempt }),
     StartGithubConnect: () => ({ startGithubConnect: ATTEMPT }),
     OpenGithubConnect: () => ({ openGithubConnect: { url: `${GITHUB}?once=sample` } }),
-    CodeHubSignInReply: () => ({ replyHubAgentSignIn: true }),
+    CodeHubAccountSignInReply: () => ({ replyHubAgentSignIn: true }),
     ConnectCloudAccount: () => ({ connectCloudAccount: { id: 'c1' } }),
   };
   // The pages of the vendors, so that nothing leaves the test. The clipboard is a stand-in: the engine would use the one of the computer.
@@ -59,7 +64,7 @@ async function openEmpty(page: Page, context: BrowserContext): Promise<Held> {
     const name = /^\s*(?:query|mutation)\s+(\w+)/.exec(query)?.[1] ?? '';
     if (name === 'StartGithubConnect') held.attempt = ATTEMPT;
     if (name === 'GithubConnect') held.attemptReads += 1;
-    if (name === 'CodeHubSignInReply') held.replies.push(variables);
+    if (name === 'CodeHubAccountSignInReply') held.replies.push(variables);
     if (name === 'ConnectCloudAccount') held.clouds = [{ id: 'c1', label: 'Hetzner Cloud', state: 'CONNECTED', fault: null, currency: 'EUR', monthlyLimit: null, mostServers: null, monthlyCost: 0, unpricedServers: 0, provider: HETZNER }];
     await route.fulfill({ json: { data: answers[name]?.() } });
   });
@@ -82,7 +87,7 @@ const paste = (page: Page, value: string) => page.evaluate((text) => {
 }, value);
 
 const push = (hub: SyntheticHub, state: string, at: { url?: string; code?: string } = {}) =>
-  hub.push('CodeHubSignIn', { hubAgentSignIn: { session: 's1', state, url: at.url ?? null, code: at.code ?? null, expiresAt: null } });
+  hub.push('CodeHubAccountSignIn', { hubAgentSignIn: { session: 's1', state, url: at.url ?? null, code: at.code ?? null, expiresAt: null } });
 
 async function picture(page: Page, name: string): Promise<void> {
   const folder = process.env['INTEGRATIONS_SHOTS'];
@@ -105,7 +110,7 @@ for (const size of WIDTHS) {
       await picture(page, `connect-claude-${String(size.width)}`);
       await paste(page, `${'a'.repeat(40)}#${'b'.repeat(40)}`);
       await expect.poll(() => held.replies).toEqual([{ session: 's1', code: `${'a'.repeat(40)}#${'b'.repeat(40)}` }]);
-      held.signIns = [{ program: 'claude_code', deviceId: null, copiedAt: '2026-12-31T10:00:00Z' }];
+      held.accounts = [heldAccount('claude_code')];
       push(hub, 'SUCCEEDED');
       await expect(dialog).toBeHidden();
       await expect(page.getByText('The hub is signed in to Claude Code')).toBeVisible();
@@ -123,7 +128,7 @@ for (const size of WIDTHS) {
       await expect((await vendor).getByRole('heading', { name: 'Vendor' })).toBeVisible();
       await expect(page.getByRole('dialog').getByText(CODE)).toBeVisible();
       await picture(page, `connect-codex-${String(size.width)}`);
-      held.signIns = [{ program: 'codex', deviceId: null, copiedAt: '2026-12-31T10:00:00Z' }];
+      held.accounts = [heldAccount('codex')];
       push(hub, 'SUCCEEDED');
       await expect(page.getByText('The hub is signed in to Codex')).toBeVisible();
       expect(await seen(page)).toEqual({ clicks: 1, copied: [CODE] });
@@ -166,7 +171,7 @@ test('IT-9: Make a bot opens the form of a new bot', async ({ page, context, hub
   const held = await openEmpty(page, context);
   await tile(page, 'Codex').click();
   await expect.poll(() => push(hub, 'CHALLENGE', { url: OPENAI, code: CODE })).toBe(1);
-  held.signIns = [{ program: 'codex', deviceId: null, copiedAt: '2026-12-31T10:00:00Z' }];
+  held.accounts = [heldAccount('codex')];
   push(hub, 'SUCCEEDED');
   await page.getByRole('link', { name: 'Make a bot' }).click();
   await expect(page).toHaveURL(/\/code$/);

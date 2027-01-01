@@ -3,24 +3,32 @@
 use crate::drive::{Attached, DriveError, Effort, Mode, Prompt};
 use serde_json::{Value, json};
 
-use super::AcpAgent;
+use super::{AcpAgent, ModeCall};
 
 /// A request of the start of a session, in the order that they go.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Setup {
     Initialize,
     Session,
+    Mode,
     Model,
     Effort,
 }
 
 impl Setup {
-    const ALL: [Self; 4] = [Self::Initialize, Self::Session, Self::Model, Self::Effort];
+    const ALL: [Self; 5] = [
+        Self::Initialize,
+        Self::Session,
+        Self::Mode,
+        Self::Model,
+        Self::Effort,
+    ];
 
     const fn word(self) -> &'static str {
         match self {
             Self::Initialize => "initialize",
             Self::Session => "session",
+            Self::Mode => "mode",
             Self::Model => "model",
             Self::Effort => "effort",
         }
@@ -76,13 +84,31 @@ impl AcpAgent {
     /// # Errors
     /// [`DriveError::Refused`] for a mode that the program cannot hold.
     pub fn new_session(&self, folder: &str, mode: Mode) -> Result<String, DriveError> {
-        let meta = (self.mode)(mode).ok_or(DriveError::Refused {
+        let mode = (self.mode)(mode).ok_or(DriveError::Refused {
             what: "permission mode",
         })?;
+        let mut params = json!({"cwd":folder, "mcpServers":[]});
+        if let ModeCall::Meta(meta) = mode {
+            params["_meta"] = meta;
+        }
         Ok(super::call(
             &self.setup_id(Setup::Session),
             "session/new",
-            &json!({"cwd":folder, "mcpServers":[], "_meta":meta}),
+            &params,
+        ))
+    }
+
+    /// The request that sets `mode` on a session that is open; `None` for a program that took it
+    /// with `session/new`.
+    #[must_use]
+    pub fn set_mode(&self, session: &str, mode: Mode) -> Option<String> {
+        let ModeCall::Option { id, value, .. } = (self.mode)(mode)? else {
+            return None;
+        };
+        Some(super::call(
+            &self.setup_id(Setup::Mode),
+            "session/set_config_option",
+            &json!({"sessionId":session,"configId":id,"value":value}),
         ))
     }
 
@@ -106,7 +132,7 @@ impl AcpAgent {
         super::call(
             &self.turn_id(turn),
             "session/prompt",
-            &json!({"sessionId":session,"prompt":blocks(prompt)}),
+            &json!({"sessionId":session,"prompt":self.blocks(prompt)}),
         )
     }
 
@@ -118,19 +144,29 @@ impl AcpAgent {
     }
 }
 
-fn blocks(prompt: &Prompt) -> Vec<Value> {
-    let mut blocks: Vec<Value> =
-        vec![json!({"type":"text", "text":prompt.words(|file| file.kind.inline().is_none())})];
-    for file in &prompt.attachments {
-        if let Attached::Image {
-            kind,
-            inline: Some(bytes),
-        } = &file.kind
-        {
-            blocks.push(json!({"type":"image", "mimeType":kind.mime(), "data":bytes}));
-        } else if file.kind.inline().is_some() {
-            blocks.push(json!({"type":"text", "text":format!("Read the attached file at {}",file.path.display())}));
+impl AcpAgent {
+    fn blocks(&self, prompt: &Prompt) -> Vec<Value> {
+        let words = prompt.words(|file| file.kind.inline().is_none());
+        // Copilot takes `/allow-all on` as a command also after a space or a mark that does not show.
+        let lead = self
+            .lead
+            .filter(|_| !words.starts_with(char::is_alphanumeric));
+        let mut blocks: Vec<Value> = lead
+            .into_iter()
+            .chain([words.as_str()])
+            .map(|text| json!({"type":"text", "text":text}))
+            .collect();
+        for file in &prompt.attachments {
+            if let Attached::Image {
+                kind,
+                inline: Some(bytes),
+            } = &file.kind
+            {
+                blocks.push(json!({"type":"image", "mimeType":kind.mime(), "data":bytes}));
+            } else if file.kind.inline().is_some() {
+                blocks.push(json!({"type":"text", "text":format!("Read the attached file at {}",file.path.display())}));
+            }
         }
+        blocks
     }
-    blocks
 }

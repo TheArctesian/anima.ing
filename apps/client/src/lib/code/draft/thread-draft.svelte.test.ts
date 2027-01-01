@@ -95,8 +95,8 @@ describe('ThreadDraft', () => {
 describe('the draft choice', () => {
   it('offers programs by their marks, each with its default and then its listed models', () => {
     const { catalogue, choice } = draftCatalogue(FIRST_CHOICE, { state: 'listed', lists: { codex: [{ id: 'gpt-5', label: 'GPT-5', efforts: ['low', 'minimal'], defaultEffort: null }] } });
-    expect(catalogue.providers.map((each) => `${each.name}:${each.icon}`)).toEqual(['Claude Code:claude', 'Codex:openai', 'Grok:grok']);
-    expect(catalogue.models.map((each) => each.label)).toEqual(['Claude Code default', 'Codex default', 'GPT-5', 'Grok default']);
+    expect(catalogue.providers.map((each) => `${each.name}:${each.icon}`)).toEqual(['Claude Code:claude', 'Codex:openai', 'Grok:grok', 'GitHub Copilot:copilot']);
+    expect(catalogue.models.map((each) => each.label)).toEqual(['Claude Code default', 'Codex default', 'GPT-5', 'Grok default', 'GitHub Copilot default']);
     expect(catalogue.models.find((each) => each.id === 'gpt-5')?.efforts.map((each) => each.id)).toEqual(['low']);
     expect(catalogue.models.every((each) => each.subLabel === undefined)).toBe(true);
     expect(choice).toMatchObject({ provider: 'claude_code', model: 'default', mode: 'full-access' });
@@ -104,7 +104,7 @@ describe('the draft choice', () => {
 
   it("a program's default takes the efforts its models list, but Ultra, which only a named model takes", () => {
     const efforts = draftCatalogue(FIRST_CHOICE, MODELS_WAITING).catalogue.models.map((each) => `${each.provider}: ${each.efforts.map((one) => one.label).join(', ')}`);
-    expect(efforts).toEqual(['claude_code: Low, Medium, High, Extra High, Max', 'codex: Low, Medium, High, Extra High, Max', 'grok: ']);
+    expect(efforts).toEqual(['claude_code: Low, Medium, High, Extra High, Max', 'codex: Low, Medium, High, Extra High, Max', 'grok: ', 'copilot: ']);
   });
 
   it('says on a line of its own why the default stands alone, never in a row, and offers to ask again on a failure', () => {

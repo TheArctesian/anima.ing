@@ -6,29 +6,34 @@ use crate::{
 };
 use serde_json::{Value, json};
 
-use super::AcpAgent;
+use super::{AcpAgent, ModeCall};
 
 pub static GROK: AcpAgent = AcpAgent {
     name: "Grok",
     key: "grok",
     args: &["agent", "--no-leader", "stdio"],
     mode,
+    hooks: None,
+    takes: |_| true,
+    lead: None,
+    signs_in: None,
     model_option: "model",
     effort_option: "reasoning_effort",
     models,
+    models_in_session: false,
     fixed: "Start a new Grok thread to change permissions; choose Grok Fast as a model.",
     compacts: "Grok compacts with /compact: send it as a prompt.",
 };
 
 /// Full access sets `yoloMode`; Ask clears it. Each clears `autoMode`, so a setting of the
 /// person never lets Grok decide.
-fn mode(mode: Mode) -> Option<Value> {
+fn mode(mode: Mode) -> Option<ModeCall> {
     let yolo = match mode {
         Mode::FullAccess => true,
         Mode::Ask => false,
         Mode::AcceptEdits | Mode::Plan => return None,
     };
-    Some(json!({"yoloMode":yolo,"autoMode":false}))
+    Some(ModeCall::Meta(json!({"yoloMode":yolo,"autoMode":false})))
 }
 
 /// Reads only model metadata; account and authentication fields never leave the adapter.

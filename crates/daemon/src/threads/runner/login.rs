@@ -4,6 +4,8 @@
 
 use std::time::Duration;
 
+use agent_threads::drive::Program;
+
 pub(super) mod asking;
 mod copies;
 mod managed;
@@ -38,6 +40,17 @@ pub const CLAUDE_VARIABLES: [(&str, &str); 2] = [
     ("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS", "1"),
     ("CLAUDE_CODE_ENABLE_ASK_USER_QUESTION_TOOL", "1"),
 ];
+
+/// The environment that `program` gets: a program that speaks ACP can leave a name out.
+#[must_use]
+pub fn taken(program: Program, env: Vec<(String, String)>) -> Vec<(String, String)> {
+    let Some(agent) = program.acp() else {
+        return env;
+    };
+    env.into_iter()
+        .filter(|(name, _)| (agent.takes)(name))
+        .collect()
+}
 
 /// The environment from the output of `env -0` between [`MARK`] and [`END`], with the left-out
 /// names gone, and each value that is a value of a name of Anima in `secrets` gone (THR-040).

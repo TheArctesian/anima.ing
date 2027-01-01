@@ -247,6 +247,7 @@ pub fn refusal(why: &Refusal) -> Failure {
         | Refusal::CannotAttach { said }
         | Refusal::ProviderAddress { said }
         | Refusal::Profile { said }
+        | Refusal::CannotStart { said }
         | Refusal::FolderShared { said } => return said_refused(said),
         Refusal::BadValue => (
             "A value is not permitted (a model name takes letters, digits, '.', '_', '-', '[' and ']').",

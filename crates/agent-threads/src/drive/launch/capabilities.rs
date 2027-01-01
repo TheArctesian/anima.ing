@@ -8,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{Mode, Program};
-use crate::drive::acp::{AcpAgent, GROK};
+use crate::drive::acp::{AcpAgent, COPILOT, GROK};
 
 /// The protocol of a program on its standard input and output.
 #[derive(Clone, Copy, Debug)]
@@ -89,9 +89,14 @@ const GROK_CONTROLS: &[(Control, Option<&str>)] = &[
     (Control::Models, Some("1.0.92")),
 ];
 
+const COPILOT_CONTROLS: &[(Control, Option<&str>)] = &[
+    (Control::Approvals, Some("1.0.129")),
+    (Control::Models, Some("1.0.129")),
+];
+
 impl Program {
     /// Each program that the runner drives.
-    pub const ALL: [Self; 3] = [Self::ClaudeCode, Self::Codex, Self::Grok];
+    pub const ALL: [Self; 4] = [Self::ClaudeCode, Self::Codex, Self::Grok, Self::Copilot];
 
     #[must_use]
     pub const fn protocol(self) -> Protocol {
@@ -99,6 +104,7 @@ impl Program {
             Self::ClaudeCode => Protocol::StreamJson,
             Self::Codex => Protocol::AppServer,
             Self::Grok => Protocol::Acp(&GROK),
+            Self::Copilot => Protocol::Acp(&COPILOT),
         }
     }
 
@@ -135,6 +141,7 @@ impl Program {
             Self::ClaudeCode => CLAUDE_CODE,
             Self::Codex => CODEX,
             Self::Grok => GROK_CONTROLS,
+            Self::Copilot => COPILOT_CONTROLS,
         };
         Capabilities {
             modes: [Mode::Ask, Mode::AcceptEdits, Mode::Plan, Mode::FullAccess]

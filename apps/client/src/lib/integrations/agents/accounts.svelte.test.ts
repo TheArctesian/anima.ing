@@ -156,10 +156,8 @@ it('THR-342: with no default the page says how to choose one', async () => {
   expect(text()).not.toContain('No account is the default');
 });
 
-it('IT-10: a part that the hub does not have does not show', async () => {
-  await open([anAccount()], { test: null, key: null });
-  expect(text()).not.toContain('Test');
-  expect(row('').querySelector('.split .main')?.textContent).toContain('Sign in again');
-  await open([], { test: null, key: null });
+it('IT-10: a hub that takes no key shows no way to give one', async () => {
+  await open([], { key: null });
+  expect(text()).toContain('Copy from a computer');
   expect(text()).not.toContain('Use an API key');
 });

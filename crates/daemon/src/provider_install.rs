@@ -109,10 +109,11 @@ fn existing(name: &str) -> bool {
     #[cfg(unix)]
     {
         use crate::threads::runner::login;
-        let program = if name == "codex" {
-            agent_threads::drive::Program::Codex
-        } else {
-            agent_threads::drive::Program::ClaudeCode
+        use agent_threads::drive::Program;
+        let program = match name {
+            "codex" => Program::Codex,
+            "copilot" => Program::Copilot,
+            _ => Program::ClaudeCode,
         };
         login::find(
             program,
@@ -200,7 +201,7 @@ pub async fn reconcile(home: &Home, request: Option<&str>) -> Result<(), std::io
         return Err(denied());
     }
     let mut rows = Vec::new();
-    for name in ["codex", "claude"] {
+    for name in ["codex", "claude", "copilot"] {
         let Some(pkg) = package(name) else { continue };
         if request == Some("review") {
             rows.push(serde_json::json!({"name":name,"source":pkg.source,"version":pkg.version,"sha256":pkg.sha256,"approved":approved(home,name,pkg),"available":provider(home,name).is_some()||existing(name)}));

@@ -368,7 +368,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (531)
+## 4. Checks that only the operator can do (533)
 
 | Check | What |
 | --- | --- |
@@ -862,11 +862,13 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) |
 | HT-545-repair | A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113) |
 | HT-548 | The payment card of a real account in Settings, the command line and MCP (HM-T71) |
+| HT-563 | GitHub Copilot with your own sign-in (TH261) |
 | HT-557 | A real Cloudflare account shows its domains and takes one approved record (H354, H357) |
 | HT-561 | The Routes page connects Cloudflare, shows the domains and adds one approved record (H355) |
 | HT-558 | A real refusal and a real test of an account of the hub (TH256) |
 | HT-553 | One click connects Claude Code, Codex and GitHub |
 | HT-556 | The talk key starts a speech model that stopped |
+| HT-562 | Two real accounts of one coding agent on the page Integrations (IT-10) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
