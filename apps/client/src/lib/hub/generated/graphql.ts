@@ -97,6 +97,7 @@ export type AgentTermsInput = {
 export type AgentTermsProgram =
   | 'claude_code'
   | 'codex'
+  | 'copilot'
   | 'grok';
 
 export type AgentTermsVerdict =

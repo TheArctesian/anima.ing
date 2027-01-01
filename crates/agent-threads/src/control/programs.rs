@@ -118,7 +118,7 @@ impl ProfileRow {
         let name = match self.program {
             Program::ClaudeCode => "CLAUDE_CONFIG_DIR",
             Program::Codex => "CODEX_HOME",
-            Program::Grok => return None,
+            Program::Grok | Program::Copilot => return None,
         };
         Some((name, self.folder.as_deref()?))
     }

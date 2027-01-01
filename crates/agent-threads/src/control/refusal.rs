@@ -77,6 +77,11 @@ pub enum Refusal {
     FolderShared {
         said: String,
     },
+    /// The program cannot start in this mode in that folder: `said` tells why, in words for the
+    /// person (THR-357).
+    CannotStart {
+        said: String,
+    },
     /// No account profile of the program has the handle that the start names (R-784): the
     /// start does not fall back on a different account.
     UnknownProfile,

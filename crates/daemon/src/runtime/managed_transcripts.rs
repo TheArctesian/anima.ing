@@ -193,7 +193,7 @@ fn summary(row: &ThreadSnapshot, revision: i64) -> Option<ThreadSummary> {
     let program = match row.program {
         Program::Codex => "codex",
         Program::ClaudeCode => "claude_code",
-        Program::Grok => return None,
+        Program::Grok | Program::Copilot => return None,
     };
     let state = match row.state {
         RunState::Starting => "starting",

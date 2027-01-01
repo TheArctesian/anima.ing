@@ -66,6 +66,7 @@ enum Agent {
     ClaudeCode,
     Codex,
     Grok,
+    Copilot,
 }
 
 impl Agent {
@@ -74,6 +75,7 @@ impl Agent {
             Self::ClaudeCode => "Claude Code",
             Self::Codex => "Codex",
             Self::Grok => "Grok",
+            Self::Copilot => "GitHub Copilot",
         }
     }
 
@@ -83,6 +85,7 @@ impl Agent {
             (Self::ClaudeCode, AgentTermsProgram::claude_code)
                 | (Self::Codex, AgentTermsProgram::codex)
                 | (Self::Grok, AgentTermsProgram::grok)
+                | (Self::Copilot, AgentTermsProgram::copilot)
         )
     }
 }
@@ -145,6 +148,7 @@ impl AnswerArgs {
                 Agent::ClaudeCode => agent_terms_answered::AgentTermsProgram::claude_code,
                 Agent::Codex => agent_terms_answered::AgentTermsProgram::codex,
                 Agent::Grok => agent_terms_answered::AgentTermsProgram::grok,
+                Agent::Copilot => agent_terms_answered::AgentTermsProgram::copilot,
             },
             revision: row.revision,
             answer,

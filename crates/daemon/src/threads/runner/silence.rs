@@ -224,6 +224,7 @@ pub const fn name(program: Program) -> &'static str {
         Program::ClaudeCode => "Claude Code",
         Program::Codex => "Codex",
         Program::Grok => agent_threads::drive::acp::GROK.name,
+        Program::Copilot => agent_threads::drive::acp::COPILOT.name,
     }
 }
 

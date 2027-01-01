@@ -368,7 +368,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (532)
+## 4. Checks that only the operator can do (533)
 
 | Check | What |
 | --- | --- |
@@ -862,6 +862,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) |
 | HT-545-repair | A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113) |
 | HT-548 | The payment card of a real account in Settings, the command line and MCP (HM-T71) |
+| HT-563 | GitHub Copilot with your own sign-in (TH261) |
 | HT-557 | A real Cloudflare account shows its domains and takes one approved record (H354, H357) |
 | HT-561 | The Routes page connects Cloudflare, shows the domains and adds one approved record (H355) |
 | HT-558 | A real refusal and a real test of an account of the hub (TH256) |

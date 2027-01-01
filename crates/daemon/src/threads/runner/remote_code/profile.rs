@@ -107,7 +107,7 @@ impl Profile {
         let key = match program {
             Program::Codex => "CODEX_HOME",
             Program::ClaudeCode => "CLAUDE_CONFIG_DIR",
-            Program::Grok => return None,
+            Program::Grok | Program::Copilot => return None,
         };
         env.retain(|(name, _)| {
             name != key

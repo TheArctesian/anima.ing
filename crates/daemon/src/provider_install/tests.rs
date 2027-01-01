@@ -2,7 +2,9 @@ use super::{CATALOG, archive};
 use std::{fs::File, io::Write as _};
 #[test]
 fn approved_catalog_has_complete_native_pairs_and_no_dynamic_paths() {
-    assert_eq!(CATALOG.len(), 12);
+    // GitHub Copilot is pinned only where its package was read and run (TH261).
+    assert_eq!(CATALOG.len(), 13);
+    check_pin("darwin", "arm64", "copilot");
     for os in ["linux", "darwin", "win32"] {
         for arch in ["x64", "arm64"] {
             for name in ["codex", "claude"] {
@@ -14,10 +16,10 @@ fn approved_catalog_has_complete_native_pairs_and_no_dynamic_paths() {
 
 fn check_pin(os: &str, arch: &str, name: &str) {
     let item = &CATALOG[&format!("{name}-{os}-{arch}")];
-    let vendor = if name == "codex" {
-        "@openai/codex/"
-    } else {
-        "@anthropic-ai/claude-code-"
+    let vendor = match name {
+        "codex" => "@openai/codex/",
+        "copilot" => "@github/copilot-",
+        _ => "@anthropic-ai/claude-code-",
     };
     assert!(
         item.source

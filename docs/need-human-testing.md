@@ -420,6 +420,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 | HT-562 | Two real accounts of one coding agent on the page Integrations (IT-10) | A hub of this work with a runner, and two accounts of Claude Code or of Codex | Open |
 | HT-558 | A real refusal and a real test of an account of the hub (TH256) | A hub with a runner, an account of Claude Code or Codex that you can end at the vendor, and one notification channel | Open |
+| HT-563 | GitHub Copilot with your own sign-in (TH261) | A Mac with an Apple processor, and a GitHub account with Copilot | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -15692,6 +15693,27 @@ card.
    digits, and no month.
 5. In an agent with `anima mcp`, ask for the plan. Expected: it says that a card is saved, and gives no digit of the card.
 6. Open the hosted hub in the iPhone application, then "Plan and billing". Expected: no row "Payment method".
+
+Result: Open.
+
+## HT-563 — GitHub Copilot with your own sign-in (TH261)
+
+Status: Open. Related: TH261 and THR-357 of [agent-threads.md](proposals/agent-threads.md), and the
+[record](research/agent-threads/th261-github-copilot.md).
+
+Built on the branch `int-agents-copilot`: Copilot is an agent of Code, with Ask and Full access, and the app can install it on a Mac with an
+Apple processor. The tests used the real program 1.0.129 with a made model and no sign-in. They did not prove: the sign-in, the models of
+a plan, the effort of a model, a limit that is used up, and the look of the screens. The prompts below use a little of your Copilot plan.
+
+1. In the settings of this Mac in the app, open "Code tools" and press Review. Expected: a row "GitHub Copilot" with version 1.0.129. If you
+   have no copy, press "Install and repair". Expected: "Installed" within a few minutes (174 MB).
+2. Start a new thread with GitHub Copilot in a folder of your own. Expected, with no sign-in: the thread ends and says which command to run.
+3. Run that command in a terminal and sign in at GitHub. Start the thread again in Ask with "Make a file named hello.txt".
+   Expected: a question before the file is made. Deny it. Expected: no file.
+4. Send the same prompt again and allow it. Expected: the file is there.
+5. Open the list of models of a new thread. Expected: the models of your plan. Choose one and start. Expected: the thread names it.
+6. Make an empty folder `.github/hooks` with a file `a.json` that holds `{"version":1,"hooks":{}}` in that folder, and start in Ask.
+   Expected: a refusal that names the file. Start in Full access. Expected: the thread starts.
 
 Result: Open.
 

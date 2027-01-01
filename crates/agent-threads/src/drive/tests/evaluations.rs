@@ -32,7 +32,7 @@ fn evaluate<'a>(fixture: &'a str, program: Program, model: &'a str, lines: &str)
     let events = match program {
         Program::Codex => codex(lines),
         Program::ClaudeCode => claude(lines),
-        Program::Grok => panic!("no Grok fixture for this rubric"),
+        Program::Grok | Program::Copilot => panic!("no fixture of this program for this rubric"),
     };
     let observed = events
         .iter()

@@ -10,6 +10,7 @@ const fn file_name(program: Program) -> &'static str {
         Program::ClaudeCode => "claude",
         Program::Codex => "codex",
         Program::Grok => "grok",
+        Program::Copilot => "copilot",
     }
 }
 
@@ -30,7 +31,7 @@ const USUAL: [&str; 9] = [
 /// Where an application keeps its own copy of a program, after the [`USUAL`] folders.
 const fn in_applications(program: Program) -> &'static [&'static str] {
     match program {
-        Program::ClaudeCode | Program::Grok => &[],
+        Program::ClaudeCode | Program::Grok | Program::Copilot => &[],
         Program::Codex => &[
             "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
             "/Applications/Codex.app/Contents/Resources",

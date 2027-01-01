@@ -202,5 +202,16 @@
         "a140ac0ec5346e6aa59e13bdb09f001237632bafcede54c13b885e08efcecf64"
       ]
     ]
+  },
+  "copilot-darwin-arm64": {
+    "source": "https://registry.npmjs.org/@github/copilot-darwin-arm64/-/copilot-darwin-arm64-1.0.129.tgz",
+    "sha256": "46fadf38f617932319e431219628286cef58d66be912ce45e7bc7e0becbc7b16",
+    "version": "1.0.129",
+    "files": [
+      [
+        "package/copilot",
+        "cb3ed7c1687351480be40134599f4802a7b3823e1a9e594747ce7a383a269b06"
+      ]
+    ]
   }
 }

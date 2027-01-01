@@ -18,6 +18,7 @@ pub enum Program {
     ClaudeCode,
     Codex,
     Grok,
+    Copilot,
 }
 
 /// The permission mode of a thread (THR-033: Full access is the default).
