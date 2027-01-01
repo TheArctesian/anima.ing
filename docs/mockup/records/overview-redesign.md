@@ -107,3 +107,5 @@
 - Compared: `4f98d6a13ea599a3e99954cfae3866179143ea4c` (2026-12-31, HM-T70), by source, after a third merge of `dev`. The layout files that differ from `dev` are `DevicesPage.svelte` and the install command of a cloud server, both of this branch and compared in its own line above. `dev` made the cloud dialog solid, with larger controls on a phone; the install command sits inside it, and `cloud-draft.spec.ts` passes on the merged build at 320 and 390 px in Chromium, WebKit and Firefox. The panel of this branch, "Enroll another device", is a different panel, which `dev` did not change. The other changes of `dev` have their own lines. No new picture was made.
 
 - Compared: `d2fd86514a8976311dfcd0ccc6a981c885f7b8c2` (2027-01-01, TH261), by source. Only the Code tools panel of the tab Settings has one more row of the same form, GitHub Copilot. The Overview of this mockup does not show that panel.
+
+- Compared: `358e3b0246d41df58e1b8d12ed1d7c17dbeb4d07` (2027-01-01, TH262), by source. Only the Code tools panel of the tab Settings has one more row of the same form, OpenCode. The Overview of this mockup does not show that panel.
