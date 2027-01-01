@@ -1284,12 +1284,6 @@ Version 2 of MGW-001 to MGW-018 (R-NEW-modelgateway). It writes the text that R-
 | MG-T6 | Prices, budgets and metrics | MGW-011, MGW-013, MGW-014 | MG-T2 | Not started |
 | MG-T7 | The Anima upstream | MGW-023 | OD-OFR4; the supplier agreements | Not started |
 
-**Tasks.**
-
-| Task | Work | Requirements | Waits for | State |
-| --- | --- | --- | --- | --- |
-| MG-T1 | The upstreams on the hub: the table, the sealed key, the hosts of each kind, the hub API | MGW-018 | Nothing | In progress (branch `compute/model-gateway`) |
-
 #### The model address on each computer (RTR-001 to RTR-042)
 
 R-465 (operator, 2026-11-23) decided OD-AI1 of [ai-direction.md](../proposals/ai-direction.md): the model gateway owns the model address on each computer, the list of models and the record of use, and the compute plan owns the machines (the runtimes, the pulls and the placement). The requirements RTR-001 to RTR-042 thus moved here from Section 6 of [compute-plan.md](compute-plan.md) with their numbers and their text, as that plan said they would. The tasks that build them stay in Section 12.4 of the compute plan (L1-9 to L1-18; R-466 names L1-10 there), because they build on the machines of that plan. The contract of the model address is `contracts/compute/model-request.md` (task L1-10, R-466).
