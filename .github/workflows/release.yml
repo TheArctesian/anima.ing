@@ -52,7 +52,7 @@
 #
 # `anima` alone has a switch of its own, ANIMA_PUBLIC_CLI: its files go to the bucket (the
 # one-line install reads them there) only while both variables are `on`. The formula and the
-# crate each need one more, ANIMA_PUBLIC_HOMEBREW and ANIMA_PUBLIC_CRATE (R-1009): each needs
+# crate each need one more, ANIMA_PUBLIC_HOMEBREW and ANIMA_PUBLIC_CRATE (R-1011): each needs
 # a credential that the files do not need, and a version on crates.io is permanent.
 # The iOS application has two: ANIMA_IOS_BUILD lets the job `ios` build and sign, in a trial
 # and for a push to `main`, and uploads nothing; ANIMA_PUBLIC_TESTFLIGHT, which only the

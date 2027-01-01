@@ -11293,7 +11293,7 @@ text, so that this branch can go to dev?" The answer: "yes".
   proposed files are deleted.
 - It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
 - It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.
-## R-1009 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
+## R-1011 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
 
 Operator, 2027-01-01, first-hand in the session that records it. The session had checked the release and found that the variable
 `ANIMA_PUBLIC_CLI` starts three jobs together: the files of `anima` alone, which the one-line install of HM-T70 needs, the Homebrew formula,
