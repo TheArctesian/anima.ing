@@ -11283,3 +11283,13 @@ It decides OD-THR169 (option A) of [agent-threads.md](proposals/agent-threads.md
 
 It does not decide: a download of either program (the operator is asked for each one, with its name, source and size), a sign-in with a real account, a
 merge into `dev` or a release.
+## R-1010 — The API text for several cloud servers in one order and for one paste
+
+Operator, 2027-01-01, in chat. The session asked OD-CVM4 of [cloud-machines.md](proposals/cloud-machines.md): "Do you accept the new API
+text, so that this branch can go to dev?" The answer: "yes".
+
+- It accepts the K1 text of CVM-034 and CVM-036 (CON-001): the plan, the order and "Try again" of several servers, and the page, the
+  rights, the command and the one paste that connect an account. The text only adds. `contracts/schema.graphql` holds it, so the two
+  proposed files are deleted.
+- It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
+- It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.

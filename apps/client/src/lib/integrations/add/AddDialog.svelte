@@ -28,7 +28,7 @@
     onclose: () => void;
     /** What takes the focus when the dialog closes; undefined for the control that opened it. */
     returnTo: () => HTMLElement | undefined;
-    onconnected: () => void;
+    onconnected: (account?: string) => void;
   }
 
   const { integrations, group, row, begun, also, opener, ongroup, onpick, onback, onclose, returnTo, onconnected }: Props = $props();

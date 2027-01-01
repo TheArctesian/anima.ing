@@ -7756,6 +7756,10 @@ type Query {
   cloudAccounts: [CloudAccount!]!
   """What the account can make now, as its provider says: types, places, images and prices."""
   cloudAccountOptions(account: ID!): CloudAccountOptions!
+  """What several servers of one kind are called and cost, and whether the account may have them."""
+  cloudServersPlan(input: CloudServersPlanInput!): CloudServersPlan!
+  """An order of several servers of the last 30 days, with what became of each."""
+  cloudServersOrder(id: ID!): CloudServersOrder!
   """
   The servers that Anima made or a person imported in the connected accounts, the newest first.
   """
@@ -8381,6 +8385,17 @@ type Mutation {
   to the account from now until it is deleted. Follow it in `cloudServers`.
   """
   createCloudServer(input: CreateCloudServerInput!): CloudServer!
+  """
+  Orders several servers that install Anima and join this hub as devices. The provider bills each
+  one to the account until it is deleted. All of them pass the limits of the account, or none is
+  made. Follow it in `cloudServersOrder`.
+  """
+  createCloudServers(input: CreateCloudServersInput!): CloudServersOrder!
+  """
+  Orders the `REFUSED` servers of an order again, at the price that the person confirmed. It never
+  orders a server that was sent to the provider before.
+  """
+  retryCloudServers(order: ID!): CloudServersOrder!
   """
   Deletes a server with its disk at the provider, then takes it off the link and removes its
   device. `confirm` is its exact name. It cannot be undone. When the provider refuses,
@@ -9195,8 +9210,25 @@ type CloudProvider {
   key: String!
   name: String!
   fields: [CloudProviderField!]!
+  setups: [CloudProviderSetup!]!
   """Whether a new server gets cores, memory and disk by hand, and no type."""
   sizedByHand: Boolean!
+}
+
+"""The shortest way to the credentials of a provider."""
+type CloudProviderSetup {
+  """The value of a field with choices that this way is for; null for each value."""
+  choice: String
+  """The exact page; null for a server of your own, whose address the hub does not know."""
+  page: String
+  steps: [String!]!
+  """The names of the rights, as the provider writes them."""
+  rights: [String!]!
+  """
+  One line for the shell of the provider. It makes credentials with only these rights, and prints
+  what `pasted` takes.
+  """
+  command: String
 }
 
 """One value that a person types to connect an account."""
@@ -9208,6 +9240,8 @@ type CloudProviderField {
   """Whether the value is the text of a whole file."""
   file: Boolean!
   required: Boolean!
+  """Whether the hub finds this value in `ConnectCloudAccountInput.pasted`."""
+  pasted: Boolean!
   """Where to get it."""
   help: String!
   """The page of the provider where it is made."""
@@ -9260,6 +9294,91 @@ type CloudAccountOptions {
   types: [CloudServerType!]!
   images: [CloudImage!]!
   sshKeys: [CloudChoice!]!
+}
+
+"""Several servers of one kind, before a person confirms them."""
+input CloudServersPlanInput {
+  account: ID!
+  """
+  The base of the names: `web` gives `web-1`, `web-2` and so on, the lowest numbers that are free.
+  One server gets the base itself when that is free.
+  """
+  name: String!
+  """1 to 10."""
+  count: Int!
+  location: String!
+  """The ID of a type; leave it out for a provider that is sized by hand."""
+  type: String
+  """The size, only for a provider that is sized by hand."""
+  size: CloudServerSizeInput
+}
+
+"""What an order of several servers makes and costs. Nothing is written or ordered."""
+type CloudServersPlan {
+  """The ID that `createCloudServers` takes. It can be used for one hour."""
+  order: ID!
+  account: CloudAccount!
+  names: [String!]!
+  """The price of a month of each server, before tax; null when the provider does not say it."""
+  monthlyEach: Float
+  """The price of a month of all these servers, before tax; null when the provider does not say it."""
+  monthly: Float
+  """Why the hub refuses the order now, for example a limit of the account; null when it takes it."""
+  refusal: String
+}
+
+input CreateCloudServersInput {
+  """The `order` of a `CloudServersPlan`. The same ID a second time gives the order that is there and makes nothing."""
+  order: ID!
+  account: ID!
+  """The names of the plan, 1 to 10. Each device gets its name too."""
+  names: [String!]!
+  location: String!
+  image: String!
+  """The ID of a type; leave it out for a provider that is sized by hand."""
+  type: String
+  """The size, only for a provider that is sized by hand."""
+  size: CloudServerSizeInput
+  """IDs of SSH keys of the account."""
+  sshKeys: [String!]! = []
+  """When the hub deletes each server by itself; leave it out to keep them."""
+  end: CloudServerEndInput
+  """
+  The price of a month of all servers that the person confirmed: the `monthly` of the plan. The hub
+  refuses the order when its own total is different. Null only when the plan has no price.
+  """
+  monthly: Float
+}
+
+"""Several servers that were ordered together."""
+type CloudServersOrder {
+  id: ID!
+  account: CloudAccount!
+  """The price of a month of all its servers that the person confirmed; null when it was not known."""
+  monthly: Float
+  """One line for each name, in the order of the names."""
+  lines: [CloudServersOrderLine!]!
+}
+
+type CloudServersOrderLine {
+  name: String!
+  state: CloudServersOrderLineState!
+  """The server; null when it was not made, or when it was deleted after that."""
+  server: CloudServer
+  """Why it is `REFUSED`."""
+  fault: String
+}
+
+enum CloudServersOrderLineState {
+  """The hub did not send it to the provider yet."""
+  WAITING
+  """
+  The hub sent it to the provider one time, or it was deleted before that. `server` says how far
+  it is.
+  """
+  ORDERED
+  """It was not made and costs nothing. `retryCloudServers` orders it again."""
+  REFUSED
 }
 
 """An ID that `createCloudServer` takes, and its name."""
@@ -9418,6 +9537,11 @@ input ConnectCloudAccountInput {
   credentials: [CloudCredentialInput!]!
   """An account that gets these credentials in place of its own."""
   replaces: ID
+  """
+  What the provider showed, as it is: a token, a table of keys or the output of the command. The
+  hub finds the values in it and keeps nothing else of it.
+  """
+  pasted: String
 }
 
 input CreateCloudServerInput {

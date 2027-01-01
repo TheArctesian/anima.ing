@@ -34,7 +34,8 @@ pub struct CloudAccountOptions;
 #[graphql(
     schema_path = "schema.graphql",
     query_path = "src/cloud/account/connect.graphql",
-    response_derives = "Debug, Serialize"
+    response_derives = "Debug, Serialize",
+    skip_serializing_none
 )]
 pub struct CloudConnect;
 
@@ -118,3 +119,48 @@ pub struct CloudServerForget;
     variables_derives = "Debug"
 )]
 pub struct CloudServerImport;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/server/several.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CloudServersPlan;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/server/several.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CloudServersCreate;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/server/several.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CloudServersRetry;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/server/several.graphql",
+    response_derives = "Debug, Serialize, PartialEq",
+    variables_derives = "Debug"
+)]
+pub struct CloudServersOrder;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/account/setup/setups.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CloudSetups;
