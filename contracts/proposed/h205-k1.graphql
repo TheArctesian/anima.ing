@@ -1,0 +1,55 @@
+# K1 text for the identity of an application behind a route (task H205 of
+# docs/plans/hosted-applications-plan.md; R-835 and the ruling on OD-HOST-87). PROPOSED: not contract until
+# the operator accepts it (CON-001). The hub does not serve it. Task H207 moves it into schema.graphql with the
+# code of the hub, the anima command and the MCP tool, and deletes this file.
+#
+# It composes with contracts/schema.graphql. SDL cannot give the place of a value in an enum that it extends:
+# LISTENER_IDENTITY comes after APPLICATION_RECORD and before CERTIFICATE (OD-HOST-88 a, proposed: A).
+#
+# No new root field: `anima route list`, `anima route show`, anima_route_list and anima_route_get show the
+# new value and the new field. HostingRouteRequest, HostingRouteRemovalTarget and HostingRouteCheckReceipt show the value
+# with no reason. The clients learn the value before a hub sends it: an older client has no text for it. No field holds a container, a launch, a key or a path.
+
+extend enum ApplicationRouteWait {
+  "The machine has not proven that a stream reaches the recorded container of the application (R-835). listenerReason says why."
+  LISTENER_IDENTITY
+}
+
+"Why a machine gives no proof for an application (K10 Section 6.4.16). The machine says it; the hub shows it."
+enum ApplicationListenerReason {
+  "The administrator of the machine has not let the hub open this application."
+  OFF
+  "The Hosting of this machine is not paired with the hub through the Anima link."
+  NOT_ON_LINK
+  "Docker belongs to a user of the machine, not to the system (Docker Desktop, a rootless Docker)."
+  USER_ENGINE
+  "The application does not run."
+  NOT_RUNNING
+  "The application does not publish the port of the route, or the administrator opened a different port."
+  PORT_NOT_PUBLISHED
+  "The container does not run the image of the last install or update."
+  IMAGE_CHANGED
+  "The container has more rights than an application from the hub can have."
+  MORE_RIGHTS
+  "The container shares its network with the machine or with a different container."
+  SHARED_NETWORK
+  "The Docker version of the machine is not one that Anima checked."
+  ENGINE_NOT_KNOWN
+  "The Hosting setup of the machine is not complete and must run again, or its Linux is older than 5.8."
+  SETUP_INCOMPLETE
+  "The container has no IPv4 address."
+  NO_ADDRESS
+  "A UDP stream has no proof."
+  NO_PROOF_FOR_UDP
+  "The program that proves the application does not run on the machine."
+  FORWARDER_FAILED
+  "The last stream got no proof from the machine in time."
+  PROOF_FAILED
+  "The programs of Anima on the machine are too old, or the machine has not reported for 2 minutes."
+  NOT_REPORTED
+}
+
+extend type ApplicationRoute {
+  "Why waitsFor is LISTENER_IDENTITY; null for each other value."
+  listenerReason: ApplicationListenerReason
+}

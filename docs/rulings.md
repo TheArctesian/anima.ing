@@ -8542,6 +8542,8 @@ It does not decide: the build of Section 3a (task E0-6 T6). Until it is built, `
 
 ## R-801 — The link dials the port of an application only after it checks the listener, on every engine (OD-NEW-h35linkpath)
 
+Amended by R-NEW-appidentity (2027-01-01): items 1 and 3 do not apply to the path of a route.
+
 Operator, 2026-12-10, first-hand in the coordinating session. The question was OD-NEW-h35linkpath of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (Section 11.2 point 2 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), SF-454): how does the link reach only the container of an application whose port the administrator turned on, and not a different program that takes the port while the container is stopped? The reviewer recommended A on a system engine and B on an engine of a user. The operator answered on a card: B everywhere.
 
 It decides:
@@ -11306,3 +11308,29 @@ needs `ANIMA_PUBLIC_CRATE`. Both new variables stay unset. This amends R-436 in 
 `ANIMA_PUBLIC_CRATE`. The rest of R-436 stays: nothing is published to crates.io now.
 
 It does not decide: to set `ANIMA_PUBLIC_CLI`, a release, the key of the tap, or a date for Homebrew or the crate.
+## R-NEW-appidentity — A helper beside the container proves the application before a stream reaches it (OD-HOST-87)
+
+Operator, 2027-01-01, in chat, first-hand in the coordinating session "Integration icons and registry", which sent the question and the
+answer to the session that records it. The question was OD-HOST-87 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): "Should the hub prove it's reaching the right app through a helper (A), or
+do you prefer B, C or D?" The options, as the coordinating session gave them:
+
+- A: "Anima runs a small helper beside each app's container, and nothing is sent until the helper proves it belongs to that exact app.
+  Catalogue apps work unchanged. Apps that share the machine's own network, or that run under a personal (non-system) container setup, stay
+  unavailable, and the page says why."
+- B: keep waiting. C: A and also a simple port check for private names. D: check each connection with the records of the container engine.
+
+The operator answered: "a".
+
+It decides:
+
+1. **The path.** OD-HOST-87 a is A. The hub asks for the application only, and the link passes the stream only after a proof of the exact
+   container on the same stream.
+2. **The component.** OD-HOST-87 b is (i): a forwarder of the applications program, in the network namespace of the container.
+3. **R-801 is amended.** For this path, the link does not dial `127.0.0.1:<port>` after a check of the listener (its item 1), and the path
+   changes contract K10 (its item 3). Its item 2 stays as a rule of the test: a different program that takes the port never gets a byte. No
+   path of a route uses a port check alone.
+4. R-796, R-802, R-828 and R-835 do not change.
+
+It does not decide: the text of the contracts (task H205, CON-001), which the operator gets before code is built; OD-HOST-88; the approval of
+HOST-045; a merge, a deploy, a change of live DNS or the use of a real account.
