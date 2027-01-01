@@ -11256,3 +11256,17 @@ It decides OD-THR170 (option A) of [agent-threads.md](proposals/agent-threads.md
 of a repository with the first prompt, and a hook can allow a command with no question ([record](research/agent-threads/th261-github-copilot.md)).
 
 It does not decide: a sign-in with a real account, a merge into `dev` or a release.
+
+## R-NEW-copilotservers — Ask of GitHub Copilot starts in a repository that names MCP servers
+
+Operator, 2027-01-01, in chat, first-hand: "A". The session that plans the integrations asked the question and wrote the answer to the session
+that builds the agents. The question was: "Should Copilot's Ask mode work in repositories that list their own tool servers (A), or be refused
+there (B)?", with the strengths and the weaknesses of both.
+
+It decides OD-THR171 (option A) of [agent-threads.md](proposals/agent-threads.md): a file of a repository that names MCP servers does not stop a
+start of GitHub Copilot in Ask. Copilot starts such a server only in a folder that the person trusted in Copilot, and each command and change
+still asks ([record](research/agent-threads/th261-github-copilot.md), Section 4).
+
+The operator knew the weakness: after the trust, a later version of the file can start a different program with no new question.
+
+It does not change THR-357: hook files still refuse Ask. It does not decide a sign-in with a real account, a merge into `dev` or a release.

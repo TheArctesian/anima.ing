@@ -71,7 +71,7 @@ Each row began with `allow_all` `off`.
 
 **The hooks of a repository are the important row.** The help text says that they run only after the person trusts the folder. A terminal asks for that trust. Over ACP no such question came, and the hooks ran: one with the first prompt, also when the prompt called no tool, and one that allowed the tool call with no question. Before the first prompt, 4 seconds after the session opened, no hook had run. No option of the program that we tried turns them off. Thus the first prompt of a thread in Ask lets the repository run a program on the computer of the person.
 
-In a folder that the person trusted in Copilot, the MCP servers of `.mcp.json` and `.github/mcp.json` started too. An extension in `.github/extensions/` and a language server in `.github/lsp.json` did not start there. What Ask does with the MCP servers is OD-THR171. The list of trusted folders is in the file that also holds the login, so Anima does not read it.
+In a folder that the person trusted in Copilot, the MCP servers of `.mcp.json` and `.github/mcp.json` started too. An extension in `.github/extensions/` and a language server in `.github/lsp.json` did not start there. Ask starts in such a repository (OD-THR171, decided, A). The list of trusted folders is in the file that also holds the login, so Anima does not read it.
 
 ## 5. What follows for the driver
 
