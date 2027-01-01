@@ -57,6 +57,8 @@ pub enum Action {
     SetHomeNetwork,
     EndSharing,
     RestorePeople,
+    EraseSystemDrive,
+    ResumeDriveWork,
 }
 
 impl Action {
@@ -115,6 +117,8 @@ impl Action {
             "sharing-network-set" => Self::SetHomeNetwork,
             "sharing-network-clear" => Self::EndSharing,
             "backup-people-restore" => Self::RestorePeople,
+            "drive-erase" => Self::EraseSystemDrive,
+            "drive-resume" => Self::ResumeDriveWork,
             _ => return None,
         })
     }
@@ -174,6 +178,8 @@ impl Action {
             Self::SetHomeNetwork => "Choose the home network",
             Self::EndSharing => "End sharing on the home network",
             Self::RestorePeople => "Bring people back from a backup",
+            Self::EraseSystemDrive => "Erase a drive for two-drive protection",
+            Self::ResumeDriveWork => "Go on with two-drive protection",
         }
     }
 }
