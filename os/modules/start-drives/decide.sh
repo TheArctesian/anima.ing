@@ -77,7 +77,15 @@ partnered() { # generation_target, then the generation of each other drive
   echo no
 }
 
-# The loader did not say from which drive it started. Only one answer is safe.
-without_loader() { # labelled_drives expected_drives
-  if [ "$1:$2" = 1:1 ]; then echo use; else echo stop; fi
+# The loader did not say from which drive it started. Only one answer is safe, and only when no
+# other system came for a while: a slow drive can hold the one that the computer started.
+# Prints one of:  use | wait | stop
+without_loader() { # labelled_drives expected_drives seconds_as_the_only_one
+  if [ "$1:$2" != 1:1 ]; then
+    echo stop
+  elif [ "$3" -lt 10 ]; then
+    echo wait
+  else
+    echo use
+  fi
 }

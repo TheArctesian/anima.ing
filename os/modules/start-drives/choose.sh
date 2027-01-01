@@ -76,18 +76,6 @@ mounts() { # member target
   [ "$answer" = yes ]
 }
 
-target_partnered() {
-  local place target='' others=()
-  for place in "${!members[@]}"; do
-    if [ "${ids[place]}" = 0 ]; then
-      target=$(field "${members[place]}" generation)
-    else
-      others+=("$(field "${members[place]}" generation)")
-    fi
-  done
-  partnered "${target:-0}" "${others[@]}"
-}
-
 readers=()
 ask() { # a person can sit at any console, so each one has a reader
   local consoles console answer
@@ -109,11 +97,15 @@ loader=/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-44
 started=''
 if [ -r "$loader" ]; then
   started=/dev/disk/by-partuuid/$(tail -c +5 "$loader" | tr -d '\0' | tr '[:upper:]' '[:lower:]')
+else
+  # The storage program refuses a second drive then: two drives could not start here.
+  : >"$state/no-loader"
+  say "the loader did not say from which drive it started; a single system must be the only one for 10 seconds"
 fi
 
 # The partition that a job is making a copy of this drive; "-" when there is no job.
 promised=''
-told=''
+told='' lonely='' since=0
 begin=$(cut -d. -f1 /proc/uptime)
 while :; do
   members=() ids=() own='' foreign='' expected=''
@@ -143,7 +135,13 @@ while :; do
     done
     expected=$(field "$own" num_devices)
   fi
-  waited=$(($(cut -d. -f1 /proc/uptime) - begin))
+  now=$(cut -d. -f1 /proc/uptime)
+  waited=$((now - begin))
+  if [ "$own" != "$lonely" ]; then lonely=$own since=$now; fi
+  if [ -z "$started" ] && [ "$(without_loader "${#found[@]}" "${expected:-0}" "$((now - since))")" = wait ]; then
+    sleep 1
+    continue
+  fi
   all=''
   filled=()
   for id in "${ids[@]}"; do
@@ -167,9 +165,10 @@ echo "$waited" >"$state/waited"
 settle
 
 if [ -z "$started" ]; then
-  [ "$(without_loader "${#found[@]}" "${expected:-0}")" = use ] ||
+  mapfile -t found < <(labelled)
+  [ "$(without_loader "${#found[@]}" "${expected:-0}" "$((now - since))")" = use ] ||
     stop loader "The loader did not say from which drive it started, and there is more than one answer."
-  say "the loader did not say from which drive it started; $(serial "$own") has the only system"
+  say "$(serial "$own") has the only system"
   started=$(boot_partition "$own") || say "the drive $(serial "$own") has no boot partition"
 fi
 [ -n "$own" ] || stop no-system "The drive that started has no Anima OS system."

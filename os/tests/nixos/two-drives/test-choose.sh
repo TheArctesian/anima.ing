@@ -105,7 +105,16 @@ from a; gives "stopped copy" "" 0
 
 # The firmware kept nothing of what the loader said.
 case_of "no word from the loader, one system" "a F 1 1 100 - -"
-gives "single S-a" "boot-a1 use-a2" 0
+gives "single S-a" "boot-a1 use-a2" 10; holds kmsg "only one for 10 seconds"
+case_of "no word from the loader, a second system comes late" "a F 1 1 100 - -
+b G 1 1 100 - -"
+comes b 9; gives "stopped loader" "" 60
+case_of "no word from the loader, the system comes near the end of the wait" "a F 1 1 100 - -"
+comes a 55; gives "single S-a" "boot-a1 use-a2" 65
+case_of "no word from the loader, a job has not added the second drive yet" "a F 1 1 100 - b"
+gives "single S-a" "boot-a1 use-a2" 60
+case_of "the loader did say, and its system comes late" "a F 1 1 100 - -"
+comes a 20; from a; gives "single S-a" "boot-a1 use-a2" 20
 case_of "no word from the loader, two systems" "a F 1 1 100 - -
 b G 1 1 100 - -"
 gives "stopped loader" "" 60

@@ -52,7 +52,9 @@ part=$(basename "${@: -1}")
 case " $*" in
   *" -t "*)
     wanted=" $*" wanted=${wanted#* -t } wanted=${wanted%% *} found=2
+    read -r now _ <"$fake/uptime"
     for folder in "$fake"/tags/*; do
+      if [ "${now%.*}" -lt "$(cat "$folder/COMES" 2>/dev/null || echo 0)" ]; then continue; fi
       if [ "$(cat "$folder/${wanted%%=*}")" = "${wanted#*=}" ]; then
         echo "$fake/dev/$(basename "$folder")"
         found=0
@@ -119,6 +121,9 @@ drive() { # name filesystem drives id generation alone joins
   ln -s "$fake/dev/${name}1" "$fake/dev/disk/by-partuuid/e-$name"
   ln -s "$fake/dev/${name}2" "$fake/dev/disk/by-partuuid/$(number "$name")"
 }
+comes() { # drive, seconds after the script begins
+  echo "$(($2 + 5))" | tee "$fake/tags/${1}1/COMES" >"$fake/tags/${1}2/COMES"
+}
 entry() { # drive, name of a boot entry for the system of this start
   mkdir -p "$fake/esp/${1}1/loader/entries"
   echo "options init=/nix/store/new/init quiet" >"$fake/esp/${1}1/loader/entries/$2"
@@ -148,6 +153,12 @@ gives() { # the state, what is used, how long it waited
     cat "$modules"/{stop,decide,drives,choose}.sh
   } | sed "${paths[@]}" >"$fake/script"
   PATH=$work/bin:$PATH timeout 60 bash "$fake/script" >"$fake/output" 2>&1
+  # The mark for the storage program is there when the loader said nothing, and only then.
+  if [ -e "$fake/sys/firmware/efi/efivars/LoaderDevicePartUUID-$loader_id" ]; then
+    [ ! -e "$fake/run/anima-drives/no-loader" ] || wrong "no-loader is there"
+  else
+    [ -e "$fake/run/anima-drives/no-loader" ] || wrong "no-loader is not there"
+  fi
   state=$(cat "$fake/run/anima-drives/state" 2>/dev/null)
   used=$(cd "$fake/run/anima-drives" && shopt -s nullglob && echo boot-* use-*)
   waited=$(cat "$fake/run/anima-drives/waited" 2>/dev/null)

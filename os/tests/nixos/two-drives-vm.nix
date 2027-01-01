@@ -49,7 +49,7 @@ let
 in pkgs.testers.runNixOSTest {
   name = "anima-os-two-drives";
   nodes = { };
-  # About 65 starts, and 13 of them wait a minute for a drive that does not come.
+  # About 65 starts, and 14 of them wait a minute for a drive that does not come.
   globalTimeout = 11000;
   testScript = ''
     IMAGE = "${image}/anima.qcow2"

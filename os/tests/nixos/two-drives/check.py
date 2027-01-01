@@ -112,7 +112,7 @@ guest, disks = boot("single", one=IMAGE)
 state, waited = up(guest)
 assert state == "single DRIVE-ONE" and waited < 10, (state, waited)
 write(guest, "first")
-guest.succeed("test ! -e /persist/anima-drives/boot-copy.json")
+guest.succeed("test ! -e /persist/anima-drives/boot-copy.json && test ! -e /run/anima-drives/no-loader")
 passed("a system on one drive starts, with no wait")
 
 # Turn protection on while the system runs.

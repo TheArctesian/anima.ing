@@ -59,3 +59,16 @@ mark_alone() { # member generation
   fi
   umount "$state/boot"
 }
+
+# Whether the target of a replace has one of its drives here, among the members in choose.sh.
+target_partnered() {
+  local place target='' others=()
+  for place in "${!members[@]}"; do
+    if [ "${ids[place]}" = 0 ]; then
+      target=$(field "${members[place]}" generation)
+    else
+      others+=("$(field "${members[place]}" generation)")
+    fi
+  done
+  partnered "${target:-0}" "${others[@]}"
+}

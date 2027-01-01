@@ -58,8 +58,9 @@ answers yes partnered 141 140  # a cut between the two writes
 answers no partnered 140 100
 answers no partnered 140
 
-answers use without_loader 1 1
-answers stop without_loader 1 2
-answers stop without_loader 2 1
-answers stop without_loader 0 0
+answers use without_loader 1 1 10
+answers wait without_loader 1 1 9
+answers stop without_loader 1 2 10
+answers stop without_loader 2 1 10
+answers stop without_loader 0 0 10
 echo "decide: ok"

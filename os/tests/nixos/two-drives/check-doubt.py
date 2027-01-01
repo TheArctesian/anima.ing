@@ -51,7 +51,8 @@ passed("an old drive whose place is taken is left out, and stops the start if it
 # QEMU starts the kernel itself, so no loader says from which drive the computer started.
 guest, disks = boot("no-loader", one=lone, options=DIRECT)
 state, waited = up(guest)
-assert state == "single DRIVE-ONE" and waited < 10, (state, waited)
+assert state == "single DRIVE-ONE" and 10 <= waited < 20, (state, waited)
+guest.succeed("test -f /run/anima-drives/no-loader")
 guest.succeed("! ls /sys/firmware/efi/efivars | grep ^Loader")
 holds(guest, "first")
 guest.shutdown()
@@ -61,6 +62,15 @@ for name, other in (("pair", {"one": pair["one"], "two": pair["two"]}), ("half",
     refused(guest, "The loader did not say")
     for path in filter(None, disks.values()):
         unchanged(path)
+# The other installation comes after the first one was found, and before the 10 s are over. `slow`
+# cannot show this: the start sees such a drive at once, only udev is late.
+guest, disks = boot("no-loader-late", one=lone, two=foreign, late=("two",), options=DIRECT)
+guest.wait_for_console_text("Choose the drives that start Anima OS")
+time.sleep(3)
+guest.send_monitor_command("device_add virtio-blk-pci,id=dev-two,drive=two,bus=port-two,serial=DRIVE-TWO")
+refused(guest, "The loader did not say")
+unchanged(disks["one"])
+unchanged(disks["two"])
 passed("with no word from the loader, only a single system on one drive starts")
 
 print("TWO DRIVES: " + str(len(results)) + " of 23 situations passed")
