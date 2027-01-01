@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 11 (2026-12-26) adds Microsoft Azure and Google Cloud to CVM-030 (R-971, task CVM-T5). Version 10 (2026-12-23) adds a new install command for a server that Anima ordered and that did not join (CVM-030, task CVM-T4). Version 9 (2026-12-23) adds CVM-033 (R-930, task CVM-T3): a person imports a server that the account has already. Version 8 (2026-12-23) adds CVM-031 and CVM-032 (R-929, task CVM-T2): the limits of an own cloud account, and servers that the hub deletes by itself. Version 7 (2026-12-23) adds CVM-030 (R-928, task CVM-T1): the hub keeps the account of the person, at six providers, and agents make and delete servers. It replaces CVM-025 to CVM-028. Version 6 records OD-CVM3 (R-676, 2026-12-03): CVM-029 is approved for its metered mode, which is built with the one cap of the account; its fixed mode waits until a machine that Anima.ing rents is approved. Version 5 adds CVM-029 (two billing modes for each rented machine, decided by R-676, 2026-12-03, not built) and OD-CVM2 (how a fixed machine acts, decided the same day). Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
+evidence: Version 12 (2026-12-31) adds CVM-034 to CVM-036 (tasks CVM-T6 to CVM-T8) and OD-CVM4 to OD-CVM6. Version 11 (2026-12-26) adds Microsoft Azure and Google Cloud to CVM-030 (R-971, task CVM-T5). Version 10 (2026-12-23) adds a new install command for a server that Anima ordered and that did not join (CVM-030, task CVM-T4). Version 9 (2026-12-23) adds CVM-033 (R-930, task CVM-T3): a person imports a server that the account has already. Version 8 (2026-12-23) adds CVM-031 and CVM-032 (R-929, task CVM-T2): the limits of an own cloud account, and servers that the hub deletes by itself. Version 7 (2026-12-23) adds CVM-030 (R-928, task CVM-T1): the hub keeps the account of the person, at six providers, and agents make and delete servers. It replaces CVM-025 to CVM-028. Version 6 records OD-CVM3 (R-676, 2026-12-03): CVM-029 is approved for its metered mode, which is built with the one cap of the account; its fixed mode waits until a machine that Anima.ing rents is approved. Version 5 adds CVM-029 (two billing modes for each rented machine, decided by R-676, 2026-12-03, not built) and OD-CVM2 (how a fixed machine acts, decided the same day). Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
 ---
 
 # Proposal: cloud computers and GPU add-ons
@@ -12,7 +12,7 @@ From: the planning session of 2026-11-16. The operator asked to offer cloud VMs 
 a person without several devices can add a computer for a monthly fee, including a machine
 with a good GPU (even an H100), as a wrapper around existing GPU rental, with a one-click
 offer when a job can no longer run where it is.
-Version: 11. Date: 2026-12-26. Version 11 adds Microsoft Azure and Google Cloud to CVM-030 (R-971, task CVM-T5). Version 10 adds a new install command for a server that Anima ordered (CVM-030, task CVM-T4). Version 9 adds CVM-033 (R-930, task CVM-T3). Version 8 adds CVM-031 and CVM-032 (R-929, task CVM-T2). Version 7 adds CVM-030, which replaces CVM-025 to CVM-028 (R-928, task CVM-T1).
+Version: 12. Date: 2026-12-31. Version 12 adds several servers in one order (CVM-034, task CVM-T6), a shorter way to a new server (CVM-035, task CVM-T7) and a shorter connection (CVM-036, task CVM-T8), with OD-CVM4 to OD-CVM6. Version 11 adds Microsoft Azure and Google Cloud to CVM-030 (R-971, task CVM-T5). Version 10 adds a new install command for a server that Anima ordered (CVM-030, task CVM-T4). Version 9 adds CVM-033 (R-930, task CVM-T3). Version 8 adds CVM-031 and CVM-032 (R-929, task CVM-T2). Version 7 adds CVM-030, which replaces CVM-025 to CVM-028 (R-928, task CVM-T1).
 Version 6 records OD-CVM3: CVM-029 is approved for its metered mode only. Version 5 adds CVM-029: each machine that Anima.ing rents to the person
 is metered under the one cap of the account, or a fixed add-on outside it (R-676), and
 OD-CVM2. Version 4 records R-614 (OD-CVM1): the route of the
@@ -21,12 +21,12 @@ and `hcloud` on the person's computer only. Version 3 adds the section "The pers
 account" (CVM-025 to CVM-027) and the section "Open decisions" (OD-CVM1), from the agent multiplexer
 sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). Version 2 adds the section
 "Supply (checked 2026-11-20)".
-Status: the header of this document holds the state (PLN-020). History: Draft. CVM-030 is approved (R-928, 2026-12-22) and built (task CVM-T1), with a check that waits (HT-517); Microsoft Azure and Google Cloud are approved (R-971, 2026-12-26) and built (task CVM-T5), with a check that waits (HT-531); CVM-031 and CVM-032 are approved (R-929, 2026-12-23) and built (task CVM-T2), with a check that waits (HT-518); CVM-033 is approved (R-930, 2026-12-23) and built (task CVM-T3), with a check that waits (HT-519); CVM-030 replaces CVM-025 to CVM-028 (R-614), which are not in the application; CVM-029 is decided (R-676, 2026-12-03); its metered mode is approved and is built with the one cap of the account, and its fixed mode is not approved (OD-CVM3); CVM-001 to CVM-024 are not approved.
+Status: the header of this document holds the state (PLN-020). History: Draft. CVM-034 to CVM-036 are asked by the operator (2026-12-31, in chat) and built (tasks CVM-T6 to CVM-T8), with checks that wait (HT-559, HT-560); their API text is accepted (R-1010, 2027-01-01); item 3 of CVM-035 waits for OD-CVM6. CVM-030 is approved (R-928, 2026-12-22) and built (task CVM-T1), with a check that waits (HT-517); Microsoft Azure and Google Cloud are approved (R-971, 2026-12-26) and built (task CVM-T5), with a check that waits (HT-531); CVM-031 and CVM-032 are approved (R-929, 2026-12-23) and built (task CVM-T2), with a check that waits (HT-518); CVM-033 is approved (R-930, 2026-12-23) and built (task CVM-T3), with a check that waits (HT-519); CVM-030 replaces CVM-025 to CVM-028 (R-614), which are not in the application; CVM-029 is decided (R-676, 2026-12-03); its metered mode is approved and is built with the one cap of the account, and its fixed mode is not approved (OD-CVM3); CVM-001 to CVM-024 are not approved.
 Map: [work-plan.md](../work-plan.md), category Use, and the rented-resource rules (ETH-006,
 ETH-007). It also serves jobs and the "Needs attention" list. A rented computer can take a
 machine profile ([machine-profiles.md](machine-profiles.md)) and can keep a bot running when
 the operator's own computer is off.
-Identifiers: CVM-001 to CVM-033, OD-CVM1 to OD-CVM3.
+Identifiers: CVM-001 to CVM-036, OD-CVM1 to OD-CVM6.
 
 ## Problem
 
@@ -445,6 +445,49 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
   6. Only a person deletes an imported server or sets its automatic delete. The delete is the one of CVM-030, and the hub
      compares the name that the server had at the provider at the import. To take it out of the list keeps the server
      and the device.
+- **CVM-034.** Asked by the operator (2026-12-31, in chat); the API text is accepted (R-1010). A person or an agent makes several
+  servers of one kind in one order.
+  1. One order has 1 to 10 servers. They have the same account, place, image, size, SSH keys and automatic delete. Their names
+     come from one base name with a number: `web-1`, `web-2`. The hub takes the lowest numbers that are free in Anima and on the link.
+  2. Before the order, the hub gives a plan: the names, the price of each server, and the exact total of a month before tax. The
+     person confirms that total one time. The hub refuses the order when its price is not the confirmed price any more. When the
+     provider gives no price, the client, the command and the tool say so and confirm the number of servers.
+  3. The hub checks the limits of CVM-031 for the whole order before it makes the first server. An order that passes a limit makes
+     nothing. When the account has no monthly limit, the client and the command suggest one.
+  4. The hub writes the whole order before it sends a server. It sends each server one time. When the provider refuses a server, the
+     order goes on and shows the reason beside that name. When the provider gives no answer for a server, the hub looks for that
+     server by its name (CVM-030) and sends no more of the order.
+  5. The plan gives the order its ID. The same order with the same ID makes nothing more. The ID can start an order for one hour.
+  6. "Try again" orders only the servers that the provider refused or that the hub did not send, at the confirmed price. A server
+     that was sent is never sent again.
+  7. The limit of 10 orders a minute counts each server.
+- **CVM-035.** Asked by the operator (2026-12-31, in chat). A person finds the function without a search.
+  1. Before an account is connected, the page says what the person can do after it.
+  2. When an account is connected, "New server" opens at once with that account.
+  3. "New server" is in the places where a person looks for a new device. A new place on an approved screen needs the approval of
+     its mockup first (PLN-019).
+  4. "New server" starts with values that a person can order as they are: a free name, the place nearest to the time zone of the
+     computer that sells a server now, the cheapest size with 2 GB of memory, and the newest Ubuntu with long support, or the newest
+     Debian. The next order of the account starts with the place, the size, the system and the SSH key of the last one. These choices
+     stay on the computer. The number of servers and the automatic delete always start at one and at "Never": the first costs money
+     and the second deletes a disk, so a person chooses them each time. No value is ordered before the person sees the price and presses
+     the one button.
+  5. A person chooses with pictures and not in a column of fields (operator, 2026-12-31, in chat: "Icons and buttons please"). The
+     place is a pin on the globe of Devices, or one of the three nearest places. The size is one of three cards with the processor, the
+     memory, the disk and the price. The system is its mark. The name and the number are in one line. The automatic delete and the SSH
+     key are buttons that open their choices. "All" gives each other place, size and system. The price of the whole order and its button
+     stay in view. A way to a different page looks like a button.
+- **CVM-036.** Asked by the operator (2026-12-31, in chat); the API text is accepted (R-1010). To connect an account takes as few steps as
+  the provider permits.
+  1. For each provider the hub gives the exact page, the exact names of the rights and, where the provider has a shell, one command
+     that makes the credentials with only those rights.
+  2. The person pastes what the provider showed, as it is. The hub finds the values in the text and tests them at once. It names a
+     value that is not there, and never repeats the text (LOG-007). The separate fields stay for a person who has them.
+     `anima cloud account connect` shows the page, the rights and the command, and takes the text with `--pasted PATH`, or `-` for
+     standard input. No MCP tool connects an account (MCP-004).
+  3. A sign-in with an approval page of the provider is a separate decision (OD-CVM5).
+  4. A form with a region starts with the region nearest to the time zone of the computer. It never starts with a region that a new
+     account must turn on first. The command for Proxmox prints the address too, so nothing is typed when the hub is in the same network.
 
 ### The build (CVM-T1, 2026-12-23)
 
@@ -477,9 +520,9 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
 | CVM-T3 | The import of servers that an own cloud account has already (CVM-033; operator, 2026-12-23, in chat: "build the import of existing servers next") | In progress. Built on the branch `cloud/own-import`, on top of CVM-T2; the check on a real account is HT-519 |
 | CVM-T4 | A new install command for a server that Anima ordered and that did not join (CVM-030; operator, 2026-12-23, in chat) | In progress. Built on the branch `cloud/own-install-code`, on top of CVM-T3; the check on a real account is step 10 of HT-517 |
 | CVM-T5 | Microsoft Azure and Google Cloud as providers of the person's own cloud accounts (CVM-030, R-971) | In progress. Built on the branch `cloud/own-azure-google`, on top of CVM-T4; the check on real accounts is HT-531 |
-| CVM-T6 | Several servers in one order: hub, command, MCP tools and client (operator, 2026-12-31, in chat) | In progress. The requirements, the API text and the work are on the branch `feat/own-cloud-several` |
-| CVM-T7 | A new server that is easy to find and quick to order (operator, 2026-12-31, in chat) | In progress. The requirements, the API text and the work are on the branch `feat/own-cloud-several` |
-| CVM-T8 | A shorter connection of an account (operator, 2026-12-31, in chat) | In progress. The requirements, the API text and the work are on the branch `feat/own-cloud-several` |
+| CVM-T6 | Several servers in one order: hub, command, MCP tools and client (CVM-034) | In progress. Built on the branch `feat/own-cloud-several`; the API text is accepted (R-1010); the check on a real account is HT-559 |
+| CVM-T7 | A new server that is easy to find and quick to order (CVM-035) | In progress. Items 1, 2, 4 and 5 are built on the branch `feat/own-cloud-several`; item 3 waits for OD-CVM6 |
+| CVM-T8 | A shorter connection of an account (CVM-036) | In progress. Built on the branch `feat/own-cloud-several`; the API text is accepted (R-1010); the check on real accounts is HT-560 |
 
 Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
 machines from it (`docs/machines/pools.mdx@2ef7f95:12-15`). It gives each failure of the check of
@@ -493,6 +536,57 @@ a local copy of the API: each failure ends with status 1 and the code of the API
 `(unauthorized)`; `--datacenter` is gone and `--location` is its replacement. Not verified: whether the scopes of a token can be read, whether `server delete` removes snapshots,
 backups, volumes and addresses, whether Hetzner sets a root password with no SSH key, and whether the
 terms of Hetzner allow a third-party client to do this.
+
+### The steps from no account to an ordered server (CVM-035 and CVM-036, counted 2026-12-31)
+
+Counted from the page of the provider in Integrations to the order of one server, only the steps in Anima. "Before" is `dev` at
+`2489580b1f`. The steps at the provider are in the form; no person did them yet (HT-560).
+
+| Provider | Before: clicks, typed fields, pastes | Now: clicks, typed fields, pastes | What the clicks are now |
+| --- | --- | --- | --- |
+| Hetzner Cloud, DigitalOcean, Vultr | 4, 1, 1 | 2, 0, 1 | Open the page; Make server |
+| OVHcloud | 4, 1, 3 | 2, 0, 1 | Open the page; Make server. Outside Europe also the region of the account |
+| Amazon Web Services | 5, 1, 2 | 3, 0, 1 | Open the page; Copy command; Make server |
+| Microsoft Azure | 5, 1, 4 | 3, 0, 1 | The same |
+| Google Cloud | 6, 1, 0 | 3, 0, 1 | The same. Before, the key was a file to choose |
+| Proxmox VE | 3, 2, 2 | 2, 0, 1 | Copy command; Make server |
+
+A choice of the region counts as one click before. The command is pasted one more time in the shell of the provider. With an approval
+page (OD-CVM5), DigitalOcean needs no paste: Connect, the approval at DigitalOcean, and Make server. Two to ten servers need
+the number and one more click, "See the total", because the person confirms the names and the exact total (CVM-034, item 2).
+
+### An approval page of the provider (CVM-036, checked 2026-12-31)
+
+All facts are from the documents of the providers. Nobody signed in, registered an application or ran a command.
+
+| Provider | Approval page | Who registers, and how long | Rights and token life | A hub at home |
+| --- | --- | --- | --- | --- |
+| DigitalOcean | [OAuth with PKCE and no secret](https://docs.digitalocean.com/reference/api/oauth/) | A program registers itself with one request. No review is in the documents | Exact scopes. The access token lives 1 hour; a refresh token works one time | Yes. The return address can be `localhost` on any port |
+| Amazon Web Services | [`aws login --remote`](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html) gives a code to paste. An application of our own is [only for approved agents](https://docs.aws.amazon.com/signin/latest/userguide/oauth-sign-in-overview.html) | Nobody, but it needs the AWS program on the hub | All rights of the person, 12 hours | Yes, with that program |
+| Microsoft Azure | [Device code](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code) | The operator registers one public application. A [verified publisher](https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview) is free and advised | `user_impersonation`: all rights of the person. The refresh token lives 90 days | Yes, but Microsoft [advises companies to block it](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-block-authentication-flows) |
+| Google Cloud | OAuth for a program on the same computer. [The device code does not permit cloud scopes](https://developers.google.com/identity/protocols/oauth2/limited-input-device#allowedscopes) | The operator registers one application. [Review](https://support.google.com/cloud/answer/13463817) takes about 10 business days for a sensitive scope. Before it, 100 persons in total | `compute` covers each project of the person | Only when the browser is on the computer of the hub |
+| Vultr | [OAuth](https://docs.vultr.com/platform/iam/oauth) | The operator, from an account with a payment. [Vultr reviews it](https://docs.vultr.com/platform/iam/oauth/oauth-applications/management/how-to-submit-an-oauth-application-for-review); the time is not in the documents | A policy of ours. 1 hour, refresh 30 days | No. The exchange sends a secret, so a server of ours must hold it |
+| OVHcloud | [An approval page for a key](https://docs.ovhcloud.com/en/guides/manage-and-operate/api/api-right-delegation) | The operator registers one application | Rights for each path. The person chooses the time | No. The secret of the application signs each call |
+| Hetzner Cloud | None in the [API reference](https://docs.hetzner.cloud/reference/cloud) | | A token for one project | Only a token |
+| Proxmox VE | None. [Its OpenID](https://pve.proxmox.com/pve-docs/pveum.1.html) only signs persons in | | A token with chosen privileges | Only a token |
+
+The proposed design (OD-CVM5):
+
+1. One command or one page, then one paste, for all eight providers (CVM-036, items 1 and 2). It needs no application, no secret of
+   ours and no server of ours, and it works for each hub.
+2. Then "Sign in with DigitalOcean". The hub registers itself, makes the PKCE verifier and keeps it. In the desktop application the
+   approval returns to `localhost` and the connection is complete. On a telephone or in a browser on a different computer, the
+   approval opens a page of anima.ing that shows the code, and the person pastes the code. That page keeps nothing, needs no secret
+   and never learns the address of the hub. The code is of no use without the verifier. The hub writes each new refresh token
+   before it uses the access token, because the old one works one time only.
+3. Not now: Azure (often blocked, and all rights of the person), Google Cloud (review), Vultr (a secret of ours on a server of ours for
+   each hour of each hub), AWS (a second program on the hub).
+
+Steps that only the operator can do for item 2: (a) approve the public page on anima.ing; (b) with a DigitalOcean account of the
+operator, approve the first connection, because the documents do not say if a program can register an `https` return address.
+For Azure later: a Microsoft partner account, one public multi-tenant application, and the verification of the publisher. For Google
+later: one project, the brand, a privacy policy, a video and the review. For Vultr later: one application from a paid account, its
+review, and a server that keeps its secret.
 
 ## Conflicts that need a ruling
 
@@ -517,6 +611,9 @@ terms of Hetzner allow a third-party client to do this.
 | OD-CVM1 | Does this proposal take the route of the person's own provider account (CVM-025 to CVM-027)? CVM-015 says that "Anima.ing's own control plane, not the customer's hub, creates, starts, stops and destroys rented machines"; in this route, the CLI tool of the provider does it on the person's computer or in a job. | Yes, with one provider first: Hetzner Cloud and its CLI tool `hcloud`, because CVM-002 names Hetzner first. The route follows ETH-007 as written and needs no control plane. CVM-015 stays for the routes in which Anima.ing rents the machine. | **Decided (R-614, operator, 2026-12-02: "d"):** yes, as changed. R-294 (OD-THR26) already put the own account first for agent machines; this sets the mechanism. Hetzner Cloud only, `hcloud` on the person's computer only, no job and no key kept; a check with fixed sentences and no output shown; the enrolment code through standard input, `--ssh-key`, a stock image; removal with the typed name, then the device deleted; a label on each machine and a limit on their number; the client says that nothing removes a machine while the computer is off; an agent request always asks. SF-196 stays open. The state said, 2026-11-28: Open. R-928 (2026-12-22) replaces this decision with CVM-030. |
 | OD-CVM2 | How does a machine in the fixed mode of CVM-029 act (1) when a payment fails, (2) when the person changes its mode, and (3) in the warnings at 80% and 100% of the cap? | Proposed in a side chat: (1) a failed payment still stops it: it sleeps with the other paid use and keeps its disk until the delete on day 30 (OD-OFR9 of [hosted-offering.md](../plans/hosted-offering-plan.md)); (2) a change of mode takes effect at the start of the next billing month; (3) the warnings show fixed machines apart from the cap. | Decided (R-676, 2026-12-03): as recommended. The operator answered "A: all three". |
 | OD-CVM3 | CVM-029 is in this Draft. Is it built now, before a machine that Anima.ing rents is approved (CVM-015)? (A) It waits, and is built with the rented machine. (B) A ruling approves CVM-029, and both modes are built now. (C) A ruling approves CVM-029, and only the metered mode is built now, with the one cap of the account; the fixed mode waits. (D) The whole proposal is approved now. | A: Anima.ing cannot rent a machine yet, and the route of CVM-025 to CVM-028 bills nothing. | Decided (R-676, 2026-12-03): C. The operator answered "C: metered only" (4:07 PM PT). |
+| OD-CVM4 | Is the API text for several servers in one order (CVM-034) and for one paste to connect an account (CVM-036) accepted (CON-001)? The text is in `contracts/schema.graphql`. It only adds: no field that exists changes. | Yes. | Decided (R-1010, 2027-01-01): yes. |
+| OD-CVM5 | Which provider gets a sign-in with its approval page? (A) DigitalOcean only, as the design in "An approval page of the provider" says. (B) None: one command and one paste for all. (C) DigitalOcean and Azure. | A, after the checks on real accounts: it is the only one with exact rights, no secret and no review. | Open. |
+| OD-CVM6 | Is the new place of "New server" approved (CVM-035, item 3; PLN-019)? Part 1 of the mockup [own-cloud](../mockup/own-cloud/index.html) shows it: (A) a button "New server" beside "Add device" when an account is connected, two groups in the dialog "Add device", and both buttons on the empty screen. (B) Only the two groups in the dialog and the empty screen. (C) No change. | A: the button takes one step for a person who has an account, and a person who has none does not see it. | Open. |
 
 ## Needs
 

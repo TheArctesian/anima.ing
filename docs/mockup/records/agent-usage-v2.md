@@ -39,3 +39,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `393090d3ab1553cd7e1e269cfdd1463fd16621ff` (2026-12-31, AU-14). Measured the dialog in WebKit at 390 and 320 px. Below 768 px the target of Close is 44 px. It keeps 8 px from Refresh and sits 6 px higher than Refresh. Wider windows do not change. All 13 Agent usage checks passed in WebKit.
 
 - Compared: `2ffde25f8f2765bf36d57d83f82bf12a87325929` (2026-12-31). AU-14. The board shows Agent usage over Devices. The route now keeps keyboard focus in the dialog when Devices finishes loading. The redirect changes neither the dialog layout nor the underlying page. The Device tab stayed selected in the WebKit battery check.
+
+- Compared: `56e0d5d68073f1064993774c309074b592a4e4e2` (2026-12-31, CVM-034 to CVM-036), by source. `ModalTitle.svelte` lets the title of a dialog wrap when the dialog asks for it (`reflow`). Agent usage does not ask for it, so its title is the same. No new picture was made.

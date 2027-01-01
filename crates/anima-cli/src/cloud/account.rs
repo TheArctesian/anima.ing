@@ -7,6 +7,7 @@ pub mod found;
 mod limit;
 mod list;
 pub mod offer;
+mod setup;
 
 use crate::failure::{Failure, Hint};
 use crate::hub::Hub;

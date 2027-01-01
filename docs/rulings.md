@@ -11269,7 +11269,7 @@ It decides, under CON-001:
 
 It does not decide a release.
 
-## R-NEW-acpregistry — Agent programs come from a checked copy of the ACP registry, GitHub Copilot first
+## R-1009 — Agent programs come from a checked copy of the ACP registry, GitHub Copilot first
 
 Operator, 2027-01-01, in chat, first-hand: "A". The question was: "do you approve the rules for new agent programs, and which program comes
 first?", with the options "A. Copilot first, then OpenCode (my recommendation)" and "B. OpenCode first".
@@ -11294,3 +11294,27 @@ It decides OD-THR170 (option A) of [agent-threads.md](proposals/agent-threads.md
 of a repository with the first prompt, and a hook can allow a command with no question ([record](research/agent-threads/th261-github-copilot.md)).
 
 It does not decide: a sign-in with a real account, a merge into `dev` or a release.
+
+## R-NEW-copilotservers — Ask of GitHub Copilot starts in a repository that names MCP servers
+
+Operator, 2027-01-01, in chat, first-hand: "A". The session that plans the integrations asked the question and wrote the answer to the session
+that builds the agents. The question was: "Should Copilot's Ask mode work in repositories that list their own tool servers (A), or be refused
+there (B)?", with the strengths and the weaknesses of both.
+
+It decides OD-THR171 (option A) of [agent-threads.md](proposals/agent-threads.md): a file of a repository that names MCP servers does not stop a
+start of GitHub Copilot in Ask. Copilot starts such a server only in a folder that the person trusted in Copilot, and each command and change
+still asks ([record](research/agent-threads/th261-github-copilot.md), Section 4).
+
+The operator knew the weakness: after the trust, a later version of the file can start a different program with no new question.
+
+It does not change THR-357: hook files still refuse Ask. It does not decide a sign-in with a real account, a merge into `dev` or a release.
+## R-1010 — The API text for several cloud servers in one order and for one paste
+
+Operator, 2027-01-01, in chat. The session asked OD-CVM4 of [cloud-machines.md](proposals/cloud-machines.md): "Do you accept the new API
+text, so that this branch can go to dev?" The answer: "yes".
+
+- It accepts the K1 text of CVM-034 and CVM-036 (CON-001): the plan, the order and "Try again" of several servers, and the page, the
+  rights, the command and the one paste that connect an account. The text only adds. `contracts/schema.graphql` holds it, so the two
+  proposed files are deleted.
+- It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
+- It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.
