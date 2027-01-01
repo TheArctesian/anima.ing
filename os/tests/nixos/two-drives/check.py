@@ -34,6 +34,8 @@ def boot(name, one=None, two=None, first="one", late=(), restarts=False, options
     variables = work / f"{name}.vars"
     variables.write_bytes(pathlib.Path(VARIABLES).read_bytes())
     disks = {slot: path and fork(path, f"{name}-{slot}") for slot, path in {"one": one, "two": two, **more}.items()}
+    if "-kernel" in options:
+        first = None  # QEMU gives the first place to the kernel, and refuses two with one place
     command = [QEMU, "-machine q35,accel=kvm -cpu host -m 2048 -smp 2 -nic none",
                f"-drive if=pflash,format=raw,unit=0,readonly=on,file={FIRMWARE}",
                f"-drive if=pflash,format=raw,unit=1,file={variables}"]
