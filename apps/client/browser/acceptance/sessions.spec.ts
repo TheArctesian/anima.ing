@@ -28,6 +28,13 @@ test('RA-007, D-5: an SSH session opens over the terminal tunnel and shows what 
   // The tab title is the shell's own window title, set by bytes that came over the tunnel and went through xterm.js.
   const tab = page.getByRole('tab', { name: /gpu-box/ });
   await expect(tab).toContainText(TERMINAL_TITLE);
+  await expect(tab).toBeVisible();
+  // RA-002, CLI-001: the web client cannot move a session into a native window.
+  const strip = page.getByRole('tablist', { name: 'Sessions' });
+  await expect(strip).toBeVisible();
+  await expect(strip.getByRole('button', { name: /^More for /, includeHidden: true })).toHaveCount(0);
+  await expect(tab).toHaveAttribute('aria-keyshortcuts', 'Delete');
+  await expect(page.getByText('Pop out', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Terminal of gpu-box' }).locator('.xterm')).toBeVisible();
   expect(hub.recording.where({ channel: 'terminal' }).map((found) => found.operation)).toEqual(['ticket accepted']);
   expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
@@ -108,7 +115,8 @@ test('MOB-021: on an iPhone VNC fills the screen in each orientation, with one b
   await page.getByRole('button', { name: 'VNC to mac-mini' }).click();
   const session = page.getByRole('region', { name: 'VNC session on mac-mini' });
   const display = page.getByRole('application', { name: 'Remote display of mac-mini' });
-  const back = page.getByRole('button', { name: 'Back to app' });
+  const toolbar = session.locator('[data-vnc-tools]');
+  const back = toolbar.getByRole('button', { name: 'Back to app' });
   await expect(session).toBeVisible();
   await expect(page.locator('#main-nav')).toBeHidden();
   await expect(page.locator('[data-display] canvas').first()).toBeVisible();
@@ -116,8 +124,10 @@ test('MOB-021: on an iPhone VNC fills the screen in each orientation, with one b
   for (const [width, height] of [[844, 390], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
     await expect.poll(() => session.boundingBox()).toMatchObject({ x: 0, y: 0, width, height });
+    await expect(toolbar).toHaveCount(1);
+    await expect(back).toBeVisible();
     const shown = await display.boundingBox();
-    const bar = await back.boundingBox();
+    const bar = await toolbar.boundingBox();
     expect(shown).toMatchObject({ x: 0, y: 0, width });
     expect(bar?.y).toBeGreaterThanOrEqual((shown?.y ?? 0) + (shown?.height ?? 0));
     expect(height - (shown?.height ?? 0)).toBeLessThanOrEqual(48);
