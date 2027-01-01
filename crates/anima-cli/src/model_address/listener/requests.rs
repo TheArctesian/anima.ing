@@ -184,6 +184,14 @@ impl Ticket {
         });
     }
 
+    /// The request goes to the hub for a cloud model, so no copy has to load.
+    pub(in crate::model_address) fn sent(&self) {
+        self.change(|entry| {
+            entry.stage = Stage::Ready;
+            entry.waited = Some(entry.started.elapsed());
+        });
+    }
+
     pub(in crate::model_address) fn fail(&self, reason: Refusal) {
         self.change(|e| e.end(Stage::Failed, Some(reason.code), Instant::now()));
     }

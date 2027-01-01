@@ -8,7 +8,7 @@ use futures_util::StreamExt as _;
 use http_body_util::combinators::UnsyncBoxBody;
 use http_body_util::{BodyExt as _, Full, Limited, StreamBody};
 use hyper::body::{Frame, Incoming};
-use hyper::header::{ACCEPT, ACCEPT_ENCODING, AUTHORIZATION, CONTENT_TYPE, HOST};
+use hyper::header::{ACCEPT, ACCEPT_ENCODING, AUTHORIZATION, CONTENT_TYPE, HOST, RETRY_AFTER};
 use hyper::{HeaderMap, Request, Response};
 use hyper_util::rt::TokioIo;
 use serde_json::Value;
@@ -50,7 +50,8 @@ pub(super) async fn send(
     let reply = send_request(server, &input)
         .await
         .inspect_err(|_| tracking.finish("failed", protocol::Usage::default()))?;
-    response(reply, input.caller_model, input.hide_usage, tracking).await
+    let shape = (input.caller_model, input.hide_usage, ANSWER_IDLE);
+    response(reply, shape, tracking).await
 }
 
 async fn send_request(
@@ -109,12 +110,16 @@ async fn send_request(
         .map_err(|_| Refusal::NODE)
 }
 
-async fn response(
-    reply: Response<Incoming>,
-    caller_model: String,
-    hide_usage: bool,
+/// The answer with the name that the caller used. `idle` is the longest silence.
+pub(super) async fn response<B>(
+    reply: Response<B>,
+    (caller_model, hide_usage, idle): (String, bool, Duration),
     mut tracking: Tracking,
-) -> Result<Response<Body>, Refusal> {
+) -> Result<Response<Body>, Refusal>
+where
+    B: hyper::body::Body<Data = Bytes> + Send + Unpin + 'static,
+    B::Error: Into<BodyError>,
+{
     let (head, body) = reply.into_parts();
     let content_type = head
         .headers
@@ -124,9 +129,10 @@ async fn response(
     let content = content_type.to_str().map_err(|_| Refusal::NODE)?;
     let media_type = content.split(';').next().unwrap_or_default().trim();
     let body = if media_type == "text/event-stream" && head.status.is_success() {
-        stream_reply(body, caller_model, hide_usage, tracking)
+        let lines = EventLines::new(caller_model, hide_usage);
+        stream_reply(body, lines, idle, tracking)
     } else if media_type == "application/json" {
-        let (rewritten, usage) = json_reply(body, &caller_model)
+        let (rewritten, usage) = json_reply(body, &caller_model, idle)
             .await
             .inspect_err(|_| tracking.finish("failed", protocol::Usage::default()))?;
         tracking.first_byte();
@@ -143,38 +149,41 @@ async fn response(
         tracking.finish("failed", protocol::Usage::default());
         return Err(Refusal::NODE);
     };
-    Response::builder()
+    let mut response = Response::builder()
         .status(head.status)
-        .header(CONTENT_TYPE, content_type)
-        .body(body)
-        .map_err(|_| Refusal::NODE)
+        .header(CONTENT_TYPE, content_type);
+    if let Some(seconds) = head.headers.get(RETRY_AFTER) {
+        response = response.header(RETRY_AFTER, seconds);
+    }
+    response.body(body).map_err(|_| Refusal::NODE)
 }
 
-async fn json_reply(
-    body: Incoming,
+async fn json_reply<B>(
+    body: B,
     caller_model: &str,
-) -> Result<(Bytes, protocol::Usage), Refusal> {
-    let collected = timeout(
-        ANSWER_IDLE,
-        Limited::new(body, protocol::MAX_JSON_REPLY).collect(),
-    )
-    .await
-    .map_err(|_| Refusal::NODE)?
-    .map_err(|_| Refusal::NODE)?
-    .to_bytes();
+    idle: Duration,
+) -> Result<(Bytes, protocol::Usage), Refusal>
+where
+    B: hyper::body::Body<Data = Bytes>,
+    B::Error: Into<BodyError>,
+{
+    let collected = timeout(idle, Limited::new(body, protocol::MAX_JSON_REPLY).collect())
+        .await
+        .map_err(|_| Refusal::NODE)?
+        .map_err(|_| Refusal::NODE)?
+        .to_bytes();
     protocol::json_reply(&collected, caller_model).map_err(|_| Refusal::NODE)
 }
 
-fn stream_reply(body: Incoming, model: String, hide_usage: bool, tracking: Tracking) -> Body {
-    let state = (
-        body.into_data_stream(),
-        Bytes::new(),
-        EventLines::new(model, hide_usage),
-        tracking,
-    );
+fn stream_reply<B>(body: B, lines: EventLines, idle: Duration, tracking: Tracking) -> Body
+where
+    B: hyper::body::Body<Data = Bytes> + Send + Unpin + 'static,
+    B::Error: Into<BodyError>,
+{
+    let state = (body.into_data_stream(), Bytes::new(), lines, tracking);
     let items = futures_util::stream::try_unfold(
         state,
-        |(mut stream, mut chunk, mut lines, mut tracking)| async move {
+        move |(mut stream, mut chunk, mut lines, mut tracking)| async move {
             loop {
                 while !chunk.is_empty() {
                     if let Some(line) = lines
@@ -188,7 +197,7 @@ fn stream_reply(body: Incoming, model: String, hide_usage: bool, tracking: Track
                         )));
                     }
                 }
-                let Some(next) = timeout(ANSWER_IDLE, stream.next())
+                let Some(next) = timeout(idle, stream.next())
                     .await
                     .inspect_err(|_| tracking.finish("failed", lines.usage()))?
                 else {
@@ -196,7 +205,9 @@ fn stream_reply(body: Incoming, model: String, hide_usage: bool, tracking: Track
                     lines.finish()?;
                     return Ok(None);
                 };
-                chunk = next.inspect_err(|_| tracking.finish("failed", lines.usage()))?;
+                chunk = next
+                    .inspect_err(|_| tracking.finish("failed", lines.usage()))
+                    .map_err(Into::into)?;
             }
         },
     );
