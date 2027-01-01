@@ -3599,8 +3599,9 @@ starts on a computer with no `libdbus-1`, and if the build of the crate needs th
 
 1. Start a trial after the merge. Expected: the job `cli` passes; its log shows `ldd` of the Linux program and no
    "not found"; the artifact `cli` holds two `.tar.gz` files, `SHA256SUMS`, `anima.rb` and `latest.json`.
-2. Do the steps of "`anima` alone" (the key of the tap, the token, the two environments), then set
-   `ANIMA_PUBLIC_CLI`, and release. Expected: the jobs `cli-publish`, `tap` and `crate` pass after `publish`.
+2. Set `ANIMA_PUBLIC_CLI`, and release. Expected: the job `cli-publish` passes after `publish`, and the jobs `tap`
+   and `crate` are skipped (R-1009). Then do the steps of "`anima` alone" for Homebrew, set `ANIMA_PUBLIC_HOMEBREW`,
+   and release: `tap` passes. The crate, with `ANIMA_PUBLIC_CRATE`, waits for R-436; so do its parts of steps 4 and 5.
 3. On a Mac with no Anima: `brew install thearctesian/anima/anima`, then `anima --version`. Expected: the version
    of the release; no desktop application and no daemon is installed. `brew audit --strict --online anima` and
    `brew test anima` pass.
