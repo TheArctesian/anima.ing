@@ -1652,9 +1652,9 @@ the switch.
 - A malformed member refuses the batch (`MALFORMED`).
 
 The hub writes the list in the push transaction. Only a strictly greater `revision` replaces the stored list of
-the device. Then, in the same transaction, for each row with `state` `signed_out`, the hub deletes its copy of
-that program when the copy came from this device (`Removal::SignedOut` of TH204) and writes the audit entry
-`agent.sign_in.remove` with the cause `signed_out`. A row with `unknown`, a program with no row, and `copy` `off`
+the device. Then, in the same transaction, for each row with `state` `signed_out`, the hub deletes each copy of
+that program that came from this device (`Removal::SignedOut` of TH204) and writes the audit entry
+`agent.sign_in.remove` with the cause `signed_out`. The account of the copy stays and needs a new sign-in (THR-348). A row with `unknown`, a program with no row, and `copy` `off`
 keep the copy. The deletion of a device deletes each copy that came from it, with the cause `device_removed`.
 
 ### 14.3 The request (`POST /daemon/v1/sign-ins/requests`)
@@ -1718,8 +1718,8 @@ The body is `SignInCopy`:
   matches (unknown, ended, of a different device or program), it answers `204` and drops the body, so the route
   tells nothing about a request.
 - A body that breaks a rule gets `400 MALFORMED`, and the request that it names ends with `UNAVAILABLE`.
-- With `sent`, the hub decodes the bytes, seals them and keeps the copy (TH204: it replaces an earlier copy of that
-  program), writes the audit entry `agent.sign_in.copy`, ends the request and answers `204`. With any other
+- With `sent`, the hub decodes the bytes, seals them and keeps the copy for the account that the person named, or for the
+  default account of that program (THR-348), writes the audit entry `agent.account.add` or `agent.account.sign_in`, ends the request and answers `204`. With any other
   `state`, it ends the request with that state.
 - The hub never echoes the body. It wipes the buffer of the body and of the decoded bytes when it drops them.
 

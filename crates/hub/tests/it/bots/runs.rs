@@ -37,6 +37,7 @@ use super::{
 };
 use crate::hub::{confirm_agent_terms, start, test_vault};
 
+mod account_health;
 mod accounts;
 mod any_device;
 mod by_hand;
@@ -181,7 +182,7 @@ impl Scene {
 
 fn ready(runs: &[(&str, &str)]) -> Value {
     json!({
-        "type": "ready", "protocol": 2, "runnerVersion": "0.9.3",
+        "type": "ready", "protocol": 4, "runnerVersion": "0.9.3",
         "catalogue": [{"program": "codex", "version": "0.71.0"}],
         "installed": [{"program": "codex", "version": "0.71.0"}],
         "slots": 2,

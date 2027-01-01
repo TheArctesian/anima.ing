@@ -29,7 +29,7 @@ pub const TOOLS: [&str; 13] = [
 fn bot(state: &str, revision: i64) -> Value {
     json!({
         "id": BOT, "name": "nightly", "handle": "@anima-nightly", "program": "claude_code",
-        "projectId": PROJECT, "repositoryId": REPOSITORY,
+        "projectId": PROJECT, "repositoryId": REPOSITORY, "account": null,
         "place": { "anyDevice": false, "deviceId": null, "folder": null },
         "instructions": "Fix the failing tests.\nOpen a pull request.",
         "schedule": { "time": "03:00", "days": ["MONDAY"], "everyHours": null,
@@ -47,6 +47,7 @@ fn listed(hub: &FakeHub) {
     hub.answer("BotList", data(json!({ "bots": [bot("WAITING", 3)] })));
 }
 
+mod accounts;
 mod changes;
 mod draft;
 mod import;
@@ -117,6 +118,7 @@ async fn thr_281_no_tool_answers_a_run_changes_who_may_ask_or_touches_a_sign_in(
         "removeHubAgentSignIn",
         "hubAgentSignIn",
         "replyHubAgentSignIn",
+        "addHubAgentAccountKey",
     ];
     session.call("anima_bot_list", json!({})).await;
     for seen in hub.seen() {

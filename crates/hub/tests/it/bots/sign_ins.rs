@@ -27,7 +27,7 @@ const STATE: &str = "query($id: ID!) { bot(id: $id) { state reason } }";
 const MARKER: &str = "zq-sign-in-marker-5521";
 
 async fn copies(pool: &PgPool) -> i64 {
-    sqlx::query_scalar("SELECT count(*) FROM bots.hub_sign_ins")
+    sqlx::query_scalar("SELECT count(*) FROM bots.agent_account_values")
         .fetch_one(pool)
         .await
         .unwrap()
@@ -76,7 +76,7 @@ async fn th204_the_read_of_a_copy_has_no_field_that_could_hold_the_sign_in(pool:
         .collect();
     fields.sort_unstable();
     assert_eq!(fields, ["copiedAt", "deviceId", "program"]);
-    let stored: Vec<u8> = sqlx::query_scalar("SELECT ciphertext FROM bots.hub_sign_ins")
+    let stored: Vec<u8> = sqlx::query_scalar("SELECT ciphertext FROM bots.agent_account_values")
         .fetch_one(&pool)
         .await
         .unwrap();
@@ -113,7 +113,8 @@ async fn th204_a_removal_deletes_the_copy_and_breaks_each_bot_on_the_hub(pool: P
     assert_eq!(again["data"]["removeHubAgentSignIn"], false, "{again}");
 
     let entries: Vec<Value> = sqlx::query_scalar(
-        "SELECT change FROM events.audit_log WHERE change->>'action' = 'agent.sign_in.remove'",
+        "SELECT change - 'accountId' FROM events.audit_log \
+         WHERE change->>'action' = 'agent.account.remove'",
     )
     .fetch_all(&pool)
     .await
@@ -121,8 +122,8 @@ async fn th204_a_removal_deletes_the_copy_and_breaks_each_bot_on_the_hub(pool: P
     assert_eq!(
         entries,
         [
-            json!({ "action": "agent.sign_in.remove", "program": "codex", "deviceId": DEVICE,
-            "cause": "person" })
+            json!({ "action": "agent.account.remove", "program": "codex", "deviceId": DEVICE,
+            "kind": "computer_copy", "revision": 1 })
         ],
         "one entry, for the removal that deleted a copy"
     );
@@ -202,7 +203,7 @@ async fn th204_no_log_event_error_audit_entry_or_answer_holds_the_sign_in(pool: 
     assert!(
         stored
             .iter()
-            .any(|row| row.contains("agent.sign_in.remove")),
+            .any(|row| row.contains("agent.account.remove")),
         "the removal wrote its entry: {stored:?}"
     );
     assert!(

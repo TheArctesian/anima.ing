@@ -81,6 +81,8 @@ pub enum RunKind {
     BotRun,
     Worker,
     Session,
+    /// A test of an account (THR-347): one fixed prompt, no project and no thread.
+    Check,
 }
 
 /// What a clean-up did with one thing of a run (K12 Section 7.6).

@@ -1,18 +1,26 @@
 //! The life of one session on the hub after its start (K12 Sections 5.2, 5.4, 7.3, 7.4 and 7.6).
 //!
 //! The task reads the reports of the run until it ends: its state and its end go into the receipt
-//! of its launch, its events into its thread (as for the run of a bot), its offer into the memory
+//! of its launch, its events into its thread (as for the run of a bot), each turn that completed and a
+//! refusal of the vendor into the state of its account (THR-345), its offer into the memory
 //! of the hub, and each `commandResult` into the receipt of its command. It renews the git token
 //! as for the run of a bot. At the end it forgets the offer and the commands of the run and ends
 //! the token.
 
 use std::sync::Arc;
 
-use anima_runner_channel::message::{Code, RunState, from_runner::CommandResult};
+use anima_runner_channel::message::{
+    Code, RunState,
+    from_runner::{CommandResult, Events},
+};
 use tokio::{sync::mpsc, time::Instant};
 use uuid::Uuid;
 
-use super::super::super::runner::channel::RunReport;
+use super::super::super::{
+    Error,
+    accounts::{self, Held, Shown},
+    runner::channel::RunReport,
+};
 use super::super::{Running, choice, follow as run_follow, forge::PushToken};
 use super::Live;
 use crate::{
@@ -23,6 +31,7 @@ use crate::{
 /// One session that the hub follows.
 pub(super) struct Session {
     pub run: Uuid,
+    pub held: Held,
     pub repository: RepositoryId,
     pub token: PushToken,
 }
@@ -34,8 +43,8 @@ pub(super) async fn follow(
     mut session: Session,
     mut reports: mpsc::Receiver<RunReport>,
 ) {
-    let end = watch(&running, &live, &mut session, &mut reports).await;
-    record(&running, session.run, end).await;
+    let (end, shown) = watch(&running, &live, &mut session, &mut reports).await;
+    write(&running, &session, end, shown).await;
     live.ended(session.run);
     running.forge.revoke(session.token).await;
 }
@@ -46,14 +55,16 @@ async fn watch(
     live: &Live,
     session: &mut Session,
     reports: &mut mpsc::Receiver<RunReport>,
-) -> RunStep {
+) -> (RunStep, Option<Shown>) {
     let expires = session.token.expires_at;
     let mut renew_at = Instant::now() + choice::renew_in(expires, running.clock.now());
     loop {
         tokio::select! {
             report = reports.recv() => {
-                if let Some(end) = step(running, live, session.run, report).await {
-                    return end;
+                let refused = matches!(&report, Some(RunReport::Ended(ended))
+                    if ended.result.cause.as_ref().is_some_and(|c| c.as_str() == "sign_in_refused"));
+                if let Some(end) = step(running, live, session, report).await {
+                    return (end, refused.then_some(Shown::Refused));
                 }
             }
             () = tokio::time::sleep_until(renew_at) => {
@@ -68,9 +79,10 @@ async fn watch(
 async fn step(
     running: &Running,
     live: &Live,
-    run: Uuid,
+    session: &Session,
     report: Option<RunReport>,
 ) -> Option<RunStep> {
+    let run = session.run;
     let Some(report) = report else {
         return Some(RunStep::Ended("failed"));
     };
@@ -85,14 +97,15 @@ async fn step(
         RunReport::State(state) => match state.state {
             RunState::Refused => Some(RunStep::Refused),
             RunState::Running => {
-                record(running, run, RunStep::Running).await;
+                write(running, session, RunStep::Running, None).await;
                 None
             }
             _ => None,
         },
         RunReport::Events(events) => {
+            let worked = completed(&events).then_some(Shown::Worked);
             run_follow::keep(running, run, events).await;
-            record(running, run, RunStep::Bound).await;
+            write(running, session, RunStep::Bound, worked).await;
             None
         }
         RunReport::Offer(offer) => {
@@ -125,13 +138,35 @@ async fn answered(running: &Running, live: &Live, result: &CommandResult) {
     }
 }
 
-/// Writes `step` of the run into the receipt of its launch.
-async fn record(running: &Running, run: Uuid, step: RunStep) {
-    let written = match running.pool.acquire().await {
-        Ok(mut conn) => hub::record_step(&mut conn, run, step).await,
-        Err(error) => Err(error),
-    };
-    if let Err(error) = written {
+/// Whether a turn completed in `events`.
+fn completed(events: &Events) -> bool {
+    events.entries.iter().any(|entry| {
+        let event = &entry["content"]["event"];
+        event["kind"] == "turn_ended" && event["outcome"] == "completed"
+    })
+}
+
+/// Writes `step` of the run into the receipt of its launch, and what it showed of its account, in one
+/// transaction.
+async fn write(running: &Running, session: &Session, step: RunStep, shown: Option<Shown>) {
+    if let Err(error) = record(running, session, (step, shown)).await {
         tracing::warn!(job = "hub_sessions", %error, "the state of a session was not recorded");
     }
+}
+
+async fn record(
+    running: &Running,
+    session: &Session,
+    (step, shown): (RunStep, Option<Shown>),
+) -> Result<(), Error> {
+    let now = running.clock.now();
+    let mut tx = running.pool.begin().await?;
+    hub::record_step(&mut tx, session.run, step).await?;
+    if let Some(shown) = shown
+        && let Some(refused) = accounts::mark(&mut tx, (session.held, shown), now).await?
+    {
+        super::super::audit(running, &mut tx, refused, now).await?;
+    }
+    tx.commit().await?;
+    Ok(())
 }

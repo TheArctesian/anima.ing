@@ -16,6 +16,8 @@ const LONGEST_ADDRESS: usize = 2048;
 pub struct Login {
     pub login: Uuid,
     pub program: Program,
+    /// The account that the hub will write (THR-348).
+    pub account: Uuid,
 }
 
 /// The code that the page of the vendor showed to the person.

@@ -59,7 +59,7 @@ impl Nodes for Accounts {
 }
 
 async fn copied_from(pool: &PgPool) -> Vec<(String, Uuid)> {
-    sqlx::query_as("SELECT program, device_id FROM bots.hub_sign_ins ORDER BY program")
+    sqlx::query_as("SELECT program, device_id FROM bots.agent_accounts ORDER BY program")
         .fetch_all(pool)
         .await
         .unwrap()

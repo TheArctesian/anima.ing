@@ -17,6 +17,7 @@
 //! Logs (LOG-007): a frame is named by its type and its run only. No log, event or error holds
 //! the token, a challenge, a nonce, a proof, a sign-in, a git token, a prompt or an entry.
 
+mod checks;
 #[cfg(unix)]
 pub mod listen;
 pub mod logins;
@@ -27,6 +28,7 @@ mod session;
 mod tests;
 
 use std::{
+    collections::{HashMap, HashSet},
     sync::{Arc, Mutex, PoisonError},
     time::Duration,
 };
@@ -39,16 +41,17 @@ use anima_runner_channel::{
         from_runner::{Installed, Ready, Refresh},
     },
 };
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use self::{record::Record, runs::Runs};
-use crate::fleet::agent_threads::HubPlace;
+use crate::{fleet::agent_threads::HubPlace, ids::AgentAccountId};
 /// The figures of a runner, for [`Link::reported`].
 pub use anima_runner_channel::message::Limits;
 
 pub use self::{
+    checks::Checking,
     record::{RunnerProgram, RunnerState, RunnerView},
     runs::RunReport,
 };
@@ -90,11 +93,19 @@ pub enum Unavailable {
     Started,
 }
 
+/// The hub asks for one install of a program at most this often (K12 Section 6: an install takes at
+/// most 10 minutes).
+const INSTALL_EVERY: TimeDelta = TimeDelta::minutes(10);
+
 struct Shared {
     record: Mutex<Record>,
     runs: Mutex<Runs>,
     /// The sign-ins of the hub itself that a person has open (K12 Section 8.4).
     logins: Mutex<logins::Logins>,
+    /// The accounts whose test runs now (THR-347).
+    checked: Mutex<HashSet<AgentAccountId>>,
+    /// When the hub last asked for the install of each program.
+    installs: Mutex<HashMap<Program, DateTime<Utc>>>,
     /// The queue of the live session, if any.
     outbound: Mutex<Option<mpsc::Sender<FromHub>>>,
     /// The queue to the task that writes frames to the store, once it serves.
@@ -106,8 +117,9 @@ struct Shared {
 /// A frame of the runner that the hub writes to its store, through the one task that does it
 /// ([`super::refreshes::serve`]).
 pub enum StoreFrame {
-    /// A refreshed sign-in that passed the checks of the channel (K12 Section 8.2).
-    Refresh(Refresh),
+    /// A refreshed sign-in that passed the checks of the channel, and the account of its run (K12
+    /// Section 8.2).
+    Refresh(AgentAccountId, Refresh),
     /// The end of an install, for the audit entry `agent.install` (BOT-062).
     Installed(Installed),
 }
@@ -125,6 +137,8 @@ impl Link {
                 record: Mutex::new(record),
                 runs: Mutex::default(),
                 logins: Mutex::default(),
+                checked: Mutex::default(),
+                installs: Mutex::default(),
                 outbound: Mutex::default(),
                 to_store: Mutex::default(),
                 hub_place: HubPlace::default(),
@@ -230,13 +244,14 @@ impl Link {
     /// [`Unavailable`]: no channel, a full queue, or a run that the hub started already.
     pub fn start(&self, start: Start) -> Result<mpsc::Receiver<RunReport>, Unavailable> {
         self.send_forgets()?;
-        let (run, program, copy) = (start.run, start.program, start.sign_in.copy);
+        let (run, account) = (start.run, start.sign_in.account.into());
+        let held = (start.program, account, start.sign_in.copy);
         let reports = {
             let mut runs = self.runs();
             if runs.knows(run) {
                 return Err(Unavailable::Started);
             }
-            runs.begin(run, (program, copy))
+            runs.begin(run, held)
         };
         if let Err(unavailable) = self.queue(FromHub::Start(Box::new(start))) {
             self.runs().feed(run, true);
@@ -279,18 +294,31 @@ impl Link {
         self.queue(FromHub::Install(Install { request, program }))
     }
 
-    /// Ends each run of `program` that started with revision `copy` or before, after the hub
-    /// removed that copy (K12 Section 8.3, OD-THR157 A). From now on the hub refuses a refresh of
+    /// As [`Link::install`], at most once in [`INSTALL_EVERY`] for each program: for the runs of the
+    /// bots, the sessions on the hub and the tests of an account together.
+    pub fn ask_install(&self, program: Program, now: DateTime<Utc>) {
+        let mut installs = self
+            .shared
+            .installs
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let asked = installs.get(&program);
+        if asked.is_some_and(|asked| now - *asked < INSTALL_EVERY) {
+            return;
+        }
+        if self.install(Uuid::now_v7(), program).is_ok() {
+            installs.insert(program, now);
+        }
+    }
+
+    /// Ends each run of `account` that started with revision `copy` or before, after the hub
+    /// removed that value (K12 Section 8.3, OD-THR157 A). From now on the hub refuses a refresh of
     /// such a run. With no channel, or a full queue, the frame waits and goes first on the next
     /// channel, before any `start`.
-    pub fn forget_sign_in(&self, program: Program, copy: u64) {
-        self.runs().forget(program, copy);
+    pub fn forget_sign_in(&self, account: AgentAccountId, copy: u64) {
+        self.runs().forget(account, copy);
         if self.send_forgets().is_err() {
-            tracing::info!(
-                job = "runner",
-                program = program.as_str(),
-                "forgetSignIn waits for the channel"
-            );
+            tracing::info!(job = "runner", %account, "forgetSignIn waits for the channel");
         }
     }
 
@@ -298,10 +326,13 @@ impl Link {
     fn send_forgets(&self) -> Result<(), Unavailable> {
         let waiting = self.runs().take_forgets();
         let mut outcome = Ok(());
-        for (program, copy) in waiting {
-            let forget = FromHub::ForgetSignIn(ForgetSignIn { program, copy });
+        for (account, copy) in waiting {
+            let forget = FromHub::ForgetSignIn(ForgetSignIn {
+                account: account.into(),
+                copy,
+            });
             if let Err(unavailable) = outcome.and_then(|()| self.queue(forget)) {
-                self.runs().forget(program, copy);
+                self.runs().forget(account, copy);
                 outcome = Err(unavailable);
             }
         }
@@ -314,7 +345,10 @@ impl Link {
         self.runs()
             .take_forgets()
             .into_iter()
-            .map(|(program, copy)| ForgetSignIn { program, copy })
+            .map(|(account, copy)| ForgetSignIn {
+                account: account.into(),
+                copy,
+            })
             .collect()
     }
 

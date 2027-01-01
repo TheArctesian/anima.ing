@@ -1,5 +1,6 @@
 //! `anima`, the command line for an Anima hub (docs/plans/cli-mcp-plan.md; CMD-002, CMD-003).
 
+pub mod agent_accounts;
 pub mod agents;
 pub mod api;
 pub mod applications;

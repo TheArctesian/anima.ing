@@ -135,8 +135,9 @@ impl Mutation {
     }
 }
 
-/// Ends the daemon token of the device `device_id` and its unused codes in `tx`, with its audit
-/// entry; the next push or renewal with the token is refused, and the metrics source stays
+/// Ends the daemon token of the device `device_id` and its unused codes in `tx`, and gives its audit
+/// entry, which the caller writes last: an entry holds the lock of the audit chain until the commit.
+/// The next push or renewal with the token is refused, and the metrics source stays
 /// `DAEMON` (MET-013, R-092 D-7). The mutation `revokeDaemonToken` is wiring (`crate::schema`):
 /// it also removes the copied sign-ins of that node in the same transaction (K12 Section 8.3).
 ///
@@ -146,17 +147,14 @@ pub async fn revoke_daemon_token(
     ctx: &Context<'_>,
     tx: &mut PgConnection,
     device_id: &ID,
-) -> Result<Device> {
+) -> Result<(Device, TrailEntry)> {
     let device = device_of(ctx, wanted(device_id)?).await?;
-    let trail = Trail::from_context(ctx)?;
-    let had_token = ingest::revoke(tx, device.id, trail.now)
+    let now = Trail::from_context(ctx)?.now;
+    let had_token = ingest::revoke(tx, device.id, now)
         .await
         .map_err(ingest_error)?;
-    trail
-        .write(tx, token_revoked(&device, had_token))
-        .await
-        .map_err(internal)?;
-    Ok(device)
+    let entry = token_revoked(&device, had_token);
+    Ok((device, entry))
 }
 
 /// The device the mutation is about; `NOT_FOUND` when there is none.

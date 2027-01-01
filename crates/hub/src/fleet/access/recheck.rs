@@ -81,6 +81,9 @@ async fn recheck(
     if account.totp_secret_enc.is_none() {
         return Ok(Recheck::NotEnrolled);
     }
+    if !store::hold_token(&mut tx, token).await? {
+        return Ok(Recheck::SignedOut);
+    }
     let passed_at = store::lock_token_totp(&mut tx, token).await?;
     if passed_at.is_some_and(|at| at <= now && now - at <= RECHECK_WINDOW) {
         return Ok(Recheck::Passed);
@@ -104,8 +107,7 @@ async fn recheck(
     };
     if outcome == Recheck::SignedOut {
         let message = format!(
-            "A sign-in of operator {} was deleted after {WRONG_CODES} wrong TOTP codes for a \
-             reveal.",
+            "A sign-in of operator {} was deleted after {WRONG_CODES} wrong TOTP codes.",
             operator.name
         );
         let event = NewEvent {
@@ -121,9 +123,10 @@ async fn recheck(
     Ok(outcome)
 }
 
-/// Counts a wrong code of the token; the fifth deletes the token.
+/// Counts a wrong code of the token; the fifth deletes the token. A token that is gone stays out.
 async fn wrong(conn: &mut PgConnection, token: Uuid) -> Result<Recheck, Error> {
-    if store::fail_token_totp(&mut *conn, token).await? < WRONG_CODES {
+    let count = store::fail_token_totp(&mut *conn, token).await?;
+    if count.is_some_and(|count| count < WRONG_CODES) {
         return Ok(Recheck::CodeRequired);
     }
     store::delete_token(conn, token).await?;
@@ -210,8 +213,7 @@ pub(crate) async fn fresh_hosting_totp(
                 severity: Severity::Warning,
                 source: Source::Access,
                 device: None,
-                message: "A browser session ended after repeated wrong Hosting approval codes."
-                    .to_owned(),
+                message: "A sign-in ended after repeated wrong Hosting approval codes.".to_owned(),
                 actor: operator.actor.kind(),
             },
         )
@@ -239,6 +241,9 @@ pub(super) async fn claim_step(
     store::pass_token_totp(conn, token, at).await?;
     Ok(true)
 }
+
+mod new_code;
+pub use new_code::{NewCode, ask_new_code};
 
 mod follow_session;
 pub(crate) use follow_session::current as current_follow_session;

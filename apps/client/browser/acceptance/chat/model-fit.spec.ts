@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from '../../test-hub';
+import { installCodeAnswers } from '../../gallery/code-phone/answers';
+import { ANDROID, IPHONE, expectPhoneFrame } from '../../gallery/code-phone/phone-frame';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../gallery/threads/scenario';
 
@@ -93,5 +95,40 @@ for (const [width, height, scale, theme] of [[320, 680, 200, 'dark'], [390, 844,
     await page.setViewportSize({ width, height });
     await expect(message).toHaveText(plainChat.prompt);
     expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+// The narrow touch cases above are desktop Chat. A phone opens Code instead,
+// even with the same desktop bridge and Chat models available in the fixture.
+for (const [device, userAgent] of [['iPhone', IPHONE], ['Android', ANDROID]] as const) {
+  test.describe(device + ' with Chat models available', () => {
+    test.use({ userAgent });
+    for (const [width, height, theme] of [[320, 680, 'dark'], [390, 844, 'light']] as const) {
+      test('keep the phone editor free of desktop controls at ' + String(width) + 'px', async ({ page, context, watch }, info) => {
+        await page.setViewportSize({ width, height });
+        await installDesktopShell(context, { ...EVERY_STATE, plainChat });
+        await installCodeAnswers(context);
+        await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+        await page.goto('/code?thread=attention');
+        const input = page.getByRole('textbox', { name: 'Follow-up', exact: true });
+        const send = page.getByRole('button', { name: 'Send follow-up', exact: true });
+        await expect(input).toBeVisible();
+        await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+        await input.fill(plainChat.prompt);
+        for (const size of [height, 400]) {
+          await page.setViewportSize({ width, height: size });
+          await expect(input).toHaveValue(plainChat.prompt);
+          await expectPhoneFrame(page);
+          await expect(page.getByRole('button', { name: 'Chat mode', exact: true })).toHaveCount(0);
+          await expect(page.getByRole('form', { name: 'Chat composer' })).toHaveCount(0);
+          await page.evaluate(() => document.fonts.ready);
+          await expect(input).toBeVisible();
+          await expect(input).toBeInViewport({ ratio: 1 });
+          await checkTarget(send);
+          await page.screenshot({ path: info.outputPath('phone-' + String(size) + '.png'), animations: 'disabled', scale: 'css' });
+        }
+        expect(watch.pageErrors).toEqual([]);
+      });
+    }
   });
 }

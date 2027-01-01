@@ -9,7 +9,7 @@ use super::gate::{Verdict, waits_for};
 use crate::fleet::{
     bots::{
         Error,
-        model::{Bot, Place, Reason, TriggerKind, TriggerOutcome},
+        model::{Bot, Reason, TriggerKind, TriggerOutcome},
         store::{self, events as stored},
         trail::{self, HUB_CLIENT},
     },
@@ -42,7 +42,7 @@ fn verdict(bot: &Bot, last: Option<stored::LastWake>, now: DateTime<Utc>) -> Opt
             return None;
         }
     }
-    Some(if bot.definition.place == Place::Hub {
+    Some(if bot.on_hub_only() {
         Verdict::Refused(Reason::LeadNeedsComputer)
     } else {
         Verdict::Waits(waits_for(bot))

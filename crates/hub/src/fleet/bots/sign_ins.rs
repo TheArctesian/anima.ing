@@ -1,11 +1,11 @@
 //! The sign-ins of agent programs that the hub keeps for the bots that run on the hub (THR-264, the exception of BOT-020 by R-766; task TH204).
 //!
-//! One for each program: a copy from one node that the person names, or a sign-in that the hub made
-//! itself with the person (`hubAgentSignIn`, IT-3), which has no node and stays when a node goes. The copy is sealed with
-//! the credential key of the hub before it reaches the database (SEC-003), and only the runner of
+//! One for each account ([`super::accounts`], THR-341): a copy from one node that the person names, or a sign-in that the
+//! hub made itself with the person (`hubAgentSignIn`, IT-3), which has no node and stays when a node goes. The value is
+//! sealed with the credential key of the hub before it reaches the database (SEC-003), and only the runner of
 //! the hub opens it ([`super::runner`]). What this module gives out is [`CopiedSignIn`]: the
-//! program, the node and the time, never a byte of the sign-in, its path or its account. Its
-//! audit entries name the program, the node, the cause and the revision only (Section 6.15.1,
+//! account, the program, the node and the time, never a byte of the sign-in, its path or its name at the
+//! vendor. Its audit entries name the program, the node, the cause and the revision only (Section 6.15.1,
 //! LOG-007).
 //!
 //! Each copy has a revision (K12 Section 8.1, task TH218): a new copy and a refresh that the hub
@@ -15,7 +15,8 @@
 //!
 //! The copy comes from a node through the book of requests ([`requests`], K8 Sections 14.3 to
 //! 14.5, TH205), and each node reports the sign-in state of its programs ([`sources`], K8
-//! Section 14.2): a sign-out on the node deletes the copy that came from it.
+//! Section 14.2): a sign-out on the node deletes each copy that came from it. The account stays, with its
+//! label and its bots, and needs a new sign-in (THR-348).
 
 mod audit;
 pub mod requests;
@@ -25,14 +26,24 @@ pub(crate) mod workspace;
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
 
-pub use audit::{copied_entry, made_entry, refreshed_entry, removed_entry};
+pub use audit::{refreshed_entry, removed_entry};
 
-use super::{Error, model::Program, runner::SignIn, store::sign_ins as store};
-use crate::{fleet::credentials::Vault, ids::DeviceId};
+use super::{
+    Error,
+    accounts::{self, Destination, Kind},
+    model::Program,
+    runner::SignIn,
+    store::{accounts as holders, sign_ins as store},
+};
+use crate::{
+    fleet::{credentials::Vault, events::TrailEntry, notifications::AccountEnd},
+    ids::{AgentAccountId, DeviceId},
+};
 
-/// What the hub tells about one copy (K1 `HubAgentSignIn`): no value, no path, no account.
+/// What the hub tells about one sign-in that it holds: no value, no path, no name at the vendor.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CopiedSignIn {
+    pub account: AgentAccountId,
     pub program: Program,
     /// The node from which the hub copied it; `None` when the hub signed in itself (IT-3).
     pub device: Option<DeviceId>,
@@ -41,11 +52,10 @@ pub struct CopiedSignIn {
     pub copy: u64,
 }
 
-/// Why the hub deleted a copy: the person removed it in Code, signed out on the node, deleted the
-/// node (TH198, finding 5) or revoked its daemon token (K8 Section 14.2, TH218).
+/// Why the hub deleted a copy that came from a node: the person signed out there, deleted the node
+/// (TH198, finding 5) or revoked its daemon token (K8 Section 14.2, TH218).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Removal {
-    Person,
     SignedOut,
     DeviceDeleted,
     DeviceRevoked,
@@ -54,7 +64,6 @@ pub enum Removal {
 impl Removal {
     const fn as_str(self) -> &'static str {
         match self {
-            Self::Person => "person",
             Self::SignedOut => "signed_out",
             Self::DeviceDeleted => "device_removed",
             Self::DeviceRevoked => "device_revoked",
@@ -62,67 +71,61 @@ impl Removal {
     }
 }
 
-/// Each copy that the hub holds, by program.
+/// The sign-in of the default account of each program, by program (K1 `hubAgentSignIns`, which knows
+/// one account for each program). An account that holds none is not in it.
 ///
 /// # Errors
 /// `Database` or `Unreadable`.
 pub async fn list(db: &PgPool) -> Result<Vec<CopiedSignIn>, Error> {
-    store::list(db).await
+    store::defaults(db).await
 }
 
-/// Seals the sign-in of `program` that `device` sent and keeps it; it replaces an earlier copy of
-/// that program. This is the hub side of `copyAgentSignInToHub`: the node sends the sign-in
-/// through [`requests`] (K8 Section 14.5, TH205).
+/// Seals `sign_in` and keeps it as the value of the account `to`, in place of an earlier one. It came
+/// from `device` (`copyAgentSignInToHub`, K8 Section 14.5), or the hub made it itself. Returns it with
+/// its audit entry; write that in the same transaction.
 ///
 /// # Errors
-/// `Sealing` when the OS random source fails, or `Database`.
+/// `NoAccount` when the account was removed since `to` was found, `Invalid` when its label was taken,
+/// `Sealing` when the OS random source fails, `Database` or `Unreadable`.
 pub async fn keep(
     conn: &mut PgConnection,
     (vault, sign_in): (&Vault, &SignIn),
-    (program, device): (Program, Option<DeviceId>),
+    (to, device): (&Destination, Option<DeviceId>),
     now: DateTime<Utc>,
-) -> Result<CopiedSignIn, Error> {
-    let sealed = sign_in
-        .seal(vault, (program, device))
-        .map_err(Error::Sealing)?;
-    let copy = store::keep(conn, (program, device), &sealed, now).await?;
-    Ok(CopiedSignIn {
-        program,
+) -> Result<(CopiedSignIn, TrailEntry), Error> {
+    let kind = Kind::of_sign_in(device);
+    let (copy, entry) = accounts::keep(conn, (vault, sign_in), (to, (kind, device)), now).await?;
+    let kept = CopiedSignIn {
+        account: to.id,
+        program: to.program,
         device,
         copied_at: now,
         copy,
-    })
-}
-
-/// Deletes the copy of `program`. With [`Removal::SignedOut`] from `device`, only a copy that came
-/// from that node goes: a sign-out on a different node keeps it. Returns the deleted copy; `None`
-/// when the hub held none. Each bot on the hub with that program is then Broken (THR-264).
-///
-/// # Errors
-/// `Database` or `Unreadable`.
-pub async fn remove(
-    conn: &mut PgConnection,
-    program: Program,
-    cause: (Removal, Option<DeviceId>),
-) -> Result<Option<CopiedSignIn>, Error> {
-    let only_from = match cause {
-        (Removal::Person, _) => None,
-        (Removal::SignedOut | Removal::DeviceDeleted | Removal::DeviceRevoked, device) => device,
     };
-    store::remove(conn, program, only_from).await
+    Ok((kept, entry))
 }
 
-/// Deletes each copy that came from `device`, in the transaction that deletes the device or
-/// revokes its daemon token, so no copy outlives its node or the trust in it (TH198, finding 5;
-/// K8 Section 14.2). Each bot on the hub with that program is then Broken.
+/// Deletes each copy that came from `device`, of `program` only when it is set: a sign-out on the
+/// node (THR-264), or, in the transaction that deletes the device or revokes its daemon token, the
+/// end of the trust in it (TH198, finding 5; K8 Section 14.2). Each account stays and needs a new
+/// sign-in, so each bot on the hub that uses it is Broken until then; an account that worked before
+/// queues its one notification (THR-346).
 ///
 /// # Errors
-/// `Database` or `Unreadable`.
+/// `Database`, `Unreadable` or `Notice`.
 pub async fn remove_from_device(
     conn: &mut PgConnection,
-    device: DeviceId,
+    (device, program): (DeviceId, Option<Program>),
+    now: DateTime<Utc>,
 ) -> Result<Vec<CopiedSignIn>, Error> {
-    store::remove_from_device(conn, device).await
+    let mut copies = Vec::new();
+    for (copy, started) in store::forget_device(&mut *conn, (device, program)).await? {
+        if started {
+            accounts::tell(&mut *conn, (copy.account, AccountEnd::ComputerGone), now).await?;
+        }
+        copies.push(copy);
+    }
+    Ok(copies)
 }
 
 /// What became of a refresh (K12 Section 8.2).
@@ -136,20 +139,23 @@ pub enum Refreshed {
     Refused,
 }
 
-/// Replaces the copy of `program` with the refreshed `sign_in` of a run that holds revision
-/// `copy`, when that revision is still the current one; the first refresh of a revision
-/// wins (OD-THR156). The row is locked, so two refreshes of one revision cannot both pass. The
-/// sign-in is sealed with the context of the node that the copy came from. Run it in the
-/// transaction that writes [`refreshed_entry`].
+/// Replaces the value of `account` with the refreshed `sign_in` of a run of `program` that holds
+/// revision `copy`, when that revision is still the current one; the first refresh of a revision
+/// wins (OD-THR156). The value is locked, so two refreshes of one revision cannot both pass. An API key
+/// has no refresh. Run it in the transaction that writes [`refreshed_entry`].
 ///
 /// # Errors
 /// `Sealing` when the OS random source fails, `Database` or `Unreadable`.
 pub async fn refresh(
     conn: &mut PgConnection,
     (vault, sign_in): (&Vault, &SignIn),
-    (program, copy): (Program, u64),
+    (account, program, copy): (AgentAccountId, Program, u64),
 ) -> Result<Refreshed, Error> {
-    let Some((device, current)) = store::current(conn, program).await? else {
+    let Some(current) = store::current(&mut *conn, account).await? else {
+        return Ok(Refreshed::Refused);
+    };
+    let holder = holders::get(&mut *conn, account).await?;
+    let Some(holder) = holder.filter(|of| of.program == program && of.kind != Kind::ApiKey) else {
         return Ok(Refreshed::Refused);
     };
     if current > copy {
@@ -159,10 +165,11 @@ pub async fn refresh(
         return Ok(Refreshed::Refused);
     }
     let sealed = sign_in
-        .seal(vault, (program, device))
+        .seal(vault, (account, program, holder.kind))
         .map_err(Error::Sealing)?;
+    let device = holder.device;
     Ok(
-        match store::refresh(conn, (program, copy), &sealed).await? {
+        match store::refresh(conn, (account, copy), &sealed).await? {
             Some(next) => Refreshed::Kept { device, copy: next },
             None => Refreshed::Stale,
         },

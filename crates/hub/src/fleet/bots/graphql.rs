@@ -1,8 +1,9 @@
 //! The K1 roots of bots of Code that TH189 serves (contracts/schema.graphql; THR-261 to THR-285,
 //! R-768). Each mutation writes its change and its audit entry in one transaction.
-//! `runBot` is [`by_hand`] (TH193), and `botRuns` is [`runs`] (TH234). The roots of the sign-ins of the hub are
+//! `runBot` is [`by_hand`] (TH193), and `botRuns` is [`runs`] (TH234). The accounts of the hub are [`accounts`] (TH255). The roots of the sign-ins of the hub are
 //! [`sign_ins`] (TH204), and the sign-in that the hub makes itself is [`hub_sign_in`] (IT-3). `botImportPreview` and `botExport` are [`import`] (TH222).
 
+pub mod accounts;
 pub mod by_hand;
 mod error;
 pub mod hub_sign_in;
@@ -50,9 +51,23 @@ fn bot_id(id: &ID) -> Result<BotId> {
 
 /// Checks the input and what it names (THR-263, THR-264, OD-THR143). On a one-click hub the place
 /// "the hub" becomes the node of the same computer (R-782).
-async fn checked(ctx: &Context<'_>, input: BotInput) -> Result<Definition> {
+async fn checked(
+    ctx: &Context<'_>,
+    input: BotInput,
+    keeps_account_of: Option<BotId>,
+) -> Result<Definition> {
     let definition = definition::check(input.into()).map_err(|refusals| refused(&refusals))?;
-    let definition = this_computer::placed(ctx, definition).await?;
+    let mut definition = this_computer::placed(ctx, definition).await?;
+    if let Some(bot) = keeps_account_of {
+        // Not verified: a bot whose account was removed takes the change and stays Broken.
+        definition.account = super::accounts::kept(pool(ctx)?, bot, &definition)
+            .await
+            .map_err(to_graphql)?;
+    } else {
+        super::accounts::verify(pool(ctx)?, &definition)
+            .await
+            .map_err(to_graphql)?;
+    }
     super::verify(pool(ctx)?, &definition)
         .await
         .map_err(to_graphql)?;
@@ -96,6 +111,7 @@ fn cursor(encoded: &str) -> Result<(DateTime<Utc>, Uuid)> {
 #[derive(async_graphql::MergedObject, Default)]
 pub struct Queries(
     Query,
+    accounts::Query,
     import::Query,
     runner::Query,
     runs::Query,
@@ -165,7 +181,7 @@ impl Mutation {
     /// Makes a bot (THR-261 to THR-263). Write.
     #[graphql(guard = "Authenticated")]
     async fn make_bot(&self, ctx: &Context<'_>, input: BotInput) -> Result<Bot> {
-        let definition = checked(ctx, input).await?;
+        let definition = checked(ctx, input, None).await?;
         let trail = Trail::from_context(ctx)?;
         let mut tx = begin(ctx).await?;
         let bot = super::make(&mut tx, &definition, trail.now)
@@ -193,7 +209,8 @@ impl Mutation {
         input: BotInput,
     ) -> Result<Bot> {
         let id = bot_id(&id)?;
-        let definition = checked(ctx, input).await?;
+        let left_out = input.account.is_undefined();
+        let definition = checked(ctx, input, left_out.then_some(id)).await?;
         let trail = Trail::from_context(ctx)?;
         let mut tx = begin(ctx).await?;
         let (before, after) = super::change(&mut tx, (id, revision), &definition, trail.now)

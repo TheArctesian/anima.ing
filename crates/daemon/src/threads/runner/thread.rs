@@ -74,7 +74,7 @@ pub struct Open {
 enum Driver {
     Claude(ClaudeDecoder),
     Codex(Box<Codex>),
-    Grok(Box<super::grok::Grok>),
+    Acp(Box<super::acp::Acp>),
 }
 
 /// One thread.
@@ -125,10 +125,10 @@ impl Thread {
         row.effort = row.effort.or(effort);
         let driver = match codex {
             Some(codex) => Driver::Codex(Box::new(codex)),
-            None if row.program == Program::Grok => {
-                Driver::Grok(Box::new(super::grok::Grok::new(&row)))
-            }
-            None => Driver::Claude(ClaudeDecoder::new()),
+            None => match row.program.acp() {
+                Some(agent) => Driver::Acp(Box::new(super::acp::Acp::new(agent, &row))),
+                None => Driver::Claude(ClaudeDecoder::new()),
+            },
         };
         let claude_queue_replay = matches!(driver, Driver::Claude(_));
         Self {
@@ -164,7 +164,7 @@ impl Thread {
 
     fn decode(&mut self, line: &[u8]) -> Vec<DriveEvent> {
         match &mut self.driver {
-            Driver::Grok(grok) => grok.read(line),
+            Driver::Acp(acp) => acp.read(line),
             Driver::Claude(decoder) => decoder.read(line),
             Driver::Codex(codex) => codex.decoder.read(line),
         }
@@ -182,7 +182,7 @@ impl Thread {
         self.row.title = first_line(&prompt.text, agent_threads::TITLE_LENGTH);
         let mut steps = Self::sent(&Shown::of(prompt));
         match &mut self.driver {
-            Driver::Grok(grok) => steps.push(Step::Write(grok.begin(prompt))),
+            Driver::Acp(acp) => steps.push(Step::Write(acp.begin(prompt))),
             Driver::Claude(_) => {
                 // Its answer names the models of the program (TH104).
                 steps.push(Step::Write(ClaudeInput::initialize("anima-initialize")));
@@ -206,10 +206,14 @@ impl Thread {
         if self.row.state == RunState::Stopped || !self.held || self.waiting_for_side_chat() {
             return Err(Refusal::NotRunning);
         }
-        if matches!(&self.driver, Driver::Grok(grok) if !grok.saved.ready || grok.saved.turn.is_some() || !self.asked.claude.is_empty())
+        if let Driver::Acp(acp) = &self.driver
+            && (acp.busy() || !self.asked.claude.is_empty())
         {
             return Err(Refusal::CannotChange {
-                said: "Grok is working. Queue this prompt or stop the current turn first.".into(),
+                said: format!(
+                    "{} is working. Queue this prompt or stop the current turn first.",
+                    acp.name()
+                ),
             });
         }
         self.prompted(person);
@@ -221,9 +225,9 @@ impl Thread {
             self.pending = self.pending.saturating_add(1);
         }
         Ok(match &mut self.driver {
-            Driver::Grok(grok) => {
+            Driver::Acp(acp) => {
                 self.program = Some(ProgramState::Working);
-                grok.prompt(prompt)
+                acp.prompt(prompt)
             }
             Driver::Claude(_) => vec![ClaudeInput::prompt_with(prompt)],
             Driver::Codex(codex) => codex.prompt(prompt),
@@ -269,11 +273,11 @@ impl Thread {
     /// Codex there is nothing to stop.
     fn turn_stop(&mut self) -> Vec<Step> {
         match &mut self.driver {
-            Driver::Grok(grok) => {
-                if !grok.saved.ready {
+            Driver::Acp(acp) => {
+                if !acp.saved.ready {
                     return vec![Step::EndProgram];
                 }
-                let mut steps: Vec<Step> = grok.cancel().into_iter().map(Step::Write).collect();
+                let mut steps: Vec<Step> = acp.cancel().into_iter().map(Step::Write).collect();
                 steps.push(Step::EndChildren);
                 steps
             }

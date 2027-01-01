@@ -49,6 +49,9 @@ pub(in crate::fleet) struct HubStart {
     /// No person is present: an API key or a declared AI agent.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub unattended: bool,
+    /// The account of the hub that the run uses; `None` for the default of the program (THR-342).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent_account: Option<Uuid>,
     /// Part of retry identity: two repositories can belong to the same project.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saved_repository: Option<String>,

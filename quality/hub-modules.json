@@ -259,6 +259,10 @@
       "notifications"
     ],
     "domains": [
+      "access",
+      "cloud_servers",
+      "credentials",
+      "events",
       "routes"
     ],
     "os_updates": [

@@ -155,6 +155,7 @@ fn reason(reason: &Reason) -> &str {
         Reason::LIMIT_DISK => "it used too much disk",
         Reason::BUFFER_FULL => "its output was not taken in time",
         Reason::SIGN_IN_REMOVED => "the sign-in was removed",
+        Reason::SIGN_IN_REFUSED => "the vendor refused the account",
         Reason::TURN_FAILED => "the last turn failed",
         Reason::START_FAILED => "the program did not start",
         Reason::PROGRAM_FAILED => "the program ended with an error",

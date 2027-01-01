@@ -190,10 +190,9 @@ export interface Refused {
 
 /** Why a file of this class cannot be attached, or null. T3 checks the size of a file here and of an image after it compresses it; we do not compress, so both are checked here. */
 function refusal(file: FileFacts, sort: { readonly kind: AttachmentKind; readonly mime: string }, limits: Limits): string | null {
-  if (sort.kind === 'image' && file.size <= 0) return REFUSAL.empty(file.name);
+  if (file.size <= 0) return REFUSAL.empty(file.name);
   if (sentAsImage(sort.mime)) return file.size > limits.imageBytes ? REFUSAL.imageTooLarge(file.name) : null;
   // An image that the runner takes as a file has the limit of a file.
-  if (file.size <= 0) return REFUSAL.empty(file.name);
   return file.size > limits.fileBytes ? REFUSAL.tooLarge(file.name, limits.fileBytes) : null;
 }
 
@@ -283,7 +282,8 @@ export function foldedWords(name: string, bytes: number, mac: boolean): { title:
 }
 
 /**
- * 03 "Paste decision": fold a long text into a text file, refuse, or let the editor paste. The length is counted in characters and in UTF-8 bytes, as T3 does (`pastedTextDisposition`).
+ * 03 "Paste decision": fold a long text into a text file, refuse, or let the editor paste. The length is
+ * counted in characters and in UTF-8 bytes, as T3 does (`pastedTextDisposition`).
  */
 export function pasteDecision(text: string, draft: DraftFacts, limits: Limits = LIMITS): PasteDecision {
   if (text.length === 0) return TO_EDITOR;

@@ -64,10 +64,14 @@ async fn rows_holding(pool: &PgPool, needle: &str) -> Vec<String> {
 }
 
 async fn copy_row(pool: &PgPool) -> Option<(String, i64)> {
-    sqlx::query_as("SELECT device_id::text, copy FROM bots.hub_sign_ins WHERE program = 'codex'")
-        .fetch_optional(pool)
-        .await
-        .unwrap()
+    sqlx::query_as(
+        "SELECT account.device_id::text, value.copy FROM bots.agent_accounts AS account \
+         JOIN bots.agent_account_values AS value ON value.account_id = account.id \
+         WHERE account.program = 'codex'",
+    )
+    .fetch_optional(pool)
+    .await
+    .unwrap()
 }
 
 #[sqlx::test(
@@ -126,12 +130,12 @@ async fn th205_a_copy_passes_through_sealed_and_no_table_or_log_line_holds_it(po
         );
     }
     let action: String = sqlx::query_scalar(
-        "SELECT change->>'action' FROM events.audit_log WHERE change->>'action' LIKE 'agent.sign_in.%'",
+        "SELECT change->>'action' FROM events.audit_log WHERE change->>'action' LIKE 'agent.%'",
     )
     .fetch_one(&pool)
     .await
     .unwrap();
-    assert_eq!(action, "agent.sign_in.copy");
+    assert_eq!(action, "agent.account.add");
     let logged = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
     assert!(
         logged.contains("/daemon/v1/sign-ins/copy"),

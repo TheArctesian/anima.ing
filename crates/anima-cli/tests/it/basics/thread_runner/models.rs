@@ -18,6 +18,7 @@ fn provider(program: Program, state: ListState) -> ProgramState {
         state,
         since: None,
         reason: Some(RAW.to_owned()),
+        can: None,
     }
 }
 
@@ -92,6 +93,22 @@ async fn th104_models_keeps_the_legacy_fallback_without_provider_statuses() {
         assert_eq!(output.stdout, "");
         assert_eq!(output.stderr, GENERIC);
     }
+}
+
+#[tokio::test]
+async fn thr_214_models_says_what_each_program_can_do_and_never_calls_it_proved() {
+    let outcome = Outcome::Models {
+        models: vec![],
+        programs: vec![ProgramState {
+            can: Some(Program::Grok.capabilities()),
+            ..provider(Program::Grok, ListState::Missing)
+        }],
+    };
+    let human = run_models(&["code", "models", "--no-input"], outcome).await;
+    assert_eq!(
+        human.stderr,
+        "Grok: Program executable not found.\nGrok: modes Ask, Full access; approvals (not measured), plan steps (not measured), images (not measured), models (seen at 1.0.92).\n"
+    );
 }
 
 async fn run_models(args: &[&str], answer: Outcome) -> kit::Outcome {

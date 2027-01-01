@@ -3,6 +3,8 @@
 //! a sign-in, and the dial.
 
 #[cfg(target_os = "linux")]
+mod account_health;
+#[cfg(target_os = "linux")]
 mod channel;
 #[cfg(target_os = "linux")]
 mod dial;

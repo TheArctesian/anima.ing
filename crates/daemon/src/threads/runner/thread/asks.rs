@@ -3,7 +3,7 @@
 //! the end of the process. Pure.
 
 use agent_threads::control::{Change, Refusal, RunState};
-use agent_threads::drive::{Answer, ClaudeInput, CodexInput, Request};
+use agent_threads::drive::{Answer, ClaudeInput, CodexInput, Protocol, Request};
 use uuid::Uuid;
 
 use super::{Open, Step, Thread, closed};
@@ -52,12 +52,10 @@ impl Thread {
             .get_mut(&id)
             .filter(|open| !open.answering)
             .ok_or(Refusal::RequestGone)?;
-        let line = match program {
-            agent_threads::drive::Program::ClaudeCode => ClaudeInput::answer(&open.request, answer),
-            agent_threads::drive::Program::Codex => CodexInput::answer(&open.request, answer),
-            agent_threads::drive::Program::Grok => {
-                agent_threads::drive::grok::answer(&open.request, answer)
-            }
+        let line = match program.protocol() {
+            Protocol::StreamJson => ClaudeInput::answer(&open.request, answer),
+            Protocol::AppServer => CodexInput::answer(&open.request, answer),
+            Protocol::Acp(agent) => agent.answer(&open.request, answer),
         }
         .map_err(|_| Refusal::AnswerDoesNotFit)?;
         open.answering = true;

@@ -101,6 +101,8 @@ reasons! {
     BufferFull = "buffer_full" => Failed,
     /// The copy of its sign-in left the hub during the run (K12 Section 8.3).
     SignInRemoved = "sign_in_removed" => Failed,
+    /// The vendor refused the account of the run (THR-345).
+    SignInRefused = "sign_in_refused" => Failed,
     /// The last turn on the node failed.
     TurnFailed = "turn_failed" => Failed,
     /// The node took the start, and its program did not start.

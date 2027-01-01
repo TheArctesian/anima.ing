@@ -35,6 +35,10 @@ fn is_key_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')
 }
 
+/// This shows that a vendor masked the middle of a key itself, as in `sk-proj-****abcd`. What is left of
+/// such a key is masked too, at any length.
+const MASKED: &[u8] = b"***";
+
 /// A key needs a digit or a capital after its prefix, so `sk-learn-is-a-fine-library` stays.
 pub(super) fn mask_provider_keys(text: &str) -> String {
     let mut masked = String::with_capacity(text.len());
@@ -61,6 +65,13 @@ fn key_len(text: &str, index: usize) -> Option<usize> {
     let rest = &text[index..];
     PREFIXES.iter().find_map(|(prefix, fewest)| {
         let body = rest.strip_prefix(prefix)?.as_bytes();
+        let shown = body
+            .iter()
+            .take_while(|byte| is_key_byte(**byte) || **byte == b'*')
+            .count();
+        if body[..shown].windows(MASKED.len()).any(|run| run == MASKED) {
+            return Some(prefix.len() + shown);
+        }
         let len = body.iter().take_while(|byte| is_key_byte(**byte)).count();
         let shaped = body[..len]
             .iter()

@@ -418,6 +418,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-551 | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) | A hub and daemons of this work, HT-549 done, and two computers | Open |
 | HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
+| HT-558 | A real refusal and a real test of an account of the hub (TH256) | A hub with a runner, an account of Claude Code or Codex that you can end at the vendor, and one notification channel | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -8566,12 +8567,15 @@ use synthetic frames. Local checks on Linux (2026-11-23, agent, c07e8fe11): the 
 app lists Grok models, a prompt and follow-up show replies, and navigation away from Code
 and back keeps the thread current. An isolated runner continued after a daemon restart.
 These checks do not close the operator check or prove macOS behavior.
+Since 2026-12-31 Grok runs on the shared driver of the agent programs that speak ACP. That driver was tested with
+recorded lines only, not with a real account.
 
 1. Open Code on a machine signed in with `grok`. Select Grok: its installed model list and
    reasoning levels appear, without Max or Ultra unless Grok reports them.
 2. Start a harmless prompt in a disposable folder in Ask. The reply streams and remains after
    the turn ends. Request a file change: any approval Grok asks for is shown with its input;
    Deny does not run it, and Allow grants only that request.
+   Then request that it deletes one file: the request says that it wants to delete, and which file.
 3. Queue a second prompt during a turn: it goes only after the first turn succeeds. Stop a
    running turn: no queued prompt goes automatically after the interruption.
 4. Between turns, change the model or effort: the row changes only after Grok accepts it.
@@ -15646,6 +15650,58 @@ card.
 
 Result: Open.
 
+## HT-557 — A real Cloudflare account shows its domains and takes one approved record (H354, H357)
+
+Status: Open. Related: tasks H354 and H357 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-076, R-1006).
+
+Built on the branch `feat/int-domains`: `crates/hub/src/work/domains/dns/`, `anima domain list`, `records`, `account` and `change`, and
+the tools `anima_dns_*`. No page of the client shows it yet (H355). The tests used a program that plays Cloudflare. They did not
+prove: the link that fills in the permissions of the token, the answers of the real Cloudflare, or a record on live DNS.
+
+Use a hub and an `anima` command of this change, signed in with `anima login`, and a domain at Cloudflare where one more record does no harm.
+
+1. In a terminal, run `anima domain account connect`. Expected: it prints a link to Cloudflare and asks for a token.
+2. Open the link and sign in. Expected: the page "Create Custom Token" has the name Anima and permissions to edit, for all accounts and all
+   zones. Continue, create the token, copy it, and paste it at the question. Expected: the terminal does not show the token, and
+   prints "Connected" with the name of your Cloudflare account.
+3. Run `anima domain list`. Expected: each domain of the account, also one that you never used with Anima.
+4. Run `anima domain records YOURDOMAIN`. Expected: the same records as at Cloudflare, with "no" under "MADE BY ANIMA".
+5. Run `anima domain change create YOURDOMAIN txt anima-test.YOURDOMAIN hello`. Expected: a change with the state WAITING. At
+   Cloudflare there is no new record.
+6. Run the command `anima domain change approve ID` that step 5 printed, answer `y`, and give the code of your authenticator app.
+   Expected: the state DONE. At Cloudflare there is
+   one new record `anima-test` with a comment that starts with "Anima.ing", and no other change.
+7. Run `anima domain records YOURDOMAIN`, copy the ID of that record, then run `anima domain change remove YOURDOMAIN ID` and approve
+   it as in step 6. Expected: the record is gone at Cloudflare.
+8. Delete the token at Cloudflare, then run `anima domain list`. Expected: it says that Cloudflare refused the token, and
+   `anima domain account list` shows the same under "FAULT".
+9. Run `anima domain account disconnect NAME`. Expected: the account is gone from the list, and your records at Cloudflare are the same.
+
+## HT-558 — A real refusal and a real test of an account of the hub (TH256)
+
+Status: Open. Related: TH256 of [agent-threads.md](proposals/agent-threads.md), THR-345 to THR-347 and Section 7.7 of
+[contracts/hub-runner.md](../contracts/hub-runner.md).
+
+Built on the branch `int-agents-accounts`: the runner tells the hub that the vendor refused a sign-in, the account then
+says "needs a new sign-in", one notification goes out, and a test shows if an account works. The tests used the reply of Claude Code
+2.1.311 with no sign-in, and lines of Codex made from its schema. They did not prove: a real sign-in that the vendor ended, the exact
+words of Codex for it, and a test that a real vendor answers.
+
+Use a hub with a runner, one account of Claude Code or Codex that you can end at the vendor, and one notification channel that is
+on by default. A test uses a little of the account.
+
+1. Run `anima code account test "Account 1"`. Expected: within 90 seconds the state is WORKING, with no thread in Code.
+2. At the page of the vendor, end the sessions of that account. Then run a bot that uses it with "Run now".
+   Expected: the run fails with "the vendor refused the account".
+3. Run `anima code account list`. Expected: NEEDS_SIGN_IN (REFUSED), and the name of the bot in the row.
+4. Look at the notification channel. Expected: one message, "Claude Code needs a new sign-in" or "Codex needs a new sign-in",
+   with the label and the bot. Run the bot again: no second message, and the bot waits.
+5. Sign in again to the same account in the Anima app. Expected: the state is NOT_USED, and the bot that waits starts by itself.
+6. Do steps 1 to 5 with the other program.
+7. An API key (TH257, branch `int-agents-keys`; it costs a little money). Make a key at the vendor with a small spending limit. Run
+   `anima code account add-key claude_code --label Key` (`codex` for Codex) and paste the key at the hidden prompt. Then run
+   `anima code account test Key`. Expected: the key does not show, and the state becomes WORKING. Delete the key at the vendor and
+   run the test again. Expected: NEEDS_SIGN_IN (REFUSED), and the message says "needs a new key".
 ## HT-553 — One click connects Claude Code, Codex and GitHub
 
 Status: Open. Task IT-9 of [extensions-plan.md](plans/extensions-plan.md) (ITG-001, ITG-009, ITG-012).
