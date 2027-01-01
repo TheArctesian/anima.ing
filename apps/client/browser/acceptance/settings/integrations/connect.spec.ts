@@ -162,9 +162,20 @@ test('IT-9: GitHub takes one click to its page', async ({ page, context }) => {
   await expect(page.getByRole('dialog', { name: 'Connect GitHub' }).getByRole('button', { name: 'Continue in browser' })).toBeVisible();
   expect((await seen(page)).clicks).toBe(1);
   await picture(page, 'connect-github');
+  const dialog = page.getByRole('dialog', { name: 'Connect GitHub' });
+  const help = dialog.getByRole('button', { name: 'About creating a GitHub App' });
+  await page.keyboard.press('Tab');
+  await help.focus();
+  await expect(help).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible({ timeout: 1500 });
+  await expect(help).toBeFocused({ timeout: 1500 });
+  await expect(help).toHaveAttribute('aria-expanded', 'false');
   const reads = held.attemptReads;
   await page.waitForTimeout(500);
   expect(held.attemptReads - reads, 'an open connection is not read again and again').toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });
 
 test('IT-9: Make a bot opens the form of a new bot', async ({ page, context, hub }) => {
