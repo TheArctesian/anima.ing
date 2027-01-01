@@ -272,6 +272,10 @@
       "events",
       "ssh"
     ],
+    "model_gateway": [
+      "credentials",
+      "events"
+    ],
     "machine_checks": [
       "devices"
     ]

@@ -6,6 +6,11 @@ use reqwest::Url;
 const MAX_BASE: usize = 300;
 const MAX_LABEL: usize = 63;
 
+const OPENAI_COMPATIBLE: &str = "openai_compatible";
+const ANTHROPIC: &str = "anthropic";
+const BEDROCK: &str = "bedrock";
+const FOUNDRY: &str = "foundry";
+
 /// The form of a request. The gateway never changes one form to a different one (MGW-021).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Form {
@@ -24,7 +29,7 @@ impl Form {
     }
 }
 
-/// The start of the path of a model in the forms of OpenAI. Bedrock serves each model under only
+/// The start of the path of a model in the forms of `OpenAI`. Bedrock serves each model under only
 /// one of the two and refuses the other; the other upstreams have one path.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BedrockPath {
@@ -58,6 +63,8 @@ pub enum Refusal {
     Region,
     #[error("the resource is not the name of a Foundry resource")]
     Resource,
+    #[error("the kind of the upstream is not known")]
+    Kind,
 }
 
 /// One place that answers requests for cloud models, as the operator gave it.
@@ -120,6 +127,31 @@ impl Upstream {
             return Err(Refusal::Resource);
         }
         Ok(Self::Foundry { resource })
+    }
+
+    /// The kind and the place, as they are stored: a base address, a region or a resource.
+    #[must_use]
+    pub fn stored(&self) -> (&'static str, &str) {
+        match self {
+            Self::OpenAiCompatible { base } => (OPENAI_COMPATIBLE, base.as_str()),
+            Self::Anthropic => (ANTHROPIC, ""),
+            Self::Bedrock { region } => (BEDROCK, region),
+            Self::Foundry { resource } => (FOUNDRY, resource),
+        }
+    }
+
+    /// Checks a stored place again, so a changed row cannot send the key to a different host.
+    ///
+    /// # Errors
+    /// The refusal of the place, or [`Refusal::Kind`].
+    pub fn from_stored(kind: &str, place: &str) -> Result<Self, Refusal> {
+        match kind {
+            OPENAI_COMPATIBLE => Self::openai_compatible(place),
+            ANTHROPIC => Ok(Self::Anthropic),
+            BEDROCK => Self::bedrock(place),
+            FOUNDRY => Self::foundry(place),
+            _ => Err(Refusal::Kind),
+        }
     }
 
     /// The address for a request of `form`, or `None` when the upstream does not take it.

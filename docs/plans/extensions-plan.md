@@ -1276,7 +1276,7 @@ Version 2 of MGW-001 to MGW-018 (R-NEW-modelgateway). It writes the text that R-
 
 | Task | Work | Requirements | Waits for | State |
 | --- | --- | --- | --- | --- |
-| MG-T1 | The upstreams on the hub: the table, the sealed key, the hosts of each kind, the hub API | MGW-018 to MGW-020, MGW-022 | Nothing | Not started |
+| MG-T1 | The upstreams on the hub: the table, the sealed key, the hosts of each kind, the hub API | MGW-018 to MGW-020, MGW-022 | Nothing | In progress (branch `compute/model-gateway`). Built: the hosts and the forms of each kind, the sealed key, the table, connect and disconnect with their audit entries. Not built: the models of an upstream, the check of the address at the connection (MGW-020) and the hub API |
 | MG-T2 | The routes of the hub: the key, the stream, the stop and the record of use | MGW-001 to MGW-003, MGW-005, MGW-006, MGW-012, MGW-021 | MG-T1; a separate security review before the merge | Not started |
 | MG-T3 | The model address: the cloud models in the list, the cloud path, Messages and Responses | MGW-007, MGW-021; RTR-010 to RTR-016 | MG-T2 | Not started |
 | MG-T4 | `anima gateway` and its MCP tools, and the setup of programs | MGW-015, MGW-016 | MG-T1, MG-T3 | Not started |

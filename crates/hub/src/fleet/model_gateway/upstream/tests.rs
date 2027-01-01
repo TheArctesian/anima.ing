@@ -103,3 +103,21 @@ fn bedrock_serves_a_model_under_the_path_of_that_model() {
     assert_eq!(bedrock.key_header(Form::Messages), KeyHeader::XApiKey);
     assert_eq!(bedrock.key_header(Form::Responses), KeyHeader::Bearer);
 }
+
+#[test]
+fn a_stored_upstream_is_checked_again_when_it_is_read() {
+    for upstream in [
+        Upstream::openai_compatible("https://api.deepinfra.com/v1/openai").unwrap(),
+        Upstream::Anthropic,
+        Upstream::bedrock("us-west-2").unwrap(),
+        Upstream::foundry("my-team").unwrap(),
+    ] {
+        let (kind, place) = upstream.stored();
+        assert_eq!(Upstream::from_stored(kind, place), Ok(upstream.clone()));
+    }
+    assert_eq!(
+        Upstream::from_stored("bedrock", "us-east-1.evil.example"),
+        Err(Refusal::Region)
+    );
+    assert_eq!(Upstream::from_stored("other", ""), Err(Refusal::Kind));
+}
