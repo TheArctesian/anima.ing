@@ -139,6 +139,8 @@ export const REFUSED_ROOTS: readonly string[] = [
   "replyHubAgentSignIn",
   // The copy of a sign-in from a node and the nodes that can give one: a person only (R-770).
   "copyAgentSignInToHub",
+  // A key of a vendor for the runs of the hub: a person only (THR-344).
+  "addHubAgentAccountKey",
   "agentSignInSources",
   // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
   "agentSessionContent",
@@ -187,6 +189,10 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "cloudFoundServers",
   "createCloudServer",
   "deleteCloudServer",
+  "cloudServersPlan",
+  "cloudServersOrder",
+  "createCloudServers",
+  "retryCloudServers",
   "dnsAccounts",
   "dnsDomains",
   "dnsRecords",
@@ -199,7 +205,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
 export const SUBSCRIPTION_ROOTS: readonly string[] = ["hubAgentSignIn"];
 
 export const QUERY_ROOTS: readonly string[] = [
-  "cloudAccounts", "cloudAccountOptions", "cloudServers", "cloudFoundServers",
+  "cloudAccounts", "cloudAccountOptions", "cloudServers", "cloudFoundServers", "cloudServersPlan", "cloudServersOrder",
   "dnsAccounts", "dnsDomains", "dnsRecords", "dnsChanges", "dnsChange",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
   "libraryImportLinks", "libraryBooks", "libraryNotes",

@@ -3,9 +3,9 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import Input from '$lib/forms/input/Input.svelte';
-  import Select from '$lib/forms/input/Select.svelte';
   import type { HubError } from '$lib/hub/hub';
   import type { Account, CloudApi, FoundServer, Install } from '../api';
+  import AccountChoice from '../order/AccountChoice.svelte';
   import InstallCommand from './InstallCommand.svelte';
   import { nameProblem, powerOf } from '../offer';
 
@@ -74,21 +74,13 @@
     </Field>
     {#if problem !== null}<p role="alert">{problem.message}</p>{/if}
     <div class="actions">
-      <FormButton aria-disabled={busy} onclick={() => { if (!busy) choose(null); }}>Back</FormButton>
-      <FormButton type="submit" tone="primary" {busy}>Import server</FormButton>
+      <FormButton icon="carbon:arrow-left" label="Back" aria-disabled={busy} onclick={() => { if (!busy) choose(null); }} />
+      <FormButton icon="carbon:download" type="submit" tone="primary" {busy}>Import server</FormButton>
     </div>
   </form>
 {:else}
   <div class="found">
-    {#if accounts.length > 1}
-      <Field label="Account">
-        {#snippet children(link)}
-          <Select {...link} bind:value={account}>
-            {#each accounts as one (one.id)}<option value={one.id}>{one.label}</option>{/each}
-          </Select>
-        {/snippet}
-      </Field>
-    {/if}
+    <AccountChoice {accounts} chosen={account} onchoose={(id) => { account = id; }} />
     {#if problem !== null}
       <p role="alert">{problem.message}</p>
     {:else if found === null}
@@ -104,14 +96,14 @@
               <p>{server.type}, {server.location}, {powerOf(server)}</p>
               {#if server.device != null}<p>In Devices as {server.device.name}</p>{/if}
             </div>
-            <FormButton size="sm" aria-label="Import {server.name}" onclick={() => { choose(server); }}>Import</FormButton>
+            <FormButton icon="carbon:download" size="sm" aria-label="Import {server.name}" onclick={() => { choose(server); }}>Import</FormButton>
           </li>
         {/each}
       </ul>
     {/if}
     <div class="actions">
-      <FormButton onclick={oncancel}>Back</FormButton>
-      {#if problem !== null}<FormButton onclick={() => void load(account)}>Try again</FormButton>{/if}
+      <FormButton icon="carbon:arrow-left" label="Back" onclick={oncancel} />
+      {#if problem !== null}<FormButton icon="carbon:renew" onclick={() => void load(account)}>Try again</FormButton>{/if}
     </div>
   </div>
 {/if}

@@ -3,6 +3,7 @@
 mod ends;
 mod imports;
 mod limits;
+pub(super) mod orders;
 
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgExecutor, PgPool};
@@ -145,10 +146,12 @@ pub(super) async fn servers(db: &PgPool) -> Result<Vec<CloudServer>, sqlx::Error
         .await
 }
 
-/// The servers that are not a device yet and can still become one.
+/// The servers that are not a device yet and can still become one. One whose order waits is not here.
 pub(super) async fn unfinished(db: &PgPool) -> Result<Vec<CloudServer>, sqlx::Error> {
     sqlx::query_as(
-        "select * from cloud_servers.servers where state in ('creating', 'joining') \
+        "select * from cloud_servers.servers s where state in ('creating', 'joining') \
+         and not exists (select from cloud_servers.order_lines where server_id = s.id \
+           and sent_at is null) \
          order by created_at",
     )
     .fetch_all(db)

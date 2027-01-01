@@ -4,6 +4,7 @@ use sqlx::PgPool;
 
 use super::{
     cloud::TOKEN,
+    several::{create, input, plan},
     yard::{Yard, text},
 };
 use crate::{hub::start, link::control::code};
@@ -40,6 +41,25 @@ async fn cvm_030_an_agent_key_makes_and_deletes_servers_only_with_the_permission
     let gone = yard.delete(&agent, &id, "web-1").await;
     assert!(gone["errors"].is_null(), "{gone}");
     assert_eq!(yard.cloud.state().servers.len(), 0);
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn cvm_034_a_key_orders_several_servers_only_with_the_permission(pool: PgPool) {
+    let yard = Yard::new(&pool).await;
+    let account = yard.account().await;
+    let plan = plan(&yard, &account, 2).await;
+    let plain = key(&yard, &[]).await;
+    for query in [
+        "mutation($i: CreateCloudServersInput!) { createCloudServers(input: $i) { id } }",
+        "mutation($i: CreateCloudServersInput!) { retryCloudServers(order: \"x\") { id } }",
+    ] {
+        let variables = json!({ "i": input(&account, &plan) });
+        let refused = yard.hub.post(Some(&plain), query, variables).await;
+        assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
+    }
+    let agent = key(&yard, &["CLOUD_SERVERS"]).await;
+    let made = create(&yard, &agent, input(&account, &plan)).await;
+    assert!(made["errors"].is_null(), "{made}");
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

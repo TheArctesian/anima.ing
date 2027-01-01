@@ -19,6 +19,7 @@
     "quality:clones": "bun run --cwd quality clones",
     "quality:documents": "bun run --cwd quality documents",
     "quality:register": "bun run --cwd quality register",
+    "quality:agents": "bun run --cwd quality agents",
     "worktrees:sweep": "bun quality/bin/worktrees/sweep.ts"
   },
   "devDependencies": {

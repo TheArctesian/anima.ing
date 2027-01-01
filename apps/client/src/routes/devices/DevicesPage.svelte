@@ -213,7 +213,7 @@
   <DeviceScreen {active} listVersion={listVersion + (hub.status.current.copyEnds ?? 0)} {query} onQueryChange={changeQuery} onAddDevice={() => { result = null; panel = 'choose'; }} onConnect={connect} onOpenWeb={openWeb} {wake} {screenSharing} />
 </section>
 
-<Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : panel === 'cloud' ? 'Your cloud servers' : 'Add device'} preset="md" solid={panel === 'cloud'} dismissible onClose={close}>
+<Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : panel === 'cloud' ? 'Your cloud servers' : 'Add device'} preset="md" solid={panel === 'cloud'} reflow={panel === 'cloud'} dismissible onClose={close}>
   {#if panel === 'invite'}
     <div class="choices">
       <Segmented label="How the device enrolls" options={[{ value: 'app', label: 'Anima app' }, { value: 'command', label: 'Command line' }]} bind:value={way} />

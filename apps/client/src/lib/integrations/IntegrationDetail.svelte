@@ -29,6 +29,8 @@
     active: boolean;
     /** The person connected it just now, so the way on shows. */
     fresh: boolean;
+    /** The cloud account that the person connected just now: "New server" opens with it (CVM-035). */
+    startWith?: string | undefined;
     onback: () => void;
     onadd: () => void;
     /** The hub took a first sign-in or account from the form of this detail. */
@@ -37,7 +39,7 @@
     opener?: (() => LinkOpening) | undefined;
   }
 
-  const { integrations, row, active, fresh, onback, onadd, onconnected, now, opener }: Props = $props();
+  const { integrations, row, active, fresh, startWith, onback, onadd, onconnected, now, opener }: Props = $props();
   const id = $props.id();
   const hub = useHub();
   const exitKey = $derived(exitKeyFor(row.id, hub));
@@ -83,7 +85,7 @@
     </div>
     <div class="part"><RunnerFact bots={integrations.bots} {program} /></div>
   {:else if provider !== undefined}
-    <div class="part"><OwnCloud cloud={integrations.cloud} {provider} {active} {also} /></div>
+    <div class="part"><OwnCloud cloud={integrations.cloud} {provider} {active} {also} {startWith} /></div>
     {#if exitKey !== undefined}<div class="part"><ExitKeyPart {exitKey} /></div>{/if}
   {:else if integrations.accountsOf(row) === 0}
     <div class="part"><ConnectStep {integrations} {row} begun={{}} also={undefined} {opener} onconnected={() => undefined} /></div>

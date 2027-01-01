@@ -57,6 +57,8 @@
   let adding = $state.raw<{ readonly group: Group; readonly id?: string; readonly begun: Begun } | null>(null);
   /** The integration that the person connected just now. */
   let fresh = $state<string | null>(null);
+  /** The cloud account of that connection. */
+  let made = $state<string>();
   let panes: HTMLElement | undefined = $state();
   const rows = $derived(integrations.rows);
   const filter = $derived(picked ?? firstFilter(rows, rows.find((row) => row.id === chosen)));
@@ -98,7 +100,7 @@
   }
 
   function choose(id: string): void {
-    if (id !== fresh) fresh = null;
+    if (id !== fresh) forget();
     chosen = id;
     onopen?.(id);
     void focusOn('.detail h3');
@@ -110,12 +112,18 @@
       adding = null;
       choose(row.id);
     } else {
-      fresh = null;
+      forget();
       adding = { group: row.group, id: row.id, begun: begin(row, opener) };
     }
   }
 
-  async function connected(row: Integration): Promise<void> {
+  function forget(): void {
+    fresh = null;
+    made = undefined;
+  }
+
+  async function connected(row: Integration, account?: string): Promise<void> {
+    made = account ?? made;
     adding = null;
     picked = null;
     query = '';
@@ -174,7 +182,7 @@
       {#if open !== undefined}
         <!-- Safari gives a button no focus on a click, so a press counts too. -->
         <div class="detail pane" role="presentation" onfocusin={keep} onpointerdown={keep}>
-          {#key open.id}<IntegrationDetail {integrations} row={open} {active} fresh={fresh === open.id} onback={back} onadd={() => { pick(open); }} onconnected={() => void connected(open)} {now} {opener} />{/key}
+          {#key open.id}<IntegrationDetail {integrations} row={open} {active} fresh={fresh === open.id} startWith={fresh === open.id ? made : undefined} onback={back} onadd={() => { pick(open); }} onconnected={() => void connected(open)} {now} {opener} />{/key}
         </div>
       {/if}
     </div>
@@ -195,7 +203,7 @@
     onback={() => { adding = { group: row?.group ?? 'Coding agents', begun: {} }; }}
     onclose={() => { adding = null; }}
     returnTo={wayOn}
-    onconnected={() => { if (row !== undefined) void connected(row); }}
+    onconnected={(account) => { if (row !== undefined) void connected(row, account); }}
   />
 {/if}
 

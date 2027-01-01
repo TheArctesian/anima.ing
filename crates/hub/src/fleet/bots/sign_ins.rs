@@ -30,7 +30,7 @@ pub use audit::{refreshed_entry, removed_entry};
 
 use super::{
     Error,
-    accounts::{self, Change, Destination, Kind},
+    accounts::{self, Destination, Kind},
     model::Program,
     runner::SignIn,
     store::{accounts as holders, sign_ins as store},
@@ -94,13 +94,7 @@ pub async fn keep(
     now: DateTime<Utc>,
 ) -> Result<(CopiedSignIn, TrailEntry), Error> {
     let kind = Kind::of_sign_in(device);
-    let new = accounts::place(&mut *conn, to, (kind, device), now).await?;
-    let sealed = sign_in
-        .seal(vault, (to.id, to.program, kind))
-        .map_err(Error::Sealing)?;
-    let copy = store::keep(conn, to.id, &sealed).await?;
-    let change = if new { Change::Added } else { Change::SignedIn };
-    let entry = accounts::entry(change, (to.id, to.program), (kind, device), Some(copy));
+    let (copy, entry) = accounts::keep(conn, (vault, sign_in), (to, (kind, device)), now).await?;
     let kept = CopiedSignIn {
         account: to.id,
         program: to.program,
