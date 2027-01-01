@@ -7,9 +7,6 @@ use serde_json::Value;
 
 use super::Acp;
 
-/// The error of ACP for a session that needs a sign-in first.
-pub const NOT_SIGNED_IN: i64 = -32000;
-
 impl Acp {
     /// The person can have a different copy first in the terminal, or none, so the words name this one.
     pub fn starts_from(&mut self, copy: &Path) {
@@ -21,7 +18,7 @@ impl Acp {
     pub(super) fn stopped(&self, value: &Value) -> Option<String> {
         let update = &value["params"]["update"];
         if value["id"].as_str() == Some(self.agent.setup_id(Setup::Session).as_str())
-            && value["error"]["code"] == NOT_SIGNED_IN
+            && (self.agent.signed_out)(&value["error"])
         {
             let login = self.agent.signs_in?;
             return Some(format!(

@@ -302,6 +302,8 @@ It also adds agent_threads.start_offers.tree_stops (WKS-058): the last claim of 
 
 Migration 2241 lets agent_threads.terms_confirmations.program hold `copilot` (TH261, R-NEW-acpregistry).
 
+Migration 2242 lets agent_threads.terms_confirmations.program hold `opencode` (TH262, R-NEW-acpregistry).
+
 Migration 2239 adds agent_threads.start_offers.lead_tools (WKS-049, R-989): the last claim of the computer said that
 it can give a run the tools of a lead. False for a computer that does not say it.
 

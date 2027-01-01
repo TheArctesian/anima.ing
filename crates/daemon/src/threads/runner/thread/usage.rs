@@ -53,7 +53,7 @@ impl Thread {
                     && receipt.and_then(|id| Uuid::parse_str(id).ok()) == Some(self.row.id)
                     && self.claude_usage_scope() == ClaudeUsageScope::Attested(self.row.id)
             }
-            Program::Grok | Program::Copilot => false,
+            Program::Grok | Program::Copilot | Program::Opencode => false,
         }
     }
 }

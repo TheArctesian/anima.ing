@@ -20,7 +20,7 @@ pub const fn arguments(program: Program) -> Option<&'static [&'static str]> {
     match program {
         Program::Codex => Some(&["login", "--device-auth"]),
         Program::ClaudeCode => Some(&["auth", "login", "--claudeai"]),
-        Program::Grok | Program::Copilot => None,
+        Program::Grok | Program::Copilot | Program::Opencode => None,
     }
 }
 

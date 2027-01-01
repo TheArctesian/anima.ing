@@ -131,7 +131,7 @@ fn profile_folder(profile: &ProfileRow) -> Option<SessionFolder> {
     let (source, inside) = match profile.program {
         Program::ClaudeCode => (Source::ClaudeCode, "projects"),
         Program::Codex => (Source::Codex, "sessions"),
-        Program::Grok | Program::Copilot => return None,
+        Program::Grok | Program::Copilot | Program::Opencode => return None,
     };
     Some(SessionFolder {
         source,

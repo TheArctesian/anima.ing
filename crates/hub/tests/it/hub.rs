@@ -270,7 +270,8 @@ pub async fn confirm_agent_terms(pool: &PgPool) {
               (VALUES ('claude_code', '2026-11-29/restricted/documented'), \
                       ('codex', '2026-11-29/restricted/documented'), \
                       ('grok', '2026-11-29/allowed/not_used'), \
-                      ('copilot', '2027-01-01/unclear/not_used')) AS row (program, revision) \
+                      ('copilot', '2027-01-01/unclear/not_used'), \
+                      ('opencode', '2027-01-01/allowed/not_used')) AS row (program, revision) \
          ON CONFLICT DO NOTHING",
     )
     .execute(pool)

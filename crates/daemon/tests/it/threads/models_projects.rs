@@ -85,7 +85,7 @@ async fn th104_the_models_of_each_program_are_there_before_any_thread() {
     assert!(
         programs.iter().all(|row| row.state
             == match row.program {
-                Program::Grok | Program::Copilot => ListState::Missing,
+                Program::Grok | Program::Copilot | Program::Opencode => ListState::Missing,
                 Program::ClaudeCode | Program::Codex => ListState::Listed,
             }),
         "each program says where its list stands (TH117): {programs:?}"

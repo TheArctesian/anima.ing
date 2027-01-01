@@ -12,7 +12,7 @@ const THREAD_REFUSALS: readonly string[] = [
 
 /** The agent and the place of a start that waits for the terms confirmation; the place null is the hub. */
 export interface UnconfirmedTerms {
-  readonly program: 'claude_code' | 'codex' | 'grok' | 'copilot';
+  readonly program: 'claude_code' | 'codex' | 'grok' | 'copilot' | 'opencode';
   readonly device: string | null;
 }
 
@@ -111,7 +111,7 @@ function coded(code: Exclude<HubCode, 'VALIDATION'>, message: string, reason: un
 }
 
 function unconfirmedTerms({ code, program, device }: JsonObject): UnconfirmedTerms | undefined {
-  if (code !== 'TERMS_NOT_CONFIRMED' || (program !== 'claude_code' && program !== 'codex' && program !== 'grok' && program !== 'copilot')) return undefined;
+  if (code !== 'TERMS_NOT_CONFIRMED' || (program !== 'claude_code' && program !== 'codex' && program !== 'grok' && program !== 'copilot' && program !== 'opencode')) return undefined;
   return { program, device: typeof device === 'string' ? device : null };
 }
 

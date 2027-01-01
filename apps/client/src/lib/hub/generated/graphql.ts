@@ -98,7 +98,8 @@ export type AgentTermsProgram =
   | 'claude_code'
   | 'codex'
   | 'copilot'
-  | 'grok';
+  | 'grok'
+  | 'opencode';
 
 export type AgentTermsVerdict =
   | 'allowed'

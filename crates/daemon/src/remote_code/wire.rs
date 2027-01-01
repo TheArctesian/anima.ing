@@ -90,7 +90,7 @@ impl LaunchParameters {
             (Some(session), Program::ClaudeCode) => Uuid::try_parse(session.as_str())
                 .ok()
                 .map(SessionStart::Resume),
-            (Some(_), Program::Grok | Program::Copilot) => None,
+            (Some(_), Program::Grok | Program::Copilot | Program::Opencode) => None,
         }
     }
 }

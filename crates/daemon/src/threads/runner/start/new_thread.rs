@@ -11,6 +11,7 @@ use super::super::codex::Codex;
 use super::super::thread::Thread;
 use super::super::{Runner, login};
 use super::SideChatStart;
+use super::acp_mode;
 use super::chosen_folder;
 use crate::threads::wire;
 use agent_threads::control::Refusal;
@@ -237,6 +238,7 @@ impl Runner {
     ) -> Result<(ThreadRow, wire::Action), Refusal> {
         let folder = chosen_folder(&new.folder, self.dir.parent().unwrap_or(&self.dir))?;
         super::hook_files::checked(new.program, new.mode, &folder)?;
+        acp_mode::measured(new.program, new.mode, self.silence.version(path))?;
         let model = new.model.as_deref().map(Model::new).transpose();
         let model = model.map_err(|_| Refusal::BadValue)?;
         let launch = new.launch(id, path, model.clone());
@@ -248,6 +250,7 @@ impl Runner {
             self.start_environment(id, path, new.program)?,
             profile.as_ref(),
         );
+        let env = acp_mode::with_variables((new.program, new.mode), Some(&folder), env);
         let row = ThreadRow {
             provider_address: new.provider_address.clone(),
             preview_files: false,

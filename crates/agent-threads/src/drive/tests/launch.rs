@@ -69,7 +69,13 @@ fn a_claude_command_line_names_its_mode_and_its_session() {
 
 #[test]
 fn a_model_name_cannot_become_a_flag_or_a_second_argument() {
-    for name in ["sonnet", "claude-opus-5-5", "opus[1m]", "gpt-6.1-sol"] {
+    for name in [
+        "sonnet",
+        "claude-opus-5-5",
+        "opus[1m]",
+        "gpt-6.1-sol",
+        "openrouter/org/model:free",
+    ] {
         assert!(Model::new(name).is_ok(), "{name}");
     }
     for name in [
@@ -79,7 +85,8 @@ fn a_model_name_cannot_become_a_flag_or_a_second_argument() {
         "a b",
         "a;b",
         "a\nb",
-        &"x".repeat(65),
+        "@ollama/model",
+        &"x".repeat(129),
     ] {
         assert_eq!(
             Model::new(name),

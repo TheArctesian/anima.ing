@@ -290,6 +290,7 @@ const fn program_name(program: Program) -> &'static str {
         Program::Codex => "codex",
         Program::Grok => "grok",
         Program::Copilot => "copilot",
+        Program::Opencode => "opencode",
     }
 }
 
