@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import ActionLink from '$lib/forms/ActionLink.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { useHub } from '$lib/hub/context';
   import { describeAttempt, hubPageAddress, NO_ATTEMPT, NO_BROWSER_ADDRESS, RESTARTED, signInLine, TAB_BLOCKED } from './attempt';
@@ -68,16 +69,15 @@
     <p class="line">{signIn}</p>
   {/if}
   {#if pageUrl !== null && canBrowse}
-    <p class="line">
-      {TAB_BLOCKED}
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the hub's own page, not a route of this app -->
-      <a href={pageUrl} target="_blank" rel="noopener noreferrer">Open connect page</a>
-    </p>
+    <p class="line">{TAB_BLOCKED}</p>
   {/if}
   {#if store.refusal !== ''}
     <p class="line" role="alert">{store.refusal}</p>
   {/if}
   <div class="actions">
+    {#if pageUrl !== null && canBrowse}
+      <ActionLink primary icon="carbon:launch" href={pageUrl} target="_blank" rel="noopener noreferrer">Open connect page</ActionLink>
+    {/if}
     {#if view.start && canBrowse}
       <FormButton tone="primary" busy={store.busy} onclick={() => void store.start(opener())}>Connect GitHub</FormButton>
     {/if}
