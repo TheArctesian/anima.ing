@@ -17,7 +17,13 @@ let
       documentation.enable = false;
     } ] ++ modules;
   }).config;
+  sleep = "${pkgs.coreutils}/bin/sleep";
   product = system [ ../../modules/start-drives.nix ../../modules/updates.nix {
+    # A drive that keeps udev busy for longer than the start rule waits for it.
+    boot.initrd.systemd.storePaths = [ sleep ];
+    boot.initrd.services.udev.rules = ''
+      ACTION=="add", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ATTR{serial}=="DRIVE-SLOW", PROGRAM="${sleep} 45"
+    '';
     _module.args = { inherit workspaceRoot; };
     services.anima-os-updates.automatic = false;
   } ];
@@ -36,16 +42,22 @@ let
     paramsA = product.boot.kernelParams; paramsB = byLabel.boot.kernelParams;
     systemLabel = "ANIMA_OS"; bootLabel = "ANIMA_EFI";
   };
+  # Options for QEMU to start the product with no loader.
+  top = product.system.build.toplevel;
+  direct = "-kernel ${top}/kernel -initrd ${top}/initrd -append "
+    + pkgs.lib.escapeShellArg "init=${top}/init ${toString product.boot.kernelParams}";
 in pkgs.testers.runNixOSTest {
   name = "anima-os-two-drives";
   nodes = { };
-  # About 55 starts, and nine of them wait a minute for a drive that does not come.
-  globalTimeout = 9000;
+  # About 65 starts, and 13 of them wait a minute for a drive that does not come.
+  globalTimeout = 11000;
   testScript = ''
     IMAGE = "${image}/anima.qcow2"
     QEMU = "${pkgs.qemu_test}/bin/qemu-system-x86_64"
     QEMU_IMG = "${pkgs.qemu_test}/bin/qemu-img"
     FIRMWARE = "${pkgs.OVMF.firmware}"
     VARIABLES = "${pkgs.OVMF.variables}"
-  '' + builtins.readFile ./two-drives/check.py + builtins.readFile ./two-drives/check-product.py;
+    DIRECT = ${builtins.toJSON direct}
+  '' + builtins.readFile ./two-drives/check.py + builtins.readFile ./two-drives/check-product.py
+    + builtins.readFile ./two-drives/check-doubt.py;
 }

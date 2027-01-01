@@ -1,88 +1,40 @@
 # Runs in the initrd, before the system filesystem is mounted. Until it has chosen, the udev rule
 # in start-drives.nix keeps every member of that filesystem "not ready", so nothing can mount it.
 #
-# LABEL, WAIT_SECONDS and ALONE_WITHOUT_PERSON come from start-drives.nix, the functions say, show
-# and stopped from stop.sh, and joining and decide from decide.sh.
+# LABEL, WAIT_SECONDS and ALONE_WITHOUT_PERSON come from start-drives.nix, the functions from
+# stop.sh, decide.sh and drives.sh.
 stop() {
   stopped "$1" "$2 Nothing was changed on any drive."
   exit 1
 }
-name() { basename "$(readlink -f "$1")"; }
-disk() { basename "$(dirname "$(readlink -f "/sys/class/block/$(name "$1")")")"; }
-serial() { # one word; SATA drives have no serial in sysfs
-  local found
-  found=$(cat "/sys/class/block/$(disk "$1")/serial" 2>/dev/null) ||
-    found=$(lsblk --nodeps --noheadings --output SERIAL "/dev/$(disk "$1")" 2>/dev/null) || true
-  found=$(echo "$found" | awk '{ $1 = $1; gsub(/ /, "_"); print }')
-  echo "${found:-$(disk "$1")}"
+chosen() {
+  finished=yes
+  exit 0
 }
-field() { btrfs inspect-internal dump-super "$1" | awk -v key="$2" '$1 == key { print $2; exit }'; }
-labelled() { blkid -c /dev/null -t "LABEL=$LABEL" -o device || true; }
-tag() { blkid -c /dev/null -s "$2" -o value "$1" || true; }
-
-boot_partition() { # the boot partition on the drive of this member
-  local part
-  for part in /sys/class/block/"$(disk "$1")"/*/partition; do
-    part=/dev/$(basename "$(dirname "$part")")
-    case $(tag "$part" TYPE):$(tag "$part" LABEL) in
-      vfat:ANIMA_EFI | vfat:ANIMA_EFI2)
-        echo "$part"
-        return
-        ;;
-    esac
-  done
-  return 1
+split() {
+  stop split "The drives $(serial "$1") and $(serial "$2") each ran without the other. A person must choose one."
 }
+# A device that answers slowly, also one that is not ours, must not end the start.
+settle() { udevadm settle --timeout=30 || say "some devices are still not ready after 30 seconds"; }
 
-# Prints the two marks of this drive, "alone joining", each "-" when it is not there. Fails when
-# they cannot be read, because "no mark" would then be a guess.
-marks() {
-  local part alone=- joins=-
-  part=$(boot_partition "$1") || return 1
-  mkdir -p "$state/boot"
-  mount -t vfat -o ro "$part" "$state/boot" || return 1
-  if [ -e "$state/boot/anima-alone" ]; then
-    alone=$(tr -cd '0-9' <"$state/boot/anima-alone")
-    alone=${alone:-0} # a damaged mark still says that this drive ran alone
-  fi
-  if [ -e "$state/boot/anima-joining" ]; then
-    joins=$(tr '[:upper:]' '[:lower:]' <"$state/boot/anima-joining" | tr -cd '0-9a-f-')
-  fi
-  umount "$state/boot"
-  echo "$alone ${joins:--}"
-}
-
-# Written before the first mount, so there is no moment in which this drive has new data
-# and nothing says so.
-mark_alone() { # member generation
-  local part
-  part=$(boot_partition "$1") || return 1
-  mkdir -p "$state/boot"
-  mount -t vfat "$part" "$state/boot" || return 1
-  if ! [ -s "$state/boot/anima-alone" ]; then
-    { echo "$2" >"$state/boot/anima-alone.new" && sync "$state/boot/anima-alone.new" &&
-      mv "$state/boot/anima-alone.new" "$state/boot/anima-alone" && sync -f "$state/boot"; } || {
-      umount "$state/boot"
-      return 1
-    }
-  fi
-  umount "$state/boot"
-}
-
-use() { # boot partition, then the members
+use() { # boot partition or nothing, then the members
   local boot=$1 member
   shift
-  : >"$state/boot-$(name "$boot")"
+  if [ -n "$boot" ]; then : >"$state/boot-$(name "$boot")"; fi
   for member; do : >"$state/use-$(name "$member")"; done
-  udevadm trigger --action=change "$boot" "$@"
-  udevadm settle --timeout=30
+  for _ in 1 2 3; do
+    udevadm trigger --action=change ${boot:+"$boot"} "$@" || true
+    settle
+    if [ -e /dev/anima/system ]; then return; fi
+  done
+  stop link "The chosen drive $(serial "$1") did not become ready."
 }
 
 start_together() { # state, then the members
   local boot='' member
   echo "$1" >"$state/state"
   shift
-  btrfs device scan "$@"
+  btrfs device scan "$@" || say "not every drive could be registered"
   for member; do
     if [ "$(disk "$member")" = "$(disk "$started")" ]; then boot=$started; fi
   done
@@ -90,24 +42,50 @@ start_together() { # state, then the members
   use "${boot:-$(boot_partition "$1")}" "$@"
 }
 
-# Mounting takes every member that the kernel knows, so it must not know the old copy.
-forget() {
-  btrfs device scan --forget "$1" || stop old-copy "The old copy on the drive $(serial "$1") could not be left out."
-}
-leave_out() { # old copy, then the member that is used
-  forget "$1"
-  if btrfs device ready "$2"; then stop old-copy "The old copy on the drive $(serial "$1") could not be left out."; fi
+# Mounting takes every member that the kernel knows, so it must not know a drive that is left out.
+# This fails when the kernel does not know it, which is as good.
+forget() { btrfs device scan --forget "$1" || say "$(serial "$1") was not registered"; }
+
+start_alone() { # member generation reason, then the members that are left out
+  local member=$1 generation=$2 reason=$3 other
+  shift 3
+  for other; do forget "$other"; done
+  # With the other one forgotten, the filesystem cannot be complete.
+  if [ "$#" != 0 ] && btrfs device ready "$member"; then
+    stop old-copy "The old copy on the drive $(serial "$1") could not be left out."
+  fi
+  mark_alone "$member" "$generation" || stop unmarked "The drive $(serial "$member") cannot record that it runs alone."
+  echo "alone $(serial "$member") $reason" >"$state/state"
+  say "starting on one drive: $(serial "$member") ($reason)"
+  use "$(boot_partition "$member")" "$member"
 }
 
-start_alone() { # member generation reason
-  mark_alone "$1" "$2" || stop unmarked "The drive $(serial "$1") cannot record that it runs alone."
-  echo "alone $(serial "$1") $3" >"$state/state"
-  say "starting on one drive: $(serial "$1") ($3)"
-  use "$(boot_partition "$1")" "$1"
+# Whether the kernel takes these two together. It refuses the target of a replace that has ended,
+# and only the kernel knows if it has. Nothing is written: no log is replayed on a read-only mount
+# with this option, and a replace goes on only after a mount that can write.
+mounts() { # member target
+  local answer=no
+  btrfs device scan "$1" "$2" || true
+  mkdir -p "$state/try"
+  if mount -t btrfs -o ro,degraded,rescue=nologreplay "$1" "$state/try"; then
+    answer=yes
+    umount "$state/try" || stop busy "The drive $(serial "$1") could not be released after a check."
+  fi
+  # After a mount without one of its drives, the kernel counts that place as filled. Begin again.
+  btrfs device scan --forget || true
+  [ "$answer" = yes ]
 }
 
-split() {
-  stop split "The drives $(serial "$1") and $(serial "$2") each ran without the other. A person must choose one."
+target_partnered() {
+  local place target='' others=()
+  for place in "${!members[@]}"; do
+    if [ "${ids[place]}" = 0 ]; then
+      target=$(field "${members[place]}" generation)
+    else
+      others+=("$(field "${members[place]}" generation)")
+    fi
+  done
+  partnered "${target:-0}" "${others[@]}"
 }
 
 readers=()
@@ -126,20 +104,24 @@ ask() { # a person can sit at any console, so each one has a reader
   done
 }
 
-udevadm settle --timeout=30
+settle
 loader=/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
-[ -r "$loader" ] || stop loader "The loader did not say from which drive it started."
-started=/dev/disk/by-partuuid/$(tail -c +5 "$loader" | tr -d '\0' | tr '[:upper:]' '[:lower:]')
+started=''
+if [ -r "$loader" ]; then
+  started=/dev/disk/by-partuuid/$(tail -c +5 "$loader" | tr -d '\0' | tr '[:upper:]' '[:lower:]')
+fi
 
 # The partition that a job is making a copy of this drive; "-" when there is no job.
 promised=''
 told=''
 begin=$(cut -d. -f1 /proc/uptime)
 while :; do
-  members=() own='' foreign='' expected=''
+  members=() ids=() own='' foreign='' expected=''
   here=''
   if [ "$promised" = - ] || [ -e "/dev/disk/by-partuuid/$promised" ]; then here=yes; fi
   mapfile -t found < <(labelled)
+  # Some firmware does not keep what the loader says. One system then needs no answer.
+  if [ -z "$started" ] && [ "${#found[@]}" = 1 ]; then own=${found[0]}; fi
   for member in "${found[@]}"; do
     if [ -e "$started" ] && [ "$(disk "$member")" = "$(disk "$started")" ]; then own=$member; fi
   done
@@ -152,13 +134,22 @@ while :; do
     fi
     system=$(tag "$own" UUID)
     for member in "${found[@]}"; do
-      if [ "$(tag "$member" UUID)" = "$system" ]; then members+=("$member"); else foreign=$member; fi
+      if [ "$(tag "$member" UUID)" = "$system" ]; then
+        members+=("$member")
+        ids+=("$(field "$member" dev_item.devid)")
+      else
+        foreign=$member
+      fi
     done
     expected=$(field "$own" num_devices)
   fi
   waited=$(($(cut -d. -f1 /proc/uptime) - begin))
   all=''
-  if [ -n "$own" ] && [ "${#members[@]}" -ge "$expected" ]; then all=yes; fi
+  filled=()
+  for id in "${ids[@]}"; do
+    if [ "$id" != 0 ] || [ "$(target_partnered)" = yes ]; then filled+=("$id"); fi
+  done
+  if [ -n "$own" ] && [ "$(places "${filled[@]}")" -ge "$expected" ]; then all=yes; fi
   if [ -n "$all" ] && [ -n "$here" ]; then break; fi
   if [ "$waited" -ge 5 ] && [ -z "$told" ]; then
     show "waiting for a drive, at most $WAIT_SECONDS seconds"
@@ -173,43 +164,94 @@ done
 if [ "${#readers[@]}" != 0 ]; then kill "${readers[@]}" 2>/dev/null || true; fi
 echo "$waited" >"$state/waited"
 # The rules for a drive that has just come also tell the kernel about it. Let them end first.
-udevadm settle --timeout=30
+settle
 
+if [ -z "$started" ]; then
+  [ "$(without_loader "${#found[@]}" "${expected:-0}")" = use ] ||
+    stop loader "The loader did not say from which drive it started, and there is more than one answer."
+  say "the loader did not say from which drive it started; $(serial "$own") has the only system"
+  started=$(boot_partition "$own") || say "the drive $(serial "$own") has no boot partition"
+fi
 [ -n "$own" ] || stop no-system "The drive that started has no Anima OS system."
 serial "$own" >"$state/loader"
 [ -z "$foreign" ] || stop foreign "Another installation has the same name, on drive $(serial "$foreign"). This computer started from the drive $(serial "$own"). Remove one of them."
 
-if [ "${#members[@]}" = 1 ]; then
-  case $expected in
-    1)
-      echo "single $(serial "$own")" >"$state/state"
-      use "$started" "$own"
-      ;;
-    2) start_alone "$own" "$(field "$own" generation)" missing ;;
-    *) stop layout "The system expects $expected drives and 1 is here." ;;
-  esac
-  exit 0
+# In each list, the same place is the same drive. `out` says why a drive is left out.
+gens=() alone=() joins=() parts=() out=()
+if [ "${#members[@]}" != 1 ]; then
+  for place in "${!members[@]}"; do
+    member=${members[place]}
+    both_marks=$(marks "$member") || stop unread "The boot partition of the drive $(serial "$member") cannot be read."
+    gens+=("$(field "$member" generation)") out+=('')
+    alone+=("${both_marks% *}") joins+=("${both_marks#* }") parts+=("$(tag "$member" PARTUUID)")
+    say "$(serial "$member") id ${ids[place]}, generation ${gens[place]}, alone ${alone[place]}, joins ${joins[place]}"
+  done
+else
+  gens=("$(field "$own" generation)") out=('')
 fi
 
-# In each list, the same place is the same drive.
-ids=() gens=() alone=() joins=() parts=()
-for member in "${members[@]}"; do
-  id=$(field "$member" dev_item.devid)
-  for other in "${!ids[@]}"; do
-    [ "${ids[other]}" != "$id" ] ||
-      stop copy "One of the drives $(serial "${members[other]}") and $(serial "$member") is a copy of the other."
+# A repair onto a third drive gives it the number of the old one, which can still be connected.
+for one in "${!members[@]}"; do
+  for two in "${!members[@]}"; do
+    if [ "$one" -ge "$two" ] || [ "${ids[one]}" != "${ids[two]}" ] || [ -n "${out[one]}${out[two]}" ]; then continue; fi
+    case $(same_place "$expected" "${gens[one]}" "${alone[one]}" "${gens[two]}" "${alone[two]}") in
+      one) out[two]=missing ;;
+      two) out[one]=missing ;;
+      split) split "${members[one]}" "${members[two]}" ;;
+      *) stop copy "One of the drives $(serial "${members[one]}") and $(serial "${members[two]}") is a copy of the other." ;;
+    esac
   done
-  both_marks=$(marks "$member") || stop unread "The boot partition of the drive $(serial "$member") cannot be read."
-  ids+=("$id") gens+=("$(field "$member" generation)")
-  alone+=("${both_marks% *}") joins+=("${both_marks#* }") parts+=("$(tag "$member" PARTUUID)")
-  say "$(serial "$member") id $id, generation ${gens[-1]}, alone ${alone[-1]}, joins ${joins[-1]}"
 done
+
+# A replace gives its target the number 0 until it ends.
+for target in "${!members[@]}"; do
+  if [ "${ids[target]}" != 0 ] || [ -n "${out[target]}" ]; then continue; fi
+  partner=''
+  for other in "${!members[@]}"; do
+    if [ "${ids[other]}" = 0 ] || [ -n "${out[other]}" ]; then continue; fi
+    if [ -z "$partner" ] || [ "${gens[other]}" -gt "${gens[partner]}" ]; then partner=$other; fi
+  done
+  [ -n "$partner" ] && [ "$(target_partnered)" = yes ] || stop unfinished "The drive $(serial "${members[target]}") holds a copy that was not completed. Connect the other drive."
+  for other in "${!members[@]}"; do
+    if [ "$other" != "$partner" ] && [ "$other" != "$target" ]; then forget "${members[other]}"; fi
+  done
+  if ! mounts "${members[partner]}" "${members[target]}"; then
+    say "the copy on $(serial "${members[target]}") was not completed and cannot go on; it is left out"
+    out[target]=old-copy
+  fi
+done
+
+kept=() left=() why=missing
+for place in "${!members[@]}"; do
+  if [ -z "${out[place]}" ]; then
+    kept+=("$place")
+  else
+    left+=("${members[place]}")
+    if [ "${out[place]}" = old-copy ]; then why=old-copy; fi
+  fi
+done
+count=${#kept[@]}
+
+if [ "$count" = 1 ]; then
+  only=${kept[0]}
+  case $expected in
+    1)
+      for member in "${left[@]}"; do forget "$member"; done
+      echo "single $(serial "${members[only]}")" >"$state/state"
+      use "$started" "${members[only]}"
+      ;;
+    2) start_alone "${members[only]}" "${gens[only]}" "$why" "${left[@]}" ;;
+    *) stop layout "The system expects $expected drives and 1 is here." ;;
+  esac
+  chosen
+fi
+for member in "${left[@]}"; do forget "$member"; done
 names() { if [ "${joins[$1]}" != - ] && [ "${joins[$1]}" = "${parts[$2]}" ]; then echo yes; else echo no; fi; }
 
 # A job is at work on these two: the one that holds the data, and the one that becomes its copy.
 holder='' target=''
-for one in "${!members[@]}"; do
-  for two in "${!members[@]}"; do
+for one in "${kept[@]}"; do
+  for two in "${kept[@]}"; do
     [ "$one" -lt "$two" ] || continue
     case $(joining "$(names "$one" "$two")" "${alone[one]}" "$(names "$two" "$one")" "${alone[two]}") in
       one) holder=$one target=$two ;;
@@ -220,12 +262,11 @@ for one in "${!members[@]}"; do
   done
 done
 
-count=${#members[@]}
 if [ -n "$holder" ]; then
   job="joining $(serial "${members[holder]}") $(serial "${members[target]}")"
   used=("${members[holder]}" "${members[target]}")
   # While a drive that still works is replaced, it is here too.
-  for other in "${!members[@]}"; do
+  for other in "${kept[@]}"; do
     if [ "$other" = "$holder" ] || [ "$other" = "$target" ]; then continue; fi
     [ "$count" = 3 ] || stop layout "The system expects $expected drives and $count are here."
     case $(decide "${gens[holder]}" "${alone[holder]}" "${gens[other]}" "${alone[other]}") in
@@ -235,19 +276,15 @@ if [ -n "$holder" ]; then
     esac
   done
   start_together "$job" "${used[@]}"
-  exit 0
+  chosen
 fi
 
 [ "$expected:$count" = 2:2 ] || stop layout "The system expects $expected drives and $count are here."
-case $(decide "${gens[0]}" "${alone[0]}" "${gens[1]}" "${alone[1]}") in
-  both) start_together both "${members[@]}" ;;
-  one)
-    leave_out "${members[1]}" "${members[0]}"
-    start_alone "${members[0]}" "${gens[1]}" old-copy
-    ;;
-  two)
-    leave_out "${members[0]}" "${members[1]}"
-    start_alone "${members[1]}" "${gens[0]}" old-copy
-    ;;
-  *) split "${members[0]}" "${members[1]}" ;;
+one=${kept[0]} two=${kept[1]}
+case $(decide "${gens[one]}" "${alone[one]}" "${gens[two]}" "${alone[two]}") in
+  both) start_together both "${members[one]}" "${members[two]}" ;;
+  one) start_alone "${members[one]}" "${gens[two]}" old-copy "${members[two]}" ;;
+  two) start_alone "${members[two]}" "${gens[one]}" old-copy "${members[one]}" ;;
+  *) split "${members[one]}" "${members[two]}" ;;
 esac
+chosen

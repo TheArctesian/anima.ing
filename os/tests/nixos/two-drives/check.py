@@ -1,4 +1,4 @@
-# The driver of two-drives-vm.nix, with check-product.py after it. IMAGE, QEMU, QEMU_IMG, FIRMWARE and VARIABLES come from there.
+# The driver of two-drives-vm.nix, with check-product.py and check-doubt.py after it. The names in capitals come from there.
 import json
 import pathlib
 import subprocess
@@ -9,6 +9,7 @@ work = pathlib.Path(tempfile.mkdtemp())
 SYSTEM_OFFSET = 1025 * 1024 * 1024  # where partition 2 begins (image.nix)
 second = "/dev/disk/by-id/virtio-DRIVE-TWO"
 results: list[str] = []
+SLOTS = ("one", "two", "three", "slow")  # "slow" keeps the initrd busy for 45 s (two-drives-vm.nix)
 
 
 def fork(source, name):
@@ -19,26 +20,26 @@ def fork(source, name):
 
 
 def drive(slot, path, plugged, first):
-    serial = {"one": "DRIVE-ONE", "two": "DRIVE-TWO"}[slot]
-    parts = [f"-device pcie-root-port,id=port-{slot},chassis={1 if slot == 'one' else 2}"]
+    place = SLOTS.index(slot) + 1
+    parts = [f"-device pcie-root-port,id=port-{slot},chassis={place}"]
     if path is not None:
         parts.append(f"-drive file={path},format=qcow2,if=none,id={slot}")
         if plugged:
-            parts.append(f"-device virtio-blk-pci,id=dev-{slot},drive={slot},bus=port-{slot},serial={serial},bootindex={1 if first == slot else 2}")
+            parts.append(f"-device virtio-blk-pci,id=dev-{slot},drive={slot},bus=port-{slot},serial=DRIVE-{slot.upper()},bootindex={0 if first == slot else place}")
     return parts
 
 
-def boot(name, one=None, two=None, first="one", late=(), restarts=False):
+def boot(name, one=None, two=None, first="one", late=(), restarts=False, options="", **more):
     """Start a computer with new firmware settings, so it has to find the loader by itself."""
     variables = work / f"{name}.vars"
     variables.write_bytes(pathlib.Path(VARIABLES).read_bytes())
-    disks = {slot: path and fork(path, f"{name}-{slot}") for slot, path in (("one", one), ("two", two))}
+    disks = {slot: path and fork(path, f"{name}-{slot}") for slot, path in {"one": one, "two": two, **more}.items()}
     command = [QEMU, "-machine q35,accel=kvm -cpu host -m 2048 -smp 2 -nic none",
                f"-drive if=pflash,format=raw,unit=0,readonly=on,file={FIRMWARE}",
                f"-drive if=pflash,format=raw,unit=1,file={variables}"]
     for slot, path in disks.items():
         command += drive(slot, path, slot not in late, first)
-    guest = create_machine(" ".join(command), name=name)
+    guest = create_machine(" ".join([*command, options]), name=name)
     # The driver ends only the computers that it knows, also after a failure.
     machines_qemu.append(guest)
     guest.start(allow_reboot=restarts)

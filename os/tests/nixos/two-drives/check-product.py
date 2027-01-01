@@ -145,9 +145,11 @@ assert up(guest)[0] == "alone DRIVE-ONE old-copy"
 begin_joining(guest)
 guest.succeed(f"btrfs replace start -f 2 {second}-part2 /persist && sync")
 guest.crash()
+half_filled = disks
 guest, disks = boot("repair-cut", **disks)
 state, waited = up(guest)
 assert state == "joining DRIVE-ONE DRIVE-TWO" and waited < 10, (state, waited)
+guest.succeed("dmesg | grep 'DRIVE-TWO id 0,'")
 guest.wait_until_succeeds("btrfs replace status -1 /persist | grep finished", timeout=1800)
 replicated(guest)
 assert boot_copy(guest) == (0, "copied")
@@ -169,6 +171,3 @@ assert state == "alone DRIVE-ONE missing" and waited >= 60, (state, waited)
 holds(guest, "first", "on-one", "after-return")
 guest.shutdown()
 passed("a power cut during a repair does not stop the start, and a new copy that ran alone does")
-
-print("TWO DRIVES: " + str(len(results)) + " of 19 situations passed")
-assert len(results) == 19, results

@@ -36,3 +36,48 @@ decide() { # generation_one alone_one generation_two alone_two
     echo both
   fi
 }
+
+# Two drives have the same number in the filesystem. After a repair onto a third drive, the old one
+# is behind and never ran alone. Two that are level are one drive and a copy of it.
+# Prints one of:  one | two | split | copy
+same_place() { # expected_drives generation_one alone_one generation_two alone_two
+  local newer=one behind=$(($2 - $4)) alone_old=$5
+  if [ "$behind" -lt 0 ]; then newer=two behind=$((-behind)) alone_old=$3; fi
+  if [ "$1" != 2 ] || [ "$behind" -le 1 ]; then
+    echo copy
+  elif [ "$alone_old" != - ]; then
+    echo split
+  else
+    echo "$newer"
+  fi
+}
+
+# How many of its places a filesystem has filled, from the numbers of the drives that are here.
+# A drive and its old copy fill one. The target of a replace has the number 0 and fills its own.
+places() {
+  local seen=' ' count=0 id
+  for id; do
+    case $seen in *" $id "*) continue ;; esac
+    seen+="$id " count=$((count + 1))
+  done
+  echo "$count"
+}
+
+# The target of a replace is written together with the drives that are in use. A drive that is
+# behind it is an old copy, and the one that fills it is not here.
+partnered() { # generation_target, then the generation of each other drive
+  local target=$1 generation
+  shift
+  for generation; do
+    if [ "$((generation + 1))" -ge "$target" ]; then
+      echo yes
+      return
+    fi
+  done
+  echo no
+}
+
+# The loader did not say from which drive it started. Only one answer is safe.
+without_loader() { # labelled_drives expected_drives
+  if [ "$1:$2" = 1:1 ]; then echo use; else echo stop; fi
+}

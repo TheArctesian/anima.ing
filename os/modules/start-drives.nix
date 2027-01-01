@@ -67,7 +67,7 @@ in {
             LABEL=${label}
             WAIT_SECONDS=${toString cfg.waitSeconds}
             ALONE_WITHOUT_PERSON=${lib.boolToString cfg.aloneWithoutPerson}
-          '' + lib.concatMapStrings lib.readFile [ ./start-drives/stop.sh ./start-drives/decide.sh ./start-drives/choose.sh ];
+          '' + lib.concatMapStrings lib.readFile [ ./start-drives/stop.sh ./start-drives/decide.sh ./start-drives/drives.sh ./start-drives/choose.sh ];
         };
         services.anima-start-system = {
           description = "Check that the chosen drive holds the system that the loader asks for";

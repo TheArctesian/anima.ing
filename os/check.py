@@ -35,6 +35,12 @@ def main():
     # The other console tests need packaged Qt and an X display (ISO.md, "Console runtime packaging").
     for name in CONSOLE_TESTS_WITHOUT_QT:
         run(sys.executable, '-m', 'unittest', 'discover', '-s', 'os/console', '-p', name)
+    run('bash', 'os/tests/nixos/two-drives/test-decide.sh')
+    # It needs the GNU tools and Bash 5.
+    if sys.platform == 'linux':
+        run('bash', 'os/tests/nixos/two-drives/test-choose.sh')
+    else:
+        print('The start of two drives was not run on stand-ins: that needs Linux.')
     if shutil.which('nix-instantiate') is None:
         print('Nix syntax checks skipped: nix-instantiate is unavailable.')
     print('OS source checks passed; Nix, Qt and installed-VM qualification remain separate.')
