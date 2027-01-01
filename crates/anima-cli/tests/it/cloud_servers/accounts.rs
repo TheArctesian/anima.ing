@@ -172,3 +172,46 @@ async fn cvm_031_limit_removes_one_limit() {
     let sent = hub.sent("CloudAccountLimit");
     assert_eq!(sent["input"], json!({ "monthly": null, "servers": 10 }));
 }
+
+#[tokio::test]
+async fn cvm_036_a_pasted_text_goes_to_the_hub_as_it_is_with_the_values_beside_it() {
+    let hub = FakeHub::start().await;
+    let field = |key: &str, secret: bool| {
+        json!({ "key": key, "label": key, "secret": secret, "file": false, "required": true,
+                "help": "", "link": null, "choices": [] })
+    };
+    hub.answer(
+        "CloudProviders",
+        data(
+            json!({ "cloudProviders": [{ "key": "aws", "name": "AWS", "sizedByHand": false,
+            "fields": [field("secret_access_key", true), field("region", false)] }] }),
+        ),
+    );
+    hub.answer(
+        "CloudSetups",
+        data(json!({ "cloudProviders": [{ "key": "aws", "setups": [],
+            "fields": [{ "key": "secret_access_key", "pasted": true },
+                       { "key": "region", "pasted": false }] }] })),
+    );
+    hub.answer(
+        "CloudConnect",
+        data(json!({ "connectCloudAccount": account() })),
+    );
+    let text = format!("AKIAEXAMPLE\t{SECRET}\n");
+    let line = "cloud account connect aws --pasted -";
+    let run = (hub.operator(TOKEN))
+        .run_with_input(&format!("{line} --set region=eu-central-1"), &text)
+        .await;
+    run.succeeds();
+    assert!(!run.stdout.contains(SECRET) && !run.stderr.contains(SECRET));
+    let input = &hub.sent("CloudConnect")["input"];
+    assert_eq!(input["pasted"], text);
+    assert_eq!(
+        input["credentials"],
+        json!([{ "key": "region", "value": "eu-central-1" }])
+    );
+    let secret = format!("{line} --set secret_access_key={SECRET}");
+    let run = hub.operator(TOKEN).run_with_input(&secret, &text).await;
+    assert_eq!(run.code, 2, "{}", run.stderr);
+    assert!(!run.stderr.contains(SECRET), "{}", run.stderr);
+}

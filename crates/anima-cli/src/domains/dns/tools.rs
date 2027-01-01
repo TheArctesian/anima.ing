@@ -23,6 +23,7 @@ pub enum DnsTool {
     Domains,
     Records,
     Prepare,
+    Changes,
     Change,
 }
 
@@ -56,7 +57,8 @@ struct ChangeInput {
 const READS: Access = Access::PermittedRead(KeyPermission::Dns);
 
 const CHANGE: &str = "id, domainName, action, before and after (kind, name, value, ttl, proxied), \
-     state (WAITING, EXPIRED, WRITING, DONE, FAILED or UNKNOWN), fault and expiresAt.";
+     state (WAITING, EXPIRED, WRITING, DONE, FAILED or UNKNOWN), fault, byPerson (false: a program asked) and \
+     expiresAt.";
 
 impl DnsTool {
     #[must_use]
@@ -105,6 +107,14 @@ impl DnsTool {
                  record can be replaced or removed.",
             )]),
             Self::Prepare => prepare_definition(),
+            Self::Changes => Definition::new::<NoInput>(
+                "anima_dns_changes",
+                READS,
+                Effect::Reads,
+                "Lists the prepared DNS changes that wait for the operator's approval. Look here \
+                 before you prepare one again.",
+            )
+            .returns(&[("changes", "array", CHANGE)]),
             Self::Change => Definition::new::<ChangeInput>(
                 "anima_dns_change",
                 READS,
@@ -137,6 +147,10 @@ impl DnsTool {
             Self::Prepare => {
                 let change = change::prepare(hub, parse(arguments)?).await?;
                 Ok(json!({ "change": change }))
+            }
+            Self::Changes => {
+                parse::<NoInput>(arguments)?;
+                Ok(json!({ "changes": reading::waiting(hub).await? }))
             }
             Self::Change => {
                 let input: ChangeInput = parse(arguments)?;

@@ -1,4 +1,4 @@
-// INS-010 to INS-012; R-217 to R-219; task B8h.
+// INS-010 to INS-012; R-217 to R-219, R-1009; task B8h.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,9 +33,14 @@ const text = (name: string): string => job(name).steps.map((step) => step.run ??
 const BOTH_SWITCHES = "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' && vars.ANIMA_PUBLIC_CLI == 'on'";
 
 describe("the switches of `anima` alone", () => {
-  test("each job that makes it public runs only for a push to main with both switches on", () => {
-    for (const name of ["cli-publish", "tap", "crate"]) {
-      expect(ownCondition(job(name).if, needs(name))).toBe(BOTH_SWITCHES);
+  test("its files go out only for a push to main with both switches on, and need no switch of a package manager", () => {
+    expect(ownCondition(job("cli-publish").if, needs("cli-publish"))).toBe(BOTH_SWITCHES);
+    expect(needs("cli-publish")).toContain("cli");
+  });
+
+  test("the formula and the crate each need a switch of their own as well (R-1009)", () => {
+    for (const [name, variable] of [["tap", "ANIMA_PUBLIC_HOMEBREW"], ["crate", "ANIMA_PUBLIC_CRATE"]] as const) {
+      expect(ownCondition(job(name).if, needs(name))).toBe(`${BOTH_SWITCHES} && vars.${variable} == 'on'`);
       expect(needs(name)).toContain("cli");
     }
   });

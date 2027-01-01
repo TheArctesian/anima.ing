@@ -6,6 +6,7 @@ mod end;
 mod forget;
 mod import;
 mod list;
+pub mod several;
 
 pub use create::Order;
 pub use end::End;
@@ -21,8 +22,10 @@ use super::documents::{CloudServers, cloud_servers};
 pub enum ServerCommand {
     /// List the servers that Anima made or you imported, and how far each new one is.
     List,
-    /// Rent a server on your own bill and add it to your devices.
+    /// Rent a server, or several with --count, on your own bill and add them to your devices.
     Create(create::CreateArgs),
+    /// Order the servers of an order that were refused again. It never makes a server twice.
+    Retry(several::RetryArgs),
     /// Add a server that your cloud account has already.
     Import(import::ImportArgs),
     /// Take an imported server out of Anima. It stays at the provider and in your devices.
@@ -40,6 +43,7 @@ impl ServerCommand {
         match self {
             Self::List => list::run(invocation).await,
             Self::Create(args) => args.run(invocation).await,
+            Self::Retry(args) => args.run(invocation).await,
             Self::Import(args) => args.run(invocation).await,
             Self::Forget(args) => args.run(invocation).await,
             Self::End(args) => args.run(invocation).await,

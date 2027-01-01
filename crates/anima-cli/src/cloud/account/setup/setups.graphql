@@ -1,0 +1,7 @@
+query CloudSetups {
+  cloudProviders {
+    key
+    fields { key pasted }
+    setups { choice page steps rights command }
+  }
+}

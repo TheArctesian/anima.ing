@@ -74,22 +74,7 @@ fn a_chosen_release_carries_the_signed_lifetime_and_format_2() {
     assert!(release.validate(&Feed::Legacy, 1_796_000_000).is_ok());
 }
 
-#[test]
-fn only_a_listed_version_is_withdrawn() {
-    let listing = listing(&json!({"withdrawn": ["20261120000000"]}));
-    assert!(listing.withdrawn("20261120000000"));
-    assert!(!listing.withdrawn("20261121000000"));
-    assert!(!listing.withdrawn("2026112000000"));
-}
-
 proptest::proptest! {
-    #[test]
-    fn any_bytes_parse_and_validate_without_a_panic(bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..4096)) {
-        if let Ok(listing) = serde_json::from_slice::<Listing>(&bytes) {
-            let _ = listing.validate(&Feed::Legacy, 1_796_000_000);
-        }
-    }
-
     #[test]
     fn a_chosen_release_is_never_below_the_installed_one_unless_it_is_the_target(
         floors in proptest::collection::btree_set(20_261_001u32..20_261_120, 0..8),

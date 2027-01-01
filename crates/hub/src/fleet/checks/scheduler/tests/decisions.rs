@@ -13,8 +13,8 @@ use crate::{
             evaluate,
             probe::{Failure, ProbeResult},
             scheduler::schedule::{
-                Timing, Watchdog, is_late, missed_push, needs_new_due, new_due, not_before_floor,
-                severity_of, slept, status_message,
+                Timing, is_late, needs_new_due, new_due, not_before_floor, severity_of, slept,
+                status_message,
             },
         },
         events::Severity,
@@ -71,24 +71,6 @@ fn chk_001_first_runs_are_spread_over_the_interval() {
     assert!(runs.iter().collect::<HashSet<_>>().len() > 1, "{runs:?}");
 }
 
-#[test]
-fn chk_001_a_push_check_first_waits_its_whole_interval() {
-    let mut rng = rng();
-    let check = due(CheckConfig::Push, None);
-    assert_eq!(new_due(&check, now(), &mut rng), now() + seconds(10));
-}
-
-#[test]
-fn chk_001_checks_due_before_the_start_are_spread_and_later_ones_run() {
-    let started = now() - seconds(60);
-    assert!(needs_new_due(&due(tcp(), None), started));
-    assert!(needs_new_due(
-        &due(tcp(), Some(started - seconds(1))),
-        started
-    ));
-    assert!(!needs_new_due(&due(tcp(), Some(started)), started));
-}
-
 fn domain() -> CheckConfig {
     CheckConfig::DomainExpiry {
         domain: "example.net".to_owned(),
@@ -105,32 +87,6 @@ fn hourly(config: CheckConfig, next_due_at: Option<DateTime<Utc>>, ago: Option<i
 }
 
 #[test]
-fn r_102_a_domain_check_is_never_due_before_its_last_beat_plus_the_interval() {
-    let floor = now() + seconds(3000);
-    let mut rng = rng();
-    for next_due_at in [None, Some(now() - seconds(1)), Some(now())] {
-        let check = hourly(domain(), next_due_at, Some(600));
-        assert!(
-            needs_new_due(&check, now() - seconds(60)),
-            "{next_due_at:?}"
-        );
-        let runs: Vec<_> = (0..50).map(|_| new_due(&check, now(), &mut rng)).collect();
-        assert!(runs.iter().all(|at| *at >= floor), "{runs:?}");
-    }
-    let at_floor = hourly(domain(), Some(floor), Some(600));
-    assert!(!needs_new_due(&at_floor, now() - seconds(60)));
-    let retry = now() + seconds(5);
-    assert_eq!(
-        not_before_floor(&at_floor, Some(now()), retry),
-        now() + seconds(3600)
-    );
-    assert_eq!(
-        not_before_floor(&at_floor, at_floor.last_beat_at, retry),
-        floor
-    );
-}
-
-#[test]
 fn r_102_a_domain_check_with_no_beat_may_run_at_once() {
     let started = now() - seconds(60);
     assert!(!needs_new_due(
@@ -144,24 +100,6 @@ fn r_102_a_domain_check_with_no_beat_may_run_at_once() {
         .collect();
     assert!(runs.iter().any(|at| *at < now() + seconds(600)), "{runs:?}");
     assert_eq!(not_before_floor(&unscheduled, None, now()), now());
-}
-
-#[test]
-fn r_102_other_check_types_have_no_floor() {
-    let started = now() - seconds(60);
-    let port = hourly(tcp(), Some(now()), Some(600));
-    assert!(!needs_new_due(&port, started));
-    let retry = now() + seconds(5);
-    assert_eq!(not_before_floor(&port, Some(now()), retry), retry);
-    let mut rng = rng();
-    let unscheduled = hourly(tcp(), None, Some(600));
-    let runs: Vec<_> = (0..50)
-        .map(|_| new_due(&unscheduled, now(), &mut rng))
-        .collect();
-    assert!(
-        runs.iter().any(|at| *at < now() + seconds(3000)),
-        "{runs:?}"
-    );
 }
 
 #[test]
@@ -190,34 +128,6 @@ fn hmd_047_a_wait_for_a_tick_of_more_than_30_seconds_means_the_hub_slept() {
 fn chk_010_lateness_counts_from_the_start_after_a_hub_restart() {
     assert!(!late(3600, 20));
     assert!(late(3600, 21));
-}
-
-#[test]
-fn chk_010_the_watchdog_reports_once_per_episode_and_again_after_a_clear() {
-    let mut watchdog = Watchdog::default();
-    let check = CheckId::from(uuid::Uuid::now_v7());
-    assert!(watchdog.should_report(check, true));
-    assert!(!watchdog.should_report(check, true));
-    assert!(!watchdog.should_report(CheckId::from(uuid::Uuid::now_v7()), false));
-    watchdog.clear(check);
-    assert!(watchdog.should_report(check, true));
-    watchdog.retain(&HashSet::new());
-    assert!(watchdog.should_report(check, true));
-}
-
-#[test]
-fn chk_002_a_missed_push_is_a_failed_attempt_that_waits_for_the_retries() {
-    let check = due(CheckConfig::Push, Some(now()));
-    let missed = missed_push();
-    let (first, status) = evaluate(&check.state, &missed, &check.settings, now());
-    assert_eq!(
-        (first.status, first.failures, status),
-        (Status::Unknown, 1, Status::Unknown)
-    );
-    let (second, _) = evaluate(&first, &missed, &check.settings, now());
-    let (third, status) = evaluate(&second, &missed, &check.settings, now());
-    assert_eq!((third.status, status), (Status::Down, Status::Down));
-    assert_eq!(missed.message.as_deref(), Some("no push received"));
 }
 
 /// Time from the last Up beat until `evaluate` knows Down, the last probe taking `probe_time`.

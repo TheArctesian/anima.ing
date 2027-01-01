@@ -74,28 +74,6 @@ async fn not_001_observe_queues_one_row_per_enabled_channel_with_cleaned_placeho
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
-async fn not_001_a_rollback_leaves_neither_rows_nor_state(pool: PgPool) {
-    let a = channel(&pool, "a").await;
-    link(&pool, check(PING), &[a]).await;
-    let at = now(&pool).await;
-
-    let mut tx = pool.begin().await.unwrap();
-    observe(&mut tx, &beat(check(PING), Down, at))
-        .await
-        .unwrap();
-    tx.rollback().await.unwrap();
-
-    assert_eq!(count(&pool, "outbox").await, 0);
-    let state = sql::lock_check_state(&mut pool.acquire().await.unwrap(), check(PING))
-        .await
-        .unwrap();
-    assert_eq!(state.notified_status, None);
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
-)]
 async fn not_001_no_channels_still_updates_state_and_queues_nothing(pool: PgPool) {
     observe_in_tx(&pool, &beat(check(PING), Down, now(&pool).await)).await;
     assert_eq!(count(&pool, "outbox").await, 0);

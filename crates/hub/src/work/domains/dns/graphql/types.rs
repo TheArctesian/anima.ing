@@ -175,6 +175,11 @@ impl DnsChange {
         self.0.fault.as_deref()
     }
 
+    /// False when a program proposed it: an API key or a declared agent.
+    async fn by_person(&self) -> bool {
+        self.0.by_person
+    }
+
     /// No approval is possible after this time.
     async fn expires_at(&self) -> DateTime<Utc> {
         self.0.expires_at

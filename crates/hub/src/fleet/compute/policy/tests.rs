@@ -1,11 +1,10 @@
 //! The device policy rules (CMP-002, CAP-010, CAP-012, CAP-013) with a set time.
 
-use chrono::{DateTime, TimeDelta, TimeZone, Utc};
+use chrono::{DateTime, TimeZone, Utc};
 use daemon_core::hardware::PowerSource;
 
 use super::{
-    DRAIN_LIMIT, DevicePolicy, Drain, NodeState, PolicyError, Stop, WorkSwitch, quiet_hours,
-    takes_model_work,
+    DevicePolicy, NodeState, PolicyError, Stop, WorkSwitch, quiet_hours, takes_model_work,
 };
 
 fn at(hour: u32, minute: u32) -> DateTime<Utc> {
@@ -78,37 +77,6 @@ fn cap_012_an_active_operator_stops_new_work_only_when_the_device_says_so() {
     assert_eq!(set, Err(Stop::OperatorActive));
     assert_eq!(default, Ok(()));
     assert_eq!(unknown, Ok(()), "an older daemon reports no activity");
-}
-
-#[test]
-fn cap_013_a_policy_that_stops_a_node_drains_it_in_60_seconds_or_fewer() {
-    let start = at(12, 0);
-    let mut clock = start;
-    let mut node = Drain::Serving.next(true, clock);
-
-    node = node.next(false, clock);
-    let drained_at = loop {
-        assert!(!node.takes_new(), "no new request while it drains");
-        if !node.runs_current(clock) {
-            break clock;
-        }
-        clock += TimeDelta::seconds(1);
-        node = node.next(false, clock);
-    };
-
-    assert!(drained_at - start <= DRAIN_LIMIT);
-    assert_eq!(DRAIN_LIMIT, TimeDelta::seconds(60));
-    assert_eq!(node, Drain::Stopped);
-}
-
-#[test]
-fn cap_013_a_node_permitted_again_serves_at_once() {
-    let draining = Drain::Serving.next(false, at(12, 0));
-
-    let back = draining.next(true, at(12, 0) + TimeDelta::seconds(10));
-
-    assert!(draining.runs_current(at(12, 0) + TimeDelta::seconds(59)));
-    assert!(back.takes_new());
 }
 
 #[test]

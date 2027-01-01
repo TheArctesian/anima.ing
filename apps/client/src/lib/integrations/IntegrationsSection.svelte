@@ -7,6 +7,7 @@
   import { cloudApi } from '$lib/devices/own-cloud/api';
   import { OwnCloudState } from '$lib/devices/own-cloud/own-cloud.svelte';
   import { useExtensions } from '$lib/extensions/store.svelte';
+  import ActionLink from '$lib/forms/ActionLink.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
@@ -57,6 +58,8 @@
   let adding = $state.raw<{ readonly group: Group; readonly id?: string; readonly begun: Begun } | null>(null);
   /** The integration that the person connected just now. */
   let fresh = $state<string | null>(null);
+  /** The cloud account of that connection. */
+  let made = $state<string>();
   let panes: HTMLElement | undefined = $state();
   const rows = $derived(integrations.rows);
   const filter = $derived(picked ?? firstFilter(rows, rows.find((row) => row.id === chosen)));
@@ -98,7 +101,7 @@
   }
 
   function choose(id: string): void {
-    if (id !== fresh) fresh = null;
+    if (id !== fresh) forget();
     chosen = id;
     onopen?.(id);
     void focusOn('.detail h3');
@@ -110,12 +113,18 @@
       adding = null;
       choose(row.id);
     } else {
-      fresh = null;
+      forget();
       adding = { group: row.group, id: row.id, begun: begin(row, opener) };
     }
   }
 
-  async function connected(row: Integration): Promise<void> {
+  function forget(): void {
+    fresh = null;
+    made = undefined;
+  }
+
+  async function connected(row: Integration, account?: string): Promise<void> {
+    made = account ?? made;
     adding = null;
     picked = null;
     query = '';
@@ -161,7 +170,10 @@
     </div>
   {/if}
   {#snippet elsewhere()}
-    <p class="elsewhere">Email, ntfy, webhooks and Apprise are in <a href={resolve('/settings#settings-notifications')}>Notifications</a>.</p>
+    <div class="elsewhere">
+      <p>Email, ntfy, webhooks and Apprise have their own section.</p>
+      <ActionLink size="sm" icon="carbon:notification" href={resolve('/settings#settings-notifications')}>Notifications</ActionLink>
+    </div>
   {/snippet}
   {#if empty}
     <div class="pane first-pane"><FirstUse {rows} providers={integrations.providers} onpick={pick} />{@render elsewhere()}</div>
@@ -174,7 +186,7 @@
       {#if open !== undefined}
         <!-- Safari gives a button no focus on a click, so a press counts too. -->
         <div class="detail pane" role="presentation" onfocusin={keep} onpointerdown={keep}>
-          {#key open.id}<IntegrationDetail {integrations} row={open} {active} fresh={fresh === open.id} onback={back} onadd={() => { pick(open); }} onconnected={() => void connected(open)} {now} {opener} />{/key}
+          {#key open.id}<IntegrationDetail {integrations} row={open} {active} fresh={fresh === open.id} startWith={fresh === open.id ? made : undefined} onback={back} onadd={() => { pick(open); }} onconnected={() => void connected(open)} {now} {opener} />{/key}
         </div>
       {/if}
     </div>
@@ -195,7 +207,7 @@
     onback={() => { adding = { group: row?.group ?? 'Coding agents', begun: {} }; }}
     onclose={() => { adding = null; }}
     returnTo={wayOn}
-    onconnected={() => { if (row !== undefined) void connected(row); }}
+    onconnected={(account) => { if (row !== undefined) void connected(row, account); }}
   />
 {/if}
 
@@ -253,7 +265,11 @@
   }
 
   .elsewhere {
-    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
     padding: var(--space-3) var(--space-4);
     color: var(--text-secondary);
     font-size: var(--text-sm);
@@ -263,10 +279,10 @@
     padding-inline: var(--space-6);
   }
 
-  .elsewhere a {
-    color: var(--accent);
+  .elsewhere p {
+    flex: 1 1 calc(var(--space-16) * 2);
+    margin: 0;
   }
-
 
   .unread {
     display: flex;
@@ -287,6 +303,7 @@
     .integration-columns { grid-template-columns: minmax(0, 1fr); }
     .tools > :global(:first-child) { flex: 1; }
     .search { order: 4; flex: 1 1 100%; min-inline-size: 0; }
+    .first-pane .elsewhere { padding-inline: var(--space-4); }
     .tools :global(.segmented) { order: 3; flex: 1 1 100%; }
 
     .integrations:not(.opened) .detail,

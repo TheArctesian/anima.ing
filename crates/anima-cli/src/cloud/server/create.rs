@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use tokio::time::{Instant, sleep};
 
-use super::{Server, end::End};
+use super::{Server, end::End, several};
 use crate::cloud::account::{self, offer::Offer};
 use crate::cloud::documents::{
     CloudServerCreate, CloudServers, cloud_server_create, cloud_servers,
@@ -18,8 +18,8 @@ use cloud_server_create::{
 use cloud_servers::CloudServerState;
 
 /// The hub gives up a little earlier.
-const LONGEST_WAIT: Duration = Duration::from_mins(35);
-const POLL: Duration = Duration::from_secs(5);
+pub(super) const LONGEST_WAIT: Duration = Duration::from_mins(35);
+pub(super) const POLL: Duration = Duration::from_secs(5);
 
 /// A new server, as the hub takes it.
 #[derive(Debug, clap::Args)]
@@ -58,25 +58,30 @@ pub struct CreateArgs {
     /// The ID or exact label of the account; leave it out when there is only one.
     #[arg(long)]
     account: Option<String>,
+    /// Make this many servers of the same kind, 1 to 10. They are called NAME-1, NAME-2 and so on.
+    #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(i64).range(1..=10))]
+    count: i64,
     /// Return after the order. `anima cloud server list` shows how far it is.
     #[arg(long)]
     no_wait: bool,
 }
 
 impl Order {
+    /// The cores, the memory in MB and the disk in GB, when they are chosen by hand.
+    pub(super) fn size(&self) -> Option<(i64, i64, i64)> {
+        Some((self.cores?, self.memory_mb?, self.disk_gb?))
+    }
+
     /// Orders the server in the account with this ID.
     ///
     /// # Errors
     /// The refusal of the hub, or of the provider through it.
     pub async fn send(self, hub: &Hub, account: String) -> Result<Ordered, HubError> {
-        let size = match (self.cores, self.memory_mb, self.disk_gb) {
-            (Some(cores), Some(memory_mb), Some(disk_gb)) => Some(CloudServerSizeInput {
-                cores,
-                memory_mb,
-                disk_gb,
-            }),
-            _ => None,
-        };
+        let size = (self.size()).map(|(cores, memory_mb, disk_gb)| CloudServerSizeInput {
+            cores,
+            memory_mb,
+            disk_gb,
+        });
         let end = CloudServerEndInput {
             delete_after_hours: self.end.delete_after_hours,
             idle_minutes: self.end.idle_minutes,
@@ -123,6 +128,11 @@ impl CreateArgs {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         let account = account::find(&hub, self.account.as_deref()).await?;
+        if self.count > 1 {
+            let account = (account.id, account.provider.name.as_str());
+            let order = (self.order, self.count, self.no_wait);
+            return several::create(invocation, account, order).await;
+        }
         let offer = Offer::read(&hub, &account.id, Some(&self.order.location)).await?;
         invocation.before_question(&format!(
             "{} at {} in {}: {}. {} bills your account until it is deleted.",
