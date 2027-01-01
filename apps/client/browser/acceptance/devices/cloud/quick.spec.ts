@@ -1,5 +1,6 @@
 import { onOperations } from '../../../gallery/steps';
 import { expect, test } from '../../../test-hub';
+import { pasteText } from './paste-text';
 
 test.use({ signedIn: true, timezoneId: 'America/New_York' });
 
@@ -51,11 +52,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
       const form = page.getByRole('dialog', { name: 'Connect Hetzner Cloud' });
       await expect(form.getByRole('link', { name: 'Open Hetzner Cloud' })).toBeVisible();
       await page.screenshot({ path: info.outputPath('connect.png'), scale: 'css', animations: 'disabled' });
-      await form.getByLabel('API token').evaluate((node: HTMLInputElement) => {
-        const clipboardData = new DataTransfer();
-        clipboardData.setData('text/plain', 'sample-token');
-        node.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-      });
+      await pasteText(form.getByLabel('API token'), 'sample-token');
       await expect(form).toBeHidden();
       await expect(detail.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('server-2');
       await expect(detail.getByText('EUR 5.00 a month')).toBeVisible();

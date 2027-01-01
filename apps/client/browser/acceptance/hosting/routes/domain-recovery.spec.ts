@@ -68,9 +68,9 @@ async function activate(target: Locator, phone: boolean) {
 }
 
 async function inspectRoute(page: Page, phone: boolean) {
-  const row = page.getByRole('button', { name: /photos[.]example[.]test/u });
+  const row = page.getByRole('row').filter({ has: page.getByRole('button', { name: 'photos.example.test', exact: true }) });
   await expect(row.getByText('Name lost', { exact: true })).toBeVisible();
-  await expect(row.getByText('No certificate yet', { exact: true })).toBeVisible();
+  if (!phone) await expect(row.getByText('Not issued yet', { exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await reveal(row, 'lost-route');
   await activate(page.getByRole('button', { name: 'Add a route', exact: true }), phone);
@@ -82,7 +82,8 @@ async function inspectRoute(page: Page, phone: boolean) {
   await activate(page.getByRole('button', { name: 'Cancel', exact: true }), phone);
   await expect(row).toBeVisible();
   await expect(page.getByRole('group', { name: 'Route settings' })).toHaveCount(0);
-  await activate(page.getByRole('link', { name: 'Connect a domain' }), phone);
+  await activate(page.getByRole('group', { name: 'Lists of Routes' }).getByRole('button', { name: 'Domains', exact: true }), phone);
+  await activate(page.getByRole('link', { name: 'Another DNS provider' }), phone);
 }
 
 async function tabToRefresh(page: Page, refresh: Locator) {

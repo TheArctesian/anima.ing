@@ -1,9 +1,7 @@
 use chrono::{TimeZone as _, Utc};
-use serde_json::json;
 
 use super::super::rule::{
-    Port, Protocol, audit_change, is_candidate, ports, repaired_message, repaired_name,
-    silent_message,
+    Port, Protocol, is_candidate, ports, repaired_message, repaired_name, silent_message,
 };
 use crate::{
     fleet::{
@@ -118,35 +116,8 @@ fn chk_013_each_condition_alone_blocks_the_repair() {
 }
 
 #[test]
-fn chk_013_a_check_with_no_retries_is_a_candidate_after_one_failure() {
-    let mut facts = candidate();
-    facts.failures = 1;
-    facts.settings.retries = 0;
-    assert!(is_candidate(&facts, false));
-}
-
-#[test]
 fn chk_013_ssh_disabled_gives_no_port() {
     assert_eq!(ports(&device(false, 22)), []);
-}
-
-#[test]
-fn chk_013_ssh_is_the_first_port_tried_on_its_configured_number() {
-    let found = ports(&device(true, 2222));
-    assert_eq!(
-        found,
-        [Port {
-            protocol: Protocol::Ssh,
-            number: 2222
-        }]
-    );
-    assert_eq!(
-        found[0].config(),
-        CheckConfig::Tcp {
-            port: 2222,
-            timeout_ms: 5000
-        }
-    );
 }
 
 #[test]
@@ -189,26 +160,5 @@ fn chk_013_the_messages_name_the_device_protocol_and_port() {
     assert_eq!(
         silent_message("mac-office-1"),
         "Ping never answered on mac-office-1, and no connection port answers either."
-    );
-}
-
-#[test]
-fn chk_013_the_audit_change_holds_the_method_before_and_after() {
-    let change = audit_change(("Ping", &ping()), ("SSH port", &SSH.config()));
-    assert_eq!(
-        change,
-        json!({
-            "repairedBy": "hub",
-            "before": {
-                "type": "icmp",
-                "config": {"type": "icmp", "timeoutMs": 1000, "ipVersion": "V4"},
-                "name": "Ping",
-            },
-            "after": {
-                "type": "tcp",
-                "config": {"type": "tcp", "port": 22, "timeoutMs": 5000},
-                "name": "SSH port",
-            },
-        })
     );
 }

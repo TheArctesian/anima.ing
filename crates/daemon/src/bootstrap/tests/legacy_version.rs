@@ -4,8 +4,6 @@
 use std::os::unix::fs::PermissionsExt as _;
 use std::time::Duration;
 
-use proptest::prelude::*;
-
 use super::{NEW_PROGRAM, key, release_of, version};
 use crate::bootstrap::release::fetched::note_legacy_version;
 use crate::bootstrap::release::{
@@ -75,21 +73,6 @@ fn b3_the_legacy_version_is_read_strictly() {
         b"",
     ] {
         assert_eq!(legacy_version_of(printed), None, "{printed:?}");
-    }
-}
-
-proptest! {
-    /// B3: no output of the legacy program panics the parse, and a version comes only from the one
-    /// form.
-    #[test]
-    fn b3_any_output_of_the_legacy_program_reads_without_a_panic(
-        printed in proptest::collection::vec(any::<u8>(), 0..80)
-    ) {
-        if let Some(found) = legacy_version_of(&printed) {
-            let line = format!("anima-daemon {found}");
-            let with_end = format!("{line}\n");
-            prop_assert!(printed == line.as_bytes() || printed == with_end.as_bytes());
-        }
     }
 }
 

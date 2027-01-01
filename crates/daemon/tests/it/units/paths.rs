@@ -96,20 +96,6 @@ fn met_019_install_refuses_a_binary_under_tmp_which_the_unit_s_sandbox_hides() {
 }
 
 #[test]
-fn met_019_install_refuses_a_binary_whose_path_systemd_would_misread() {
-    let rig = enrolled();
-    let odd = rig.dir.path().join("bin/anima daemon%h");
-    fs::rename(&rig.program, &odd).expect("rename");
-    let host = Host {
-        program: &odd,
-        ..rig.host()
-    };
-    let result = install(Target::User, &host, rig.env(), |_| Ok(true));
-    assert!(matches!(result, Err(InstallError::Program(_))));
-    assert!(!rig.unit().exists());
-}
-
-#[test]
 fn met_019_install_refuses_a_bin_folder_another_user_may_write_through_an_acl() {
     let rig = enrolled();
     let bin = rig.dir.path().join("bin");

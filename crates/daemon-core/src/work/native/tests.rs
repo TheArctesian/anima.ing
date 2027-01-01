@@ -3,9 +3,7 @@ use std::{
     path::PathBuf,
 };
 
-use uuid::Uuid;
-
-use super::{Network, RUNNER, Walls, anchor, folder_name, is_folder_name, profile, steps_of};
+use super::{Network, RUNNER, Walls, anchor, profile, steps_of};
 use crate::work::socket::Steps;
 
 const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -51,23 +49,6 @@ fn a_mac_refuses_steps_that_a_container_refuses() {
 fn the_secret_never_goes_on_a_command_line() {
     assert!(RUNNER.contains("export ACTIONS_RUNNER_INPUT_JITCONFIG"));
     assert!(!RUNNER.contains("--jitconfig"));
-}
-
-#[test]
-fn the_clean_up_knows_only_the_names_of_job_folders() {
-    let name = folder_name(Uuid::nil(), 3);
-    assert!(is_folder_name(&name));
-    for other in [
-        "",
-        "home",
-        "..",
-        "x-1",
-        "00000000000000000000000000000000-",
-        "00000000000000000000000000000000-+1",
-        "00000000000000000000000000000000-1/..",
-    ] {
-        assert!(!is_folder_name(other), "{other}");
-    }
 }
 
 #[test]

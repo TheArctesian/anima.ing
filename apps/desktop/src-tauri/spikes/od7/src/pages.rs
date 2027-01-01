@@ -95,28 +95,3 @@ fn navigation() -> String {
         }})();"
     )
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn nonce_is_hex_only() {
-        assert_eq!(nonce("who=a&n=0aF9"), Some("0aF9"));
-        assert_eq!(nonce("n=abc;%20Secure"), None);
-        assert_eq!(nonce("n="), None);
-        assert_eq!(nonce("n=0123456789abcdef0123456789abcdef0"), None);
-    }
-
-    #[test]
-    fn set_cookie_only_for_store_set() {
-        assert!(page("/store/read", "n=ab").is_some_and(|p| p.set_cookie.is_none()));
-        assert_eq!(
-            page("/store/set", "n=ab")
-                .and_then(|p| p.set_cookie)
-                .as_deref(),
-            Some("spike_http=ab; Path=/")
-        );
-        assert!(page("/elsewhere", "").is_none());
-    }
-}

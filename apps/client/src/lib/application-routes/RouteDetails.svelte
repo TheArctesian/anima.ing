@@ -2,23 +2,26 @@
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { resolve } from '$app/paths';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import Notice from '$lib/states/Notice.svelte';
   import type { ApplicationRoute } from './api';
-  import { makePublicRefusal, nextStep, removalBody, removalDetails, routeChecks } from './checks';
+  import { makePublicRefusal, nextStep, routeChecks } from './checks';
   import DnsRecords from './DnsRecords.svelte';
+  import { lacksRecord } from './domains/status';
+  import type { DomainsStore } from './domains/store.svelte';
+  import RouteRemoval from './hosts/RouteRemoval.svelte';
   import { bytes, count, deviceName, kindAndAccess, serving, shownTime, target } from './route';
   import StatusWord from './StatusWord.svelte';
   import type { RoutesStore } from './store.svelte';
 
   /** Frame 3: the page of one route, read from the list. Check now and Remove call the hub; Make public stays off. */
-  const { store, route, full, embedded = false, now = () => new Date() }: { full: boolean; embedded?: boolean; store: RoutesStore; route: ApplicationRoute; now?: () => Date } = $props();
+  const { store, dns, route, full, embedded = false, now = () => new Date() }: { full: boolean; dns?: DomainsStore; embedded?: boolean; store: RoutesStore; route: ApplicationRoute; now?: () => Date } = $props();
   const id = $props.id();
   const device = $derived(deviceName(route, store.deviceNames));
   const servingNow = $derived(serving(route));
   const to = $derived(target(route, store.deviceNames));
   const problem = $derived(store.checkProblems.get(route.id));
   let removing = $state(false);
+  const addable = $derived(lacksRecord(route, dns?.recordsFor(route.name)));
 </script>
 
 <div class="review" class:full>
@@ -32,7 +35,8 @@
   {:else}
     <div class="grow"><StatusWord tone={servingNow.tone} label={route.waitsFor === null ? servingNow.label : `Not serving · ${servingNow.label}`} /></div>
   {/if}
-  <FormButton tone="primary" busy={store.checking.has(route.id)} onclick={() => void store.check(route.id)}>Check now</FormButton>
+  {#if addable}<FormButton tone="primary" onclick={() => void dns?.propose(route, store.routes)}>Add the record</FormButton>{/if}
+  <FormButton tone={addable ? 'secondary' : 'primary'} busy={store.checking.has(route.id)} onclick={() => void store.check(route.id)}>Check now</FormButton>
 </div>
 {#if problem !== undefined}<Notice tone="error" title="The hub did not check the route" line={problem} />{/if}
 
@@ -104,17 +108,7 @@
   </div>
 </section>
 
-<ConfirmModal
-  reflow
-  solid
-  open={removing}
-  title="Remove {route.name}?"
-  body={removalBody(route, to)}
-  lines={removalDetails(route, store.routes, device)}
-  confirmLabel="Remove route"
-  onConfirm={() => store.remove(route.id)}
-  onCancel={() => { removing = false; }}
-/>
+<RouteRemoval {store} {route} open={removing} onclose={() => { removing = false; }} />
 
 </div>
 

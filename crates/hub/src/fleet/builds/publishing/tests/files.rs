@@ -54,6 +54,16 @@ fn upd_010_the_sums_list_each_other_file_with_its_digest() {
     assert!(check_sums(extra.as_bytes(), &files).is_err());
     assert!(check_sums(b"", &files).is_err());
     assert!(check_sums(b"\xff", &files).is_err());
+    for malformed in [
+        "no-separator\n",
+        "short  Anima_0.1.12_amd64.AppImage\n",
+        "  \n",
+    ] {
+        assert!(
+            check_sums(malformed.as_bytes(), &files).is_err(),
+            "{malformed:?}"
+        );
+    }
 }
 
 #[test]

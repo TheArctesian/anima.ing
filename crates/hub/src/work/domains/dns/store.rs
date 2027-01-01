@@ -50,6 +50,7 @@ struct ChangeRow {
     state: ChangeState,
     fault: Option<String>,
     approved_at: Option<DateTime<Utc>>,
+    by_person: bool,
 }
 
 impl ChangeRow {
@@ -69,6 +70,7 @@ impl ChangeRow {
             fault: self.fault,
             expires_at: self.expires_at,
             approved_at: self.approved_at,
+            by_person: self.by_person,
         }
     }
 }
@@ -158,7 +160,7 @@ pub(super) async fn one_proposal(
 pub(super) async fn propose(
     db: &mut PgConnection,
     change: &Change,
-    (now, by_person): (DateTime<Utc>, bool),
+    now: DateTime<Utc>,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
         "insert into hosting_domains.dns_changes (id, account_id, domain, domain_name, action,
@@ -178,7 +180,7 @@ pub(super) async fn propose(
     .bind(&change.digest)
     .bind(now)
     .bind(change.expires_at)
-    .bind(by_person)
+    .bind(change.by_person)
     .execute(db)
     .await
     .map(drop)
@@ -213,6 +215,21 @@ pub(super) async fn change(db: &PgPool, id: DnsChangeId) -> Result<Option<Change
             .fetch_optional(db)
             .await?;
     Ok(row.map(ChangeRow::change))
+}
+
+/// The changes that a person can approve at `now`, the first proposal first.
+pub(super) async fn to_approve(
+    db: &PgPool,
+    now: DateTime<Utc>,
+) -> Result<Vec<Change>, sqlx::Error> {
+    let rows: Vec<ChangeRow> = sqlx::query_as(
+        "select * from hosting_domains.dns_changes
+         where state = 'waiting' and expires_at > $1 order by proposed_at, id",
+    )
+    .bind(now)
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().map(ChangeRow::change).collect())
 }
 
 /// The changes of the domain whose result is open.

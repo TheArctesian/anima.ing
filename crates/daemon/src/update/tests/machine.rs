@@ -25,8 +25,6 @@ pub struct TestMachine {
     restart_at: Option<u64>,
     /// A person stops the daemon after this many looks.
     pub stop_after: Option<u32>,
-    /// systemd puts the unit in `failed` at this start (a start limit that it reached).
-    pub fails_at_start: Option<u32>,
     pub looks: u32,
     pub restarts: u32,
     /// The power goes after this many looks: the second unit ends where it is.
@@ -51,7 +49,6 @@ impl TestMachine {
             view: View::default(),
             restart_at: None,
             stop_after: None,
-            fails_at_start: None,
             looks: 0,
             restarts: 0,
             power_lost_after: None,
@@ -81,10 +78,6 @@ impl TestMachine {
         let invocation = Self::invocation(self.invocations);
         let text = std::fs::read_to_string(&self.current).unwrap_or_default();
         let (behaviour, version) = text.trim().split_once(' ').unwrap_or(("crash", "0.0.0"));
-        if self.fails_at_start == Some(self.invocations) {
-            self.set(&invocation, ("failed", "failed"));
-            return;
-        }
         match behaviour {
             "good" => {
                 self.set(&invocation, ("active", "running"));

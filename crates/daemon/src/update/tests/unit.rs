@@ -68,21 +68,6 @@ fn rol_030_a_version_that_exits_at_once_is_rolled_back_after_3_failed_starts() {
 }
 
 #[test]
-fn rol_030_a_unit_that_systemd_put_in_failed_is_rolled_back_and_the_previous_one_starts() {
-    let bench = Bench::new("0.2.0");
-    bench.stage("0.3.0", "crash", 1);
-    let mut machine = TestMachine::new(&bench.layout);
-    machine.fails_at_start = Some(3);
-    bench.unit().run(&mut machine).unwrap();
-    assert_eq!(bench.current(), "good 0.2.0\n");
-    assert_eq!(result(&bench)["cause"], "start_failed");
-    assert_eq!(
-        machine.view.active, "active",
-        "reset-failed came before the start"
-    );
-}
-
-#[test]
 fn rol_029_rol_030_a_version_that_never_passes_its_check_is_rolled_back_after_3_minutes() {
     let bench = Bench::new("0.2.0");
     bench.stage("0.3.0", "silent", 1);

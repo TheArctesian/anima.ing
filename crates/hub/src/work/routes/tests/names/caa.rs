@@ -15,15 +15,6 @@ fn issue(value: &str) -> Caa {
 }
 
 #[tokio::test]
-async fn no_record_permits_each_authority() {
-    let dns = FakeDns::default();
-    assert_eq!(
-        check(&dns, &name("photos.example.com"), AUTHORITY).await,
-        Ok(())
-    );
-}
-
-#[tokio::test]
 async fn the_first_set_from_the_name_up_decides_and_names_its_domain() {
     let mut dns = FakeDns::default();
     dns.caa

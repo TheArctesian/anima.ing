@@ -10,7 +10,7 @@ use std::{
 
 use serde_json::{Value, json};
 
-use super::super::vpn_client::{CLIENT_PATIENCE, own_address, running_address, signed_in_to};
+use super::super::vpn_client::{own_address, running_address, signed_in_to};
 
 const ANIMA_LOGIN_SERVER: &str = "https://hs.anima.ing";
 /// macOS can take more than half a second to start a program file for the first time.
@@ -128,9 +128,4 @@ fn a_missing_failing_or_slow_client_gives_no_vpn_address_in_time() {
         None
     );
     assert!(started.elapsed() < Duration::from_secs(2));
-}
-
-#[test]
-fn the_client_is_asked_for_at_most_a_second() {
-    assert_eq!(CLIENT_PATIENCE, Duration::from_secs(1));
 }

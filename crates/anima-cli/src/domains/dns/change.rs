@@ -6,10 +6,10 @@ use super::{
         DnsChange, DnsChangeApprove, DnsChangePrepare, dns_change, dns_change_approve,
         dns_change_prepare,
     },
-    text,
+    reading, text,
 };
 use crate::{
-    failure::Failure,
+    failure::{Failure, Hint},
     hub::{Hub, HubError},
     invocation::Invocation,
     output::Table,
@@ -24,6 +24,8 @@ pub enum ChangeCommand {
     Replace(ReplaceArgs),
     /// Prepare the removal of a record that Anima made.
     Remove(RemoveArgs),
+    /// List the changes that wait for your approval.
+    List,
     /// Show a prepared change and its state.
     Show {
         /// The ID of the change.
@@ -170,11 +172,27 @@ pub(crate) async fn show(hub: &Hub, id: String) -> Result<dns_change::DnsChangeP
         .dns_change)
 }
 
+/// The hub knows a sign-in and not who uses it: a program with a shell can use the sign-in of this
+/// command.
+pub(super) fn asked_by(change: &Value) -> &'static str {
+    if change["byPerson"] == true {
+        "a sign-in: you, or a program that uses it"
+    } else {
+        "a program"
+    }
+}
+
 /// One side of the change with each part that is written.
-fn content(change: &Value, side: &str) -> String {
-    let side = &change[side];
+pub(super) fn content(change: &Value, name_of_side: &str) -> String {
+    let side = &change[name_of_side];
     if side.is_null() {
-        return "nothing".to_owned();
+        // A new record can stand beside others of its name.
+        let none = if name_of_side == "before" {
+            "nothing is replaced"
+        } else {
+            "nothing"
+        };
+        return none.to_owned();
     }
     let part = |name: &str| text(side.get(name));
     let ttl = if side["ttl"].is_null() {
@@ -195,9 +213,11 @@ fn table(change: &impl Serialize) -> Table {
     let change = to_value(change).unwrap_or_default();
     let mut table = Table::record();
     table.pair("Domain", text(change.get("domainName")));
+    table.pair("Account", text(change.get("account")));
     table.pair("Now", content(&change, "before"));
     table.pair("After", content(&change, "after"));
     table.pair("State", text(change.get("state")));
+    table.pair("Asked by", asked_by(&change));
     if change["fault"].is_string() {
         table.pair("Why", text(change.get("fault")));
     }
@@ -210,6 +230,7 @@ impl ChangeCommand {
     pub(in crate::domains) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         let wanted = match self {
+            Self::List => return reading::run_waiting(invocation, &hub).await,
             Self::Show { id } => {
                 return invocation.output.data(&show(&hub, id).await?, table);
             }
@@ -259,6 +280,28 @@ impl Wanted {
     }
 }
 
+/// The domain with its state, its owner and its account: two accounts, and one account, can have
+/// two domains of one name.
+async fn place(hub: &Hub, change: &dns_change::DnsChangeParts) -> Result<String, Failure> {
+    let accounts = super::accounts(hub).await?;
+    let account = accounts.iter().find(|one| one.id == change.account);
+    let gone = || Failure::NotFound {
+        message: "The account of this change does not have its domain any more.".to_owned(),
+        hint: Some(Hint::run("anima domain list")),
+    };
+    let account = account.ok_or_else(gone)?;
+    let domains = super::domains(hub, account).await?;
+    let domain = (domains.iter().find(|one| one.id == change.domain)).ok_or_else(gone)?;
+    let state = to_value(&domain.state).unwrap_or_default();
+    Ok(format!(
+        "{} ({}, owner {}) in the account {}",
+        domain.name,
+        text(Some(&state)),
+        domain.owner,
+        account.label
+    ))
+}
+
 /// `--yes` does not answer this question: a person approves each change of a live record.
 async fn approve(invocation: &Invocation, hub: &Hub, id: String) -> Result<(), Failure> {
     if !invocation.prompter.interactive() {
@@ -269,12 +312,14 @@ async fn approve(invocation: &Invocation, hub: &Hub, id: String) -> Result<(), F
     }
     let change = show(hub, id).await?;
     let shown = to_value(&change).unwrap_or_default();
+    let place = place(hub, &change).await?;
     invocation.before_question(&format!(
-        "{} on the live DNS of {}\n  now:   {}\n  after: {}",
+        "{} on the live DNS of {}\n  now:   {}\n  after: {}\n  asked by {}",
         text(shown.get("action")),
-        change.domain_name,
+        place,
         content(&shown, "before"),
-        content(&shown, "after")
+        content(&shown, "after"),
+        asked_by(&shown)
     ));
     let answer = invocation
         .prompter
