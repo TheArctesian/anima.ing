@@ -58,6 +58,11 @@
 
   function onkeydown(event: KeyboardEvent): void {
     if (event.key !== 'Escape' || !open) return;
+    // A focused tip consumes Escape before an enclosing dialog can close.
+    if (event.currentTarget === root) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
     // Focus first: its focusin would otherwise undo the dismissal.
     button?.focus();
     dismissed = true;
@@ -71,11 +76,13 @@
   }
 
   function watch(element: HTMLElement): () => void {
+    element.addEventListener('keydown', onkeydown);
     element.addEventListener('pointerenter', onpointerenter);
     element.addEventListener('pointerleave', onpointerleave);
     element.addEventListener('focusin', onfocusin);
     element.addEventListener('focusout', onfocusout);
     return () => {
+      element.removeEventListener('keydown', onkeydown);
       element.removeEventListener('pointerenter', onpointerenter);
       element.removeEventListener('pointerleave', onpointerleave);
       element.removeEventListener('focusin', onfocusin);
