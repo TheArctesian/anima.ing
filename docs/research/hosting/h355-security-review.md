@@ -30,7 +30,8 @@ The same reviewer read the corrections four times, and ran those of the page wit
 It found that the lost result, the names of the rights and the equal domains were closed only in part, and it found the empty dialog.
 The second look (`89ef077280`) closed these four, and found the question of the command. The third look (`f01771d75c`) checked that the
 button of the approval neither stays off for ever nor comes back too early, and asked the command to name two equal domains of one
-account as well. That is corrected in `efea968b23`.
+account as well. That is corrected in `efea968b23`. The fourth look
+closed it: no finding of High, Medium or Low is open.
 
 What stays, and why:
 
@@ -42,6 +43,8 @@ What stays, and why:
 - When the domains of an account cannot be read, the page cannot know that two domains have one name. It says that it cannot read them.
 - The page finds the way to the browser by the words of the hub. If the sentence changes, the link goes away and the check stays.
 - A person cannot refuse a change. It ends after 30 minutes.
+- `anima domain change show` prints the ID of the account and not its label, and `change list` has no account. The question of the
+  approval names them.
 
 Not tested: a real Cloudflare account, a record on live DNS, two real domains with one name, a password manager on the field of the token, and
 the page in the installed app. HT-NEW-routespage and HT-557 have the steps of the operator.
