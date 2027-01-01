@@ -206,6 +206,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
 export const SUBSCRIPTION_ROOTS: readonly string[] = ["hubAgentSignIn"];
 
 export const QUERY_ROOTS: readonly string[] = [
+  "modelUpstreamCatalogue",
   "cloudAccounts", "cloudAccountOptions", "cloudServers", "cloudFoundServers", "cloudServersPlan", "cloudServersOrder",
   "dnsAccounts", "dnsDomains", "dnsRecords", "dnsChanges", "dnsChange",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
