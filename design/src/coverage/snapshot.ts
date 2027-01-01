@@ -1,3 +1,4 @@
+import { componentTargets } from './component/targets.ts';
 import { discover } from './discover.ts';
 import { namedScenarios } from './scenarios.ts';
 import { changes, impact, type Signature } from './impact.ts';
@@ -28,7 +29,7 @@ export function collect(tree: Snapshot, root: string, records: Review[], artifac
   };
   const known = new Map(catalogue.filter(row => !row.path.startsWith('apps/client/browser/gallery/') && row.kind !== 'unresolved' && !row.dynamic && row.blob).map(row => [row.id, row.fingerprint]));
   for (const [id, fingerprint] of runtime.eligible) known.set(id, fingerprint);
-  const evidence = { sha, records, scenarios: known, artifacts };
+  const evidence = { sha, records, scenarios: known, artifacts, componentTargets: componentTargets(tree, catalogue, graph) };
   const surfaces = candidates.map(item => {
     const signature = { ...item, blob: blobs.get(item.path) ?? '', fingerprint: fingerprint(item.path) };
     return { ...signature, phase: phase(item.path), ...assess(signature, evidence) };

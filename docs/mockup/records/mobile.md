@@ -369,3 +369,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `248f4db8965edea1e258f33d1d9617e4b899962d` (2026-12-31, IT-9), by source. In Settings only the section Integrations changed: it draws its title on one line with its controls, and the phone rule that removes the space in a section leaves it out. This mockup does not draw that section, and the parts that it draws did not change.
 
 - Compared: `74b3e7bb226d2fc2401379229ec55b54b9454302` (2026-12-31, IT-9), by source. In the choice of a computer for the sign-in of the hub, a computer that permits no copy shows a shorter reason and then the command. No frame of this mockup draws that text, and the layout did not change.
+
+- Compared: `56e0d5d68073f1064993774c309074b592a4e4e2` (2026-12-31, CVM-034 to CVM-036), by source. The dialog of the cloud servers lets its title wrap and its buttons grow. Nothing else of this screen changed, and this mockup does not draw that dialog. The dialog itself was looked at in WebKit at 320, 390 and 1280 px (several.spec.ts, paste.spec.ts).
+
+- Compared: `81ebaff595fb3057276231c6ac4659d66850e439` (2027-01-01, CVM-034 to CVM-036), by source, after a merge of `dev`. Three things differ from the two comparisons above it: "Enroll another device" of HM-T70, which has its own line; the pictures and buttons in the dialog of the cloud servers; and, in Settings, the first server that opens after a cloud account connects. This mockup draws none of them, and the parts that it draws did not change.

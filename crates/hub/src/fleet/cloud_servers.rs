@@ -1,6 +1,6 @@
 //! Servers that Anima makes in a person's own cloud accounts (CVM-030): the hub keeps the
 //! credentials sealed, orders a server, follows it until it is a device, and deletes it. A person
-//! can also import a server that the account has already (CVM-033).
+//! can also import a server that the account has already (CVM-033), or order several servers at once (CVM-034).
 //! What each provider does is in the crate `cloud-servers`.
 
 mod accounts;
@@ -16,6 +16,7 @@ mod model;
 mod outbound;
 mod releases;
 mod removing;
+mod several;
 mod store;
 mod worker;
 

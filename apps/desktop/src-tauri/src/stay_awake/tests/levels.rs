@@ -1,6 +1,8 @@
 use crate::stay_awake::{
     level::{Held, Level, Pause, Power, Wanted, held},
+    lid_set_up::Lid,
     saved,
+    tray::{level_of, lid_text},
 };
 
 fn wanted(level: Level, battery_floor: Option<u8>) -> Wanted {
@@ -105,4 +107,27 @@ fn a_missing_or_damaged_file_is_the_default_and_a_wild_floor_is_brought_in_range
     assert_eq!(saved::load(dir.path()), Wanted::default());
     std::fs::write(&file, r#"{"level":"awake","batteryFloor":200}"#).unwrap();
     assert_eq!(saved::load(dir.path()), wanted(Level::Awake, Some(95)));
+}
+
+#[test]
+fn the_tray_maps_only_stay_awake_commands_to_levels() {
+    assert_eq!(level_of("stay-awake-off"), Some(Level::Off));
+    assert_eq!(level_of("stay-awake-awake"), Some(Level::Awake));
+    assert_eq!(level_of("stay-awake-lid-closed"), Some(Level::LidClosed));
+    for other in ["open", "stop-rdp", "stay-awake-unknown"] {
+        assert_eq!(level_of(other), None, "{other}");
+    }
+}
+
+#[test]
+fn the_tray_distinguishes_ready_setup_required_and_unsupported_lids() {
+    assert_eq!(lid_text(Lid::Ready), "Keep awake with the lid closed");
+    assert_eq!(
+        lid_text(Lid::NeedsSetUp),
+        "Keep awake with the lid closed (set up in Settings)"
+    );
+    assert_eq!(
+        lid_text(Lid::Unsupported),
+        "Keep awake with the lid closed (not available on this desktop)"
+    );
 }

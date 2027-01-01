@@ -122,6 +122,12 @@ impl Desk {
         Ok(named.iter().map(|device| device.address).collect())
     }
 
+    /// The names of the computers on the link.
+    pub async fn names(&self) -> Result<Vec<String>> {
+        let devices: Vec<ListedDevice> = self.asked(Request::DevicesList).await?;
+        Ok(devices.into_iter().map(|device| device.name).collect())
+    }
+
     /// Cancels each open invite of the link for `name`, with one audit entry when there was one.
     pub async fn cancel_invites(&self, name: &str) -> Result<()> {
         let open: Vec<ListedInvite> = self.asked(Request::InvitesList).await?;

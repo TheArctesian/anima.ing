@@ -1,8 +1,15 @@
 //! What a person types to connect an account, and the checked values.
 
+mod pasted;
+mod setup;
+
 use std::collections::BTreeMap;
 
 use zeroize::Zeroizing;
+
+pub use setup::Setup;
+
+use crate::Provider;
 
 /// One field of the form of a provider.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,6 +37,12 @@ pub struct Choice {
 }
 
 impl Field {
+    /// Whether [`Credentials::pasted`] finds the value in the text that the provider showed.
+    #[must_use]
+    pub fn is_pasted(&self) -> bool {
+        self.choices.is_empty() && !matches!(self.key, "url" | "project")
+    }
+
     pub(crate) const fn secret(key: &'static str, label: &'static str, help: &'static str) -> Self {
         Self {
             key,
@@ -47,6 +60,23 @@ impl Field {
     pub(crate) const fn at(mut self, link: &'static str) -> Self {
         self.link = Some(link);
         self
+    }
+}
+
+impl Provider {
+    /// The shortest ways to the values of the form: one, or one for each region (CVM-036).
+    #[must_use]
+    pub const fn setups(self) -> &'static [Setup] {
+        match self {
+            Self::Hetzner => setup::HETZNER,
+            Self::DigitalOcean => setup::DIGITALOCEAN,
+            Self::Vultr => setup::VULTR,
+            Self::Aws => setup::AWS,
+            Self::Azure => setup::AZURE,
+            Self::Google => setup::GOOGLE,
+            Self::Ovhcloud => setup::OVHCLOUD,
+            Self::Proxmox => setup::PROXMOX,
+        }
     }
 }
 
@@ -74,6 +104,21 @@ impl Credentials {
                 })
                 .collect(),
         )
+    }
+
+    /// The values in the text that a provider showed (CVM-036). The text is not kept.
+    #[must_use]
+    pub fn pasted(provider: Provider, text: &str) -> Self {
+        pasted::read(provider, text)
+    }
+
+    /// These values, and those of `other` for the keys that are not here.
+    #[must_use]
+    pub fn or(mut self, other: Self) -> Self {
+        for (key, value) in other.0 {
+            self.0.entry(key).or_insert(value);
+        }
+        self
     }
 
     #[must_use]

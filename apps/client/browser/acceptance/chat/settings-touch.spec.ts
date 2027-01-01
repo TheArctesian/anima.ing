@@ -1,4 +1,6 @@
 import type { Locator } from '@playwright/test';
+import { installCodeAnswers } from '../../gallery/code-phone/answers';
+import { ANDROID, IPHONE, expectPhoneFrame } from '../../gallery/code-phone/phone-frame';
 import { expect, test } from '../../test-hub';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../gallery/threads/scenario';
@@ -91,5 +93,32 @@ for (const [width, height, scale, theme] of [[320, 680, 200, 'dark'], [390, 844,
     await expect(trigger).toBeFocused();
     await expect(message).toHaveText(plainChat.prompt);
     expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+for (const [device, userAgent, width] of [['Android', ANDROID, 360], ['iPhone', IPHONE, 390]] as const) {
+  test.describe(device + ' Chat', () => {
+    test.use({ userAgent, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    test('a restored desktop Chat preference never opens desktop controls on a phone', async ({ page, context, watch }, info) => {
+      await installDesktopShell(context, { ...EVERY_STATE, plainChat });
+      await installCodeAnswers(context);
+      await page.addInitScript(() => sessionStorage.setItem('anima.code.mode', 'chat'));
+      await page.goto('/code?thread=attention');
+      const input = page.getByRole('textbox', { name: 'Follow-up', exact: true });
+      await expect(input).toBeVisible();
+      await input.fill(plainChat.prompt);
+      for (const height of [844, 400]) {
+        await page.setViewportSize({ width, height });
+        await expect(input).toHaveValue(plainChat.prompt);
+        await expect(input).toBeInViewport({ ratio: 1 });
+        await expectPhoneFrame(page);
+        await expect(page.getByRole('button', { name: 'Chat mode', exact: true })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: /^Chat settings/ })).toHaveCount(0);
+        await expect(page.getByRole('form', { name: 'Chat composer' })).toHaveCount(0);
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: info.outputPath('restored-' + String(height) + '.png'), animations: 'disabled', scale: 'css' });
+      }
+      expect(watch.pageErrors).toEqual([]);
+    });
   });
 }

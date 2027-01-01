@@ -1,7 +1,7 @@
 //! The life of one run (K12 Sections 7.1, 7.5, 7.6 and 8.2): the place as the run user with the
 //! secrets through a pipe, the clone with the credential helper, the drive of the program with the
 //! refresh of its sign-in ([`Vendor`]), and the clean-up with its checks by name and by user. The secrets leave the supervisor's memory
-//! when the pipe is written. No step logs a name, a path, a secret or the prompt.
+//! when the pipe is written, and an API key of the environment when the program started. No step logs a name, a path, a secret or the prompt.
 
 use std::{
     path::PathBuf,
@@ -13,7 +13,7 @@ use std::{
 use agent_threads::drive::Mode;
 use anima_runner_channel::message::{
     Code, Program, RunKind, RunState,
-    from_hub::{Git, SignInCopy, Start, Workspace},
+    from_hub::{Git, SignInForm, Start, Workspace},
     from_runner::{Ended, FromRunner, RunResult, State},
 };
 use anima_runner_channel::secret::Prompt;
@@ -45,6 +45,7 @@ pub use self::{refresh::REFRESH_EVERY, vendor::Vendor};
 
 use super::runs::{Commanded, Runs};
 use crate::{
+    api_key::{self, Variable},
     children::Children,
     place::{self, Names},
     privilege::{self, Identity},
@@ -65,6 +66,9 @@ pub struct Prepared {
     /// A test of an account (THR-347): the run refuses each request of the program, and nothing that
     /// the program says leaves the runner.
     pub check: bool,
+    /// The API key of the account, for a program that reads it from its environment (THR-344). The
+    /// drive takes it at the start of the program, so it is wiped there.
+    pub key: Mutex<Option<Variable>>,
     /// The commands of a person to a session (K12 Section 7.4), which the drive takes once;
     /// `None` for a run of a bot. No lock of it is held across an `await`.
     pub commands: Mutex<Option<mpsc::Receiver<Commanded>>>,
@@ -146,10 +150,7 @@ impl Life {
             drop(child.kill().await);
             return Err(failed("isolation_failed"));
         }
-        let bytes = place::pipe_bytes(
-            start.sign_in.bytes.expose(),
-            start.git.map(|git| git.token.expose()),
-        );
+        let bytes = place::pipe_bytes(start.login, start.git.map(|git| git.token.expose()));
         let mut input = child.stdin.take().ok_or_else(|| failed("secret_failed"))?;
         input
             .write_all(&bytes)
@@ -199,10 +200,12 @@ impl Life {
     }
 }
 
-/// The secrets of a start, which the supervisor holds only until the end of step 4.
+/// The secrets of a start for the helper `prepare`, which the supervisor holds only until the end of
+/// step 4. A key for the environment of the program stays in [`Prepared::key`] until step 6.
 pub(super) struct Secrets<'start> {
     program: Program,
-    sign_in: &'start SignInCopy,
+    /// The bytes of the login file; empty for a program that reads an API key elsewhere.
+    login: &'start [u8],
     git: Option<&'start Git>,
 }
 
@@ -239,17 +242,22 @@ async fn place_of(
     let Some(mode) = mode_of(&access) else {
         return (Err(failed("step_failed")), prompt, limits.seconds);
     };
+    let Some((login, key)) = api_key::login(program, &sign_in) else {
+        return (Err(failed("secret_failed")), prompt, limits.seconds);
+    };
     let names = life
         .prepare(
             &Secrets {
                 program,
-                sign_in: &sign_in,
+                login: login
+                    .as_deref()
+                    .map_or(sign_in.bytes.expose(), Vec::as_slice),
                 git: git.as_ref(),
             },
             user,
         )
         .await;
-    drop((sign_in, git));
+    drop((login, sign_in, git));
     let check = kind == RunKind::Check;
     let placed = names.map(|names| {
         let prepared = Prepared {
@@ -261,6 +269,7 @@ async fn place_of(
             repository: workspace,
             mode,
             check,
+            key: Mutex::new(key),
             commands: Mutex::new(commands),
         };
         (names, prepared)
@@ -287,7 +296,10 @@ pub async fn live(life: Arc<Life>, start: Box<Start>, held: Held) {
     } = held;
     let (began, run) = (Instant::now(), start.run);
     let user = Identity(slot.user(life.first_run));
-    let got = refresh::digest(start.sign_in.bytes.expose());
+    let (got, form) = (
+        refresh::digest(start.sign_in.bytes.expose()),
+        start.sign_in.form,
+    );
     life.report(run, RunState::Preparing, None).await;
     let (placed, prompt, seconds) = place_of(&life, *start, (user, commands)).await;
     let (mut ending, lease) = match &placed {
@@ -299,6 +311,7 @@ pub async fn live(life: Arc<Life>, start: Box<Start>, held: Held) {
                 user,
                 home: names.home.clone(),
                 last: got,
+                refreshes: form == SignInForm::LoginFile,
                 renewals,
             };
             let program = life.run_program(prepared, &prompt, (seconds, stopped));

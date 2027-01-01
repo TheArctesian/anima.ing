@@ -10,6 +10,7 @@
     "clones": "bun src/clones/main.ts",
     "documents": "bun bin/documents.ts",
     "register": "bun bin/register.ts",
+    "agents": "bun src/agents/main.ts",
     "test": "bun test",
     "check": "tsc --noEmit",
     "lint": "eslint ."

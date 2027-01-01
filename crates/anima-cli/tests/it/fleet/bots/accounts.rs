@@ -198,3 +198,45 @@ async fn thr_348_copy_sign_in_goes_to_the_named_account_or_a_new_one() {
         json!({ "program": "claude_code", "device": node, "label": "Team" })
     );
 }
+
+#[tokio::test]
+async fn thr_344_add_key_reads_the_key_from_standard_input_and_never_prints_it() {
+    const KEY: &str = "zq-fake-key";
+    let hub = hub().await;
+    let mut kept = account(WORK, "claude_code", "Work");
+    kept["kind"] = json!("API_KEY");
+    hub.answer(
+        "AgentAccountAddKey",
+        data(json!({ "addHubAgentAccountKey": kept })),
+    );
+    let operator = hub.operator(TOKEN);
+    let line = "code account add-key claude_code --account Work";
+    let asked = operator.run_with_input(line, KEY).await;
+    assert_ne!(asked.code, 0, "{asked:?}");
+    asked.says("--yes");
+    assert_eq!(hub.sent("AgentAccountAddKey"), Value::Null);
+
+    let added = operator
+        .run_with_input(&format!("{line} --yes"), &format!("{KEY}\n"))
+        .await;
+    added.succeeds().prints(&["Work"]);
+    assert!(!format!("{added:?}").contains(KEY), "{added:?}");
+    assert_eq!(
+        hub.sent("AgentAccountAddKey"),
+        json!({ "program": "claude_code", "key": KEY, "label": null, "account": WORK })
+    );
+
+    let none = operator
+        .run_with_input("code account add-key codex --yes", "\n")
+        .await;
+    assert_ne!(none.code, 0, "{none:?}");
+    none.says("held no key");
+    for line in [format!("codex {KEY}"), KEY.to_owned()] {
+        let argument = operator
+            .run(&format!("code account add-key {line} --yes"))
+            .await;
+        assert_ne!(argument.code, 0, "the command takes no key as an argument");
+        argument.says("takes no key as an argument");
+        assert!(!format!("{argument:?}").contains(KEY), "{argument:?}");
+    }
+}

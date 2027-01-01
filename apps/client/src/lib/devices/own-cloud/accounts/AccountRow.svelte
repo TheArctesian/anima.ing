@@ -36,9 +36,9 @@
     {#if account.state === 'FAILING'}<p class="fault">{account.fault}</p>{/if}
   </div>
   <div class="actions">
-    <FormButton size="sm" aria-expanded={limiting} aria-label="Limits of {account.label}" onclick={() => { limiting = !limiting; }}>Limits</FormButton>
-    <FormButton size="sm" aria-label="New credentials for {account.label}" onclick={onrenew}>New credentials</FormButton>
-    <FormButton size="sm" tone="ghost" aria-label="Disconnect {account.label}" onclick={() => { asking = true; }}>Disconnect</FormButton>
+    <FormButton reflow icon="carbon:dashboard" size="sm" aria-expanded={limiting} aria-label="Limits of {account.label}" onclick={() => { limiting = !limiting; }}>Limits</FormButton>
+    <FormButton reflow icon="carbon:password" size="sm" aria-label="New credentials for {account.label}" onclick={onrenew}>New credentials</FormButton>
+    <FormButton reflow icon="carbon:close" size="sm" tone="ghost" aria-label="Disconnect {account.label}" onclick={() => { asking = true; }}>Disconnect</FormButton>
   </div>
   {#if limiting}
     <AccountLimits {account} {api} ondone={() => { limiting = false; onchanged(); }} oncancel={() => { limiting = false; }} />
