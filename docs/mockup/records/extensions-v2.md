@@ -15,3 +15,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `a0d3a75ab` (2026-12-25), the merge of `dev` into `fix/persona-findings`, by source and in WebKit in dark at 1280 and 390 px, with made-up data. The card of the unbuilt extension reads Personal map, as the board does.
 
 - Compared: `83db01ce332bf6145d7272523bfa2b0207dc5513` (2026-12-28, EXT-001). Compared the list with extensions-v2 in WebKit. Personal map and Coming soon remain together at 800 px with doubled text. The Library switch remains beside its name after resizing.
+- Compared: `0e06bf1298e543fbf43b31494c7fa2802f7df25e` (2027-01-01, CX-1), in WebKit with a synthetic hub, in dark, as a grid at 1280 and 390 px. Code is a tile after Projects with the same parts: the mark, the name, the switch and its line. It has no picture, so the tile shows the mark, as Library does.

@@ -1671,7 +1671,7 @@ The operator asked for the switch on 2027-01-01 (R-NEW-codeswitch). Before, Code
 
 | Task | What | State | Commit |
 | --- | --- | --- | --- |
-| CX-1 | The switch of Code: the registry and the migration, the hub, the client, and the texts of the contracts and plans (EXT-021 to EXT-023) | In progress | |
+| CX-1 | The switch of Code: the registry and the migration, the hub, the client, and the texts of the contracts and plans (EXT-021 to EXT-023) | Done; the check with a real hub and the packaged application is HT-NEW-codeswitch | `0e06bf1298` |
 
 ## 5. Build order: engine first, then one workflow per extension
 
