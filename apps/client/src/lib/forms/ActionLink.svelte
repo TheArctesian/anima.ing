@@ -7,15 +7,16 @@
   interface Props extends Omit<HTMLAnchorAttributes, 'class' | 'children'> {
     icon: IconName;
     primary?: boolean;
+    size?: 'sm' | 'md';
     children: Snippet;
   }
 
   /** A link that looks like the button beside it: it goes to a page, so it stays a link for a screen reader. */
-  const { icon, primary = false, children, ...rest }: Props = $props();
+  const { icon, primary = false, size = 'md', children, ...rest }: Props = $props();
 </script>
 
-<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolves its route, or gives a page of a provider -->
-<a class:primary {...rest}><Icon name={icon} size="sm" />{@render children()}</a>
+<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolves its route, or gives a page outside this app -->
+<a class={[size, primary && 'primary']} {...rest}><Icon name={icon} size="sm" />{@render children()}</a>
 
 <style>
   a {
@@ -34,6 +35,12 @@
     text-decoration: none;
     overflow-wrap: anywhere;
     transition: background-color var(--duration-fast) var(--ease-enter);
+  }
+
+  .sm {
+    min-block-size: var(--control-sm);
+    padding-inline: var(--space-2);
+    font-size: var(--text-sm);
   }
 
   a:hover {
@@ -57,6 +64,6 @@
   }
 
   @media (pointer: coarse) {
-    a { min-block-size: var(--target-min-touch); }
+    a, .sm { min-block-size: var(--target-min-touch); }
   }
 </style>

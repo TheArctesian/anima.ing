@@ -16,7 +16,7 @@ export class RouteAdding {
   problem = $state('');
   targets = $state.raw<readonly RouteTarget[]>([]);
   unread = $state.raw<readonly string[]>([]);
-  draft = $state.raw<Draft>(EMPTY_DRAFT);
+  draft: Draft;
   /** The person pressed Add route: the form now says what is missing. */
   tried = $state(false);
   sending = $state(false);
@@ -29,7 +29,10 @@ export class RouteAdding {
     private readonly calls: AddCalls,
     readonly hosted: boolean,
     private readonly onAdded: (added: Added) => void,
-  ) {}
+    kind: ApplicationRouteKind = 'WEB',
+  ) {
+    this.draft = $state.raw(kindOff(kind, hosted) === null ? withKind(EMPTY_DRAFT, kind) : EMPTY_DRAFT);
+  }
 
   get lacks(): string | null {
     return missing(this.draft, this.targets);

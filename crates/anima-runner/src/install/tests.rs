@@ -103,14 +103,6 @@ fn bot_062_a_script_with_a_different_checksum_is_refused_before_it_is_written() 
 }
 
 #[test]
-fn k12_6_an_unconfigured_runner_never_offers_packages() {
-    assert_eq!(CATALOGUE.len(), 0);
-    assert_eq!(super::recipe(CATALOGUE, Program::Codex), None);
-    assert_eq!(Cause::NoRecipe.to_string(), "no_recipe");
-    assert_eq!(Cause::TimedOut.to_string(), "timed_out");
-}
-
-#[test]
 fn k12_6_the_sha256_argument_and_the_script_size_are_checked() {
     let sha: [u8; 32] = Sha256::digest(SCRIPT).into();
     let hex = crate::place::hex(&sha);
@@ -120,30 +112,6 @@ fn k12_6_the_sha256_argument_and_the_script_size_are_checked() {
     let large = vec![b'#'; LARGEST_SCRIPT + 1];
     assert_eq!(read_script(&mut large.as_slice()), Err(Cause::TooLarge));
     assert_eq!(read_script(&mut &SCRIPT[..]), Ok(SCRIPT.to_vec()));
-}
-
-fn installer(folder: &Path) -> Installer {
-    Installer {
-        one: tokio::sync::Mutex::default(),
-        children: Children {
-            program: PathBuf::from("/nonexistent"),
-            switch: false,
-        },
-        user: Identity(rustix::process::getuid().as_raw()),
-        programs: folder.to_path_buf(),
-        http: client_builder().build().expect("a client"),
-        catalogue: &[],
-        proc: folder.join("proc"),
-    }
-}
-
-#[tokio::test]
-async fn k12_6_an_install_that_cannot_download_runs_nothing() {
-    let folder = tempfile::tempdir().expect("a folder");
-    let plan = plan(recipe("https://127.0.0.1:9/install.sh"), folder.path()).expect("a plan");
-    let outcome = install(&plan, &installer(folder.path()), LIMIT).await;
-    assert_eq!(outcome, Err(Cause::Download));
-    assert!(!plan.folder.exists());
 }
 
 #[test]

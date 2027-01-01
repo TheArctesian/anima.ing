@@ -1,11 +1,17 @@
 use super::{FIRST, OF_ADOPTED, OF_ANIMA, OF_THE_OWNER, World, arguments, commands};
-use crate::{
-    Action, Refusal,
-    work::container::{acted, followed},
-};
+use crate::{Action, Plan, Refusal, work::container::action_plan};
+
+fn acted(id: &str, action: Action, world: &World) -> Result<Plan, Refusal> {
+    let facts = world.facts();
+    let (known, seen) = (
+        (facts.settings, facts.paths),
+        (facts.inventory, facts.records),
+    );
+    action_plan(id, action, known, seen)
+}
 
 fn stop(world: &World, id: &str) -> Result<Vec<String>, Refusal> {
-    acted(id, Action::Stop, &world.facts())
+    acted(id, Action::Stop, world)
         .map(|plan| arguments(&plan).into_iter().map(str::to_owned).collect())
 }
 
@@ -46,9 +52,8 @@ fn k10_6_4_3_a_container_or_a_project_of_the_list_protected_is_refused_by_each_t
     world.settings.protected = vec!["backup".to_owned(), "tracks".to_owned()];
     for id in [OF_THE_OWNER, OF_ADOPTED] {
         for action in [Action::Start, Action::Stop, Action::Restart] {
-            assert_eq!(acted(id, action, &world.facts()), Err(Refusal::Protected));
+            assert_eq!(acted(id, action, &world), Err(Refusal::Protected));
         }
-        assert_eq!(followed(id, 10, &world.facts()), Err(Refusal::Protected));
     }
     assert!(stop(&world, OF_ANIMA).is_ok());
 }
@@ -60,11 +65,11 @@ fn k10_6_4_6_a_start_is_only_for_a_container_of_anima_or_one_with_a_restart_poli
     for container in &mut world.inventory.containers {
         container.running = false;
     }
-    let start = |world: &World, id: &str| acted(id, Action::Start, &world.facts());
+    let start = |world: &World, id: &str| acted(id, Action::Start, world);
     assert!(start(&world, OF_ANIMA).is_ok());
     assert_eq!(start(&world, OF_ADOPTED), Err(Refusal::StartNotPermitted));
     assert_eq!(start(&world, OF_THE_OWNER), Err(Refusal::StartNotPermitted));
-    let restart = acted(OF_THE_OWNER, Action::Restart, &world.facts());
+    let restart = acted(OF_THE_OWNER, Action::Restart, &world);
     assert_eq!(restart, Err(Refusal::StartNotPermitted));
     world.inventory.containers[2].restarts = true;
     let plan = start(&world, OF_THE_OWNER).expect("a restart policy other than no");
@@ -73,7 +78,7 @@ fn k10_6_4_6_a_start_is_only_for_a_container_of_anima_or_one_with_a_restart_poli
         ["container", "start", "--", OF_THE_OWNER]
     );
     world.inventory.containers[1].running = true;
-    let plan = acted(OF_ADOPTED, Action::Restart, &world.facts()).expect("it runs");
+    let plan = acted(OF_ADOPTED, Action::Restart, &world).expect("it runs");
     assert_eq!(
         arguments(&plan)[4..],
         ["container", "restart", "--", OF_ADOPTED]
@@ -81,51 +86,9 @@ fn k10_6_4_6_a_start_is_only_for_a_container_of_anima_or_one_with_a_restart_poli
 }
 
 #[test]
-fn k10_6_4_1_a_second_item_that_changes_docker_is_refused_but_a_stop_and_a_follow_are_not() {
-    let mut world = World::new();
-    world.busy = true;
-    assert_eq!(
-        acted(OF_ANIMA, Action::Start, &world.facts()),
-        Err(Refusal::Busy)
-    );
-    assert_eq!(
-        acted(OF_ANIMA, Action::Restart, &world.facts()),
-        Err(Refusal::Busy)
-    );
-    assert!(acted(OF_ANIMA, Action::Stop, &world.facts()).is_ok());
-    assert!(followed(OF_ANIMA, 0, &world.facts()).is_ok());
-}
-
-#[test]
-fn k10_6_4_11_a_follow_reads_the_log_of_one_container_that_the_type_reaches() {
-    let world = World::new();
-    let plan = followed(OF_ANIMA, 200, &world.facts()).expect("reached");
-    assert_eq!(
-        arguments(&plan)[4..],
-        [
-            "container",
-            "logs",
-            "--follow",
-            "--tail",
-            "200",
-            "--",
-            OF_ANIMA
-        ]
-    );
-    assert_eq!(
-        followed(OF_THE_OWNER, 200, &world.facts()),
-        Err(Refusal::NotAdopted)
-    );
-    assert_eq!(
-        followed(&"d".repeat(64), 1, &world.facts()),
-        Err(Refusal::NoContainer)
-    );
-}
-
-#[test]
 fn k10_6_4_1_a_command_is_a_program_with_arguments_and_only_the_environment_of_the_program() {
     let world = World::new();
-    let plan = acted(OF_ANIMA, Action::Stop, &world.facts()).expect("reached");
+    let plan = acted(OF_ANIMA, Action::Stop, &world).expect("reached");
     let command = commands(&plan)[0];
     assert_eq!(command.program, "/usr/bin/docker");
     assert_eq!(

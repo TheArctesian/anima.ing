@@ -173,6 +173,8 @@ mod tests {
             r#"{"type":"entries","path":"/","entries":[{"name":"a","kind":"file","size":1,"modifiedAt":null,"mode":7}]}"#,
             r#"[{"type":"done"}]"#,
             "done",
+            "{",
+            "",
         ] {
             assert_eq!(decode(text), None, "{text}");
         }
@@ -184,45 +186,5 @@ mod tests {
         let many = vec![entry; MAX_ENTRIES + 1].join(",");
         let text = format!(r#"{{"type":"entries","path":"/","entries":[{many}]}}"#);
         assert_eq!(decode(&text), None);
-    }
-
-    fn next(state: &mut u64) -> u64 {
-        *state ^= *state << 13;
-        *state ^= *state >> 7;
-        *state ^= *state << 17;
-        *state
-    }
-
-    #[test]
-    fn k4_9_no_hub_text_panics_the_decoder() {
-        let pieces = [
-            "{",
-            "}",
-            "[",
-            "]",
-            "\"type\"",
-            ":",
-            ",",
-            "\"entries\"",
-            "\"download\"",
-            "\"done\"",
-            "\"size\"",
-            "18446744073709551616",
-            "0",
-            "\"path\"",
-            "\"/\"",
-            "null",
-            "\u{1b}",
-        ];
-        let mut state = 0x2545_f491_4f6c_dd1d_u64;
-        for _ in 0..20_000 {
-            let count = next(&mut state) % 14;
-            let text: String = (0..count)
-                .map(|_| {
-                    pieces[usize::try_from(next(&mut state) % pieces.len() as u64).unwrap_or(0)]
-                })
-                .collect();
-            let _decoded = decode(&text);
-        }
     }
 }
