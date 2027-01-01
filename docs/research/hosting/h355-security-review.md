@@ -20,17 +20,17 @@ code, and no way to make the hub write a change other than the one that the page
 | The page names fewer rights of the token than its link fills in | Low | It names them all, and says that Anima cannot see which rights a token has |
 | The review does not say to which of two accounts, or of two domains with one name, a record goes | Low | It names the account and the owner. Nobody approves before the page has read them. The active domain takes a new record |
 | After Disconnect the dialog stays open and empty | Low | It closes, and the page says that the provider is disconnected |
-| The question of the command does not say which account gets the record (older than this branch) | Low | It names the account, and who asked |
+| The question of the command does not say which account gets the record (older than this branch) | Low | It names the domain with its state, its owner and its account, and who asked |
 
 The hub also turns the characters that hide or turn a part of a line into spaces, in each text of the provider.
 
 ## The looks at the corrections
 
-The same reviewer read the corrections two times, and ran them with a made-up provider. The first look closed the two Medium findings.
+The same reviewer read the corrections four times, and ran those of the page with a made-up provider. The first look closed the two Medium findings.
 It found that the lost result, the names of the rights and the equal domains were closed only in part, and it found the empty dialog.
-The second look (`89ef077280`) closed these four, and found the question of the command. That one, and three notes of the
-second look, are corrected after it and are proved by tests only: the page does not call a change waiting after a lost answer, it takes no
-approval while an account is not read, and it does not say "No domains" during the first read.
+The second look (`89ef077280`) closed these four, and found the question of the command. The third look (`f01771d75c`) checked that the
+button of the approval neither stays off for ever nor comes back too early, and asked the command to name two equal domains of one
+account as well. That is corrected in `efea968b23`.
 
 What stays, and why:
 
@@ -39,7 +39,7 @@ What stays, and why:
 - A late answer can open a review over the form "Add a route". The person asked for that change, and the review shows it.
 - A new request during the read of the records after "Add a route" stops the proposal of its record, with no word. The route shows that it
   has no record, and the button "Add the record" starts it again.
-- When the domains of an account cannot be read, the page cannot know that two domains have one name.
+- When the domains of an account cannot be read, the page cannot know that two domains have one name. It says that it cannot read them.
 - The page finds the way to the browser by the words of the hub. If the sentence changes, the link goes away and the check stays.
 - A person cannot refuse a change. It ends after 30 minutes.
 
