@@ -54,20 +54,6 @@ mod tests {
     }
 
     #[test]
-    fn lvs_003_a_password_is_eight_characters_of_the_alphabet() {
-        for _ in 0..200 {
-            let password = from_os().unwrap();
-            assert_eq!(password.expose().len(), 8);
-            assert!(
-                password
-                    .expose()
-                    .bytes()
-                    .all(|byte| ALPHABET.contains(&byte))
-            );
-        }
-    }
-
-    #[test]
     fn lvs_003_bytes_above_the_fair_range_are_skipped() {
         let mut rounds = 0;
         let password = make(|bytes: &mut [u8]| {

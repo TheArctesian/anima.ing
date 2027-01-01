@@ -5,7 +5,7 @@
  * keeps one launch ID for each retry of the same start (K10 Section 6.5 B). Pure: the launch ID comes in as a parameter.
  */
 import { ANY_DEVICE, THE_HUB, type NodeFolder } from '../../pickers/places';
-import type { AgentSessionStartInput, StartChoices, StartTarget } from '../api';
+import type { AgentSessionStartInput, StartTarget } from '../api';
 
 /** The choice of the hub in the place of a computer. A device ID is a UUID, so it is never this word. */
 export const HUB = THE_HUB;
@@ -33,22 +33,6 @@ export type StartRead = { readonly ok: true; readonly input: AgentSessionStartIn
 /** The hub makes a worktree of the repository: on the hub, and on any device, which the hub places. */
 export function hubPlaced(device: string): boolean {
   return device === HUB || device === ANY;
-}
-
-/** The nodes that offered a folder, each one time, by name. */
-export function startNodes(targets: readonly StartTarget[], names: ReadonlyMap<string, string>): readonly { readonly id: string; readonly name: string }[] {
-  return [...new Set(targets.map((target) => target.device))].map((id) => ({ id, name: names.get(id) ?? id })).sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/** The repositories that `device` offered for `program`, each one time; on the hub or any device, each repository of a project of the hub. */
-export function startProjects(choices: Pick<StartChoices, 'targets' | 'hubProjects'>, device: string, program: StartTarget['program']): readonly string[] {
-  if (hubPlaced(device)) return choices.hubProjects;
-  return [...new Set(choices.targets.filter((target) => target.device === device && target.program === program).map((target) => target.project))].sort();
-}
-
-/** The folders that `device` offered for `program` and `project`. */
-export function startFolders(targets: readonly StartTarget[], device: string, program: StartTarget['program'], project: string): readonly string[] {
-  return targets.filter((target) => target.device === device && target.program === program && target.project === project).map((target) => target.folder);
 }
 
 /** Each folder that `device` offered for `program`, with its repository, for the folder step of "Runs on". */

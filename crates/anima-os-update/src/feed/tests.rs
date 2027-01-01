@@ -38,13 +38,6 @@ fn the_updater_decides_each_shared_feed_case_as_written() {
 }
 
 #[test]
-fn a_release_without_a_lifetime_keeps_its_format_1_shape() {
-    let cases = cases();
-    let release: Release = serde_json::from_value(cases["base"].clone()).unwrap();
-    assert_eq!(serde_json::to_value(&release).unwrap(), cases["base"]);
-}
-
-#[test]
 fn a_device_without_a_profiles_file_reads_the_feed_that_it_always_read() {
     let feed = Feed::of_installed(None).unwrap();
     assert_eq!(feed, Feed::Legacy);

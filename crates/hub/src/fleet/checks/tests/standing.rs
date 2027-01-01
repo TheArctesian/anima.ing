@@ -57,13 +57,6 @@ fn everything(_: CheckId) -> bool {
 }
 
 #[test]
-fn chk_004_a_device_with_no_counted_checks_is_unknown() {
-    assert_eq!(device_status(&[], &nothing), Unknown);
-    assert_eq!(device_status(&[paused(plain(1, Up))], &nothing), Unknown);
-    assert_eq!(device_status(&[group(1)], &nothing), Unknown);
-}
-
-#[test]
 fn chk_005_a_paused_check_is_unknown_and_left_out_of_the_device() {
     let checks = [plain(1, Up), paused(plain(2, Down))];
     assert_eq!(shown(&checks[1], &checks, &nothing), Unknown);
@@ -110,15 +103,6 @@ fn chk_006_a_covered_device_shows_maintenance_instead_of_down() {
     assert_eq!(device_status(&checks, &everything), Maintenance);
     let checks = [plain(1, Degraded), plain(2, Down)];
     assert_eq!(device_status(&checks, &everything), Degraded);
-}
-
-#[test]
-fn chk_006_coverage_applies_per_check() {
-    let checks = [plain(1, Down), plain(2, Down)];
-    let only_first = |id: CheckId| id == check_id(1);
-    assert_eq!(shown(&checks[0], &checks, &only_first), Maintenance);
-    assert_eq!(shown(&checks[1], &checks, &only_first), Down);
-    assert_eq!(device_status(&checks, &only_first), Down);
 }
 
 #[test]

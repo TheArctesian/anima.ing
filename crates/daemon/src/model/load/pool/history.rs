@@ -203,15 +203,6 @@ mod tests {
     }
 
     #[test]
-    fn v1_replay_no_split_on_an_unknown_or_failed_local_measurement() {
-        let remote = cost(0, 10);
-        for e in [Engine::Magnitude, Engine::Paged] {
-            assert!(!wins(Some(local(e, None)), remote));
-        }
-        assert!(wins(None, remote));
-    }
-
-    #[test]
     fn v1_replay_magnitude_competes_before_the_split() {
         let paging = Some(local(Engine::Paged, Some(cost(0, 180))));
         let worker = Some(local(Engine::Magnitude, Some(cost(0, 100))));

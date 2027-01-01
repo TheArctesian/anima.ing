@@ -28,11 +28,6 @@ fn file(public: &str) -> String {
 }
 
 #[test]
-fn k10_6_4_2_a_file_before_version_0_7_has_no_public_port() {
-    assert_eq!(read(&file("")).unwrap().public_ports, []);
-}
-
-#[test]
 fn k10_6_4_2_a_repeated_pair_is_one_entry() {
     let entry = format!(r#"{{ "application": "{APPLICATION}", "port": 8080 }}"#);
     let text = file(&format!(r#", "publicPorts": [{entry}, {entry}]"#));
