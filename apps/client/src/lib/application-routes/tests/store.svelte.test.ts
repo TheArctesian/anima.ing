@@ -10,7 +10,7 @@ it('H21: the list is read once on open, and again on load', async () => {
   await store.open();
   expect(calls.listAsked).toBe(1);
   expect(store.status).toBe('ready');
-  expect(store.visible.map((each) => each.name)[0]).toBe('code.example.com');
+  expect(store.visible.map((each) => each.name)[0]).toBe('media.example.org');
   await store.load();
   expect(calls.listAsked).toBe(2);
 });

@@ -25,6 +25,7 @@ fragment DnsChangeParts on DnsChange {
   digest
   state
   fault
+  byPerson
   expiresAt
 }
 
@@ -46,6 +47,10 @@ query DnsRecords($account: ID!, $domain: ID!) {
     madeByAnima
     content { ...DnsContentParts }
   }
+}
+
+query DnsChanges {
+  dnsChanges { ...DnsChangeParts }
 }
 
 query DnsChange($id: ID!) {

@@ -51,7 +51,8 @@ for (const { mode, kind } of SHOTS) {
     await page.goto(`${HUB_ORIGIN}/hosting/routes`);
     await page.getByRole('button', { name: 'Add a route', exact: true }).click();
     await page.getByRole('radio', { name: kind, exact: true }).click();
-    await page.getByRole('radio', { name: /Mail relay/ }).check();
+    const application = page.getByRole('combobox', { name: 'Application', exact: true });
+    await application.selectOption({ label: await application.locator('option').filter({ hasText: 'Mail relay' }).textContent() ?? '' });
     await page.getByLabel('Name', { exact: true }).fill('mail.example.test');
     if (kind === 'Redirect') {
       await page.getByLabel('Redirect to', { exact: true }).fill('https://archive.example.test/Guides/Getting-Started?from=mail');

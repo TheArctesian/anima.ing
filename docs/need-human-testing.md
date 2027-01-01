@@ -15699,7 +15699,7 @@ Result: Open.
 Status: Open. Related: tasks H354 and H357 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-076, R-1006).
 
 Built on the branch `feat/int-domains`: `crates/hub/src/work/domains/dns/`, `anima domain list`, `records`, `account` and `change`, and
-the tools `anima_dns_*`. No page of the client shows it yet (H355). The tests used a program that plays Cloudflare. They did not
+the tools `anima_dns_*`. The Routes page shows it too (H355, HT-561). The tests used a program that plays Cloudflare. They did not
 prove: the link that fills in the permissions of the token, the answers of the real Cloudflare, or a record on live DNS.
 
 Use a hub and an `anima` command of this change, signed in with `anima login`, and a domain at Cloudflare where one more record does no harm.
@@ -15720,6 +15720,31 @@ Use a hub and an `anima` command of this change, signed in with `anima login`, a
 8. Delete the token at Cloudflare, then run `anima domain list`. Expected: it says that Cloudflare refused the token, and
    `anima domain account list` shows the same under "FAULT".
 9. Run `anima domain account disconnect NAME`. Expected: the account is gone from the list, and your records at Cloudflare are the same.
+
+## HT-561 — The Routes page connects Cloudflare, shows the domains and adds one approved record (H355)
+
+Status: Open. Related: task H355 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-076, R-1006); do HT-557 first.
+
+Built on the branch `feat/routes-by-domain`: `apps/client/src/lib/application-routes/` (the folders `hosts`, `panel` and `domains`). The
+tests used made-up domains and a hub inside the browser. They did not prove: the page with a real Cloudflare account, the page in the
+installed app, or the approval on a phone that you hold.
+
+Use a hub and an app of this change, and a domain at Cloudflare where one more record does no harm.
+
+1. Open Hosting, then Routes. Expected: one table of your hosts, the lists Hosts, Domains, Redirects, Streams and Certificates at the
+   top, and a bar "Connect Cloudflare".
+2. Select Connect, then Open Cloudflare. Make the token there, paste it, and select Show my domains. Expected: the list Domains shows
+   every domain of the account, and no screen shows the token.
+3. Open the domain. Expected: its records, the same as at Cloudflare. Only a record that Anima made has a menu.
+4. Select Add a record. Type A, the name `anima-page-test` with your domain, the value `192.0.2.10`, then Review. Expected: the review shows
+   exactly this record, "Automatic TTL. Visitors see this value." and "You, on this page", and Cloudflare has no new record yet.
+5. In a browser that is signed in to the hub, select Add this record. Expected: no code is asked, a note says that the record was added, and
+   Cloudflare has the one new record.
+6. In the installed app, open the menu of that record, select Remove, and approve. Expected: the app asks for the code of your
+   authenticator app, and then the record is gone at Cloudflare.
+7. On a phone, open Routes. Expected: each host is a small card, nothing goes past the edge, and each menu opens inside the screen.
+
+Result: Open.
 
 ## HT-558 — A real refusal and a real test of an account of the hub (TH256)
 

@@ -1,10 +1,11 @@
 use serde::Serialize;
 
 use super::{
-    documents::{DnsRecords, dns_records},
-    table,
+    change::{asked_by, content},
+    documents::{DnsChanges, DnsRecords, dns_changes, dns_records},
+    table, text,
 };
-use crate::{failure::Failure, hub::Hub, invocation::Invocation};
+use crate::{failure::Failure, hub::Hub, invocation::Invocation, output::Table};
 
 #[derive(Debug, clap::Args)]
 pub struct ListArgs {
@@ -76,6 +77,29 @@ pub(crate) async fn records(
         domain: domain.id,
     };
     Ok(hub.run::<DnsRecords>(variables).await?.dns_records)
+}
+
+/// The changes that wait for the approval of a person.
+pub(crate) async fn waiting(hub: &Hub) -> Result<Vec<dns_changes::DnsChangeParts>, Failure> {
+    let variables = dns_changes::Variables {};
+    Ok(hub.run::<DnsChanges>(variables).await?.dns_changes)
+}
+
+pub(super) async fn run_waiting(invocation: &Invocation, hub: &Hub) -> Result<(), Failure> {
+    invocation.output.data(&waiting(hub).await?, |changes| {
+        let mut table = Table::new(vec!["DOMAIN", "NOW", "AFTER", "ASKED BY", "ID"]);
+        for change in changes {
+            let change = serde_json::to_value(change).unwrap_or_default();
+            table.row(vec![
+                text(change.get("domainName")).into(),
+                content(&change, "before").into(),
+                content(&change, "after").into(),
+                asked_by(&change).into(),
+                text(change.get("id")).into(),
+            ]);
+        }
+        table
+    })
 }
 
 impl ListArgs {
