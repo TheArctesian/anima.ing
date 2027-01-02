@@ -31,6 +31,8 @@ function standingOf(statuses: ModelStatuses | undefined, program: SignInProgram)
 /** The programs of this computer that sign in through the runner (THR-358): installed, and signed in. */
 export class LocalAgents {
   standings = $state.raw<Readonly<Record<SignInProgram, LocalStanding>>>({ copilot: 'asking', opencode: 'asking' });
+  /** Why the runner gave no answer at the last look. */
+  problem = $state.raw<string | null>(null);
   #attempt = 0;
   #timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -49,6 +51,7 @@ export class LocalAgents {
   async #look(attempt: number, left: number): Promise<void> {
     const result = await this.call({ call: 'models' });
     if (attempt !== this.#attempt) return;
+    this.problem = result.ok ? null : result.words;
     const statuses = result.ok && result.outcome.outcome === 'models' ? result.outcome.statuses : undefined;
     const settled = (standing: LocalStanding): LocalStanding => (standing === 'asking' && left === 0 ? 'unknown' : standing);
     this.standings = { copilot: settled(standingOf(statuses, 'copilot')), opencode: settled(standingOf(statuses, 'opencode')) };

@@ -69,6 +69,7 @@ export class IntegrationsState {
     const cloud = this.#providersProblem ?? this.cloud.problem?.message ?? null;
     const parts: readonly (readonly [string, string | null])[] = [
       ['the coding agents', (this.accounts ?? this.signIns).problem ?? this.bots.problem],
+      ['the agents of this computer', this.local?.problem ?? null],
       ['the sources', this.sources.status === 'failed' ? this.sources.loadProblem : null],
       ['the clouds', cloud],
       ['the reading accounts', this.#library() ? this.reading.problem : null],

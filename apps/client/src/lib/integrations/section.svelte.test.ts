@@ -7,9 +7,10 @@ import { account } from '$lib/sources/sources.fixture';
 import { anAccount } from './agents/accounts.fixture';
 import IntegrationsSection from './IntegrationsSection.svelte';
 
-const mocks = vi.hoisted(() => ({ hub: undefined as unknown, on: [] as string[] }));
+const mocks = vi.hoisted(() => ({ hub: undefined as unknown, on: [] as string[], live: null as unknown }));
 
 vi.mock('$lib/hub/context', () => ({ useHub: () => mocks.hub }));
+vi.mock('$lib/agent-threads/watch.svelte', () => ({ threadsStore: () => ({ live: mocks.live }) }));
 vi.mock('$lib/extensions/store.svelte', () => ({ useExtensions: () => ({ isOn: (key: string) => mocks.on.includes(key) }) }));
 vi.mock('motion', async (original) => (await import('$lib/code/screen.fixture')).fakeMotion(original));
 
@@ -173,6 +174,23 @@ it('ITG-013: a part that fails is named and the other rows stay', async () => {
   expect(alert.textContent).toContain('Could not read the coding agents');
   expect(alert.textContent).not.toContain('sources');
   expect(names()).toContain('GitHub');
+});
+
+it('ITG-017: when the runner of this computer gives no answer, the page names it, keeps the rows and can try again', async () => {
+  let words: string | null = 'The runner does not answer.';
+  mocks.live = { call: () => Promise.resolve(words === null ? { ok: true, outcome: { outcome: 'models', models: {}, statuses: {} } } : { ok: false, words }) };
+  try {
+    await open();
+    const alert = document.querySelector('.unread') ?? expect.fail('no words');
+    expect(alert.textContent).toContain('Could not read the agents of this computer: The runner does not answer.');
+    expect(names()).toContain('GitHub');
+    words = null;
+    alert.querySelector('button')?.click();
+    await settled();
+    expect(document.body.textContent).not.toContain('Could not read the agents of this computer');
+  } finally {
+    mocks.live = null;
+  }
 });
 
 it('ITG-014: with Library on, the reading services are rows, and one that needs the person says so', async () => {
