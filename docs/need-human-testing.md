@@ -53,7 +53,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-486 | The device row, `anima link devices` and `/metrics` show the bytes of a device, and a relayed device shows the name of its relay region (LNK-019, TRL-002) | A test hub with its link, one device joined, and a network that blocks UDP for the relayed step | Open |
 | HT-484 | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) | The rights to start a workflow in GitHub Actions, and a branch that holds TRL-T6 | Open |
 | HT-487 | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) | Two computers on one LAN with the daemon and `anima-link` of this branch, a hub with the link, one computer that can sleep with Wake-on-LAN on | Open |
-| HT-496 | The MAC address of a device filled from the interfaces that its daemon reports, on a real Mac and on a real Linux computer (RA-075) | A Mac and a Linux computer, each with a wired connection and the daemon of this branch, a hub of this branch | Failed |
+| HT-496 | The MAC address of a device filled from the interfaces that its daemon reports, on a real Mac and on a real Linux computer (RA-075) | A Mac and a Linux computer, each with a wired connection and the daemon of this branch, a hub of this branch | Open |
 | HT-495 | The wake relay sends one packet to the broadcast address of each of its networks (RA-075) | A Linux wake relay with two local networks (for example Ethernet and Wi-Fi), a device that sleeps on the second network | Open |
 | HT-469 | The bootstrap of a real legacy daemon into the second unit of ROL-015, with its real check at the hub (U28, R-897) | A disposable Linux machine with a legacy daemon enrolled to a test hub, and a signed release that holds U6-daemon | Open |
 | HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
@@ -365,7 +365,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-224 | Published self-hosted hub image | See the entry | Open |
 | HT-257 | An iPad enrolls as iPadOS (M3-9) | See the entry | Open |
 | HT-225 | Nightly updater isolation and stable promotion rehearsal | See the entry | Open |
-| HT-227 | Read-only file systems are not disks | See the entry | Failed |
+| HT-227 | Read-only file systems are not disks | See the entry | Open |
 | HT-284 | Split a dev train before the remaining jobs finish | See the entry | Open |
 | HT-309 | Search Hugging Face from Hosting > Models | See the entry | Open |
 | HT-311 | Running now at the foot of the bar | See the entry | Open |
@@ -8208,7 +8208,11 @@ systemd, the real hub, or a wait of an hour.
    (`curl -sI https://huggingface.co/<repository>/resolve/main/<file> | grep -i location`): the fixed list of hosts in
    K11 Section 7 has only `us.aws.cdn.hf.co` for the Xet store, and each region may need its own host.
 
-Result: Open.
+Result: Open. Step 1: Passed (agent, told by the operator, 2027-01-02) on `pop-os` and `bazzite`, with the nightly daemon
+0.0.48 in place of 0.8.43. Each daemon wrote its older unit file again and started again by itself, the log has no line
+"the unit file is older than this daemon", and `Delegate=yes`. Found in the same log, each 15 seconds on both devices and
+also with 0.8.43: "a folder of model work error=Read-only file system". The daemon cannot write its list of model servers
+below `XDG_RUNTIME_DIR`, which the sandbox of the unit makes read-only. Not corrected. Steps 2 to 7: not done.
 
 ### HT-212: the models of Ollama, LM Studio and Hugging Face on `pop-os`, used where they are
 
@@ -9331,7 +9335,7 @@ see.
    decides whether such a mark gets a different source or stays as it is.
 ## HT-227 — Read-only file systems are not disks
 
-Status: Failed. Requirement: MET-027 (the read-only rule).
+Status: Open. Requirement: MET-027 (the read-only rule).
 
 The daemon and the SSH collector now read `/proc/mounts` (Linux) or `mount` (macOS) and leave out
 each read-only file system: a disk series, the Disk value of the fleet list and the mounts of a
@@ -9349,6 +9353,11 @@ the daemon reads shows `/`, `/var` and the other real disks as `ro`, and the rea
 unit the same disks are `rw`. Corrected on the branch
 `fix/linux-sandbox-readings`; do this step again with a daemon that holds it. Step 2: Passed with the Nightly 0.0.39 (`6d0c13df2f`) and its hub; a mounted
 disk image gave no row. But the sealed mount `/System/Developer` shows at times as a disk. Step 3: not done.
+
+Result of step 1, done again (agent, told by the operator, 2027-01-02), with the nightly daemon 0.0.48 (`3931d12db4`):
+the readings passed. `bazzite` reports `/boot`, `/boot/efi`, `/etc`, `/var` and `/var/home`, with 55.7 % for the data
+disk, and no row for `/` or `/sysroot`. `pop-os` reports `/` and `/boot/efi`. The values agree with `df`. Open: a look at
+Storage and the fleet list in the client, and step 3.
 
 ## HT-235 — A check and a web interface entry for an installed application
 
@@ -14147,7 +14156,7 @@ its firmware and its operating system. Give the site of B no wake relay.
 
 ## HT-496 — The MAC address filled from the daemon on a real Mac and on real Linux (RA-075)
 
-Status: Failed. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031,
+Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031,
 K8 `networkInterfaces` (R-911).
 
 What is built: each minute the daemon reads its network interfaces (Linux: `/sys/class/net`, `/proc/net/route` and
@@ -14181,6 +14190,12 @@ which the choice of a wake relay needs (TRL-004). It does not stop the MAC addre
 `fix/linux-sandbox-readings`. Step 2: the Mac mini has an
 address marked "(reported)", not compared on that Mac. Step 3: Passed on a Mac with Wi-Fi only. Step 5: no MAC
 address is in the logs of the daemons of this Mac and of `pop-os`; the log of the hub was not read. Step 4: not done.
+
+Result of step 1, done again (agent, told by the operator, 2027-01-02), on `pop-os` with the nightly daemon 0.0.48
+(`3931d12db4`): the device has the MAC address of the wired interface with the default route, `anima device get` marks it
+"(reported)", and one Info event says so, 21 seconds after the start of the daemon. The log of the daemon has no MAC
+address. Step 3: Passed also on `bazzite`, which has its default route on Wi-Fi: the address stays empty. Open: the words
+in the client, the IPv4 address in the report, step 4, and the log of the hub.
 
 ## HT-495 — The wake relay sends to the broadcast address of each of its networks (RA-075)
 
