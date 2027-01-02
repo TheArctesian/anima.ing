@@ -5,9 +5,9 @@
   import Field from '$lib/forms/field/Field.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import type { ModelProviders } from './providers.svelte';
-  import { type ModelService, nameFor } from './services';
+  import { type KnownProvider, nameFor } from './known';
 
-  const { providers, service }: { providers: ModelProviders; service: ModelService } = $props();
+  const { providers, service }: { providers: ModelProviders; service: KnownProvider } = $props();
   const asks = untrack(() => (typeof service.place === 'string' ? undefined : service.place));
   let typed = $state('');
   // Only in memory, and gone when the hub has it (LOG-007).

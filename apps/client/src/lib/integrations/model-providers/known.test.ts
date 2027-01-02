@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { modelRows } from '../list';
-import { type ModelProvider, nameFor, serviceOf } from './services';
+import { type ModelProvider, nameFor, knownProvider } from './known';
 
 const provider = (name: string, more: Partial<ModelProvider> = {}): ModelProvider => ({ name, kind: 'OPENAI_COMPATIBLE', place: 'https://openrouter.ai/api/v1/', models: [], connectedAt: '2027-01-02T09:00:00Z', ...more });
-const service = (key: string) => serviceOf(key) ?? expect.fail(`no ${key}`);
+const service = (key: string) => knownProvider(key) ?? expect.fail(`no ${key}`);
 
 it('ITG-017: each provider stands in the row of its service, and the row counts the chosen models', () => {
   const rows = modelRows([

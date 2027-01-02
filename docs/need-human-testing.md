@@ -15982,7 +15982,7 @@ Result: Open.
 
 Status: Open. Task IT-11 of [extensions-plan.md](plans/extensions-plan.md) (ITG-017, MGW-020, MGW-022).
 
-Built on the branch `compute/model-gateway-integrations`: the group Models of the page Integrations (`apps/client/src/lib/integrations/models/`).
+Built on the branch `compute/model-gateway-integrations`: the group Models of the page Integrations (`apps/client/src/lib/integrations/model-providers/`).
 The tests used sample answers of the hub. OpenRouter refused a key that does not exist at the address of the check. No real key was tried.
 
 Use a hub and an application of this work, and a key of OpenRouter with a small credit limit.

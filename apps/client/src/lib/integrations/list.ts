@@ -11,7 +11,7 @@ import { meaningOf, type ReadingAccount, servicesOf } from '$lib/library/account
 import type { Source } from '$lib/sources/api';
 import { healthWords } from '$lib/sources/health';
 import { type AgentAccount, summary } from './agents/account';
-import { belongsTo, factsOf, type ModelProvider, SERVICES } from './models/services';
+import { belongsTo, factsOf, type ModelProvider, KNOWN_PROVIDERS } from './model-providers/known';
 import type { IconName } from '$lib/icons/icons';
 
 /** `unknown`: the hub did not say it yet, or the read failed. */
@@ -101,7 +101,7 @@ export function agentRows(facts: AgentFacts): readonly Integration[] {
 
 /** The providers of cloud models (ITG-017). `providers` is null while the hub did not give them. */
 export function modelRows(providers: readonly ModelProvider[] | null): readonly Integration[] {
-  return SERVICES.map((service) => {
+  return KNOWN_PROVIDERS.map((service) => {
     const mine = providers?.filter((each) => belongsTo(service, each)) ?? [];
     const state: Pick<Integration, 'standing' | 'line'> =
       providers === null ? { standing: 'unknown', line: NOT_READ } : mine.length === 0 ? { standing: 'off', line: 'For your coding programs' } : { standing: 'connected', line: factsOf(mine) };

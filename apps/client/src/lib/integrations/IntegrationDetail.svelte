@@ -21,7 +21,7 @@
   import NextAction from './detail/NextAction.svelte';
   import type { IntegrationsState } from './integrations.svelte';
   import { botsOnHub, type Integration } from './list';
-  import ProvidersPart from './models/ProvidersPart.svelte';
+  import ProvidersPart from './model-providers/ProvidersPart.svelte';
   import StandingMark from './StandingMark.svelte';
 
   interface Props {

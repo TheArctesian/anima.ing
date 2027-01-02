@@ -3,7 +3,7 @@ import type { ModelUpstreamKind, ModelProvidersQuery } from '$lib/hub/generated/
 
 export type ModelProvider = ModelProvidersQuery['modelUpstreams'][number];
 
-export interface ModelService {
+export interface KnownProvider {
   readonly key: string;
   readonly name: string;
   readonly kind: ModelUpstreamKind;
@@ -17,7 +17,7 @@ const OPENROUTER = 'https://openrouter.ai/api/v1/';
 const OTHER = 'other';
 const NONE = 'No models chosen yet';
 
-export const SERVICES: readonly ModelService[] = [
+export const KNOWN_PROVIDERS: readonly KnownProvider[] = [
   { key: 'openrouter', name: 'OpenRouter', kind: 'OPENAI_COMPATIBLE', place: OPENROUTER, page: 'https://openrouter.ai/settings/keys' },
   { key: 'anthropic', name: 'Anthropic', kind: 'ANTHROPIC', place: '' },
   { key: 'bedrock', name: 'Amazon Bedrock', kind: 'BEDROCK', place: { label: 'AWS region', placeholder: 'us-east-1' } },
@@ -25,9 +25,9 @@ export const SERVICES: readonly ModelService[] = [
   { key: OTHER, name: 'Another model provider', kind: 'OPENAI_COMPATIBLE', place: { label: 'Address', placeholder: 'https://api.example.com/v1', constraint: 'It needs an API that is compatible with OpenAI.' } },
 ];
 
-export const serviceOf = (key: string): ModelService | undefined => SERVICES.find((each) => each.key === key);
+export const knownProvider = (key: string): KnownProvider | undefined => KNOWN_PROVIDERS.find((each) => each.key === key);
 
-export function belongsTo(service: ModelService, { kind, place }: Pick<ModelProvider, 'kind' | 'place'>): boolean {
+export function belongsTo(service: KnownProvider, { kind, place }: Pick<ModelProvider, 'kind' | 'place'>): boolean {
   if (kind !== service.kind) return false;
   return kind !== 'OPENAI_COMPATIBLE' || (place === OPENROUTER) === (service.place === OPENROUTER);
 }
@@ -40,7 +40,7 @@ function hostWord(address: string): string {
 }
 
 /** The first part of the name of each model in a program. The hub takes 1 to 32 small letters, digits and hyphens. */
-export function nameFor(service: ModelService, place: string, taken: readonly string[]): string {
+export function nameFor(service: KnownProvider, place: string, taken: readonly string[]): string {
   const word = (service.key === OTHER ? hostWord(place) : service.key) || 'models';
   let name = word;
   for (let number = 2; taken.includes(name); number += 1) name = `${word}-${String(number)}`;

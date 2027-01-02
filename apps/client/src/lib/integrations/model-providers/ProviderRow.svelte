@@ -4,7 +4,7 @@
   import type { HubResult } from '$lib/hub/hub';
   import ModelChoice from './ModelChoice.svelte';
   import type { ModelProviders } from './providers.svelte';
-  import { type ModelProvider, offeredWords, placeWords } from './services';
+  import { type ModelProvider, offeredWords, placeWords } from './known';
 
   const { providers, provider }: { providers: ModelProviders; provider: ModelProvider } = $props();
   let choosing = $state(false);

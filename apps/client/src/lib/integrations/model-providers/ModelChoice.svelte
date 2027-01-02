@@ -4,7 +4,7 @@
   import Input from '$lib/forms/input/Input.svelte';
   import type { HubResult } from '$lib/hub/hub';
   import type { ModelsApi } from './api';
-  import type { ModelProvider } from './services';
+  import type { ModelProvider } from './known';
 
   interface Props {
     api: ModelsApi;

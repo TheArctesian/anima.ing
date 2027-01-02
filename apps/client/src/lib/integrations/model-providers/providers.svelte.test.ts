@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { useScreen } from '$lib/code/screen.fixture';
 import type { HubResult } from '$lib/hub/hub';
 import IntegrationsSection from '../IntegrationsSection.svelte';
-import type { ModelProvider } from './services';
+import type { ModelProvider } from './known';
 
 const mocks = vi.hoisted(() => ({ hub: undefined as unknown }));
 

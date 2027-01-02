@@ -1,6 +1,6 @@
 import { needsNewerHub } from '$lib/hub/hub';
 import type { ModelsApi } from './api';
-import { belongsTo, type ModelProvider, serviceOf } from './services';
+import { belongsTo, type ModelProvider, knownProvider } from './known';
 
 /** The model providers that the hub holds. It holds names, never a key. */
 export class ModelProviders {
@@ -13,7 +13,7 @@ export class ModelProviders {
   constructor(readonly api: ModelsApi) {}
 
   of(key: string): readonly ModelProvider[] {
-    const service = serviceOf(key);
+    const service = knownProvider(key);
     return service === undefined ? [] : (this.list?.filter((each) => belongsTo(service, each)) ?? []);
   }
 

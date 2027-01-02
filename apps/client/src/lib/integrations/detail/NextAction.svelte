@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import type { Integration } from '../list';
-  import { offeredWords } from '../models/services';
+  import { offeredWords } from '../model-providers/known';
 
   /** `keyed`: the newest account of an agent is a key. */
   const { row, keyed = false }: { row: Integration; keyed?: boolean } = $props();

@@ -6,7 +6,7 @@ import type { ReadingAccounts } from '$lib/library/accounts/reading.svelte';
 import type { SourcesStore } from '$lib/sources/store.svelte';
 import type { AgentAccounts } from './agents/accounts.svelte';
 import { agentRows, cloudRows, type Integration, modelRows, readingRows, sourceRows } from './list';
-import type { ModelProviders } from './models/providers.svelte';
+import type { ModelProviders } from './model-providers/providers.svelte';
 
 interface Parts {
   readonly bots: BotsState;

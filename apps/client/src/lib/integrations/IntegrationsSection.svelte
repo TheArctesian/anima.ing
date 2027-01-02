@@ -26,8 +26,8 @@
   import IntegrationDetail from './IntegrationDetail.svelte';
   import IntegrationList from './IntegrationList.svelte';
   import { IntegrationsState } from './integrations.svelte';
-  import { modelsApi } from './models/api';
-  import { ModelProviders } from './models/providers.svelte';
+  import { modelsApi } from './model-providers/api';
+  import { ModelProviders } from './model-providers/providers.svelte';
   import { type Filter, firstFilter, fits, type Group, type Integration, shownRows } from './list';
 
   interface Props {
