@@ -342,6 +342,28 @@ A change has 90 seconds. A request for the network that leaves the network out i
 
 The page Sharing is a page of Folders. With the state `still_open`, or one that the page does not know, it never says that nobody can connect. When it is not known whether people open a folder, its new name and its removal warn with "If people open this folder from other computers". It says before a change that connections drop when a right, a password, a person, or the name of a shared folder is taken away. It shows a suggested password one time, as text that is never in the markup and that goes when the dialog closes.
 
+## Two-drive protection in the console
+
+The console session runs `anima-os-storage` for the `drive-*` operations (OS3-R42). Only the unlocked local session has them: there is no hub, API, CLI or MCP path. Unknown fields are refused before the program starts.
+
+| Operation | Arguments | Program | Kind |
+| --- | --- | --- | --- |
+| `drive-job` | none | `operation status` | background, 45 seconds |
+| `drive-look` | none | starts `anima-drive-health.service` and waits for it; `drives` then has the new reading | background, 190 seconds |
+| `drive-plan` | `kind` (`protect` or `replace`), `drive` (the `id` in `drives`) | `protect plan` or `replace plan` | background, 90 seconds |
+| `drive-erase` | `kind`, `plan`, `drive` (`model` and `serial` from the plan), `lastFour`, `confirmed: true` | `protect apply` or `replace apply`, with the plan, the model and the serial on standard input | destructive, 90 seconds |
+| `drive-resume` | none | `operation resume` | change, 45 seconds |
+
+The answers are those of the program. `drive-job` also has `start`: how this server started, from `/run/anima-drives/state` (`single`, `both`, `alone`, `joining`, `stopped` or `unknown`). The saved reading of the drives can be from before the start, so the page trusts `start` and the job first.
+
+`drive-erase` compares `lastFour` with the end of the serial number, in small or capital letters, before it runs the program. A serial number of four characters or fewer is typed whole. Characters that do not fit give the code `last-four`, and the plan stays valid.
+
+`drives` and the saved reading have `readOnly: true` at the top level while the system drive takes no more writes, also without a job; otherwise the field is absent. The protection is then `degraded` with `canLose` 0, unless the server has one drive by choice. The kernel does this when it cannot write to two drives at once, as when a new drive is lost during a repair. The job then ends with the code `server-read-only`. Only a restart ends this state, and a person decides it: `restart` works without its records, and the job ends or goes on by itself after the start.
+
+Exits 3 (refused), 4 (busy) and 5 (the plan is too old or does not fit any more) give a reply with `code` next to `error`: `{"id","ok":false,"error","code"}`. The code is that of the program; without a usable one it is `refused`, `busy` or `plan-changed`. Other failures have no `code`, and the page then does not claim that nothing was erased. The page has its own words for each code (`os/console/drive-words.js`), and the console checks fail when a code of the program has none. The action history keeps `drive-erase` and `drive-resume` without the drive.
+
+In `drives`, a missing drive with `ofSystem: true` held one of the two copies of the system. A missing data volume does not have it.
+
 ## People and sharing on the home network
 
 `anima-os-sharing request` reads one JSON request on standard input (under 64 KiB; `preview-people` and `restore-people` under 9 MiB) and prints the reply of the sharing broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. Only root can use it. It exits 0 only when `ok` is true. Unknown fields are refused. A password is only in the request, and in the reply to `suggest-password`: it is never in another reply, an error, a log, an argument or the environment.

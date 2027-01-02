@@ -3,8 +3,12 @@ mod compose;
 mod place;
 #[cfg(test)]
 mod tests;
+mod watch;
 
-use std::time::{Duration, Instant};
+use std::{
+    collections::BTreeMap,
+    time::{Duration, Instant},
+};
 
 use anima_os_disks::{
     condition::Health,
@@ -14,9 +18,18 @@ use anima_os_disks::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub(crate) use compose::drive_id;
+pub(crate) use place::{holds, is_drive};
+pub use watch::watch_drives;
+
 use crate::{
     Error, PERSIST, RECORD_NAME, Result, VOLUME_MOUNTS,
     btrfs::{self, Errors, Members},
+    protection::{
+        cover::{self, Cover, Standing},
+        filesystem::Filesystem as Mirror,
+        record::{self, Recorded},
+    },
     records, saved,
 };
 use place::{Filesystem, Place};
@@ -47,8 +60,26 @@ impl Deadline {
 pub struct DriveReport {
     schema: u8,
     read_at: String,
+    /// The kernel stopped all writes to the system drive, and only a restart ends that.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    read_only: bool,
     protection: Protection,
     drives: Vec<Drive>,
+}
+
+impl DriveReport {
+    /// Without writes nothing is repaired, and no second copy is kept up.
+    fn when(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
+        let state = self.protection.state;
+        if read_only && !matches!(state, Cover::None | Cover::Choose | Cover::Unknown) {
+            self.protection = Protection {
+                state: Cover::Degraded,
+                can_lose: 0,
+            };
+        }
+        self
+    }
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -57,16 +88,6 @@ struct Protection {
     state: Cover,
     /// How many more drives may fail before data is lost.
     can_lose: u8,
-}
-
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-enum Cover {
-    None,
-    Converting,
-    Protected,
-    Degraded,
-    Unknown,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -86,6 +107,10 @@ struct Drive {
     wear_percent: Option<u64>,
     errors: Option<Errors>,
     last_test: Option<LastTest>,
+    /// Of a missing drive: it held one of the two copies of the system. A missing data volume has
+    /// the same role and not this.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    of_system: bool,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -128,14 +153,15 @@ pub fn drives() -> Result<DriveReport> {
         volumes: &volumes,
         filesystems: &filesystems,
         space: btrfs::space(PERSIST, deadline.next()).ok(),
+        standing: cover::standing(),
+        in_use: Mirror::read_within(&disks, deadline.next())
+            .map_or_default(|mirror| mirror.running().in_use),
+        // Without the record a missing drive has no name, and nothing else changes.
+        recorded: record::mirror().ok().flatten().unwrap_or_default(),
     };
     let answers = answers(&disks, &deadline, smart::read);
-    Ok(compose::reading(
-        answers,
-        &place,
-        before.as_ref(),
-        chrono::Utc::now(),
-    ))
+    let report = compose::reading(answers, &place, before.as_ref(), chrono::Utc::now());
+    Ok(report.when(crate::read_only()))
 }
 
 /// Ask each drive in turn. One that gets no time is still in the reading, as timed out.
@@ -151,23 +177,46 @@ fn answers<'a>(
         .collect()
 }
 
+/// The reading of a server that cannot write.
+const KEPT: &str = "drive-health.json";
+
 /// Read every drive now and keep the result for the page.
 ///
 /// # Errors
 /// The reading or the write fails.
 pub fn save_drives() -> Result<DriveReport> {
     let drives = drives()?;
-    saved::write(saved::HEALTH, &drives)?;
+    let Err(error) = saved::write(saved::HEALTH, &drives) else {
+        return Ok(drives);
+    };
+    let drives = drives.when(crate::read_only());
+    if !drives.read_only {
+        return Err(error);
+    }
+    saved::keep_for_this_start(KEPT, &drives)?;
     Ok(drives)
 }
 
-/// The last kept reading.
+/// The last kept reading, and whether the server can write now.
 ///
 /// # Errors
 /// The caller is not root, or the kept file is damaged.
 pub fn saved_drives() -> Result<Option<DriveReport>> {
     crate::require_root("Reading drives needs local root authority.")?;
-    saved::read(saved::HEALTH)
+    let report = match saved::kept_for_this_start(KEPT)? {
+        Some(report) => Some(report),
+        None => saved::read::<DriveReport>(saved::HEALTH)?,
+    };
+    Ok(report.map(|report| report.when(crate::read_only())))
+}
+
+/// What each drive last said about itself, by its name in the reading.
+pub(crate) fn saved_health() -> BTreeMap<String, Health> {
+    let kept = saved::read::<DriveReport>(saved::HEALTH).ok().flatten();
+    kept.into_iter()
+        .flat_map(|report| report.drives)
+        .map(|drive| (drive.id, drive.health))
+        .collect()
 }
 
 /// The filesystems of Anima OS. Without the one of the system, its drives would read as unused, so

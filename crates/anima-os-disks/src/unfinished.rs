@@ -13,7 +13,8 @@ pub fn detected(disk: &Disk) -> bool {
         if part.partlabel.as_deref() == Some(PENDING) {
             return true;
         }
-        efi |= part.label.as_deref() == Some("ANIMA_EFI");
+        // The second of two mirrored drives.
+        efi |= matches!(part.label.as_deref(), Some("ANIMA_EFI" | "ANIMA_EFI2"));
         system |= part.label.as_deref() == Some("ANIMA_OS");
     }
     // Older installers did not mark unfinished work. A single surviving
@@ -35,6 +36,11 @@ mod tests {
         assert!(detected(&disk));
         disk.children[0].partlabel = Some("ESP".into());
         assert!(!detected(&disk));
+        disk.children[0].label = Some("ANIMA_EFI2".into());
+        assert!(
+            !detected(&disk),
+            "the second of two mirrored drives is complete"
+        );
         disk.children[1].label = None;
         assert!(detected(&disk));
         disk.children[0].label = None;

@@ -1,4 +1,4 @@
-# The driver of two-drives-vm.nix. IMAGE, QEMU, QEMU_IMG, FIRMWARE and VARIABLES come from there.
+# The driver of two-drives-vm.nix, with check-product.py and check-doubt.py after it. The names in capitals come from there.
 import json
 import pathlib
 import subprocess
@@ -7,7 +7,9 @@ import time
 
 work = pathlib.Path(tempfile.mkdtemp())
 SYSTEM_OFFSET = 1025 * 1024 * 1024  # where partition 2 begins (image.nix)
+second = "/dev/disk/by-id/virtio-DRIVE-TWO"
 results: list[str] = []
+SLOTS = ("one", "two", "three", "slow")  # "slow" keeps the initrd busy for 45 s (two-drives-vm.nix)
 
 
 def fork(source, name):
@@ -18,29 +20,31 @@ def fork(source, name):
 
 
 def drive(slot, path, plugged, first):
-    serial = {"one": "DRIVE-ONE", "two": "DRIVE-TWO"}[slot]
-    parts = [f"-device pcie-root-port,id=port-{slot},chassis={1 if slot == 'one' else 2}"]
+    place = SLOTS.index(slot) + 1
+    parts = [f"-device pcie-root-port,id=port-{slot},chassis={place}"]
     if path is not None:
         parts.append(f"-drive file={path},format=qcow2,if=none,id={slot}")
         if plugged:
-            parts.append(f"-device virtio-blk-pci,id=dev-{slot},drive={slot},bus=port-{slot},serial={serial},bootindex={1 if first == slot else 2}")
+            parts.append(f"-device virtio-blk-pci,id=dev-{slot},drive={slot},bus=port-{slot},serial=DRIVE-{slot.upper()},bootindex={0 if first == slot else place}")
     return parts
 
 
-def boot(name, one=None, two=None, first="one", late=()):
+def boot(name, one=None, two=None, first="one", late=(), restarts=False, options="", **more):
     """Start a computer with new firmware settings, so it has to find the loader by itself."""
     variables = work / f"{name}.vars"
     variables.write_bytes(pathlib.Path(VARIABLES).read_bytes())
-    disks = {slot: path and fork(path, f"{name}-{slot}") for slot, path in (("one", one), ("two", two))}
+    disks = {slot: path and fork(path, f"{name}-{slot}") for slot, path in {"one": one, "two": two, **more}.items()}
+    if "-kernel" in options:
+        first = None  # QEMU gives the first place to the kernel, and refuses two with one place
     command = [QEMU, "-machine q35,accel=kvm -cpu host -m 2048 -smp 2 -nic none",
                f"-drive if=pflash,format=raw,unit=0,readonly=on,file={FIRMWARE}",
                f"-drive if=pflash,format=raw,unit=1,file={variables}"]
     for slot, path in disks.items():
         command += drive(slot, path, slot not in late, first)
-    guest = create_machine(" ".join(command), name=name)
+    guest = create_machine(" ".join([*command, options]), name=name)
     # The driver ends only the computers that it knows, also after a failure.
     machines_qemu.append(guest)
-    guest.start()
+    guest.start(allow_reboot=restarts)
     return guest, disks
 
 
@@ -88,6 +92,18 @@ def refused(guest, reason):
     guest.crash()
 
 
+def partitions(boot_label):
+    """The commands that erase the second drive and give it the layout of the installer."""
+    return (f"parted -s {second} mklabel gpt mkpart ESP fat32 1MiB 1025MiB set 1 esp on mkpart Anima btrfs 1025MiB 100%",
+            "udevadm settle", f"mkfs.vfat -n {boot_label} {second}-part1")
+
+
+def boot_copy(guest):
+    """The exit code of the copy, and what it says it did."""
+    code, text = guest.execute("anima-os-update boot-copy")
+    return code, json.loads(text).get("value", {}).get("bootCopy")
+
+
 def passed(text):
     results.append(text)
     print(f"PASSED {len(results)}: {text}")
@@ -98,26 +114,25 @@ guest, disks = boot("single", one=IMAGE)
 state, waited = up(guest)
 assert state == "single DRIVE-ONE" and waited < 10, (state, waited)
 write(guest, "first")
+guest.succeed("test ! -e /persist/anima-drives/boot-copy.json && test ! -e /run/anima-drives/no-loader")
 passed("a system on one drive starts, with no wait")
 
 # Turn protection on while the system runs.
 guest.shutdown()
+lone = disks["one"]
 blank = work / "blank.qcow2"
 subprocess.run([QEMU_IMG, "create", "-q", "-f", "qcow2", str(blank), "24G"], check=True)
 guest, disks = boot("convert", one=disks["one"], two=blank)
 assert up(guest)[0] == "single DRIVE-ONE"
-second = "/dev/disk/by-id/virtio-DRIVE-TWO"
 guest.succeed(
-    f"parted -s {second} mklabel gpt mkpart ESP fat32 1MiB 1025MiB set 1 esp on mkpart ANIMA btrfs 1025MiB 100%",
-    "udevadm settle",
-    f"mkfs.vfat -n ESP2 {second}-part1",
-    f"mkdir -p /run/second && mount {second}-part1 /run/second && cp -r /boot/. /run/second/ && sync -f /run/second && umount /run/second",
+    *partitions("ANIMA_EFI2"),
     f"btrfs device add -f {second}-part2 /persist",
 )
 guest.succeed("btrfs balance start -mconvert=raid1 -dconvert=raid1 /persist && btrfs scrub start -B /persist", timeout=1800)
 profiles = guest.succeed("btrfs filesystem df /persist")
 assert "single" not in profiles.replace("GlobalReserve, single", "") and "DUP" not in profiles, profiles
 holds(guest, "first")
+assert boot_copy(guest) == (0, "copied")
 guest.shutdown()
 pair = disks
 
@@ -260,9 +275,8 @@ passed("after a power cut both drives are used, three times")
 guest, disks = boot("make-foreign", one=IMAGE, two=blank)
 up(guest)
 guest.succeed(
-    f"parted -s {second} mklabel gpt mkpart ESP fat32 1MiB 1025MiB set 1 esp on mkpart ANIMA btrfs 1025MiB 100%",
-    "udevadm settle",
-    f"mkfs.vfat -n ESP {second}-part1 && mkfs.btrfs -f -L ANIMA {second}-part2",
+    *partitions("ANIMA_EFI"),
+    f"mkfs.btrfs -f -L ANIMA_OS {second}-part2",
 )
 guest.shutdown()
 foreign = disks["two"]
@@ -278,6 +292,3 @@ refused(guest, "is a copy of the other")
 unchanged(disks["one"])
 unchanged(disks["two"])
 passed("an exact copy of a drive stops the start, and neither drive changes")
-
-print("TWO DRIVES: " + str(len(results)) + " of 13 situations passed")
-assert len(results) == 13, results

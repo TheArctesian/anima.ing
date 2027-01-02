@@ -18,7 +18,7 @@ pub mod source_pipeline;
 pub mod update_window;
 pub mod workloads;
 pub use admission::{WorkAdmission, work_admission};
-pub use observation::impact;
+pub use observation::{drive_job_holds_systems, impact};
 pub use reconcile::{release, status};
 
 use serde::{Deserialize, Serialize};
@@ -272,7 +272,12 @@ impl Lease {
             lease.drain.save()?;
             return Err(Error::Waiting(observation::summary(&observed.holds)));
         }
-        workloads::stop_off(&observed.workloads).await?;
+        // An engine that cannot save its state must not keep the only way out closed.
+        if let Err(error) = workloads::stop_off(&observed.workloads).await
+            && !system_refuses_writes()
+        {
+            return Err(error);
+        }
         let names = |strategy| {
             observed
                 .workloads
@@ -305,6 +310,11 @@ impl Lease {
         }
         Ok(())
     }
+}
+
+/// The system drive takes no more writes until a restart. Unknown counts as no.
+fn system_refuses_writes() -> bool {
+    durable::refuses_writes(Path::new("/persist")).unwrap_or(false)
 }
 
 fn unix_now() -> u64 {

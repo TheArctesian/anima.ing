@@ -13,6 +13,29 @@ use std::{
 /// The extension of the temporary file beside each target. Readers that list a folder skip it.
 pub const TEMPORARY_EXTENSION: &str = "pending";
 
+/// Whether the kernel takes no more writes to the filesystem that is mounted at `mount`. Btrfs comes
+/// to this by itself when it loses too many drives at once, and only a restart ends it.
+///
+/// It asks for the state of the filesystem and not of the mount, which a unit can have read-only.
+///
+/// # Errors
+/// The mounts cannot be read.
+pub fn refuses_writes(mount: &Path) -> io::Result<bool> {
+    let mounts = fs::read_to_string("/proc/self/mountinfo")?;
+    Ok(mount
+        .to_str()
+        .is_some_and(|mount| read_only(&mounts, mount)))
+}
+
+/// The last mount at a path hides the ones before it.
+fn read_only(mounts: &str, mount: &str) -> bool {
+    let options = mounts.lines().rev().find_map(|line| {
+        let (own, filesystem) = line.split_once(" - ")?;
+        (own.split(' ').nth(4)? == mount).then(|| filesystem.rsplit(' ').next())?
+    });
+    options.is_some_and(|options| options.split(',').any(|option| option == "ro"))
+}
+
 /// Replace `path` with `bytes`, durably.
 ///
 /// The temporary file is `path` with the extension `pending`, made new with `O_EXCL` and

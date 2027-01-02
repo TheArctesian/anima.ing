@@ -10,7 +10,7 @@ use super::{
     command::run,
     diagnostics, display, enrollment, folders, network,
     operator_activity::{Action, OperatorActivity},
-    sharing,
+    sharing, storage,
 };
 pub(super) use home::shape::{DiskHealth, plain};
 use operations::Kind;
@@ -191,10 +191,14 @@ fn confirmed(args: &Value, message: &'static str) -> Result<()> {
     Ok(())
 }
 
-/// The operations of the programs that own the backups, the folders, the people and the bring-over.
+/// The operations of the programs that own the backups, the folders, the people, the bring-over and
+/// the two-drive protection.
 async fn owned(operation: &str, args: Value) -> Result<Value> {
     match operation.split_once('-') {
         Some(("folder", _)) => folders::dispatch(&folders::INSTALLED, operation, &args).await,
+        Some(("drive", _)) => {
+            storage::protection::dispatch(&storage::protection::INSTALLED, operation, &args).await
+        }
         Some(("bring", _)) => bring_over::dispatch(&bring_over::INSTALLED, operation, args).await,
         Some(("sharing", _)) => sharing::dispatch(&sharing::INSTALLED, operation, args).await,
         _ => backups::dispatch(&backups::Program::INSTALLED, operation, args).await,

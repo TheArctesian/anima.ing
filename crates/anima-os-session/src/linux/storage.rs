@@ -6,6 +6,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 pub mod age;
+pub mod protection;
 #[cfg(test)]
 mod tests;
 

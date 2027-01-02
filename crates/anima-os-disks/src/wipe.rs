@@ -4,7 +4,10 @@ use crate::{
     Error, Result, command,
     disks::{self, Disk},
     hold::Hold,
-    release::{self, Verdict},
+    release::{
+        self, Verdict,
+        erasable::{self, Running},
+    },
 };
 
 /// Only the complete reviewed set may stop old volumes. Recheck all members
@@ -66,4 +69,60 @@ pub fn erase(selected: &Disk, labels: bool, later_starts_mib: &[u64]) -> Result<
     command::run("wipefs", &["--all", &selected.path])?;
     hold.verify()?;
     Ok(hold)
+}
+
+/// Erase a disk of a running system that a person confirmed. Nothing is written through a path:
+/// the disk is opened for this program alone, and `confirmed` looks at the disk in a list that
+/// is read after that open. It answers with what the running system uses then, or with `None` when
+/// this is not the confirmed disk. An open for one program alone fails while the disk or a partition
+/// of it is in use.
+///
+/// Returns the disk, still held, with no table and no old signature.
+///
+/// # Errors
+/// The disk changed, is in use, is not the confirmed one, or cannot be written.
+pub fn erase_confirmed(
+    selected: &Disk,
+    confirmed: impl Fn(&Disk, &[Disk]) -> Result<Option<Running>>,
+    later_starts_mib: &[u64],
+) -> Result<Hold> {
+    let exclusive = Hold::open(selected, true)?;
+    let hold = Hold::open(selected, false)?;
+    let devices = disks::scan()?;
+    let current = disks::validate(selected, &devices, false)?;
+    ready(current)?;
+    let starts = current
+        .children()
+        .iter()
+        .map(start_of)
+        .collect::<Result<Vec<_>>>()?;
+    let Some(running) = confirmed(current, &devices)? else {
+        return Err(Error::Refused(
+            "The drive is no longer the one that was confirmed; nothing was written to it.",
+        ));
+    };
+    if !erasable::free(current, &devices, &running, &erasable::expected(current)) {
+        return Err(Error::Refused(
+            "The drive is in use or belongs to other drives; nothing was written to it.",
+        ));
+    }
+    exclusive.zero_table()?;
+    for start in starts {
+        exclusive.zero_start(start)?;
+    }
+    exclusive.zero(later_starts_mib)?;
+    drop(exclusive);
+    hold.verify()?;
+    Ok(hold)
+}
+
+/// Where a partition begins, in bytes. The kernel counts in units of 512 on every disk.
+fn start_of(part: &Disk) -> Result<u64> {
+    let number = part.number.as_deref().unwrap_or_default();
+    std::fs::read_to_string(format!("/sys/dev/block/{number}/start"))?
+        .trim()
+        .parse::<u64>()
+        .ok()
+        .and_then(|units| units.checked_mul(512))
+        .ok_or(Error::Refused("A partition of the disk cannot be read."))
 }
