@@ -3,7 +3,7 @@
 One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:register` writes the row from this file.
 
 - Mockup: [integrations/v2.html](../integrations/v2.html)
-- Owner: [extensions-plan.md](../../plans/extensions-plan.md) Section 4.5 (tasks IT-8 and IT-9)
+- Owner: [extensions-plan.md](../../plans/extensions-plan.md) Section 4.5 (tasks IT-8, IT-9 and IT-11)
 - Screens: The Settings section [integrations](../../../apps/client/src/lib/integrations)
 - State: Built (approved by the operator, 2026-12-31, in chat: "Approve, build it"; the merge: "Yes, merge to dev")
 - Compared: `248f4db8965edea1e258f33d1d9617e4b899962d` (2026-12-31, IT-9), with the synthetic hub at 1440 px (dark and light) and 390 px (dark) in WebKit; the page checks passed in WebKit and Chromium. The first use, the list with "Add more", the dialog Add, the sign-in of Claude Code and Codex and the panel after a connection agree.

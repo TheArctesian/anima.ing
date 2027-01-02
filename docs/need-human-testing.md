@@ -15951,7 +15951,8 @@ Use a hub of this work and a key that you can delete after the test.
    that names your hub. Answer y, and paste the key. Expect "Connected", and the key not on the screen.
 2. Run `anima gateway models test`. Expect names that you know from the page of the provider.
 3. Run `anima gateway offer test` with one of these names, then `anima gateway list`. Expect 1 model.
-4. Run `anima gateway connect wrong --anthropic` with a wrong key. Expect "The provider refused the key." and no new row in the list.
+4. Run `anima gateway connect wrong --anthropic` with a wrong key. Expect "The provider refused the key." and no new row in the list. Do the same
+   with `--url https://openrouter.ai/api/v1`.
 5. If you have an account at Amazon Bedrock, connect it with `--bedrock` and its region. Expect its models in `anima gateway models`.
 6. Run `anima gateway disconnect test`. Expect an empty list. Delete the key at the provider.
 
@@ -15974,5 +15975,22 @@ Use a hub and an `anima` of this work, the model address of this computer, and a
    Messages API, and Codex one with the Responses API. Give each program a task that reads a file. Expect that it reads the file and answers.
 5. Do the steps of `anima gateway setup t3-code`. Expect an answer in T3 Code, and the same names on its buttons as in the steps.
 6. Ask a model that thinks for more than one minute before it answers, with no stream. Expect its answer and no 503.
+
+Result: Open.
+
+## HT-NEW-gateway-integration — Connect OpenRouter in Settings > Integrations (IT-11)
+
+Status: Open. Task IT-11 of [extensions-plan.md](plans/extensions-plan.md) (ITG-017, MGW-020, MGW-022).
+
+Built on the branch `compute/model-gateway-integrations`: the group Models of the page Integrations (`apps/client/src/lib/integrations/models/`).
+The tests used sample answers of the hub. OpenRouter refused a key that does not exist at the address of the check. No real key was tried.
+
+Use a hub and an application of this work, and a key of OpenRouter with a small credit limit.
+
+1. Open Settings > Integrations, then Add > Models > OpenRouter. Paste a wrong key. Expect "The provider refused the key." and no row.
+2. Press "Get a key". Expect the page of OpenRouter for keys. Paste the real key. Expect its models, and the key not on the page.
+3. Search for a model, select it and save. Expect its name as `openrouter/<model>` and the command for the coding programs.
+4. Run the command, and ask the model a question in that program. Expect an answer.
+5. Press Disconnect. Expect a question first, then the form for a key. Delete the key at OpenRouter.
 
 Result: Open.

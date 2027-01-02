@@ -11,6 +11,8 @@ const ANTHROPIC: &str = "anthropic";
 const BEDROCK: &str = "bedrock";
 const FOUNDRY: &str = "foundry";
 
+const OPENROUTER: &str = "openrouter.ai";
+
 /// The form of a request. The gateway never changes one form to a different one (MGW-021).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Form {
@@ -217,6 +219,18 @@ impl Upstream {
             Self::Foundry { .. } => return None,
         };
         Url::parse(&address).ok()
+    }
+
+    /// Where the provider says whether it knows the key, for one that gives its models to anyone.
+    /// It is on the host that the key is for.
+    #[must_use]
+    pub fn key_check(&self) -> Option<Url> {
+        match self {
+            Self::OpenAiCompatible { base } if base.host_str() == Some(OPENROUTER) => {
+                base.join("/api/v1/key").ok()
+            }
+            _ => None,
+        }
     }
 
     /// The header that carries the key for the list of models.

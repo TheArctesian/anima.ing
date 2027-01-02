@@ -13,6 +13,10 @@ const LAST: [&str; 3] = ["message_stop", "response.completed", "response.incompl
 pub(super) struct Tokens {
     pub input: Option<i64>,
     pub output: Option<i64>,
+    /// The parts of `input` that the provider read from its cache and wrote to it. Each has its
+    /// own price, and `None` is not zero.
+    pub cache_read: Option<i64>,
+    pub cache_written: Option<i64>,
 }
 
 #[derive(Default, Deserialize)]
@@ -30,6 +34,19 @@ struct Counts {
     cache_written: Option<i64>,
     #[serde(rename = "cache_read_input_tokens")]
     cache_read: Option<i64>,
+    /// The cached part in the forms chat completions and Responses.
+    #[serde(rename = "prompt_tokens_details")]
+    prompt_details: Option<Details>,
+    #[serde(rename = "input_tokens_details")]
+    input_details: Option<Details>,
+}
+
+#[derive(Default, Deserialize)]
+struct Details {
+    #[serde(rename = "cached_tokens")]
+    read: Option<i64>,
+    #[serde(rename = "cache_write_tokens")]
+    written: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -66,6 +83,8 @@ impl Meter {
             tokens: Tokens {
                 input: None,
                 output: None,
+                cache_read: None,
+                cache_written: None,
             },
             complete: false,
         }
@@ -141,6 +160,14 @@ impl Tokens {
             let cached = cached.into_iter().filter_map(positive);
             self.input = Some(cached.fold(input, i64::saturating_add));
         }
+        let details = [&counts.prompt_details, &counts.input_details];
+        let part = |own: Option<i64>, of: fn(&Details) -> Option<i64>| {
+            let inside = details.into_iter().flatten().find_map(of);
+            positive(own).or_else(|| positive(inside))
+        };
+        self.cache_read = part(counts.cache_read, |all| all.read).or(self.cache_read);
+        let written = part(counts.cache_written, |all| all.written);
+        self.cache_written = written.or(self.cache_written);
         let output = positive(counts.completion).or_else(|| positive(counts.output));
         self.output = output.or(self.output);
     }
@@ -162,6 +189,8 @@ mod tests {
         Tokens {
             input: Some(input),
             output: Some(output),
+            cache_read: None,
+            cache_written: None,
         }
     }
 
@@ -176,7 +205,11 @@ mod tests {
             b"event: message_start\ndata: {\"message\":{\"usage\":{\"input_tokens\":5,\"cache_read_input_tokens\":4,\"output_tokens\":1}}}\n\n",
             b"event: message_delta\ndata: {\"usage\":{\"output_tokens\":9}}\n\n",
         ];
-        assert_eq!(read(true, &messages), tokens(9, 9));
+        let cached = Tokens {
+            cache_read: Some(4),
+            ..tokens(9, 9)
+        };
+        assert_eq!(read(true, &messages), cached);
         let responses =
             b"data: {\"response\":{\"usage\":{\"input_tokens\":2,\"output_tokens\":6}}}\r\n\r\n";
         assert_eq!(read(true, &[responses]), tokens(2, 6));
@@ -205,6 +238,25 @@ mod tests {
         assert_eq!(read(false, &[&body[..9], &body[9..]]), tokens(1, 2));
         let both = b"{\"usage\":{\"prompt_tokens\":1,\"input_tokens\":1,\"completion_tokens\":2,\"output_tokens\":2}}";
         assert_eq!(read(false, &[both]), tokens(1, 2));
+    }
+
+    #[test]
+    fn mgw_014_the_cached_part_of_a_prompt_stays_apart() {
+        for body in [
+            r#"{"usage":{"prompt_tokens":9,"completion_tokens":2,"prompt_tokens_details":{"cached_tokens":4,"cache_write_tokens":3}}}"#,
+            r#"{"usage":{"input_tokens":9,"output_tokens":2,"input_tokens_details":{"cached_tokens":4,"cache_write_tokens":3}}}"#,
+            r#"{"usage":{"input_tokens":2,"output_tokens":2,"cache_read_input_tokens":4,"cache_creation_input_tokens":3}}"#,
+        ] {
+            let parts = Tokens {
+                cache_read: Some(4),
+                cache_written: Some(3),
+                ..tokens(9, 2)
+            };
+            assert_eq!(read(false, &[body.as_bytes()]), parts, "{body}");
+        }
+        let none =
+            br#"{"usage":{"prompt_tokens":9,"completion_tokens":2,"prompt_tokens_details":null}}"#;
+        assert_eq!(read(false, &[none]), tokens(9, 2));
     }
 
     #[test]

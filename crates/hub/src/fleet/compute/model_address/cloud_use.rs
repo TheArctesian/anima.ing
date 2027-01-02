@@ -19,6 +19,9 @@ pub(crate) struct CloudUse {
     pub model: Option<String>,
     pub input_tokens: Option<i64>,
     pub output_tokens: Option<i64>,
+    /// Parts of `input_tokens`, each with its own price; `None` when the provider did not say.
+    pub cache_read_tokens: Option<i64>,
+    pub cache_write_tokens: Option<i64>,
     pub outcome: &'static str,
 }
 
@@ -27,8 +30,8 @@ pub(crate) async fn record(db: &PgPool, used: &CloudUse) -> Result<(), sqlx::Err
     sqlx::query(
         "INSERT INTO compute.model_address_uses (
             id, computer_id, started_at, duration_ms, first_byte_ms, endpoint, model, upstream,
-            waited_ms, input_tokens, output_tokens, outcome
-         ) SELECT $1, id, $3, $4, $5, $6, $7, $8, 0, $9, $10, $11
+            waited_ms, input_tokens, output_tokens, outcome, cache_read_tokens, cache_write_tokens
+         ) SELECT $1, id, $3, $4, $5, $6, $7, $8, 0, $9, $10, $11, $12, $13
          FROM devices.devices WHERE id = $2",
     )
     .bind(Uuid::now_v7())
@@ -42,6 +45,8 @@ pub(crate) async fn record(db: &PgPool, used: &CloudUse) -> Result<(), sqlx::Err
     .bind(used.input_tokens)
     .bind(used.output_tokens)
     .bind(used.outcome)
+    .bind(used.cache_read_tokens)
+    .bind(used.cache_write_tokens)
     .execute(db)
     .await
     .map(drop)

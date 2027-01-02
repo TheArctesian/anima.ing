@@ -38,6 +38,8 @@ impl Receipt {
             model: None,
             input_tokens: None,
             output_tokens: None,
+            cache_read_tokens: None,
+            cache_write_tokens: None,
             // What is true when nothing else is said before the end.
             outcome: "cancelled",
         };
@@ -98,6 +100,8 @@ impl Drop for Receipt {
         if let Some(mut meter) = self.meter.take() {
             let tokens = meter.end();
             (record.input_tokens, record.output_tokens) = (tokens.input, tokens.output);
+            record.cache_read_tokens = tokens.cache_read;
+            record.cache_write_tokens = tokens.cache_written;
             // A program can close the connection as soon as it has the last event.
             if record.outcome == "cancelled" && meter.complete() {
                 record.outcome = "done";

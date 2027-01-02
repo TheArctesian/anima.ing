@@ -176,9 +176,9 @@ pub struct Mutation;
 
 #[Object(name = "ModelGatewayMutation")]
 impl Mutation {
-    /// Asks the provider for its models with the key, then keeps the key sealed in this hub. A
-    /// provider that needs no key for its list, or gives none, does not show a wrong key here. For a
-    /// signed-in person, never an API key (D-23).
+    /// Asks the provider with the key, then keeps the key sealed in this hub. `OpenRouter` says
+    /// whether it knows the key. A different provider that gives its models to anyone, or gives no
+    /// list, does not show a wrong key here. For a signed-in person, never an API key (D-23).
     #[graphql(guard = "Authenticated")]
     async fn connect_model_upstream(
         &self,

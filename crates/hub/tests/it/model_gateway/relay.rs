@@ -27,7 +27,7 @@ const MESSAGES: &str = "/gateway/v1/messages";
 )]
 async fn mgw_003_only_the_model_and_the_key_change_on_the_way_to_the_provider(pool: PgPool) {
     let yard = Yard::new(&pool, compatible()).await;
-    let answer = r#"{"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":3}}"#;
+    let answer = r#"{"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":3,"prompt_tokens_details":{"cached_tokens":4}}}"#;
     yard.answers(opened(200, "application/json; charset=utf-8", answer));
     let body = r#"{"model":"deep/org/Big","messages":[{"role":"user","content":"a secret word"}]}"#;
     assert_eq!(yard.asked(CHAT, body).await, (200, answer.to_owned()));
@@ -53,6 +53,8 @@ async fn mgw_003_only_the_model_and_the_key_change_on_the_way_to_the_provider(po
         ("endpoint", json!("chat_completions")),
         ("input_tokens", json!(7)),
         ("output_tokens", json!(3)),
+        ("cache_read_tokens", json!(4)),
+        ("cache_write_tokens", json!(null)),
         ("outcome", json!("done")),
     ] {
         assert_eq!(record[field], wanted, "{field}");

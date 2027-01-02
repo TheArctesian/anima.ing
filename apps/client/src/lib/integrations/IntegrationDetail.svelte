@@ -21,6 +21,7 @@
   import NextAction from './detail/NextAction.svelte';
   import type { IntegrationsState } from './integrations.svelte';
   import { botsOnHub, type Integration } from './list';
+  import ProvidersPart from './models/ProvidersPart.svelte';
   import StandingMark from './StandingMark.svelte';
 
   interface Props {
@@ -90,6 +91,8 @@
     {#if exitKey !== undefined}<div class="part"><ExitKeyPart {exitKey} /></div>{/if}
   {:else if integrations.accountsOf(row) === 0}
     <div class="part"><ConnectStep {integrations} {row} begun={{}} also={undefined} {opener} onconnected={() => undefined} /></div>
+  {:else if row.kind === 'model'}
+    <div class="part"><ProvidersPart providers={integrations.models} service={row.key} /></div>
   {:else if row.kind === 'reading'}
     <div class="part"><ReadingDetail reading={integrations.reading} service={row.key} {active} adding={false} /></div>
   {:else}

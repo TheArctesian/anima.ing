@@ -611,7 +611,8 @@ sends its request to the route of the same form, and never to a node. It never s
 
 **The record of use.** The hub writes the record of Section 10 itself, one for each request that got a place (a request with `queue_full` at its start gets none), when the request ends. A stop of the hub can lose the records of the
 requests that still run. It has
-`upstream`, the name of the provider (empty when the request ends before the hub knows the model), and no copy, no node and no choice. `outcome` is `done`, `failed`, `cancelled` or the code of a refusal. The hub
+`upstream`, the name of the provider (empty when the request ends before the hub knows the model), and no copy, no node and no choice. `cacheReadTokens` and
+`cacheWriteTokens` are the parts of `inputTokens` that the provider read from its cache and wrote to it, and `null` when it gave none (MGW-014). `outcome` is `done`, `failed`, `cancelled` or the code of a refusal. The hub
 reads the token counts from the answer that passes and keeps no other part of it. The model address reports no record for such a request.
 
 **What the person who controls the hub can do here.** This path is different from Section 15: that person can read each request and each answer,

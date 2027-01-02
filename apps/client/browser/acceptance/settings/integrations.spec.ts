@@ -66,7 +66,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await expect(detail(page, 'Codex')).toBeVisible();
     await picture(page, `wide-connected-${scheme}`);
     await showAll(page);
-    await expect(list(page).getByRole('listitem')).toHaveCount(12);
+    await expect(list(page).getByRole('listitem')).toHaveCount(17);
     await picture(page, `wide-agent-${scheme}`);
     await row(page, 'Hetzner Cloud').click();
     await expect(detail(page, 'Hetzner Cloud').getByText('build-1', { exact: true })).toBeVisible();
