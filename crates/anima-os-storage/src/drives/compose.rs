@@ -8,8 +8,8 @@ use chrono::{DateTime, TimeDelta, Utc};
 use sha2::{Digest as _, Sha256};
 use std::fmt::Write as _;
 
-use super::{Cover, Drive, DriveReport, LastTest, Protection, Role, place::Place};
-use crate::{btrfs::Errors, clock};
+use super::{Cover, Drive, DriveReport, LastTest, Protection, Role, cover, place::Place};
+use crate::{btrfs::Errors, clock, protection::cover::Mirror};
 
 /// After this long without an answer, an earlier good result says nothing about today.
 const REMEMBERED: TimeDelta = TimeDelta::days(14);
@@ -48,14 +48,28 @@ pub fn reading(
             volume.model.as_deref(),
         ))
     }));
-    drives.extend(
-        place
-            .absent_members()
-            .map(|(filesystem, member)| missing(identifier(None, &filesystem.uuid, Some(member)))),
-    );
+    drives.extend(place.absent_members().map(|(filesystem, member)| {
+        let named = match place.name_of_missing(filesystem) {
+            Some(known) => Drive {
+                model: known.model.clone(),
+                serial: known.serial.clone(),
+                ..missing(identifier(
+                    known.serial.as_deref(),
+                    member,
+                    known.model.as_deref(),
+                ))
+            },
+            None => missing(identifier(None, &filesystem.uuid, Some(member))),
+        };
+        Drive {
+            of_system: filesystem.role == Role::System,
+            ..named
+        }
+    }));
     DriveReport {
         schema: 1,
         read_at: clock::text(now),
+        read_only: false,
         protection: protection(place),
         drives,
     }
@@ -75,10 +89,15 @@ fn only<'a>(drives: &'a [Drive], id: &str) -> Option<&'a Drive> {
     same.next().filter(|_| same.next().is_none())
 }
 
-fn present(disk: &Disk, place: &Place) -> Drive {
+/// The name of a connected drive in the reading, by which a plan asks for it.
+pub fn drive_id(disk: &Disk) -> String {
     let fallback = disk.wwn.as_deref().unwrap_or(&disk.path);
+    identifier(disk.serial.as_deref(), fallback, disk.model.as_deref())
+}
+
+fn present(disk: &Disk, place: &Place) -> Drive {
     Drive {
-        id: identifier(disk.serial.as_deref(), fallback, disk.model.as_deref()),
+        id: drive_id(disk),
         model: disk.model.clone(),
         serial: disk.serial.clone(),
         bytes: Some(disk.size),
@@ -104,6 +123,7 @@ fn missing(id: String) -> Drive {
         wear_percent: None,
         errors: None,
         last_test: None,
+        of_system: false,
     }
 }
 
@@ -204,17 +224,14 @@ fn judged(drive: Drive, errors: Option<Errors>) -> Drive {
 
 fn protection(place: &Place) -> Protection {
     let state = match (place.system(), &place.space) {
-        (Some(members), Some(space)) => {
-            if space.missing || place.system_is_incomplete() {
-                Cover::Degraded
-            } else if members.len() == 1 {
-                Cover::None
-            } else if members.len() == 2 && space.mirrored {
-                Cover::Protected
-            } else {
-                Cover::Converting
-            }
-        }
+        (Some(members), Some(space)) => cover::cover(
+            &place.standing,
+            Mirror {
+                members: members.len(),
+                incomplete: space.missing || place.system_is_incomplete(),
+                mirrored: space.mirrored,
+            },
+        ),
         _ => Cover::Unknown,
     };
     Protection {

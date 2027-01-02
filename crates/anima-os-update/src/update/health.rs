@@ -47,6 +47,12 @@ pub async fn run() -> Result<Value> {
         boot::bless().await?;
         return Ok(pending);
     }
+    if pending["phase"] == "staged" {
+        if let Err(error) = stage_here(&pending, &current).await {
+            eprintln!("anima-os-update: the staged update is not on this boot partition: {error}");
+        }
+        return Ok(pending);
+    }
     if pending["phase"] != "booting" {
         return Ok(pending);
     }
@@ -68,6 +74,20 @@ pub async fn run() -> Result<Value> {
     // Bless last: until here a failure leaves the counter running, so the boot can fall back.
     boot::bless().await?;
     Ok(pending)
+}
+
+/// An update that was staged while the other of two drives held `/boot` has no entry on this one
+/// (OS3-R42). Without it the update could neither start nor make room for a newer one.
+async fn stage_here(pending: &Value, current: &str) -> Result<()> {
+    if boot::candidate_untried()
+        || pending["previous"] != current
+        || !boot::copy::mirrored().await?
+    {
+        return Ok(());
+    }
+    let _admission = Admission::configuration()?;
+    boot::stage(super::system_of(pending, "system")?).await?;
+    Ok(())
 }
 
 /// The previous system started although an activation was sent. With the candidate's boot

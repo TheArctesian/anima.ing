@@ -50,7 +50,7 @@ async function openCloud(page: Page): Promise<void> {
   await answer(page, cloud);
   await page.goto(`${HUB_ORIGIN}/devices`);
   await page.getByRole('button', { name: 'Add device' }).first().click();
-  await button(page, 'Server in your own cloud').click();
+  await button(page, 'Your cloud servers').click();
   await expect(page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
 }
 

@@ -157,7 +157,7 @@ for (const [width, height, theme, userAgent] of [[320, 740, 'dark', ANDROID], [3
       await expectPhoneFrame(page);
       await page.evaluate(() => document.fonts.ready);
       await add.tap();
-      await button(page.getByRole('dialog', { name: 'Add device' }), 'Server in your own cloud').tap();
+      await button(page.getByRole('dialog', { name: 'Add device' }), 'Your cloud servers').tap();
       const dialog = page.getByRole('dialog', { name: 'Your cloud servers' });
       await checkOrder(dialog);
       await checkImport(dialog, imports);

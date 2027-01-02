@@ -51,7 +51,7 @@ const checkRemoteAccess=AnimaRemoteAccess.checks({root,call,dialog,connectionTex
 const workloadDialogs=AnimaWorkloads.dialogs({call,dialog,active:()=>!locked&&['Workloads','Activity'].includes(page),open:(id,name,user)=>bridge.applicationTerminal(id,name,user)});
 const workAdmission=AnimaWorkAdmission.create(call,()=>drawHome());
 const size=value=>value<1024**4?(value/1024**3).toFixed(1)+' GiB':(value/1024**4).toFixed(1)+' TiB';
-const storage=AnimaStorage.create({call,supports,redraw:()=>{if(!locked&&['Overview','Storage'].includes(page))draw();},size});
+const storage=AnimaStorage.create({call,supports,redraw:()=>{if(!locked&&['Overview','Storage'].includes(page))draw();},size,dialog,unlocked,shows:()=>page==='Storage'});
 const backups=AnimaBackups.create({call,supports,dialog,unlocked,size,changed:()=>{if(!locked&&page==='Backups')draw();}});
 const folders=AnimaFolders.create({call,supports,dialog,unlocked,onPage:()=>page==='Folders',size,
  space:()=>state?.storage?size(state.storage.available??state.storage.total-state.storage.used)+' free':'',changed:()=>{if(!locked&&page==='Folders')draw();}});
@@ -83,7 +83,7 @@ function draw(){
  root.querySelector('#node-label').textContent=state?.hostname?state.hostname+' · Anima OS':'Anima OS';
  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.page===(settingsPages.includes(page)?'Settings':page)?'page':'false'));
  const screens={
- Overview:()=>home.render({state,connection:AnimaConnection.panel({state,signedIn,email}),drives:storage.summary(state),driveCheck:storage.driveCheck(),admission:workAdmission.overview(),accepted:workAdmission.accepted(),updateReady:updates.ready,stale:refreshFailed}),
+ Overview:()=>home.render({state,connection:AnimaConnection.panel({state,signedIn,email}),drives:storage.summary(state),driveCheck:storage.driveCheck(),driveNeed:storage.driveNeed(),driveWarning:storage.driveWarning(),admission:workAdmission.overview(),accepted:workAdmission.accepted(),updateReady:updates.ready,stale:refreshFailed}),
  Workloads:()=>AnimaWorkloads.render(),
  Activity:()=>AnimaActivity.render(),
  Network:()=>AnimaNetwork.screen({state,available,scanState}),
@@ -243,7 +243,7 @@ root.addEventListener('click',async e=>{
  if(whileBusy.has(name)){await whileBusy.get(name)(b);return;}
  if(pending&&!updates.working()&&!b.dataset.page&&!folders.moves(name))return;
  try{
-  const delegated=maintenance.handle(name,b.dataset)||workloadDialogs(name,b.dataset)||backups.handle(name,b.dataset)||folders.handle(name,b.dataset);
+  const delegated=maintenance.handle(name,b.dataset)||workloadDialogs(name,b.dataset)||storage.handle(name,b.dataset)||backups.handle(name,b.dataset)||folders.handle(name,b.dataset);
   if(delegated){await delegated;return;}
   if(b.dataset.page){await go(b.dataset.page);return;}
   if(name?.startsWith('wifi-')){wifiDialog(available[Number(name.slice(5))]);return;}
@@ -267,7 +267,7 @@ root.addEventListener('submit',async e=>{
    return;
   }
   if(locked)return;
-  const step=backups.submit(form)||folders.submit(form);if(step){await step;return;}
+  const step=storage.submit(form)||backups.submit(form)||folders.submit(form);if(step){await step;return;}
   if(form.id==='activation-window-form'){await updates.saveWindow(form);return;}
   if(form.id==='install-code-form'||form.id==='selfhost-form'){await enrollment.submit(form);return;}
   if(form.id==='wifi-form'){
@@ -290,7 +290,7 @@ new QWebChannel(qt.webChannelTransport,channel=>{
  bridge=channel.objects.console;
  bridge.telemetryChanged.connect(text=>{const sample=JSON.parse(text);AnimaTelemetry.update(sample,motion);showConnectionStatus(sample?.remoteConnections);});
  bridge.hardwareChanged.connect(text=>{AnimaHardware.update(JSON.parse(text));drawHome();});bridge.telemetry();bridge.hostname(AnimaLockWelcome.nameComputer);
- bridge.answer.connect(text=>{const answer=JSON.parse(text),task=waiting.get(answer.id);if(!task)return;waiting.delete(answer.id);if(!task.quiet)pending=Math.max(0,pending-1);answer.ok?task.resolve(answer.value):task.reject(Error(answer.error));});
+ bridge.answer.connect(text=>{const answer=JSON.parse(text),task=waiting.get(answer.id);if(!task)return;waiting.delete(answer.id);if(!task.quiet)pending=Math.max(0,pending-1);answer.ok?task.resolve(answer.value):task.reject(Object.assign(Error(answer.error),{code:answer.code}));});
  bridge.locked.connect(()=>{
   const heroMotion=!screenOffPending;screenOffPending=false;lockEpoch++;
   for(const task of waiting.values())task.reject(Error('The local session is locked.'));

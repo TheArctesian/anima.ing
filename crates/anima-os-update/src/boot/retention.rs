@@ -127,7 +127,10 @@ pub fn prune(keep: &[&str]) -> Result<usize> {
             generations.push((name.clone(), target.to_owned()));
         }
     }
-    for name in stale_generations(&generations, selected, &entries, keep) {
+    // The other drive of a mirrored system can still start the system of its last copy (OS3-R42).
+    let copied = super::copy::record::copied();
+    let keep: Vec<&str> = keep.iter().copied().chain(copied.as_deref()).collect();
+    for name in stale_generations(&generations, selected, &entries, &keep) {
         fs::remove_file(profiles.join(name))?;
         removed += 1;
     }

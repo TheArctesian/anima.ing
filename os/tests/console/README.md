@@ -87,6 +87,12 @@ compared with the sample that the session and the client share
 (`apps/client/src/lib/server-home/console/home.json`); `drives` and `usage`
 follow the Rust types by hand. The checks do not run that session.
 
+The two-drive checks (`two-drives.mjs`) cover each state on Drives and on Home, the
+way from the choice to the erase with the last four characters, adding a drive
+back, each kind of refusal, the progress and its announcements, and a reading from
+before a start on one drive, and a server that cannot save until a restart. They read the Rust sources: a refusal, failure,
+warning or step without words on the page fails, and so do words without a code.
+
 Regenerate the standalone synthetic design reference after changing presentation:
 
 ```sh

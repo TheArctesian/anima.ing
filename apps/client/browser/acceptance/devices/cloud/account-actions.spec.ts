@@ -44,7 +44,7 @@ async function setup(page: Page, theme: string) {
   });
   await page.goto('/devices');
   await page.getByRole('button', { name: 'Add device', exact: true }).click();
-  await page.getByRole('button', { name: 'Server in your own cloud' }).click();
+  await page.getByRole('button', { name: 'New server in your cloud' }).click();
   return () => writes;
 }
 

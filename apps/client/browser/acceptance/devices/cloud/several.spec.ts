@@ -57,10 +57,9 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
       await page.addInitScript(value => { localStorage.setItem('anima.theme', value); }, theme);
       await page.goto('/devices');
       await page.getByRole('button', { name: 'Add device', exact: true }).click();
-      await page.getByRole('button', { name: 'Server in your own cloud' }).click();
+      await page.getByRole('button', { name: 'New server in your cloud' }).click();
       const dialog = page.getByRole('dialog', { name: 'Your cloud servers' });
       const button = (name: string) => dialog.getByRole('button', { name, exact: true });
-      await button('New server').click();
       await dialog.getByLabel('How many').fill('3');
       await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('web');
       await expect(dialog.getByText('EUR 12.00 a month')).toBeVisible();

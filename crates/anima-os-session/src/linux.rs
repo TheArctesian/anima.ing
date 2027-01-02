@@ -46,6 +46,9 @@ enum Error {
     Update(String),
     #[error("{0}")]
     Backup(String),
+    /// A refusal with a code, for which the page has its own words.
+    #[error("{message}")]
+    Coded { code: String, message: String },
 }
 
 pub fn run() -> ExitCode {
@@ -146,7 +149,7 @@ async fn serve() -> Result<()> {
             let result = session.dispatch(&request.op, request.args).await;
             let reply = match result {
                 Ok(value) => json!({"id":request.id,"ok":true,"value":value}),
-                Err(error) => json!({"id":request.id,"ok":false,"error":error.to_string()}),
+                Err(error) => refusal(&request.id, &error),
             };
             if write(&output, &reply).await.is_err() {
                 eprintln!("anima-os-session: reply recipient disconnected");
@@ -157,6 +160,14 @@ async fn serve() -> Result<()> {
     while tasks.join_next().await.is_some() {}
     session.revert().await?;
     Ok(())
+}
+
+fn refusal(id: &str, error: &Error) -> Value {
+    let mut reply = json!({"id":id,"ok":false,"error":error.to_string()});
+    if let Error::Coded { code, .. } = error {
+        reply["code"] = json!(code);
+    }
+    reply
 }
 
 async fn write(output: &tokio::sync::Mutex<tokio::io::Stdout>, value: &Value) -> Result<()> {

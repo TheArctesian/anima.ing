@@ -1,17 +1,17 @@
 #![cfg(target_os = "linux")]
 
-mod arrival;
 mod btrfs;
 mod clock;
 mod command;
 mod drives;
 mod inventory;
 mod mounts;
+pub mod protection;
 mod records;
 mod saved;
 mod usage;
 
-pub use drives::{DriveReport, drives, save_drives, saved_drives};
+pub use drives::{DriveReport, drives, save_drives, saved_drives, watch_drives};
 pub use inventory::{VolumeObservation, inventory};
 pub use mounts::mount_recorded;
 pub use records::{MAX_VOLUMES, RECORD_NAME, Volume};
@@ -44,6 +44,11 @@ impl From<anima_os_disks::Error> for Error {
             Disks::Command(program) | Disks::CommandTimeout(program) => Self::Command(program),
         }
     }
+}
+
+/// The system drive takes no more writes until a restart. Unknown counts as no.
+fn read_only() -> bool {
+    anima_os_maintenance::durable::refuses_writes(std::path::Path::new(PERSIST)).unwrap_or(false)
 }
 
 fn require_root(refusal: &'static str) -> Result<()> {

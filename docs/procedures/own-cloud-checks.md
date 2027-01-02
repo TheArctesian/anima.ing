@@ -39,6 +39,6 @@ These steps need a restart of the hub, a second user or a wait of 30 minutes: HT
 
 ## At the end
 
-1. In Devices, "Add device", "Server in your own cloud", look that the list has no server of the test.
+1. In Devices, "Add device", "Your cloud servers", look that the list has no server of the test.
 2. At each provider, look that no server, disk or address is there. For Azure, look that no resource group of the test is there.
 3. Tell a session the result of each entry. It writes Passed or Failed with the date.

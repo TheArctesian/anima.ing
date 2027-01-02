@@ -57,6 +57,25 @@ fn reason(errors: &str) -> Option<String> {
     Some(line)
 }
 
+/// The exits of a program that says on its standard output why it refused: refused, busy, and a plan
+/// that is too old or does not fit any more.
+const REFUSALS: std::ops::RangeInclusive<i32> = 3..=5;
+
+/// As `run`, with the exit and the text of a refusal for a caller that reads its code.
+pub async fn refusable(
+    program: &str,
+    args: &[&str],
+    input: Option<&[u8]>,
+    seconds: u64,
+) -> Result<std::result::Result<String, (i32, String)>> {
+    let (status, text, errors) = capture(program, args, input, seconds).await?;
+    match status {
+        Some(0) => Ok(Ok(text)),
+        Some(code) if REFUSALS.contains(&code) => Ok(Err((code, text))),
+        _ => Err(failure(program, &errors)),
+    }
+}
+
 pub async fn unit_state(name: &str) -> String {
     match run(
         "systemctl",

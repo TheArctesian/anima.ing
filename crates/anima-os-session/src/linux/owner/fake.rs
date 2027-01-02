@@ -52,10 +52,14 @@ impl Fake {
         fake
     }
 
+    pub fn program(&self) -> &str {
+        self.path.to_str().expect("path")
+    }
+
     /// `installed`, with this program in place of its own.
     pub fn owner(&self, installed: &Owner<'static>) -> Owner<'_> {
         Owner {
-            program: self.path.to_str().expect("path"),
+            program: self.program(),
             ..*installed
         }
     }

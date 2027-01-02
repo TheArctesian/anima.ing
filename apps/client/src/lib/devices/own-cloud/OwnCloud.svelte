@@ -23,6 +23,8 @@
     also?: ComponentProps<typeof ConnectAccount>['also'];
     /** An account that was connected just now in a different place: "New server" opens with it at once (CVM-035). */
     startWith?: string | undefined;
+    /** What opens first when the hub has an account: the list, a new server, or the import of one (CVM-035). */
+    opening?: 'list' | 'order' | 'import';
     /** Called when a server came into Devices or went out of it. */
     onchanged?: () => void;
     /** Called when the person goes to the accounts in Settings. */
@@ -30,8 +32,8 @@
     pollMs?: number;
   }
 
-  const { cloud, provider, active = true, also, startWith, onchanged, onleave, pollMs = 5000 }: Props = $props();
-  let view = $state<'list' | 'connect' | 'order' | 'import'>('list');
+  const { cloud, provider, active = true, also, startWith, opening = 'list', onchanged, onleave, pollMs = 5000 }: Props = $props();
+  let view = $state<'list' | 'connect' | 'order' | 'import'>(untrack(() => ((cloud.accounts?.length ?? 0) > 0 ? opening : 'list')));
   /** The account that gets new credentials; null for a new account. */
   let renewed = $state.raw<Account | null>(null);
   /** The account that "New server" starts with. */
@@ -74,8 +76,10 @@
 
   /** Each account that comes in opens its first server, also when this page was open before it. */
   async function start(account: string | undefined): Promise<void> {
+    const first = cloud.accounts === null;
     await load();
     if (account !== undefined) open(account);
+    else if (first && (cloud.accounts?.length ?? 0) > 0) show(opening);
   }
 
   $effect(() => {

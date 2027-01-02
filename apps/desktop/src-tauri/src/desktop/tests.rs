@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 23] = [
+const NOT_ON_WINDOWS: [(&str, &str); 24] = [
     (
         "daemon::enrollment::daemon_enrollment",
         "stores the preference in the private Unix daemon configuration directory (TH232)",

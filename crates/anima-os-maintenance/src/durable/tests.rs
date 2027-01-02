@@ -1,4 +1,4 @@
-use super::{replace, replace_with};
+use super::{read_only, replace, replace_with};
 use std::{
     fs,
     io::{self, Write as _},
@@ -8,6 +8,20 @@ use std::{
 
 fn mode(path: &Path) -> u32 {
     fs::symlink_metadata(path).unwrap().permissions().mode() & 0o7777
+}
+
+#[test]
+fn a_filesystem_that_takes_no_writes_is_not_a_mount_that_is_read_only() {
+    let mounts = "\
+30 1 0:25 /@root / rw,noatime shared:1 - btrfs /dev/vda2 rw,compress=zstd:3,subvol=/@root
+31 30 0:25 /@persist /persist ro,noatime shared:2 - btrfs /dev/vda2 rw,subvol=/@persist
+32 30 0:40 / /early rw - btrfs /dev/vdb1 ro,degraded
+33 30 0:41 / /early rw - tmpfs tmpfs rw
+34 30 0:42 / /lost rw,noatime shared:3 master:1 - btrfs /dev/vdc2 ro,degraded,subvol=/";
+    assert!(!read_only(mounts, "/persist"));
+    assert!(!read_only(mounts, "/early"));
+    assert!(read_only(mounts, "/lost"));
+    assert!(!read_only(mounts, "/absent"));
 }
 
 #[test]

@@ -14,6 +14,8 @@ export class OwnCloudState {
   /** The two are read apart, so a good read of the servers does not hide that the accounts are missing. */
   readonly problem = $derived(this.#accountsProblem ?? this.#serversProblem);
   readonly pending = $derived(this.servers.some(isPending));
+  /** The servers of the first read are not news. */
+  #read = false;
 
   constructor(readonly api: CloudApi) {}
 
@@ -22,16 +24,21 @@ export class OwnCloudState {
     const answer = await this.api.servers();
     this.#serversProblem = answer.ok ? null : answer.error;
     if (!answer.ok) return false;
-    const more = joined(answer.value) > joined(this.servers) && this.accounts !== null;
+    const more = this.#read && joined(answer.value) > joined(this.servers);
+    this.#read = true;
     this.servers = answer.value;
     return more;
   }
 
-  async load(): Promise<boolean> {
-    const more = await this.loadServers();
+  async loadAccounts(): Promise<void> {
     const answer = await this.api.accounts();
     if (answer.ok) this.accounts = answer.value;
     this.#accountsProblem = answer.ok ? null : answer.error;
+  }
+
+  async load(): Promise<boolean> {
+    const more = await this.loadServers();
+    await this.loadAccounts();
     return more;
   }
 }

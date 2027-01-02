@@ -20,6 +20,7 @@
   import { enrolLinkedDevice } from '$lib/devices/enrollment/enrol-linked-device';
   import { enableMobileMetrics } from '$lib/metrics/mobile/report';
   import { clearPendingEnrolment, pendingEnrolment } from '$lib/devices/enrollment/pending-enrolment';
+  import Choice from '$lib/devices/enrollment/Choice.svelte';
   import { VPN_SITE } from '$lib/devices/form/site';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
@@ -53,6 +54,8 @@
   const link = linkApi(hub);
   const command = commandCalls(hub);
   const cloud = new OwnCloudState(cloudApi(hub));
+  const cloudConnected = $derived((cloud.accounts?.length ?? 0) > 0);
+  let opening = $state<'list' | 'order' | 'import'>('list');
   const clock = createClock(1000);
   const platform = capabilities();
   const deviceName = isIPad(navigator) ? 'iPad' : isAndroid(navigator) ? 'Android device' : 'iPhone';
@@ -89,11 +92,13 @@
   let listVersion = $state(0);
 
   $effect(() => watchInventory(hub, () => { listVersion += 1; }));
+  // A person can connect an account in Settings and come back.
+  $effect(() => { if (active) untrack(() => void cloud.loadAccounts()); });
   let connected = false;
   let interrupted = false;
   $effect(() => {
     if (hub.status.current.connection === 'connected') {
-      if (interrupted) untrack(() => { listVersion += 1; });
+      if (interrupted) untrack(() => { listVersion += 1; void cloud.loadAccounts(); });
       connected = true;
       interrupted = false;
     } else if (connected) interrupted = true;
@@ -160,6 +165,11 @@
     return true;
   }
 
+  function openCloud(first: typeof opening): void {
+    opening = first;
+    panel = 'cloud';
+  }
+
   function close(): void {
     if (!busy) panel = null;
   }
@@ -210,7 +220,7 @@
 {#if platform.thisMachine}<AccessSetup automatic onSaved={() => { listVersion += 1; }} />{/if}
 
 <section>
-  <DeviceScreen {active} listVersion={listVersion + (hub.status.current.copyEnds ?? 0)} {query} onQueryChange={changeQuery} onAddDevice={() => { result = null; panel = 'choose'; }} onConnect={connect} onOpenWeb={openWeb} {wake} {screenSharing} />
+  <DeviceScreen {active} listVersion={listVersion + (hub.status.current.copyEnds ?? 0)} {query} onQueryChange={changeQuery} onAddDevice={() => { result = null; panel = 'choose'; }} onNewServer={() => { openCloud('order'); }} {cloudConnected} onConnect={connect} onOpenWeb={openWeb} {wake} {screenSharing} />
 </section>
 
 <Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : panel === 'cloud' ? 'Your cloud servers' : 'Add device'} preset="md" solid={panel === 'cloud'} reflow={panel === 'cloud'} dismissible onClose={close}>
@@ -226,28 +236,32 @@
     </div>
   {:else if panel === 'cloud'}
     <div class="cloud-setup">
-      <OwnCloud {cloud} onleave={close} onchanged={() => { listVersion += 1; }} />
+      <OwnCloud {cloud} {opening} onleave={close} onchanged={() => { listVersion += 1; }} />
     </div>
   {:else if panel === 'choose'}
     <div class="choices" class:mobile={canScan}>
       {#if canScan}<QrReader embedded disabled={busy} label="Scan enrollment QR" onread={scannedInvite} />{/if}
+      <h3>A computer that you have</h3>
+      {#if canEnrolHere}
+        <Choice icon="carbon:bare-metal-server" title={selfLabel} {busy} onpick={() => void enroll()} />
+      {:else}
+        <p>Open the Anima app on the device you want to enroll.</p>
+      {/if}
+      <Choice icon="carbon:add" title={canScan ? 'Create an invite' : 'Enroll another device'} detail="With an invite, a QR code or a command" blocked={busy} onpick={() => { panel = 'invite'; }} />
       {#if platform.thisMachine}
         <FormButton tone="secondary" onclick={toggleEnrollment}>{enabled ? 'Turn off automatic enrollment' : 'Turn on automatic enrollment'}</FormButton>
         {#if !enabled}<p role="status">Automatic enrollment is off. To end existing access, revoke this computer in Devices.</p>{/if}
       {/if}
-      {#if canEnrolHere}
-        <FormButton tone={canScan ? 'secondary' : 'primary'} fill={canScan} size={canScan ? 'lg' : 'md'} {busy} onclick={() => void enroll()}>{selfLabel}</FormButton>
-      {:else}
-        <p>Open the Anima app on the device you want to enroll.</p>
-      {/if}
-      <FormButton fill={canScan} size={canScan ? 'lg' : 'md'} aria-disabled={busy} onclick={() => (panel = 'invite')}>{canScan ? 'Create an invite' : 'Enroll another device'}</FormButton>
-      <FormButton fill={canScan} size={canScan ? 'lg' : 'md'} aria-disabled={busy} onclick={() => { if (!busy) panel = 'cloud'; }}>Server in your own cloud</FormButton>
       {#if result === 'added'}<p role="status">Added to Devices.</p>
       {:else if result === 'already-added'}<p role="status">This device is already in Devices.</p>
       {:else if result === 'not-linked'}<p role="alert">Connect this device to this hub before enrolling it.</p>
       {:else if result === 'metrics-failed'}<p role="alert">This device is in Devices, but reporting didn’t start. Try enrolling it again.</p>
       {:else if result === 'failed'}<p role="alert">Couldn’t enroll this device. Try again.</p>
       {/if}
+      <h3>A new server</h3>
+      <Choice icon="carbon:connect" title="New server in your cloud" detail="Hetzner, DigitalOcean, AWS and 5 more. You see the price first." blocked={busy} onpick={() => { openCloud('order'); }} />
+      <Choice icon="carbon:download" title="Import a server" detail="One that your cloud account has already" blocked={busy} onpick={() => { openCloud('import'); }} />
+      {#if cloudConnected}<Choice icon="carbon:list" title="Your cloud servers" detail="See their state and cost, or delete one" blocked={busy} onpick={() => { openCloud('list'); }} />{/if}
     </div>
   {/if}
 </Modal>
@@ -256,6 +270,8 @@
   section { min-inline-size: 0; }
   .choices { display: grid; gap: var(--space-3); justify-items: start; }
   .choices.mobile { justify-items: stretch; }
+  .choices h3 { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+  .choices h3:not(:first-child) { margin-block-start: var(--space-2); }
   .choices p { margin: 0; }
   @media (max-width: 767.98px) {
     .cloud-setup {

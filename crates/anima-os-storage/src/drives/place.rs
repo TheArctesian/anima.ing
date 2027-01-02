@@ -1,10 +1,14 @@
 //! Which drive holds which filesystem of Anima OS.
 use anima_os_disks::disks::Disk;
 
-use super::Role;
+use super::{Recorded, Role, Standing};
 use crate::{
     Volume,
     btrfs::{Errors, Members, Space},
+    protection::{
+        cover::Work,
+        start::{self, Start},
+    },
 };
 
 /// A filesystem that Anima OS uses. `members` is absent when its counters could not be read.
@@ -20,6 +24,11 @@ pub struct Place<'a> {
     pub volumes: &'a [Volume],
     pub filesystems: &'a [Filesystem],
     pub space: Option<Space>,
+    pub standing: Standing,
+    /// The partitions that the system uses now, or none when that cannot be read.
+    pub in_use: Vec<String>,
+    /// The members of the mirror when it was last whole.
+    pub recorded: Vec<Recorded>,
 }
 
 /// A whole physical or virtual drive, not memory, an empty card reader or a boot area.
@@ -57,8 +66,37 @@ impl Place<'_> {
     pub fn role(&self, disk: &Disk) -> Role {
         self.filesystems
             .iter()
-            .find(|filesystem| holds(disk, &filesystem.uuid))
+            .find(|filesystem| holds(disk, &filesystem.uuid) && !self.left_out(filesystem, disk))
             .map_or(Role::Unused, |filesystem| filesystem.role)
+    }
+
+    /// An old copy of the system. Nothing reads or writes it.
+    fn left_out(&self, filesystem: &Filesystem, disk: &Disk) -> bool {
+        if filesystem.role == Role::System && !self.in_use.is_empty() {
+            return !self.in_use.iter().any(|path| contains(disk, path));
+        }
+        match &self.standing.start {
+            Start::Alone(serial) => {
+                filesystem.role == Role::System
+                    && self.standing.work == Work::None
+                    && !start::names(serial, disk)
+            }
+            _ => false,
+        }
+    }
+
+    /// The recorded name of the one member of the system that is not connected or not used.
+    pub fn name_of_missing(&self, filesystem: &Filesystem) -> Option<&Recorded> {
+        let used = |known: &Recorded| {
+            self.disks.iter().any(|disk| {
+                disk.serial == known.serial
+                    && disk.model == known.model
+                    && self.role(disk) == Role::System
+            })
+        };
+        let mut gone = self.recorded.iter().filter(|known| !used(known));
+        let first = gone.next().filter(|_| filesystem.role == Role::System)?;
+        gone.next().is_none().then_some(first)
     }
 
     /// The errors on every filesystem of the drive, or `None` when one could not be read.
@@ -108,9 +146,11 @@ impl Place<'_> {
     /// Btrfs names a member that was absent at the mount `devid:<number>`. A member that went
     /// away later keeps its old path, which another drive can take over.
     fn provides(&self, filesystem: &Filesystem, member: &str) -> bool {
-        self.disks
-            .iter()
-            .any(|disk| holds(disk, &filesystem.uuid) && contains(disk, member))
+        self.disks.iter().any(|disk| {
+            holds(disk, &filesystem.uuid)
+                && contains(disk, member)
+                && !self.left_out(filesystem, disk)
+        })
     }
 
     /// The members of the system filesystem.

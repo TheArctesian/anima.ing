@@ -10,6 +10,9 @@ pub async fn run() -> Result<Value> {
     if retained["phase"] == "booting" {
         return Ok(retained);
     }
+    if anima_os_maintenance::drive_job_holds_systems() {
+        return Ok(json!({"phase":"held","reason":"drive-job"}));
+    }
     if retained["phase"] == "staged" {
         // A staged release stays until its feed withdraws it (AOS-027); then a newer one follows.
         match update::check().await {

@@ -8356,6 +8356,8 @@ It decides:
 It does not decide: the favicon of a site (task PL5), which needs its own security review.
 ## R-796 — Only the administrator turns on the port of an application at a machine (OD-HOST-29)
 
+Amended by R-1018 (2027-01-01): one switch for each machine, for the applications that the hub installed there, in place of one answer for each application (items 1 and 2).
+
 Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-29 of [hosted-applications-plan.md](plans/hosted-applications-plan.md): who can turn on the
 port of an application at a machine, so that a hosted hub reaches it through the link (HOST-045, R-250). The operator
 approved the recommendations of the open rows ("I approve everything that's here"), so the choice is A.
@@ -8542,6 +8544,8 @@ It does not decide: the build of Section 3a (task E0-6 T6). Until it is built, `
 
 ## R-801 — The link dials the port of an application only after it checks the listener, on every engine (OD-NEW-h35linkpath)
 
+Amended by R-1017 (2027-01-01): items 1 and 3 do not apply to the path of a route.
+
 Operator, 2026-12-10, first-hand in the coordinating session. The question was OD-NEW-h35linkpath of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (Section 11.2 point 2 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), SF-454): how does the link reach only the container of an application whose port the administrator turned on, and not a different program that takes the port while the container is stopped? The reviewer recommended A on a system engine and B on an engine of a user. The operator answered on a card: B everywhere.
 
 It decides:
@@ -8553,6 +8557,8 @@ It decides:
 It does not decide: the approval of HOST-045 (it stays "Not approved" until the operator approves the design); the short race between the check and the connection, which the review of the build reads.
 
 ## R-802 — A public route to an application that trusts local addresses needs a mark and a test (OD-NEW-h35localtrust)
+
+Amended by R-1018 (2027-01-01): for the application channel (K10 Section 6.4.16), the test of item 3 uses the own address of the container.
 
 Operator, 2026-12-10, first-hand in the coordinating session. The question was OD-NEW-h35localtrust of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (SF-455): many applications ask for no sign-in from a local or private address (the family of Sonarr, Radarr and Prowlarr of LinuxServer.io), and through the link each request of the hub, and through a public route each visitor from the internet, comes from such an address. The operator answered on a card: A.
 
@@ -8566,6 +8572,8 @@ It decides:
 It does not decide: the form of the mark in the data of an entry; that is for the task of the catalogue (H36) and the route (H21), which build from this ruling.
 
 ## R-803 — The operator confirms the overnight decisions of R-324 and of the review of the catalogue (OD-HOST-38, 41, 42, 46 to 58)
+
+Amended by R-1018 (2027-01-01): item 6 (OD-HOST-48): a UDP route has no proof of its application, so the hub refuses a new one.
 
 Operator, 2026-12-10, first-hand in the coordinating session. The question was whether to confirm each row of [hosted-applications-plan.md](plans/hosted-applications-plan.md) whose text said "Made overnight on this recommendation, not yet confirmed by the operator" (R-324 and the review of the catalogue, SF-253 to SF-255). The operator answered on a card: "Confirm all as written". Each row keeps its recommendation exactly as it is written there, and its text now says "Confirmed (R-803, operator, 2026-12-10)".
 
@@ -10953,6 +10961,29 @@ replacement server they sign in with the same passwords.
 It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
 choose on that server, a deployment, or a stable release.
 
+## R-1019 — A server starts by itself on one of its two drives
+
+Operator, 2027-01-01, first-hand in the chat of the session of the server home. The session had asked: "If one of the two drives is missing,
+should the server start by itself on the other one?", with the choices "Yes, by itself" (it waits 60 seconds, then starts on the remaining
+drive with a clear warning) and "Wait for a person". The operator wrote: "Yes, by itself"
+
+It decides: a server with two mirrored drives waits 60 seconds for a missing drive, then starts on the other one with no person there, and
+warns clearly until the protection is complete again. It still stops when each drive ran without the other.
+
+It does not decide: a merge, a deployment, or a stable release.
+
+## R-1020 — The system of Anima OS may be on two mirrored drives
+
+Operator, 2027-01-01, first-hand in the chat of the session of the server home. The session had asked: "May Anima OS servers keep their
+system on two mirrored drives, if the owner turns it on?", with the choices "Yes, allow it" and "Not yet". The operator wrote: "Yes, allow it"
+
+It decides: an Anima OS server may keep its system and its data on two mirrored drives. Protection is off until the owner turns it on, it
+uses exactly two drives, and the second drive is erased only after the owner confirms its model and serial number. This changes Decision 13,
+which did not select a multi-disk installation, and it lets a second member of the same filesystem pass the start rule of AOS-036.
+
+It does not decide: whether a server starts on one drive with no person there (see R-1019), protection for an encrypted installation, more than two
+drives, protection in the installer, a merge, a deployment, or a stable release.
+
 ## R-1008 — The test of a start on one of two mirrored drives lands
 
 Operator, 2027-01-01, first-hand in the chat of the session of the server home. The session had asked: "Shall I start on stage 3, beginning
@@ -11318,6 +11349,19 @@ text, so that this branch can go to dev?" The answer: "yes".
   proposed files are deleted.
 - It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
 - It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.
+
+## R-1016 — "New server" is beside "Add device"
+
+Operator, 2027-01-01, relayed by the orchestrating session. It decides OD-CVM6 of [cloud-machines.md](proposals/cloud-machines.md) with
+option A. The words: "add the New server button beside Add device".
+
+- The Devices page shows "New server" beside "Add device" when a cloud account is connected. It opens the order of a server at once.
+- The dialog "Add device" has two groups: "A computer that you have" and "A new server".
+- The Devices page without a device shows both buttons.
+- Two readings of the build session, which the operator can change. The head of the phone keeps its one add button, so "New server" is the
+  next tap, in the dialog. The dialog also has "Your cloud servers", so that the list that was behind "Server in your own cloud" stays.
+- The merge into `dev`: the operator answered "Yes, add it" on the same day, in chat. It does not decide a release.
+## R-1009 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
 ## R-1011 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
 
 Operator, 2027-01-01, first-hand in the session that records it. The session had checked the release and found that the variable
@@ -11331,6 +11375,72 @@ needs `ANIMA_PUBLIC_CRATE`. Both new variables stay unset. This amends R-436 in 
 `ANIMA_PUBLIC_CRATE`. The rest of R-436 stays: nothing is published to crates.io now.
 
 It does not decide: to set `ANIMA_PUBLIC_CLI`, a release, the key of the tap, or a date for Homebrew or the crate.
+## R-1017 — A helper beside the container proves the application before a stream reaches it (OD-HOST-87)
+
+Operator, 2027-01-01, in chat, first-hand in the coordinating session "Integration icons and registry", which sent the question and the
+answer to the session that records it. The question was OD-HOST-87 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): "Should the hub prove it's reaching the right app through a helper (A), or
+do you prefer B, C or D?" The options, as the coordinating session gave them:
+
+- A: "Anima runs a small helper beside each app's container, and nothing is sent until the helper proves it belongs to that exact app.
+  Catalogue apps work unchanged. Apps that share the machine's own network, or that run under a personal (non-system) container setup, stay
+  unavailable, and the page says why."
+- B: keep waiting. C: A and also a simple port check for private names. D: check each connection with the records of the container engine.
+
+The operator answered: "a".
+
+It decides:
+
+1. **The path.** OD-HOST-87 a is A. The hub asks for the application only, and the link passes the stream only after a proof of the exact
+   container on the same stream.
+2. **The component.** OD-HOST-87 b is (i): a forwarder of the applications program, in the network namespace of the container.
+3. **R-801 is amended.** For this path, the link does not dial `127.0.0.1:<port>` after a check of the listener (its item 1), and the path
+   changes contract K10 (its item 3). Its item 2 stays as a rule of the test: a different program that takes the port never gets a byte. No
+   path of a route uses a port check alone.
+4. R-796, R-802, R-828 and R-835 do not change. (R-1018 amended R-796 and R-802 later the same day.)
+
+It does not decide: the text of the contracts (task H205, CON-001), which the operator gets before code is built; OD-HOST-88; the approval of
+HOST-045; a merge, a deploy, a change of live DNS or the use of a real account.
+
+## R-1018 — The contract text of the application channel is approved, with one switch for each machine (H205, OD-HOST-88, OD-HOST-148, OD-HOST-149)
+
+Operator, 2027-01-01, in chat, first-hand in the coordinating session "Integration icons and registry", which sent the question and the
+answer to the session that records it. The coordinating session gave the operator the plan of the text of task H205: the helper; the proof
+before anything is sent, and again after each restart or update; its administrator rights at the start, which it then drops; and that it
+does not protect against a person with administrator or Docker rights on the machine. It gave one change to the draft:
+
+"I recommend one switch per machine instead, which Hosting setup asks for once. The cost is that whoever controls your hub can open every
+app the hub installed there, but they can already install and replace those apps."
+
+It asked: "Do you approve this plan with one switch per machine, so the text can go to `dev` and building can start?" The operator
+answered: "i approve it".
+
+The coordinating session also sent this list of points to which the operator agreed with a yes: "root-start containers allowed (OD-HOST-148
+A), new UDP routes refused, the page says when an app could not be proven (OD-HOST-88 a), the R-802 sign-in test on the container's own
+address, up to 65 seconds to close a silently dead connection with no data passing." Items 4, 5, 7, 8 and 9 below are from this list.
+
+It decides:
+
+1. **The contract text** of task H205 is accepted (CON-001): contract K10 Section 6.4.16 and the sentences that go with it, the request
+   `application` of the link (HMD-048, HM-T12), K3 and K1.
+2. **OD-HOST-149 is B, from the start.** One switch for each machine, "The hub may open applications". The Hosting setup asks it one time.
+   It covers only the applications that the hub installed on that machine. An application that publishes more than one TCP port still needs
+   the port named at the machine.
+3. **R-796 is amended** in its items 1 and 2: the administrator answers one time for each machine and not one time for each application. The
+   rest stays: only the administrator sets it at the machine, and the hub, the daemon, and a program of the user of the daemon
+   with no password cannot.
+4. **OD-HOST-148 is A.** An application whose container starts as root can have a name.
+5. **OD-HOST-88 a is A.** The page says when an application could not be proven (`LISTENER_IDENTITY`, with a reason).
+6. **OD-HOST-88 b is A** (the answer word `unproven`). The coordinating session did not name this word separately. It had said before that
+   the matching error word follows the recommended answer.
+7. **UDP.** The hub refuses a new route of the kind `udp_stream`, and one that exists waits. This amends OD-HOST-48 (R-803) and HOST-050
+   until a proof for UDP exists.
+8. **R-802 is amended** in its item 3: for this path, the machine test uses the own address of the container in place of the gateway address.
+9. A connection that is lost with no sign can take up to 65 seconds to close. No data passes in that time.
+10. The branch of this text can go to `dev` by the merge train, and the build of tasks H206, H207 and H208 can start.
+
+It does not decide: the merge of the code of H206, H207 or H208, which the operator is asked about before; a deploy, a change of live DNS, or
+the use of a real account or a real machine.
 
 ## R-1014 — Code is an extension with a switch
 

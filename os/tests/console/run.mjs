@@ -11,6 +11,7 @@ import {checkMigration} from './migration.mjs';
 import {checkStorage} from './storage.mjs';
 import {checkHardware} from './hardware.mjs';
 import {checkDrives} from './drives.mjs';
+import {checkTwoDrives} from './two-drives.mjs';
 import {checkHome} from './home.mjs';
 import {checkBackups} from './backups.mjs';
 import {checkFolders} from './folders.mjs';
@@ -34,7 +35,7 @@ copyFileSync(resolve(import.meta.dir,'../../branding/wordmark.svg'),join(folder,
 copyFileSync(resolve(import.meta.dir,'../../branding/hero.png'),join(folder,'hero.png'));
 copyFileSync(join(import.meta.dir,'fixture.js'),join(folder,'fixture.js'));
 // The session publishes the kinds of its operations at unlock; the fixture answers with the same list.
-appendFileSync(join(folder,'fixture.js'),'\nfixture.backupSamples='+samplesOf('anima-os-backup')+';\nfixture.sessionSamples='+samplesOf('anima-os-session')+';\n'+readFileSync(join(import.meta.dir,'backups-fixture.js'),'utf8')+readFileSync(join(import.meta.dir,'folders-fixture.js'),'utf8')+readFileSync(join(import.meta.dir,'sharing-fixture.js'),'utf8'));
+appendFileSync(join(folder,'fixture.js'),'\nfixture.backupSamples='+samplesOf('anima-os-backup')+';\nfixture.sessionSamples='+samplesOf('anima-os-session')+';\n'+readFileSync(join(import.meta.dir,'backups-fixture.js'),'utf8')+readFileSync(join(import.meta.dir,'folders-fixture.js'),'utf8')+readFileSync(join(import.meta.dir,'sharing-fixture.js'),'utf8')+readFileSync(join(import.meta.dir,'two-drives-fixture.js'),'utf8'));
 appendFileSync(join(folder,'fixture.js'),'\nfixture.operations='+readFileSync(join(import.meta.dir,'operations.json'),'utf8')+';\n');
 const fontDirectory=process.env.ANIMA_TEST_FONT_DIRECTORY;
 if(fontDirectory)for(const [weight,name] of [[300,'Light'],[400,'Regular'],[500,'Medium']]){
@@ -202,6 +203,7 @@ try{
  await checkHardware({js,click,assert});
  await checkHome({js,click,assert,cmd,shot});
  await checkDrives({js,click,assert,cmd,shot});
+ await checkTwoDrives({js,click,assert,cmd,shot,until});
  const consoleText=[];spoken=text=>consoleText.push(text);
  await checkBackups({js,click,assert,cmd,shot,until,listen,consoleText});
  await checkFolders({js,click,assert,cmd,shot,until});

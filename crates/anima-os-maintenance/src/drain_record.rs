@@ -101,10 +101,18 @@ impl DrainRecord {
         true
     }
 
+    /// A system drive that takes no more writes needs the restart, so it cannot hold it.
+    ///
     /// # Errors
     /// The record could not be saved.
     pub fn save(&self) -> Result<(), Error> {
-        write_receipt(RECORD, self)
+        match write_receipt(RECORD, self) {
+            Err(error) if crate::system_refuses_writes() => {
+                eprintln!("anima-os-maintenance: the restart goes on without its record: {error}");
+                Ok(())
+            }
+            saved => saved,
+        }
     }
 
     /// # Errors
