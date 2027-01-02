@@ -1179,7 +1179,7 @@ after the review of a separate reviewer of the same day (SF-454 to SF-453 of
    application, makes each of its entries void.
 2. **Only the container of the application (R-801, B on every kind of engine).** Amended by
    R-NEW-appidentity: the hub reaches the application through a forwarder that proves the container, and
-   not through a port of the machine. This changes K10. The proposed text is
+   not through a port of the machine. This changed K10. The text is
    [K10 Section 6.4.16](../../contracts/work-route.md). The text of this
    point below is the earlier design. An entry
    names a port, but the link must reach only the container of that application, never a different
