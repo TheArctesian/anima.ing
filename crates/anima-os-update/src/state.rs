@@ -146,9 +146,7 @@ pub fn lock() -> Result<File> {
 pub fn writer() -> Result<File> {
     let lock = lock()?;
     lock.try_lock().map_err(|error| match error {
-        std::fs::TryLockError::WouldBlock => {
-            Error::Refused("An update is already running. Wait for it to finish.")
-        }
+        std::fs::TryLockError::WouldBlock => Error::Busy,
         std::fs::TryLockError::Error(error) => Error::Io(error),
     })?;
     Ok(lock)

@@ -35,6 +35,10 @@ pub enum Error {
     ReviewChanged,
     #[error("{0}")]
     Refused(&'static str),
+    #[error("The running system is not proven yet. Its boot files were not copied.")]
+    NotProven,
+    #[error("An update is already running. Wait for it to finish.")]
+    Busy,
     #[error("The update could not access local storage. Check available space and retry.")]
     Io(#[from] std::io::Error),
     #[error("The update metadata is invalid.")]
@@ -64,7 +68,11 @@ fn main() -> ExitCode {
                 value["code"] = serde_json::json!("REVIEW_CHANGED");
             }
             println!("{value}");
-            ExitCode::FAILURE
+            match error {
+                Error::NotProven => ExitCode::from(3),
+                Error::Busy => ExitCode::from(4),
+                _ => ExitCode::FAILURE,
+            }
         }
     }
 }
@@ -80,6 +88,9 @@ async fn run() -> Result<serde_json::Value> {
     }
     if !nix::unistd::Uid::effective().is_root() {
         return Err(Error::Refused("Local owner authentication required."));
+    }
+    if args == ["boot-copy"] {
+        return boot::copy::run().await;
     }
     if args == ["remote-link"] {
         return serve_link().await;
@@ -108,7 +119,7 @@ async fn run() -> Result<serde_json::Value> {
         }
         _ => {
             return Err(Error::Refused(
-                "Choose status, check, automatic, download, activate, rollback, schedule-activation, cancel-activation, unattended, health or failure.",
+                "Choose status, check, automatic, download, activate, rollback, schedule-activation, cancel-activation, unattended, boot-copy, health or failure.",
             ));
         }
     };

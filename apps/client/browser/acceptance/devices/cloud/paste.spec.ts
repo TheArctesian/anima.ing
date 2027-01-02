@@ -43,7 +43,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
       await page.addInitScript(value => { localStorage.setItem('anima.theme', value); }, theme);
       await page.goto('/devices');
       await page.getByRole('button', { name: 'Add device', exact: true }).click();
-      await page.getByRole('button', { name: 'Server in your own cloud' }).click();
+      await page.getByRole('button', { name: 'New server in your cloud' }).click();
       await expect(page.getByRole('dialog')).toContainText('up to 10 at once');
       await page.screenshot({ path: info.outputPath('able.png'), scale: 'css', animations: 'disabled' });
       await page.getByRole('dialog').getByRole('link', { name: 'Connect account' }).click();

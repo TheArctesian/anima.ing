@@ -1,4 +1,6 @@
 //! Resolve recorded UUIDs and mount only their verified block devices.
+mod arrival;
+
 use std::{
     fs::{self, File, OpenOptions, Permissions},
     io,
@@ -8,9 +10,7 @@ use std::{
     time::Instant,
 };
 
-use crate::{
-    Error, PERSIST, RECORD_NAME, Result, VOLUME_MOUNTS, Volume, arrival, command, records,
-};
+use crate::{Error, PERSIST, RECORD_NAME, Result, VOLUME_MOUNTS, Volume, command, records};
 
 /// Mount the data volumes from the persisted installation record.
 ///

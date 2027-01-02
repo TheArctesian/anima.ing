@@ -6,7 +6,7 @@ mod linux {
     use serde::Serialize;
     use std::{ffi::OsString, process::ExitCode};
 
-    const USAGE: &str = "Usage: anima-os-storage [inventory | drives [--save | --saved] | usage [--save | --saved]]";
+    const USAGE: &str = "Usage: anima-os-storage [inventory | drives [--save | --saved] | usage [--save | --saved] | protect plan --drive ID | protect apply | replace plan --drive ID | replace apply | operation status | operation resume]";
 
     pub fn main() -> ExitCode {
         let arguments: Vec<_> = std::env::args_os()
@@ -18,12 +18,17 @@ mod linux {
             })
             .collect();
         let words: Vec<_> = arguments.iter().map(String::as_str).collect();
+        if let Some(code) = anima_os_storage::protection::command(&words) {
+            return code;
+        }
         let result = match words.as_slice() {
             [] => anima_os_storage::mount_recorded(),
             ["inventory"] => print(anima_os_storage::inventory()),
             ["drives"] => print(anima_os_storage::drives()),
             ["drives", "--save"] => anima_os_storage::save_drives().map(drop),
             ["drives", "--saved"] => print(anima_os_storage::saved_drives()),
+            // For the unit in `os/modules/drives.nix`.
+            ["drives", "--watch"] => anima_os_storage::watch_drives(),
             ["usage"] => print(anima_os_storage::usage()),
             ["usage", "--save"] => anima_os_storage::save_usage().map(drop),
             ["usage", "--saved"] => print(anima_os_storage::saved_usage()),

@@ -46,12 +46,23 @@ pub async fn download_checked(checked: Value) -> Result<Value> {
             "Finish or roll back the pending update before downloading another.",
         ));
     }
+    no_drive_job()?;
     state::progress("checking", None, None)?;
     let result = stage(checked, &previous).await;
     if result.is_ok() {
         state::clear_progress()?;
     }
     result
+}
+
+/// The new drive gets the boot files of the systems that its job began with (OS3-R42).
+fn no_drive_job() -> Result<()> {
+    if anima_os_maintenance::drive_job_holds_systems() {
+        return Err(Error::Refused(
+            "A system drive is being added. Try again when that is done.",
+        ));
+    }
+    Ok(())
 }
 
 /// Systems that must keep their kernels and generations while this node stages another.
@@ -87,6 +98,7 @@ async fn stage(checked: Value, previous: &Value) -> Result<Value> {
     imported?;
     state::progress("staging", None, None)?;
     let _admission = Admission::configuration()?;
+    no_drive_job()?;
     let current = boot::stage(&release.system).await?;
     let value = json!({"phase":"staged","version":release.version,"highest":release.version,"system":release.system,"previous":current});
     state::save(&value)?;
@@ -100,6 +112,7 @@ pub async fn collect_retired() -> Result<Value> {
     if retained_state["collect"] != true || retained_state["phase"] != "current" {
         return Ok(Value::Null);
     }
+    no_drive_job()?;
     let current = boot::current()?;
     let removed = boot::retention::prune(&retained(&retained_state, &current))?;
     boot::retention::collect().await?;
@@ -124,6 +137,7 @@ async fn rollback(mut lease: anima_os_maintenance::Lease) -> Result<Value> {
         ));
     }
     boot::check_rollback(previous)?;
+    boot::check_start_rule(previous).await?;
     lease.dispatching()?;
     boot::profile(previous).await?;
     boot::select("anima-current.conf").await?;

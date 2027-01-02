@@ -143,11 +143,11 @@ jobs:
           done
   controllers:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: ${{ startsWith(matrix.check, 'twoDrives') && 240 || 180 }}
     strategy:
       fail-fast: false
       matrix:
-        check: [vm, session, sessionAccount, install, update, boot, execution, maintenance, applications, storage, drives, folders, dailyPoints, backup, bringOver, sharing, twoDrives]
+        check: [vm, session, sessionAccount, install, update, boot, execution, maintenance, applications, storage, drives, folders, dailyPoints, backup, bringOver, sharing, twoDrives, twoDrivesTurnOn, twoDrivesRepair]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

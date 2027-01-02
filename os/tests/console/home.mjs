@@ -1,6 +1,6 @@
 import sample from '../../../apps/client/src/lib/server-home/console/home.json';
 
-const NEW_READS = ['home', 'drives', 'usage'];
+const NEW_READS = ['home', 'drives', 'usage', 'drive-job'];
 
 /** Give the console a session whose system has, or has not, the server reads. */
 export async function reopen({js, click, assert}, supported) {

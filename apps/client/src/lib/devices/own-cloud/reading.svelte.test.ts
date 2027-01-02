@@ -36,6 +36,16 @@ async function open(props: { active: boolean }): Promise<void> {
   await after(0);
 }
 
+it('CVM-035: an account that was read first makes no news of the servers that joined before', async () => {
+  const cloud = new OwnCloudState({ servers, accounts } as Partial<CloudApi> as CloudApi);
+  const joined: Server = { ...JOINING, state: 'JOINED' };
+  await cloud.loadAccounts();
+  servers.mockResolvedValue({ ok: true, value: [joined] });
+  expect(await cloud.load()).toBe(false);
+  servers.mockResolvedValue({ ok: true, value: [joined, { ...joined, id: 's2' }] });
+  expect(await cloud.load()).toBe(true);
+});
+
 it('CVM-030: a server that joins is followed only while the page is in sight', async () => {
   const props = $state({ active: true });
   await open(props);

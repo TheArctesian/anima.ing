@@ -4,7 +4,7 @@ let
   # Written by os/release/prepare-runtime.sh for a signed release only (OS3-R20).
   releaseVersion = ../payload/RELEASE-VERSION;
 in {
-  imports = [ ../modules/location ../modules/exit-router.nix ../modules/branding.nix ../modules/hardware.nix ../modules/hardware-check.nix ../modules/fonts.nix ../modules/minimal.nix ../modules/storage.nix ../modules/drives.nix ../modules/folders.nix ../modules/backup.nix ../modules/bring-over.nix ../modules/sharing.nix ../modules/console.nix ../modules/display.nix ../modules/updates.nix ../modules/naming.nix ../modules/time-zone.nix ../modules/control.nix ../modules/remote.nix ../modules/password-lockout.nix ../modules/containers.nix ../modules/terminal.nix ../modules/resources.nix ../modules/execution.nix ../modules/builds.nix ];
+  imports = [ ../modules/location ../modules/exit-router.nix ../modules/branding.nix ../modules/hardware.nix ../modules/hardware-check.nix ../modules/fonts.nix ../modules/minimal.nix ../modules/start-drives.nix ../modules/storage.nix ../modules/drives.nix ../modules/folders.nix ../modules/backup.nix ../modules/bring-over.nix ../modules/sharing.nix ../modules/console.nix ../modules/display.nix ../modules/updates.nix ../modules/naming.nix ../modules/time-zone.nix ../modules/control.nix ../modules/remote.nix ../modules/password-lockout.nix ../modules/containers.nix ../modules/terminal.nix ../modules/resources.nix ../modules/execution.nix ../modules/builds.nix ];
   services.anima-os-control = {
     enable = true;
     publishConsoleSnapshot = true;
@@ -23,11 +23,6 @@ in {
   boot.kernelParams = [ "console=tty0" "console=ttyS0,115200" "panic=10" ];
   boot.tmp.useTmpfs = true;
   fileSystems = {
-    "/" = { device = "/dev/disk/by-label/ANIMA_OS"; fsType = "btrfs"; options = [ "subvol=@root" "compress=zstd" ]; };
-    "/nix" = { device = "/dev/disk/by-label/ANIMA_OS"; fsType = "btrfs"; options = [ "subvol=@nix" "compress=zstd" ]; };
-    "/var" = { device = "/dev/disk/by-label/ANIMA_OS"; fsType = "btrfs"; options = [ "subvol=@var" "compress=zstd" ]; };
-    "/persist" = { device = "/dev/disk/by-label/ANIMA_OS"; fsType = "btrfs"; options = [ "subvol=@persist" "compress=zstd" ]; neededForBoot = true; };
-    "/boot" = { device = "/dev/disk/by-label/ANIMA_EFI"; fsType = "vfat"; options = [ "umask=0077" ]; };
     "/home" = { device = "/persist/home"; fsType = "none"; options = [ "bind" ]; depends = [ "/persist" ]; neededForBoot = true; };
     "/etc/NetworkManager/system-connections" = { device = "/persist/network-connections"; fsType = "none"; options = [ "bind" ]; depends = [ "/persist" ]; neededForBoot = true; };
   };

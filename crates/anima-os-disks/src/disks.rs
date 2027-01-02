@@ -29,6 +29,11 @@ pub struct Disk {
     pub uuid: Option<String>,
     pub partlabel: Option<String>,
     pub parttype: Option<String>,
+    /// The identities of the partition and of the table that lists it.
+    #[serde(default, skip_serializing)]
+    pub partuuid: Option<String>,
+    #[serde(default, skip_serializing)]
+    pub ptuuid: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_data_drives: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -102,8 +107,10 @@ impl Disk {
     }
     #[must_use]
     pub fn labeled(&self) -> bool {
-        matches!(self.label.as_deref(), Some("ANIMA_OS" | "ANIMA_EFI"))
-            || self.children.iter().any(Self::labeled)
+        matches!(
+            self.label.as_deref(),
+            Some("ANIMA_OS" | "ANIMA_EFI" | "ANIMA_EFI2")
+        ) || self.children.iter().any(Self::labeled)
     }
 }
 
@@ -149,7 +156,7 @@ const LISTING: &[&str] = &[
     "--bytes",
     "--paths",
     "--output",
-    "PATH,TYPE,SIZE,MODEL,SERIAL,WWN,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN,FSTYPE,UUID,PARTLABEL,PARTTYPE",
+    "PATH,TYPE,SIZE,MODEL,SERIAL,WWN,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN,FSTYPE,UUID,PARTLABEL,PARTTYPE,PARTUUID,PTUUID",
 ];
 
 fn listed(bytes: &[u8]) -> Result<Vec<Disk>> {

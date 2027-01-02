@@ -62,12 +62,18 @@ pub fn subvolumes(mount: &str, limit: Duration) -> Result<Vec<Subvolume>> {
     parse_subvolumes(&report(&["qgroup", "show", "--raw", mount], limit)?).ok_or(UNREADABLE)
 }
 
-fn report(arguments: &[&str], limit: Duration) -> Result<String> {
-    let (status, bytes) = command::observe("btrfs", arguments, limit)?;
-    if status != 0 {
-        return Err(UNREADABLE);
+pub fn report(arguments: &[&str], limit: Duration) -> Result<String> {
+    match answer(arguments, limit)? {
+        (0, text) => Ok(text),
+        _ => Err(UNREADABLE),
     }
-    String::from_utf8(bytes).map_err(|_| UNREADABLE)
+}
+
+/// A report whose exit code is a part of what it says.
+pub fn answer(arguments: &[&str], limit: Duration) -> Result<(u8, String)> {
+    let (status, bytes) = command::observe("btrfs", arguments, limit)?;
+    let text = String::from_utf8(bytes).map_err(|_| UNREADABLE)?;
+    Ok((status, text))
 }
 
 fn parse_members(text: &str) -> Result<Members> {

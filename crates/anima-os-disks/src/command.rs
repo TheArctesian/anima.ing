@@ -219,6 +219,20 @@ impl Handling {
     }
 }
 
+/// A command in its own process group, with nothing of this environment but the tool path.
+fn prepared(program: &'static str, arguments: &[&str]) -> Result<Command> {
+    let path = std::env::var_os("PATH").ok_or(Error::Command(program))?;
+    let mut command = Command::new(program);
+    command
+        .args(arguments)
+        .env_clear()
+        .env("PATH", path)
+        .env("LANG", "C")
+        .env("HOME", "/root")
+        .process_group(0);
+    Ok(command)
+}
+
 fn execute(
     program: &'static str,
     arguments: &[&str],
@@ -231,17 +245,10 @@ fn execute(
             Stdio::null()
         }
     };
-    let path = std::env::var_os("PATH").ok_or(Error::Command(program))?;
-    let mut child = Command::new(program)
-        .args(arguments)
-        .env_clear()
-        .env("PATH", path)
-        .env("LANG", "C")
-        .env("HOME", "/root")
+    let mut child = prepared(program, arguments)?
         .stdin(Stdio::null())
         .stdout(piped(handling.capture))
         .stderr(piped(!handling.quiet))
-        .process_group(0)
         .spawn()?;
     let reader = child.stdout.take().map(|stdout| {
         std::thread::spawn(move || {
@@ -275,5 +282,6 @@ fn execute(
     Ok((status, bytes))
 }
 
+pub mod running;
 #[cfg(test)]
 mod tests;

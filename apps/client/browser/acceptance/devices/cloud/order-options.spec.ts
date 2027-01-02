@@ -46,7 +46,7 @@ for (const [width, theme] of [[390, 'light'], [1280, 'dark']] as const) {
       await page.goto('/devices');
       const activate = (control: Locator) => touch ? control.tap() : control.press('Enter');
       await activate(page.getByRole('button', { name: 'Add device', exact: true }));
-      await activate(page.getByRole('button', { name: 'Server in your own cloud' }));
+      await activate(page.getByRole('button', { name: 'Your cloud servers' }));
       const dialog = page.getByRole('dialog', { name: 'Your cloud servers' });
       const button = (name: string) => dialog.getByRole('button', { name, exact: true });
       const radio = (name: string) => dialog.getByRole('radio', { name, exact: true });

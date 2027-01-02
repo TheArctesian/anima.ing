@@ -74,6 +74,12 @@ impl Hold {
         Ok(hold)
     }
 
+    /// The held disk is the one in this list entry.
+    #[must_use]
+    pub fn is(&self, listed: &Disk) -> bool {
+        listed.identity() == self.expected.identity() && listed.wwn == self.expected.wwn
+    }
+
     /// # Errors
     /// The path or the open device is no longer the reviewed disk.
     pub fn verify(&self) -> Result<()> {
@@ -96,15 +102,35 @@ impl Hold {
 
     pub(crate) fn zero(&self, later_starts_mib: &[u64]) -> Result<()> {
         self.verify()?;
-        let zeros = vec![0_u8; usize::try_from(MIB).unwrap_or(1 << 20)];
         for (start, length) in regions(self.expected.size, later_starts_mib) {
-            let mut at = start;
-            while at < start + length {
-                self.file.write_all_at(&zeros, at)?;
-                at += MIB;
-            }
+            self.zero_range(start, length)?;
         }
         self.file.sync_all()?;
+        Ok(())
+    }
+
+    /// Clear the table alone and wait for the drive, so that a power cut later in the erase never
+    /// leaves one old partition without its neighbours.
+    pub(crate) fn zero_table(&self) -> Result<()> {
+        self.verify()?;
+        self.zero_range(0, MIB.min(self.expected.size))?;
+        self.file.sync_all()?;
+        Ok(())
+    }
+
+    /// Clear the first MiB of an old partition, or less when the disk ends before it.
+    pub(crate) fn zero_start(&self, start: u64) -> Result<()> {
+        self.zero_range(start, MIB.min(self.expected.size.saturating_sub(start)))
+    }
+
+    fn zero_range(&self, start: u64, length: u64) -> Result<()> {
+        let zeros = vec![0_u8; usize::try_from(MIB).unwrap_or(1 << 20)];
+        let mut at = start;
+        while at < start + length {
+            let part = usize::try_from((start + length - at).min(MIB)).unwrap_or(zeros.len());
+            self.file.write_all_at(&zeros[..part], at)?;
+            at += MIB;
+        }
         Ok(())
     }
 }

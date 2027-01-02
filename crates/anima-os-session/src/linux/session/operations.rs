@@ -42,6 +42,9 @@ const OPERATIONS: &[(&str, Kind)] = &[
     ("jobs", Kind::Background),
     ("drives", Kind::Background),
     ("usage", Kind::Background),
+    ("drive-look", Kind::Background),
+    ("drive-job", Kind::Background),
+    ("drive-plan", Kind::Background),
     ("folders", Kind::Background),
     ("folder-details", Kind::Background),
     ("bring-status", Kind::Background),
@@ -103,6 +106,7 @@ const OPERATIONS: &[(&str, Kind)] = &[
     ("folder-point-restore", Kind::Change),
     ("folder-make-directory", Kind::Change),
     ("folder-move-file", Kind::Change),
+    ("drive-resume", Kind::Change),
     ("bring-start", Kind::Change),
     ("bring-approve", Kind::Change),
     ("bring-pause", Kind::Change),
@@ -113,6 +117,10 @@ const OPERATIONS: &[(&str, Kind)] = &[
     ("sharing-password-set", Kind::Change),
     ("sharing-folders-set", Kind::Change),
     ("sharing-network-set", Kind::Change),
+    (
+        "drive-erase",
+        Kind::Destructive("Confirm erasing this drive first."),
+    ),
     (
         "sharing-person-remove",
         Kind::Destructive("Confirm removing this person first."),

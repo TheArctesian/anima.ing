@@ -1,5 +1,7 @@
 # K10 — Work route: claim, report, log, stop and a secret for one job
 
+Application channel amendment: **accepted**, R-1018 (operator, 2027-01-01, CON-001), with R-1017. It is the text of task H205 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md): the switch "The hub may open applications" at the machine, and the proof of the exact container before a byte of the hub reaches an application. It is in the new Section 6.4.16 and in Sections 2, 4, 6.4.1, 6.4.2, 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.11 and 6.4.15. A reviewer separate from its writer read it ([h205-contract-review.md](../docs/research/hosting/h205-contract-review.md)). [h205-contract-text.md](../docs/research/hosting/h205-contract-text.md) gives the reasons. Nothing of it is built. It is an amendment, as the Sessions amendment, and takes no number of a version.
+
 Storage places amendment: **accepted**, R-926 (operator, 2026-12-22, CON-001). It is the text of step H327 a of [hosting-storage-places.md](../docs/proposals/hosting-storage-places.md) (HOST-074, its Section 10), with OD-HOST-129 to OD-HOST-133 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md) as R-924 decides them. It adds storage places and the media place for the volumes of applications, in Sections 4, 5, 6.4.2, 6.4.4, 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.15 and 7; each part has the mark "accepted by R-926 (H327 a)". A reviewer separate from its writer read it before the ruling ([h327a-contract-review.md](../docs/research/hosting/h327a-contract-review.md)). Nothing of it is built. It changes no actor of Section 6.4.12, no rule of Section 6.4.3 and no rule of Section 8. A file from the hub still names no path, no `driver`, no `driver_opts` and no `subpath`. [h327a-contract-text.md](../docs/research/hosting/h327a-contract-text.md) lists each change and each difference from the design. It is an amendment, as the Sessions amendment, and takes no number of a version.
 
 Tools of a lead amendment: **accepted**, R-985 (operator, 2026-12-29, CON-001), Section 6.5 E: the route `POST /work/v1/thread-tools` and the optional member `tools` of an `agent_thread` item (task WK4 of [workstreams.md](../docs/proposals/workstreams.md)).
@@ -71,7 +73,7 @@ For the agent thread work type, apply the [Section 6.5 amendments](#65-agent-thr
 
 | Route | Body limit | Success |
 | --- | --- | --- |
-| `POST /work/v1/claim` | 8 KiB; 72 KiB for a claim with the member `adopted` (version 0.9, Section 7) | 204, empty; or 200, `Item` |
+| `POST /work/v1/claim` | 8 KiB; 72 KiB for a claim with the member `adopted` (version 0.9, Section 7); 24 KiB for a claim with the member `applicationChannels` (application channel, R-1018), and 88 KiB with both members | 204, empty; or 200, `Item` |
 | `POST /work/v1/report` | 96 KiB | 200, `Reported` |
 | `POST /work/v1/secret` | 4 KiB | 200, `Secret` |
 | `POST /work/v1/terminals` (version 0.10) | 8 KiB | 200, `TerminalOpenings`; or 204, empty |
@@ -280,6 +282,28 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
   refuses a file that uses `gpus` or `devices` while its own setting is off (`not_at_machine`,
   Section 6.4.4). Fail closed: `off` gives `compose.yaml`, which is always permitted.
 
+**Application channels.** *Claim.*
+
+- `Claim` gains the member `applicationChannels`, an object `{ "machine", "complete", "channels" }`, as the applications program
+  answers on its socket in the same poll whose answer makes `applications` `on`.
+- `machine` is null, or the one reason why no application of this machine can have a channel. Each route of the machine then
+  has this reason, and `channels` is empty.
+- `channels` has one object `{ "application", "port", "state", "reason" }` for each application that the hub of the recorded pair
+  installed here, in the order of the identifier, at most 64. `state` is `ready` or `waiting`. `reason` is null for `ready`, and
+  else one code of Section 6.4.16. `port` is null when no one port is chosen, and then `state` is `waiting`.
+- `complete` is `false` when the machine has more than 64 such applications. The others then have no channel.
+- The body limit of a claim with this member is 24 KiB, or 88 KiB when it also has `adopted`. When the hub refuses such a
+  claim as too large, the daemon leaves the member out for one hour.
+- The hub reads the member as absent when it has more than 64 entries, an application two times, a port out of range, an
+  unknown `state`, an entry together with a `machine` reason, or a `reason` that is null for `waiting` or not null for `ready`.
+- The member shows a state. It is not a proof: the link checks the proof of Section 6.4.16 for each stream, whatever
+  the claim says.
+- The hub reads the member of the newest committed claim of the device whose `applications` is `on`. It keeps the state in memory
+  for 2 minutes after that claim, and not in the database. A claim whose `applications` is `off` changes nothing. After
+  a start of the hub, each route waits until the next claim.
+- The hub writes an audit entry when the switch of a device changes (`machine` becomes `off` or stops to be `off`), and when a route first
+  reaches an application after that (SF-453).
+
 **Storage places (the storage places amendment, accepted by R-926 (H327 a)).** *Claim.*
 
 - `Claim` gains the member `storagePlaces`: a list of at most 17 objects, one for each storage place
@@ -442,6 +466,10 @@ Docker: the applications program, `anima-applications`. The daemon, `anima-daemo
 hub and gives each container item to the applications program. The applications program makes no
 connection to a network and never talks to the hub.
 
+(application channel, R-1018) One process of it has an exception: the forwarder of Section 6.4.16 connects to one
+loopback port in the network namespace of the container of one application. It is a separate process with no right of the
+administrator.
+
 **Two kinds of engine (R-226, R-246).**
 
 | Kind of engine | How the program knows | The applications program runs as | What the Docker right is there |
@@ -513,7 +541,7 @@ connection to a network and never talks to the hub.
 #### 6.4.2 The settings at the machine
 
 Only the administrator of the machine can set them, on each kind of engine. They are in one file
-that the identifier 0 owns, with no write right for a group or for others; the applications program reads it. The program that writes the file runs as the administrator; it starts no program of Docker and opens no socket of an engine. For an adoption, the applications program, as the user that it runs as, makes the form and the comparison and shows the result; the administrator then writes the record. The hub cannot set one,
+that the identifier 0 owns, with no write right for a group or for others; the applications program reads it. (application channel, R-1018) One setting, "The hub may open applications" with its ports, is in a second file with the same owner and mode (below). The program that writes the file runs as the administrator; it starts no program of Docker and opens no socket of an engine. For an adoption, the applications program, as the user that it runs as, makes the form and the comparison and shows the result; the administrator then writes the record. The hub cannot set one,
 the daemon cannot, and a request on the socket cannot (SF-007, SF-018).
 
 On a fresh AnimaOS node, `sudo anima-enable-hosting --enable` creates the
@@ -535,6 +563,8 @@ authority and requires the settings file and pairing record to be absent.
 | Limits of a service | A quarter of the memory of the machine, 512 processes, the processors of the machine, 30 seconds to stop; 10 GiB of free disk before a pull | The limits that Section 6.4.4 calls "its own limit". The owner can set each |
 | Label prefixes | None | The prefixes of the labels that a file from the hub may set (SF-043) |
 | Public ports | None | The ports of applications that may be on the internet through a public route of the hub (OD-HOST-43, R-390). Each entry names one application and one port that its record publishes. An entry says "the internet may reach this port through the hub"; it is not needed for a private route | (version 0.8, R-828)
+| The hub may open applications | Off. The setup asks one time | The hub may open, through the link, each application that it installed on this machine (Section 6.4.16). It is needed for a private route and for a public route. A public route also needs an entry in "Public ports" |
+| Ports for the hub | None | For an application that publishes more than one TCP port: the one port that the hub may open |
 | Container terminal (version 0.10) | Off | A person who signed in to the hub can open a shell in a container (HOST-024, Section 6.4.14). The value is Off, "All reached containers", or a list of names of containers and of Compose projects. A container is in the list when its name or its project is named. Only a container that Section 6.4.3 reaches can be in it |
 | Terminal with more rights (version 0.10) | None | Names of containers in which a terminal may open although the check of Section 6.4.14 finds that the container has more rights than a file from the hub may give. The screen of the setting shows, for each name, why the check refuses it |
 | Storage places (the storage places amendment, accepted by R-926 (H327 a)) | None | Folders of the machine, each with a name, in which a named volume of an application can be (Section 6.4.5). The administrator sets one with `anima-hosting-settings --storage-place <name> <folder>` and removes one with `--not-storage-place <name>` (with `--data-gone` for a disk that does not come back). The hub gets the names and the bytes only (Section 4) |
@@ -609,6 +639,58 @@ authority and requires the settings file and pairing record to be absent.
   database; such a person reaches each open port already (Section 11.3).
 - With a consent for each port, a login token can later add a new public name for a port that has
   the consent and the machine is not asked again; that is the threat of R-384 for each later name.
+
+**The hub may open applications (R-796 as R-1018 amends it).**
+
+- The switch and the ports are in a file of their own, `hub-may-open.json`, beside the settings file, with the same owner and
+  mode: `{ "version": 1, "setOnAt": <seconds>, "mayOpen": true, "ports": [] }`. `setOnAt` is the time of "Manage applications"
+  that the answer was given for. A file that is absent, that the program cannot read, or that has a different `setOnAt` counts as
+  off, and it stops no container work. An older program does not read the file, and then no application has a channel.
+- The hub, the daemon and a request on the socket cannot write it. The writer holds a lock on the file from its read to its write.
+- It covers only the applications that the hub of the recorded pair installed on this machine, before and after the answer. It
+  never covers an adopted project, a container that a person started, or an application that a different hub installed.
+- The question is: "May your hub open the applications that it installed or will install on this machine? A person who controls
+  the hub can then open each of them, also one with no name. Some applications ask for no sign-in on such a request." The
+  answer with no text is no.
+- Each setup of Hosting for a system engine that a person answers asks it one time: in the terminal after the question of
+  "Manage applications" (on AnimaOS, `sudo anima-enable-hosting --enable` with a terminal), and in the Anima app before the
+  password. A setup with no person (the first start of AnimaOS, a server that root sets up) does not ask it and writes no
+  file, so the switch is off there until the administrator sets it.
+- A machine whose Hosting was set up before this version: the program tells the accepted user on its socket if the question was
+  answered. When it does not say so, as an older program does, the update of the programs asks. The writer takes this answer only
+  when there is no answer for the `setOnAt` of now.
+- The administrator sets it on or off at each time: `anima-daemon applications hub-may-open on` or `off` on ordinary Linux, and
+  `sudo anima-enable-hosting --hub-may-open on` or `off` on AnimaOS. Each runs
+  `anima-hosting-settings --hub-may-open on|off <application-root>` as the administrator. The writer refuses `on` for an
+  engine of a user.
+- **Off closes each path.** The program reads the file again at least each 5 seconds, on its own: also while a step runs or the
+  engine does not answer. It then withdraws all channels at the same time (Section 6.4.16), and each open stream ends within 10
+  seconds after the change. The command waits for this. When the record has an entry or a process of `anima-channel` is there
+  after 15 seconds, for example because the program hangs, the command empties the folder of the channels and ends each process of
+  that user itself, as the administrator. No other program runs as that user. Only when the record is empty and no such process
+  is left, it says "The hub can open no application through this switch now". Else it says that it could not confirm it, and
+  fails. The applications continue to run, and their names stay in Anima with the reason that the switch is off.
+- "Manage applications" off also closes each path. To set it on again makes a new `setOnAt`, so the question comes again. A setup of Hosting and
+  "Manage applications" off also delete `hub-may-open.json`, before they write or delete the settings file. Thus a machine that
+  moves to a different hub does not keep the answer.
+- A change of it needs no start of the program and does not stop container work. After a change the writer asks the daemon to
+  claim at once. It writes one line in the log of the machine: who, and on or off (SF-453).
+- *What this does not protect.* A program that runs as the person can prepare the command, but the person must give the password.
+  The log of the machine and the Anima app show the switch. The list of open ports of the link (HMD-049) is a different path, and
+  this switch does not change it.
+
+**Ports for the hub.**
+
+- `ports` is a list of at most 64 `{ "application": "<identifier>", "port": <1024 to 65535> }`, with at most one entry for an
+  application.
+- An application that publishes exactly one TCP port needs no entry; an entry for it must name that port. For one that publishes
+  more, the administrator names the port with `anima-hosting-settings --hub-port <application-root> <application> <port>`, and
+  removes it with `--not-hub-port <application-root> <application>`. Without an entry, the hub can open no port of that
+  application. An entry has no effect while the switch is off. `--hub-port` is refused when there is no
+  answer for the `setOnAt` of now, so it cannot make an answer.
+- The ports that "Public ports" refuses are refused here too, and also 2375, 2376 and 10250.
+
+R-390 stays: only a public route needs the consent to be public.
 
 **Storage places and the media place (the storage places amendment, accepted by R-926 (H327 a)).**
 
@@ -890,6 +972,8 @@ the user that it runs as can reach. Each application has one folder, named by it
   earlier version.
   The final form holds values of the environment file, so only the user that the program runs as
   can read `files/`. No mount can name `files/`.
+- (application channel, R-1018) `files/deployment.json` holds 32 random bytes that name this deployment, and the SHA-256 of the pair of the hub
+  that installed the application (Section 6.4.16).
 - `binds/` holds one folder for each bind mount. A bind mount names exactly `binds/<name>`, where
   `<name>` is 1 to 64 characters of `a-z`, `0-9`, `-` and `_`. The program makes that folder
   itself. Directly before the start it checks, without following a link, that it is a real folder
@@ -1167,6 +1251,9 @@ the user that it runs as can reach. Each application has one folder, named by it
 - A recipe of the catalogue of Anima names each image by a digest (R-233). A file of the operator
   can name a tag.
 
+(application channel, R-1018) Before the program stops, starts again, replaces or removes a container of an
+application, or puts back its data, it withdraws the channel of that application (Section 6.4.16).
+
 #### 6.4.7 `adopted_apply`
 
 Brings to its files a Compose project that Anima did not install and that the owner adopted.
@@ -1257,6 +1344,9 @@ Brings to its files a Compose project that Anima did not install and that the ow
 - `images` true also removes the images that the applications program pulled for this application
   and that no container uses.
 
+(application channel, R-1018) Before the program stops, starts again, replaces or removes a container of an
+application, or puts back its data, it withdraws the channel of that application (Section 6.4.16).
+
 #### 6.4.9 `application_back`
 
 The item:
@@ -1306,6 +1396,9 @@ The item:
 - The result of `application_back` adds `dataRestored`, a truth value: true only when each folder of
   the copy was copied back. With `dataRestored` true, `dataNotRestored` is false.
 
+(application channel, R-1018) Before the program stops, starts again, replaces or removes a container of an
+application, or puts back its data, it withdraws the channel of that application (Section 6.4.16).
+
 #### 6.4.10 `docker_prune`
 
 ```json
@@ -1335,6 +1428,9 @@ The item:
   carries the raw lines. The hub keeps them in memory only during the exact active follow.
 - The operator uses a current Login, Browser or linked CommandLine credential for the exact
   follow. Section 6.4.3 still governs local target eligibility.
+
+(application channel, R-1018) The program and the forwarder write no nonce, no proof and no byte of a stream to a
+log. The folder of the channels is not a log that an item can read.
 
 #### 6.4.12 Which actor may ask for each type
 
@@ -1600,6 +1696,233 @@ member `storage` of Section 6.4.6 to the admission payload of `application_admis
 `catalogue_override_apply`. `catalogue_override_apply` is the one item that gives an application its
 first places. The rules of `storage` in Sections 6.4.5, 6.4.6 and 6.4.8 apply to it as to
 `application_apply`.
+
+(application channel, R-1018) Before the program stops, starts again, replaces or removes a container of an
+application, or puts back its data, it withdraws the channel of that application (Section 6.4.16).
+
+#### 6.4.16 The application channel
+
+Accepted by R-1018 (operator, 2027-01-01, CON-001).
+
+The application channel carries one TCP stream from the hub to one application, through the link. The hub names the
+application only. No part of the path accepts a port, an address or a path from the hub. No byte goes to the application
+before the link has a proof that the stream ends at the container that the program verified (R-835).
+
+**The parts.**
+
+| Part | Runs as | What it does |
+| --- | --- | --- |
+| The applications program | The administrator, on a system engine | Verifies the container, starts and ends the forwarder, writes the record |
+| The forwarder | The user `anima-channel` | Answers the proof and passes the bytes to one loopback port of one container |
+| The link | The accepted user of the daemon (Section 6.4.1) | Reads the record, checks the proof, then passes the bytes of the hub |
+| The application | The user of its container | Sees a connection from the address of its own container |
+
+**Which application can have a channel.** The program checks each rule before it starts a forwarder. It checks them again at
+least each 5 seconds, and withdraws the channel when a rule fails. The first rule that fails gives the reason of the claim
+(Section 4). The first five rules are for the machine, and the others are for one application. During a
+hold or a start of the forwarder (below) the reason is `not_running`.
+
+| Rule | Reason |
+| --- | --- |
+| The engine is a system engine (Section 6.4.1) | `user_engine` |
+| The identity of the hub in the recorded pair has the form `link:sha256:…` | `not_on_link` |
+| "The hub may open applications" is on (Section 6.4.2) | `off` |
+| The kernel is Linux 5.8 or later, and the user `anima-channel` obeys the rules below | `setup_incomplete` |
+| The API version of the engine is one for which the list of the rights in Section 6.4.14 was read | `engine_not_known` |
+| The hub of the recorded pair installed the application (`deployment.json`, below) | `not_from_hub` |
+| The final form publishes at most one TCP port, or "Ports for the hub" has an entry for the application | `port_not_named` |
+| Exactly one publish rule of the final form has the named port, or the one port, with the protocol `tcp`. Its `target` is `<target>` below | `port_not_published` |
+| The port is not one that Section 6.4.2 refuses | `port_refused` |
+| One container of that service exists, and it runs | `not_running` |
+| The container runs the image digest of the last apply | `image_changed` |
+| The container passes the list of the rights of Section 6.4.14. The mounts, `gpus` and `devices` that Section 6.4.4 permits also pass. The list "Terminal with more rights" has no effect here | `more_rights` |
+| The network namespace of the container is not the namespace of the host and not the namespace of a different running container | `shared_network` |
+| The container has an IPv4 address on a network | `no_address` |
+| The forwarder started and is ready | `forwarder_failed` |
+
+- An engine that does not answer for 15 seconds counts as a failed rule, with the reason `forwarder_failed`. A shorter wait
+  changes nothing. One look reads the list of containers one time for all channels.
+- An application that is not of the recorded pair is not in the claim. So a new hub does not learn what an earlier hub installed.
+- An adopted project has no identifier of the hub, so it has no channel (Section 6.4.2).
+- A container whose first process starts as root can have a channel. The rights that
+  Section 6.4.14 permits do not let such a process leave its network namespace or reach a process of the host.
+
+**The user `anima-channel`.** The install of the applications program makes it on ordinary Linux, and the image makes it on
+AnimaOS, where it has a fixed high number. It has no shell, no password, no home folder and no group other than its own. No
+unit and no other program of Anima runs as this user.
+The program refuses a user with the identifier 0, the accepted user of the daemon, and a user that can connect to the
+socket of the engine.
+
+**The start of a forwarder.** There is one forwarder for each running container that has a channel. Its steps are in this
+order:
+
+1. The program inspects the container and opens a process handle (pidfd) for its first process. It reads the control group of
+   that process and checks that it names the full identifier of the container. It checks that the handle still names a live
+   process, then inspects the container again and applies the rules above to this second inspection. Thus a process number
+   that the system used again cannot select a different process.
+2. The program makes the socket `/run/anima-applications/channels/<launch>.sock` and listens on it. `<launch>` is 128
+   random bits in lower-case hexadecimal, new for each start. The program makes the socket in the network namespace of the
+   host, so the container does not see its name.
+3. The program starts its own program file as the forwarder, with an empty environment. It gives the forwarder the socket,
+   the process handle and two pipes, and no other open file. The ends of the pipes that the program keeps close when it
+   starts a different program.
+4. The forwarder joins the network namespace of the process handle, and no other namespace of the container. It compares the
+   namespace with the one that the program checked.
+5. The forwarder has one thread and removes its rights in this order. It sets `no_new_privs`, removes each capability from the
+   bounding set, clears its groups, and changes its real, effective and saved group and user to `anima-channel`. It clears each
+   other set of capabilities and checks that all are empty. It makes itself not dumpable and closes the process handle. Then a
+   filter of system calls permits only these: accept; read, write, send and receive on open files; wait; close; `shutdown`;
+   `getsockopt`; the change of an open file to non-blocking; the clock; random bytes; memory; the return from a signal; the end;
+   and `socket` for TCP on IPv4 only, with `bind` and `connect`. It permits no signal to a different process, no `listen`, no new Unix socket, no start
+   of a program, no open of a file, no trace and no change of a namespace. A step that fails ends the forwarder.
+6. Only after step 5, the forwarder makes a new Ed25519 key pair in its memory. It gives only the public key to the program.
+7. The program checks the process handle again, then writes the public key in the record.
+
+The forwarder reads no byte from a socket before step 7. A step that fails ends the forwarder, and the program removes the
+socket.
+
+**The key of the launch.** The private key is only in the memory of the forwarder. It is never in a file, an argument, an
+environment, a pipe, a log, the container, the link or the hub. It ends with the forwarder. The next forwarder has a new key.
+The record has only the public key, so a program that reads the record cannot make a proof.
+
+**The record.** `/run/anima-applications/channels/record.json` is a file of the identifier 0 and the group of the accepted user, with
+mode `0640`. The folder
+belongs to the identifier 0 with mode `0711`. Each socket belongs to the accepted user of the daemon with mode `0600`. The
+folder is in memory (`/run`), so nothing of it stays after a start of the machine. The program deletes its content before it
+verifies the first container. It replaces the record with a rename.
+
+```json
+{ "version": 1, "hub": "link:sha256:<64 hexadecimal characters>", "channels": [ {
+  "application": "0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e",
+  "installation": "<64 hexadecimal characters>",
+  "deployment": "<64 hexadecimal characters>",
+  "container": "<64 hexadecimal characters>",
+  "launch": "<32 hexadecimal characters>",
+  "port": 3001,
+  "key": "<base64url of the public key, 32 bytes>"
+} ] }
+```
+
+- `installation` is the SHA-256 of the recorded pair of the hub and the device. `deployment` is 32 random bytes that the
+  program makes at each apply and each way back. Both are in `files/deployment.json` (Section 6.4.5). `deployment` is never
+  computed from the final form or from the environment file, because a hash of them helps a person to guess a password.
+- `installation` of `files/deployment.json` names the pair whose apply started the version, or is null. Only an apply that started
+  the new version replaces it. A clean-up after a failure and a way back keep it.
+- An application from before this version has no such file. The program makes it one time, at the first look or before an apply or
+  a way back changes the final form, whichever is first. `installation` is the recorded pair when the time of change of the final
+  form is later than the `setOnAt` of "Manage applications" and not in the future. Else it is null, and the reason is
+  `not_from_hub` until the next apply. A clock that was set back can make this rule wrong; the next apply corrects it.
+- `port` is the published port of the application; no program of this path connects to it.
+- The link refuses a record that is not a normal file, that does not belong to the identifier 0, that a group or others can
+  write, that is larger than 64 KiB, or that has a member that it does not know. The same rule of owner and right to write
+  applies to each folder above it.
+- The record names no path. The link makes the path of the socket from `launch`.
+
+**One stream.** Each line ends with a newline and has at most 1,024 bytes. Each side reads a line one byte at a time.
+
+| Step | Who | Line or action |
+| --- | --- | --- |
+| 1 | Link | Reads the record again. Its `hub` must be the key of the hub that the link uses now. It finds the application, connects to the socket and checks that the socket belongs to the accepted user in a folder of the identifier 0 |
+| 2 | Link | `channel1 <nonce> <application>`. `<nonce>` is 32 new random bytes in lower-case hexadecimal |
+| 3 | Forwarder | Before it reads: the peer must be the accepted user (`SO_PEERCRED`). After it reads: the nonce must have its form and the application must be its own. Then `proof <signature>`, the base64url of 64 bytes |
+| 4 | Link | Checks the signature with `key` of the record over the text below, with the hub that the link uses now. Then `go` |
+| 5 | Forwarder | Connects to `127.0.0.1:<target>` in the network namespace of the container, from the own address of the container. Then `open` or `closed` |
+| 6 | Both | After `open`, the bytes of the application |
+
+The signature is over this UTF-8 text. Each line ends with one newline:
+
+```
+anima-application-channel-1
+<nonce>
+<hub>
+<installation>
+<deployment>
+<container>
+<launch>
+<application>
+<port>
+```
+
+- The limits: 2 seconds from step 1 to step 4, and 3 seconds for step 5. A line that is wrong or late closes the stream.
+- **The source address.** The forwarder first binds the connection to the IPv4 address that the container has on its network.
+  The program gives it this address from the inspection; with more than one network, it takes the first one by name. The application thus sees a private address, as it does through the
+  published port, and not `127.0.0.1`. When the bind fails, the answer is `closed`. The look of
+  each 5 seconds compares this address. A different or absent address withdraws the channel, and the program starts a new launch. The forwarder never connects with a loopback
+  source, because some applications ask for no sign-in from there.
+- The destination is always `127.0.0.1`, because only a process in this namespace can listen there.
+- The forwarder has at most 64 streams at a time. Above that it answers `busy` in step 3, and the link says `refused`. The hub
+  opens at most 16 for a device, so this limit is for other callers.
+- It passes a half close. It resolves no name, and connects to no other port or address.
+
+**The withdrawal.** The program withdraws a channel in this order: it takes the entry out of the record, removes the socket,
+and closes the pipe of the forwarder. The forwarder then closes both sides of each stream and ends. The
+program ends it by force after 2 seconds, and waits until the process ended. Only then does it do the next step. When the
+process does not end in 10 seconds, each step except a `stop` fails with `step_failed` before its first change, and a `stop`
+continues.
+
+**The hold.** From the withdrawal until the end of the step, the program starts no forwarder for that application. The end of
+the step is the stop, the start of the new version, or the clean-up after a failure. The wait for health is not a part of it.
+Two steps can hold one application, and the last one releases it.
+
+It withdraws:
+
+- before each step of a program of Anima that stops, starts again, replaces or removes the container or puts back its data,
+  also the migration from Podman;
+- when "The hub may open applications" or "Manage applications" goes off, when the port of the application changes, or the pair of the hub changes;
+- at once when the process handle shows that the first process of the container ended;
+- when it ends itself. The forwarder also ends when the pipe closes with no message, so a fault of the program ends each
+  stream.
+
+**A new launch.** After a withdrawal and its hold, the program does all of the checks and the start again when the container runs. No person
+acts, also when the restart policy of the engine started the container. It looks for a container that started at least each
+5 seconds. Nothing of the earlier launch is used again.
+
+**What this section does not protect.**
+
+- It proves the container, not one process in it. When the application ends and a different process of the same container
+  listens on the port, the proof passes.
+- It does not protect from the administrator of the machine or from a program that can use Docker. Each can enter the
+  container. A container that such a person adds to the network namespace later is found within 5 seconds, not at once.
+- The link checks the proof, and the hub trusts the link. A program that runs as the accepted user of the daemon can take the
+  place of the link, and then send the hub bytes of its choice for each application. It can also use the socket with no hub.
+- The main protection is the folder, which only the identifier 0 can write. The signature also finds an old record, a wrong
+  launch and a wrong hub.
+- The application sees each stream from a private address. An application that trusts such addresses asks for no sign-in.
+  The rule is at the end of this section.
+- The filter of the forwarder cannot check the address of a connection. A forwarder that is taken over could reach each address
+  that its container can reach, and no more.
+- With the switch on, a person who controls the hub reaches each application that the hub installed on the machine, with or without
+  a name. Such a person can already install and replace each of them (Section 6.4.6).
+
+**The requests of the link (HMD-048, HM-T12).** One request kind is added:
+
+| Line | From, to | Form |
+| --- | --- | --- |
+| The dial socket of the hub | Hub → hub link | `application <link address> <application>` |
+| The reverse stream | Hub link → computer | `application <application> <id>` |
+| The answer of the computer, on a new stream to the open port | Computer → hub link | `<id> ok <port>`, `<id> refused`, `<id> closed`, or `<id> unproven` |
+| The answer to each line `here` of the computer, on the reverse stream | Hub link → computer | `here` |
+| The answer of the dial socket | Hub link → hub | `ok <port>` and then the bytes, or one word: `refused`, `closed`, `unproven`, `not_connected`, `timeout`, `bad_request` |
+
+- `<application>` is a UUID of 36 lower-case characters. Each other value is refused.
+- `<port>` is the port of the record. It selects nothing. The hub compares it with the port of the route (K3, `routes`).
+- `refused`: no entry in the record, a record that the link refuses, no connection to the socket, or `busy`. `closed`: the application
+  does not listen. `unproven`: the proof is wrong, is late or does not come. The cause goes to the log of the machine, with no
+  nonce and no proof.
+- The link gives its answer only after step 5 of Section 6.4.16. The time for the full answer is less than the 10 seconds
+  that the hub link waits.
+- The link never changes an `application` request to an `open` request, and the hub never asks for the port after a failure.
+- `ok` with no port is refused for an `application` request, and `ok <port>` is refused for each other request.
+- An older computer does not answer the line, and the hub link then says `timeout`. An older hub link says `bad_request`.
+- The link closes each of these streams within 5 seconds after it finds that it lost the reverse stream. A computer that has
+  such a stream and gets no line `here` for 45 seconds counts the reverse stream as lost. So a loss with no error ends these
+  streams at most 65 seconds later. No byte can pass during such a loss. An older computer ignores the line. An older hub link
+  does not send it, and never asks for an application.
+- A device that is a phone answers `refused`. Its other requests do not change.
+
+**Applications that trust local addresses (R-802).** R-802 stays, with one change: for this path, its item 3 is read with the own address of the container in place of the gateway
+address, because the forwarder uses that address. So the machine test shows that a request from there gets the sign-in. Until the test passes, the hub refuses a public route to an entry with the mark. The review of a private route to
+such an entry says that each device on the network of Anima can open it with no sign-in.
 
 ### 6.5 Agent threads (TH30)
 

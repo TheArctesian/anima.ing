@@ -72,6 +72,7 @@ in {
   systemd.services.anima-update-unattended = lib.mkIf config.services.anima-os-updates.automatic {
     description = "Restart into a verified Anima OS update when the device permits it";
     after = [ "anima-update-health.service" "anima-update-check.service" ];
+    unitConfig.WantsMountsFor = "/boot";
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${updater}/bin/anima-os-update unattended";
@@ -94,6 +95,7 @@ in {
     description = "Verify and stage an Anima OS update";
     wants = [ "network-online.target" ];
     after = [ "network-online.target" "anima-update-health.service" ];
+    unitConfig.WantsMountsFor = "/boot";
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${updater}/bin/anima-os-update automatic";
@@ -112,6 +114,7 @@ in {
     after = [ "anima-update-health.service" ];
     # The updater removes this marker at a terminal phase, so the minute timer stops (OS3-R15).
     unitConfig.ConditionPathExists = "/persist/anima-updates/activation-window.armed";
+    unitConfig.WantsMountsFor = "/boot";
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${updater}/bin/anima-os-update attempt-window";
@@ -122,9 +125,30 @@ in {
     wantedBy = [ "multi-user.target" ];
     # Local facts only: the hub daemon waits for network-online, so health does not wait for it.
     after = [ "anima-root-lock.service" "anima-execution-recovery.service" "NetworkManager.service" "display-manager.service" ];
+    # A missing boot partition does not stop the start, so nothing else waits for this mount.
+    unitConfig.WantsMountsFor = "/boot";
     onFailure = [ "anima-update-failure.service" ];
+    onSuccess = [ "anima-boot-copy.service" ];
     # The gate tries again each 30 s for up to 10 minutes (AOS-026); the limit is above that.
     serviceConfig = { Type = "oneshot"; TimeoutStartSec = "12min"; ExecStart = "${updater}/bin/anima-os-update health"; };
+  };
+  # After each start that the check above accepts, so also after a blessed update and a rollback. It
+  # does nothing on one drive. A copy that fails is recorded for a warning and holds nothing up.
+  systemd.services.anima-boot-copy = {
+    description = "Copy the boot files of the proven system to the other drive";
+    unitConfig.WantsMountsFor = "/boot";
+    # A drive that is still joining gets its boot files from the job, when its data is complete.
+    unitConfig.ConditionPathExists = "!/boot/anima-joining";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${updater}/bin/anima-os-update boot-copy";
+      # Not proven, or an update is at work: the next start copies.
+      SuccessExitStatus = [ 3 4 ];
+      TimeoutStartSec = "10min";
+      PrivateMounts = true;
+      Nice = 10;
+      IOSchedulingClass = "idle";
+    };
   };
   systemd.services.anima-update-failure = {
     serviceConfig.Type = "oneshot";

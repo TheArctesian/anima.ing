@@ -32,6 +32,7 @@
   import { Tags } from '../toolbar/tags.svelte';
   import { isFiltered, withoutFilters } from '../toolbar/toolbar';
   import ErrorState from '$lib/states/ErrorState.svelte';
+  import AddButtons from './AddButtons.svelte';
   import { Listing } from './listing.svelte';
   import { browserClock, type LoadingClock } from '$lib/motion/loading/loading';
   import LiveNotice from '$lib/hub/notice/LiveNotice.svelte';
@@ -52,6 +53,10 @@
     active?: boolean;
     onQueryChange: (query: ListQuery) => void;
     onAddDevice: () => void;
+    /** Opens "New server" in the person's own cloud (CVM-035); the empty list offers it while a route gives it. */
+    onNewServer?: () => void;
+    /** A cloud account is connected, so "New server" stands beside "Add device". */
+    cloudConnected?: boolean;
     onConnect: (device: CardDevice, protocol: SessionProtocol, button: HTMLElement) => void;
     /** The Web button of a card or row (WEB-003); hidden while no route gives it. */
     onOpenWeb?: (device: CardDevice, webInterface: WebInterface, button: HTMLElement) => void;
@@ -63,7 +68,7 @@
     clock?: LoadingClock;
   }
 
-  const { query, active = true, listVersion = 0, onQueryChange, onAddDevice, onConnect, onOpenWeb, wake, screenSharing, clock = browserClock }: Props = $props();
+  const { query, active = true, listVersion = 0, onQueryChange, onAddDevice, onNewServer, cloudConnected = false, onConnect, onOpenWeb, wake, screenSharing, clock = browserClock }: Props = $props();
   const hub = useHub();
   // A hosted hub in a browser: the application adds a computer, so the empty list says so (HMD-066).
   const offersApplication = !capabilities().keyStore && hubIsHosted(hub.address.origin);
@@ -157,7 +162,7 @@
     <!-- The counts sit in the title row, so the list starts one row higher. -->
     {#snippet actions()}
       {#if !mapShown}<Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />{/if}
-      <FormButton tone="primary" icon="carbon:add" onclick={onAddDevice}>Add device</FormButton>
+      <AddButtons head {onAddDevice} onNewServer={cloudConnected ? onNewServer : undefined} />
     {/snippet}
   </PageHeader>
   {#if mapShown}<Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />{/if}
@@ -208,8 +213,8 @@
       {:else if list.devices.length === 0}
         <!-- HMD-066: the application adds the computer on a hosted hub. -->
         <EmptyState icon="carbon:screen" title="Let’s connect your first device"
-          line={offersApplication ? 'Install the Anima.ing application on a computer and sign in there. The computer then shows here.' : 'Add a computer or server to see its status here.'}>
-          {#snippet action()}<FormButton onclick={onAddDevice}>Add device</FormButton>{/snippet}
+          line={offersApplication ? 'Install the Anima.ing application on a computer and sign in there. The computer then shows here.' : 'Add a computer that you have, or make a server in your own cloud account.'}>
+          {#snippet action()}<AddButtons {onAddDevice} {onNewServer} />{/snippet}
         </EmptyState>
       {:else if phoneLayout()}
         <PhoneRows counts={items?.counts} devices={shownDevices} beats={listing.beats} {query} {onConnect} charges={listing.charges} memory={listing.memory} />
@@ -267,6 +272,13 @@
 
   .head :global(.actions) {
     gap: var(--space-6);
+  }
+
+  /* In a narrow panel beside the map, the title and its two buttons keep one line (AddButtons). */
+  @container atlas-workspace (max-inline-size: 56rem) {
+    .head :global(header) { column-gap: var(--space-2); }
+    .head :global(.heading) { min-inline-size: min-content; }
+    .head :global(h1) { overflow-wrap: normal; }
   }
 
   /*

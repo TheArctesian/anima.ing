@@ -15,6 +15,12 @@ use super::{
 use crate::{
     Volume,
     btrfs::{Errors, Space},
+    protection::{
+        compare::Copies,
+        cover::{Standing, Work},
+        record::{self, Recorded},
+        start::Start,
+    },
 };
 
 mod members;
@@ -72,6 +78,17 @@ fn place<'a>(disks: &'a [Disk], filesystems: &'a [Filesystem], space: Option<Spa
         volumes: &[],
         filesystems,
         space,
+        standing: standing(Start::Both),
+        in_use: Vec::new(),
+        recorded: Vec::new(),
+    }
+}
+
+fn standing(start: Start) -> Standing {
+    Standing {
+        start,
+        work: Work::None,
+        copies: Copies::Equal,
     }
 }
 

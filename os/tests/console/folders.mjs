@@ -212,6 +212,20 @@ async function checkTypedNames(tools) {
   await js(`document.querySelector('[data-action=folder-entry][data-key="Album list.txt"]').click()`);
   await click('.dialog [data-action=folder-entry-remove]');
   await asks('folder-entry-remove-form', 'folder-file-remove', 'Album list.txt', `${last('folder-file-remove')}.path === 'Album list.txt' && document.activeElement.matches('[data-files-place]')`);
+  await assert(`(() => {
+    const main = document.body.appendChild(document.createElement('div'));
+    const pages = AnimaPages.create({main, reduced: () => true});
+    const place = told => '<p>' + told + '</p><div data-files-place tabindex="-1">Photos</div>';
+    try {
+      pages.show('Folders', place('before'));
+      main.querySelector('[data-files-place]').focus();
+      pages.show('Folders', place('after'));
+      return main.textContent.startsWith('after') && document.activeElement === main.querySelector('[data-files-place]');
+    } finally {
+      main.remove();
+      document.querySelector('.page-content [data-files-place]').focus();
+    }
+  })()`, 'The place of the list keeps the focus when the page is drawn again');
   await click('[data-point] [data-action=folder-point-remove]');
   await asks('folder-point-remove-form', 'folder-point-remove', 'Family photos', `document.querySelectorAll('[data-point]').length === 2`);
   await click('.folder-actions [data-action=folder-remove]');

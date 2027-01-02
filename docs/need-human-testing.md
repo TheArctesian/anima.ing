@@ -14969,7 +14969,7 @@ The tests run the install line in a shell whose `useradd`, `loginctl` and `runus
 ran it on a real server. Use a new test server, not one that you need.
 
 1. At the provider, make a small Ubuntu server by hand with a name such as `Test Box 1`. In Anima open Devices, "Add device",
-   "Server in your own cloud", then "Import server". Expected: the server is in the list with its type and place.
+   "Import a server". Expected: the server is in the list with its type and place.
 2. Select "Import". Expected: the name `test-box-1`. Select "Import server". Expected: a command and a hidden install code.
 3. Sign in to the server as root, run the command and paste the code when it asks. Expected: no error, and in less than 5
    minutes the row says "In Devices". The device has metrics and a terminal.
@@ -14988,7 +14988,7 @@ Status: Open. Task CVM-T2 of [cloud-machines.md](proposals/cloud-machines.md), C
 The tests use copies of the API of the providers and a clock that the test moves. No test used a real account, waited a real hour or
 read the real price list of Amazon Web Services. The names of the filters of that list are from memory, not from its documents.
 
-1. Open Devices, "Add device", "Server in your own cloud", and "Limits" on your Hetzner account. Set the month to less than the price
+1. Open Devices, "Add device", "Your cloud servers", and "Limits" on your Hetzner account. Set the month to less than the price
    of the smallest server. Try to make that server. Expected: a refusal that names the price and the limit, and no new
    server at Hetzner.
 2. Set the month higher and make the server with "Delete it automatically: After 1 hour". Expected: the row shows the time. After
@@ -15011,7 +15011,7 @@ test signed in, made a server or deleted one. Not known from the documents: if A
 the image family of Ubuntu 26.04, and the exact words of the price list of Google. Use a subscription and a project for tests.
 
 1. In Azure, make an app registration with a client secret, and give it the role Contributor on the subscription. In Anima open Devices,
-   "Add device", "Server in your own cloud", "Connect account", Microsoft Azure. First give a wrong secret. Expected: a refusal that
+   "Add device", "Your cloud servers", "Connect account", Microsoft Azure. First give a wrong secret. Expected: a refusal that
    says that the provider refused the credentials. Then give the correct one. Expected: the account is in the list.
 2. Select "New server". Expected: sizes with prices that agree with the price page of Azure for Linux, and Ubuntu images.
 3. Make the smallest server with at least 1 GB of memory and with no SSH key. Expected: "In Devices" in less than 10 minutes. In
@@ -15035,7 +15035,8 @@ Status: Open. Task CVM-T6 of [cloud-machines.md](proposals/cloud-machines.md), C
 The tests use copies of the API of the providers. No test made two real servers, saw a real refusal in the middle of an order or
 reached the limit of a real account. Steps 1 to 5 cost less than 0.10 euro at Hetzner Cloud when you delete the servers in the same hour.
 
-1. Connect a new account. Expected: "New server" opens at once with that account.
+1. Connect a new account. Expected: "New server" opens at once with that account. Close it. Expected: on a computer, the Devices page
+   shows "New server" beside "Add device", and it opens the same page.
 2. Set "How many" to 2, the name `test` and the smallest size, with "Delete it automatically: After 1 hour". Select "See the total".
    Expected: `test-1` and `test-2`, the price of each and the total for a month. When the account has no monthly limit, the page offers one.
 3. Select "Make 2 servers for". Expected: each name has its own state, and both are "In Devices" in less than 10 minutes. At the provider
@@ -15078,7 +15079,7 @@ The tests use copies of the API of each provider that the session wrote from the
 account. They do not cover the rights of real tokens, the first boot of a real server or the join of the link. Start with
 Hetzner Cloud. Do steps 2 to 7 again for each other provider that you use. Each run costs some cents.
 
-1. Use a hub with this change and a link. Open Devices, "Add device", "Server in your own cloud". Expected: a text that asks you
+1. Use a hub with this change and a link. Open Devices, "Add device", "New server in your cloud". Expected: a text that asks you
    to connect an account.
 2. Select "Connect account" and the provider. Follow the help below each field. First give a wrong token. Expected: the
    provider refuses it and no account is in the list. Then give the correct one. Expected: the account is in the list.
@@ -15366,7 +15367,7 @@ use a hub with sample answers, so no real account was connected, copied or remov
 2. Open GitHub and select "Sync now" on one account. Expect the time of the sync to change.
 3. Open a cloud that you use. Expect its account, its cost of the month and its servers. Do not disconnect it.
 4. Open Codex. If the hub has no sign-in, open "Copy from a computer" and copy the sign-in. Expect "Connected" in the detail.
-5. Open Devices, Add device, then "Server in your own cloud". Expect your servers, and "Manage accounts", which opens Integrations.
+5. Open Devices, Add device, then "Your cloud servers". Expect your servers, and "Manage accounts", which opens Integrations.
 6. In Code, open a bot that runs on the hub. Expect one line about the sign-in, with a link that opens its agent in Integrations.
 7. Open Integrations on a phone. Expect the list; a row opens its detail in place of the list, and Back returns to the list.
 8. With Library on, open Goodreads or Hardcover and connect your account. Expect "Connected" after the first read. Open Library, then Import.
