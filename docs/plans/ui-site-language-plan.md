@@ -56,6 +56,12 @@ Keep one owner for shared files. Review combined changes before integration.
 | DS-15 | Independent audit | DS-01, DS-02, DS-03, DS-04, DS-05, DS-06, DS-07, DS-08, DS-09, DS-10, DS-11, DS-12, DS-13, DS-14 | Not started | — |
 | DS-16 | Permanent enforcement | DS-15 | Not started | — |
 
+### Corrections to existing controls
+
+| Task | Defect | State | Check |
+| --- | --- | --- | --- |
+| DS-14-PROJECT-FOCUS | After a person selects a project on a phone, Shift+Tab moves Browse folders under the fade (MAT-003, MAT-004). | Not started | Check both Tab directions at 320 px. Keep the focus indicator clear of the fade. Keep the selected project and access choice. |
+
 ### Coverage and evidence
 
 Run `bun run --cwd design coverage` from the repository root to refresh the local snapshot.
