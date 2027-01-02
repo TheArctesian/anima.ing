@@ -20,7 +20,7 @@ const ROUTE: &str = "mutation($node: String) {
     routeModelRequest(model: \"qwen3\", node: $node, wait: 120) { code copy node { id } }
 }";
 
-pub(super) async fn issued(hub: &Daemons) -> String {
+pub async fn issued(hub: &Daemons) -> String {
     let response = hub.operate(ISSUE, json!({"device": PVE_01})).await;
     let value = &response["data"]["issueModelAddressCredential"];
     assert!(

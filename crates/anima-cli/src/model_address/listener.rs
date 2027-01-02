@@ -25,7 +25,7 @@ use crate::model_library::held_key::{HeldKey, Verdict, ends_header};
 use super::policy::{self, DESKTOP_ORIGIN, Endpoint, Refusal};
 use super::route::{Source, submit};
 use super::upstream::{Body, full};
-use super::{hub, peer, usage};
+use super::{cloud, hub, peer, usage};
 
 const BODY_BYTES: usize = 32 << 20;
 const AGGREGATE_BYTES: usize = 256 << 20;
@@ -116,23 +116,20 @@ impl ModelAddress {
             }
             Endpoint::Models => answer(
                 StatusCode::OK,
-                &json!({ "object": "list", "data": hub::models(&self.hub).await? }),
+                &json!({ "object": "list", "data": cloud::catalogue(&self.hub).await? }),
             ),
             Endpoint::Model => {
-                let name = request
-                    .uri()
-                    .path()
-                    .strip_prefix("/v1/models/")
-                    .ok_or(Refusal::UNKNOWN)?;
-                let model = hub::models(&self.hub)
-                    .await?
-                    .into_iter()
+                // A program can write the `/` in the name of a cloud model as `%2F`.
+                let path = request.uri().path().replace("%2F", "/").replace("%2f", "/");
+                let name = path.strip_prefix("/v1/models/").ok_or(Refusal::UNKNOWN)?;
+                let model = (cloud::catalogue(&self.hub).await?.into_iter())
                     .find(|entry| entry["id"] == name)
                     .ok_or(Refusal::MODEL_UNKNOWN)?;
                 answer(StatusCode::OK, &model)
             }
-            Endpoint::Responses => return Err(Refusal::UNKNOWN),
-            Endpoint::Chat | Endpoint::Messages => self.generate(endpoint, request).await?,
+            Endpoint::Chat | Endpoint::Messages | Endpoint::Responses => {
+                self.generate(endpoint, request).await?
+            }
         };
         if let Verdict::Old { ends } = verdict
             && let Ok(value) = HeaderValue::from_str(&ends_header(ends))
@@ -147,13 +144,19 @@ impl ModelAddress {
         endpoint: Endpoint,
         request: Request<Incoming>,
     ) -> Result<Response<Body>, Refusal> {
-        if matches!(endpoint, Endpoint::Messages) {
-            return Err(Refusal::UNSUPPORTED);
-        }
         let (head, body) = request.into_parts();
-        let (body, permit) = timeout(BODY_TIMEOUT, read_body(body, &self.bodies))
+        let (body, permit) = timeout(BODY_TIMEOUT, read_bytes(body, &self.bodies))
             .await
             .map_err(|_| Refusal::BODY_TIMEOUT)??;
+        if let Some(request) = cloud::Request::read(&body) {
+            drop(body);
+            let hub = (&*self.hub, &self.requests);
+            return cloud::submit(hub, endpoint, &head.headers, request).await;
+        }
+        if !matches!(endpoint, Endpoint::Chat) {
+            return Err(Refusal::UNSUPPORTED);
+        }
+        let body = members(&body)?;
         let response = submit(
             Source {
                 pinned: None,
@@ -175,9 +178,21 @@ impl ModelAddress {
 }
 
 pub(super) async fn read_body(
-    mut body: Incoming,
+    body: Incoming,
     budget: &Semaphore,
 ) -> Result<(serde_json::Map<String, Value>, SemaphorePermit<'_>), Refusal> {
+    let (bytes, permit) = read_bytes(body, budget).await?;
+    Ok((members(&bytes)?, permit))
+}
+
+fn members(body: &[u8]) -> Result<serde_json::Map<String, Value>, Refusal> {
+    serde_json::from_slice(body).map_err(|_| Refusal::BODY_INVALID)
+}
+
+async fn read_bytes(
+    mut body: Incoming,
+    budget: &Semaphore,
+) -> Result<(BytesMut, SemaphorePermit<'_>), Refusal> {
     // A stalled upload must not reserve a full 32 MiB before it has sent any
     // bytes. Charge each frame before adding it to the address buffer.
     let mut permit = budget
@@ -199,8 +214,7 @@ pub(super) async fn read_body(
         );
         bytes.extend_from_slice(&data);
     }
-    let body = serde_json::from_slice(&bytes).map_err(|_| Refusal::BODY_INVALID)?;
-    Ok((body, permit))
+    Ok((bytes, permit))
 }
 
 fn answer(status: StatusCode, value: &Value) -> Response<Body> {

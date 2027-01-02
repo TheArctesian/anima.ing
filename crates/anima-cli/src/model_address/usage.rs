@@ -105,6 +105,8 @@ impl Queue {
 pub(super) enum Sink {
     Queue(Arc<Queue>),
     Native(Arc<Hub>),
+    /// The hub carries the request and writes the record itself (MGW-012).
+    Hub,
 }
 
 pub(super) struct Tracking {
@@ -193,6 +195,7 @@ impl Tracking {
         };
         record.duration_ms = milliseconds(self.started);
         match &self.sink {
+            Sink::Hub => {}
             Sink::Queue(queue) => queue.append(record),
             Sink::Native(hub) => {
                 let Ok(permit) = NATIVE_REPORTS.try_acquire() else {

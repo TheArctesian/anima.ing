@@ -7,16 +7,13 @@ use serde::{Deserialize, de::IgnoredAny};
 
 use super::{
     connection::is_model,
+    key,
     upstream::{KeyHeader, Upstream},
 };
 use crate::fleet::{
     cloud_servers::providers::{Call, Caller, Method},
     credentials::Secret,
 };
-
-/// The version of the API that each request to Anthropic names.
-const ANTHROPIC_VERSION: &str = "2023-06-01";
-const BEARER: &str = "Bearer ";
 
 /// Fixed words: never the address, the key or the answer of the provider (MGW-005, LOG-007).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -41,19 +38,13 @@ struct Model {
     id: String,
 }
 
-fn call(upstream: &Upstream, key: &str) -> Option<Call> {
+fn call(upstream: &Upstream, secret: &str) -> Option<Call> {
     let call = Call::new(Method::Get, upstream.models()?.into());
-    Some(match upstream.models_key_header() {
-        KeyHeader::Bearer => {
-            // Room for the whole value, so that no reallocation leaves a copy of the key.
-            let mut bearer = String::with_capacity(BEARER.len() + key.len());
-            bearer.push_str(BEARER);
-            bearer.push_str(key);
-            call.header("authorization", bearer)
-        }
-        KeyHeader::XApiKey => call
-            .header("x-api-key", key)
-            .header("anthropic-version", ANTHROPIC_VERSION),
+    let header = upstream.models_key_header();
+    let call = key::signed(call, header, secret);
+    Some(match header {
+        KeyHeader::Bearer => call,
+        KeyHeader::XApiKey => call.header("anthropic-version", key::ANTHROPIC_VERSION),
     })
 }
 

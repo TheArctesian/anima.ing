@@ -126,6 +126,8 @@ pub struct Dependencies {
     pub file_turns: crate::fleet::rollout::release::FileTurns,
     /// The way out to the cloud providers of the person (CVM-030); a test answers in its place.
     pub cloud_caller: Arc<dyn cloud_servers::providers::Caller>,
+    /// The way to a provider of cloud models, whose answers come in parts (MGW-006).
+    pub model_provider: Arc<dyn model_gateway::provider::Provider>,
     /// The hub's one book of install claims: the requests and the loop that follows new cloud
     /// servers get a clone of this same value.
     pub computer_claims: link::ComputerClaims,
@@ -238,6 +240,7 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         sign_in_copies,
         file_turns: _,
         cloud_caller: _,
+        model_provider: _,
         computer_claims,
         workstream_forge,
     } = dependencies;

@@ -210,6 +210,7 @@ pub fn test_bucket() -> Arc<Bucket> {
 pub fn dependencies(pool: &PgPool, clock: Arc<dyn Clock>, bus: Bus) -> Dependencies {
     Dependencies {
         cloud_caller: Arc::new(crate::cloud_servers::NoCloud),
+        model_provider: Arc::new(crate::model_gateway::NoProvider),
         computer_claims: anima_hub::fleet::link::ComputerClaims::default(),
         workstream_forge: Arc::new(anima_hub::work::workstreams::facts::Github),
         config: Arc::new(config::from_env(&BTreeMap::new()).unwrap()),

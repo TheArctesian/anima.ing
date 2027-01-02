@@ -157,7 +157,8 @@ async fn local_chat() -> LocalChat {
     let hub = Hub::new(origin, Token::new(Zeroizing::new(CREDENTIAL.to_owned()))).unwrap();
     let hub_app = Router::new()
         .route("/graphql", post(fake_hub))
-        .with_state(fixture.clone());
+        .with_state(fixture.clone())
+        .merge(cloud::gateway());
     let hub_task = tokio::spawn(async move {
         axum::serve(registry, hub_app).await.unwrap();
     });
@@ -288,5 +289,7 @@ async fn first_event(reply: &mut reqwest::Response) -> String {
     String::from_utf8(bytes).unwrap()
 }
 
+#[path = "tests/cloud.rs"]
+mod cloud;
 #[path = "tests/status.rs"]
 mod status;

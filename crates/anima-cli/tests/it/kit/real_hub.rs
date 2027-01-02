@@ -69,6 +69,17 @@ fn runner() -> anima_hub::fleet::bots::runner::channel::Link {
     )
 }
 
+/// The way out to providers, which no test of a command uses.
+fn outbound(
+    policy: &AddressPolicy,
+    clock: &Arc<dyn Clock>,
+) -> Arc<anima_hub::fleet::cloud_servers::Outbound> {
+    Arc::new(anima_hub::fleet::cloud_servers::Outbound::new(
+        policy.clone(),
+        Arc::clone(clock),
+    ))
+}
+
 async fn dependencies(
     pool: &PgPool,
     vault: Vault,
@@ -95,10 +106,8 @@ async fn dependencies(
     let policy = AddressPolicy::new(config.probe_deny.clone()).allowing_loopback();
     let (live, _) = sessions::open(pool, now).await.expect("the sessions");
     Dependencies {
-        cloud_caller: Arc::new(anima_hub::fleet::cloud_servers::Outbound::new(
-            policy.clone(),
-            clock.clone(),
-        )),
+        cloud_caller: outbound(&policy, &clock),
+        model_provider: outbound(&policy, &clock),
         computer_claims: anima_hub::fleet::link::ComputerClaims::default(),
         workstream_forge: Arc::new(anima_hub::work::workstreams::facts::Github),
         vpn_broker: None,

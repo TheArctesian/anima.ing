@@ -3,8 +3,17 @@
 
 pub mod connection;
 pub mod graphql;
+mod guard;
 mod key;
+mod meter;
+pub mod provider;
 pub mod reading;
+mod receipt;
+mod refusal;
+mod relay;
+mod request;
+mod room;
+pub mod routes;
 mod store;
 pub mod upstream;
 

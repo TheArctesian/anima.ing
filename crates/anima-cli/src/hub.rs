@@ -7,6 +7,7 @@ pub mod attachments;
 pub mod cloud;
 mod compatibility;
 pub mod error;
+mod gateway;
 pub mod origin;
 pub mod scalars;
 pub mod source_artifacts;

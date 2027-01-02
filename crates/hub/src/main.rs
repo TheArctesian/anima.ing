@@ -181,13 +181,23 @@ fn entrance(
         .with_own_daemon(own_daemon)
 }
 
-/// The way out to the cloud providers of the person (CVM-030).
+/// The way out to the providers of the person (CVM-030, MGW-020).
 fn outbound(
     policy: &AddressPolicy,
     clock: &Arc<dyn anima_hub::clock::Clock>,
 ) -> Arc<cloud_servers::Outbound> {
     let caller = cloud_servers::Outbound::new(policy.clone(), clock.clone());
     Arc::new(caller)
+}
+
+/// What the hub ends after the stop signal, in [`DRAIN_LIMIT`].
+fn shutdown(db: PgPool, live: sessions::Live, clock: Arc<dyn anima_hub::clock::Clock>) -> Shutdown {
+    Shutdown {
+        db,
+        live,
+        clock,
+        drain_limit: DRAIN_LIMIT,
+    }
 }
 
 async fn serve(config: Arc<Config>) -> Result<(), StartError> {
@@ -211,6 +221,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let copies = CopyRequests::default();
     let dependencies = Dependencies {
         cloud_caller: outbound(&policy, &clock),
+        model_provider: outbound(&policy, &clock),
         computer_claims: link::ComputerClaims::default(),
         workstream_forge: Arc::new(anima_hub::work::workstreams::facts::Github),
         sources: source_reach(&files, &policy)?,
@@ -242,12 +253,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let app = anima_hub::all_routes_with_artifacts(dependencies, edge.clone(), artifacts);
     #[cfg(not(unix))]
     let app = anima_hub::all_routes(dependencies, edge.clone());
-    let shutdown = Shutdown {
-        db: pool,
-        live,
-        clock,
-        drain_limit: DRAIN_LIMIT,
-    };
+    let shutdown = shutdown(pool, live, clock);
     let entrance = entrance(listening, edge, sockets);
     serve_until(entrance, app, shutdown, stop_signal(copies)).await;
     background.iter().for_each(tokio::task::JoinHandle::abort);

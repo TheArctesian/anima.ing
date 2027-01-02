@@ -1,12 +1,16 @@
 //! The model providers of the person (MGW-016 to MGW-022), with a provider played by
 //! [`Provider`]. No test reaches a real one.
 
+mod relay;
+mod yard;
+
 use std::sync::{Arc, Mutex};
 
 use anima_hub::{
     fleet::{
         cloud_servers::providers::{Answer, Call, Caller, Unreachable},
         events::{Bus, process_log},
+        model_gateway::provider,
     },
     schema::Dependencies,
 };
@@ -59,6 +63,16 @@ impl Caller for Provider {
 
     fn now(&self) -> DateTime<Utc> {
         start()
+    }
+}
+
+/// A hub whose tests reach no provider of models.
+pub struct NoProvider;
+
+#[async_trait]
+impl provider::Provider for NoProvider {
+    async fn open(&self, _: Call) -> Result<provider::Opened, Unreachable> {
+        Err(Unreachable)
     }
 }
 
