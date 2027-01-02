@@ -113,3 +113,4 @@
 - Compared: `d2fd86514a8976311dfcd0ccc6a981c885f7b8c2` (2027-01-01, TH261), by source. Only the Code tools panel of the tab Settings has one more row of the same form, GitHub Copilot. The Overview of this mockup does not show that panel.
 
 - Compared: `358e3b0246d41df58e1b8d12ed1d7c17dbeb4d07` (2027-01-01, TH262), by source. Only the Code tools panel of the tab Settings has one more row of the same form, OpenCode. The Overview of this mockup does not show that panel.
+- Compared: `48d0611b204672ddce41a1d474d737fc9862e5d1` (2027-01-02, TH263), by source. The changed files are the rows of Code tools in the tab Settings, which this mockup does not draw. The Overview does not change.
