@@ -129,8 +129,8 @@ fn summary(row: &ThreadRow, user: &Path, settings: &UsageSettings) -> Option<Thr
         Program::ClaudeCode => "claude_code",
         Program::Codex => "codex",
         Program::Grok => GROK,
-        // The hub keeps no thread of Copilot yet: it stays on its computer.
-        Program::Copilot => return None,
+        // The hub keeps no thread of these two yet: it stays on its computer.
+        Program::Copilot | Program::Opencode => return None,
     };
     let state = match row.state {
         RunState::Starting => "starting",

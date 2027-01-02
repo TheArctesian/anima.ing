@@ -34,7 +34,14 @@ pub(in crate::fleet::bots) use self::{
     gate::{Verdict, may_ask, waits_for},
 };
 use super::{Error, model::Bot, store};
-use crate::{engine::sources::Scheduling, ids::RepositoryId, work::projects};
+use crate::{
+    engine::{
+        extensions::{self, CODE},
+        sources::Scheduling,
+    },
+    ids::RepositoryId,
+    work::projects,
+};
 
 /// How often the hub reads the events of the bots (OD-THR130, R-766).
 pub const EVENTS_EVERY: Duration = Duration::from_secs(60);
@@ -66,7 +73,7 @@ pub fn watch_events(watching: Watching, every: Duration) -> JoinHandle<()> {
         ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
         loop {
             ticks.tick().await;
-            match watching.round().await {
+            match watching.round_while_on().await {
                 Ok(round) if round.unrecorded > 0 => tracing::info!(
                     job = "bot_events",
                     unrecorded = round.unrecorded,
@@ -98,6 +105,18 @@ fn by_repository(bots: Vec<Bot>) -> Vec<(RepositoryId, Vec<Bot>)> {
 }
 
 impl Watching {
+    /// A round, or nothing while Code is off (EXT-022): the hub then asks GitHub nothing for a bot.
+    ///
+    /// # Errors
+    /// As [`Self::round`], and `Switch`.
+    pub async fn round_while_on(&self) -> Result<Round, Error> {
+        if extensions::is_on(&self.scheduling.pool, CODE).await? {
+            self.round().await
+        } else {
+            Ok(Round::default())
+        }
+    }
+
     /// Reads each repository of a bot that listens to an event once, and uses each new event
     /// for each of its bots. A repository that cannot be read now is left for the next round.
     ///

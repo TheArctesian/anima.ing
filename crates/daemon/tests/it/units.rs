@@ -71,7 +71,7 @@ fn met_019_the_system_unit_is_sandboxed_and_listens_on_nothing() {
     let families = value(&lines, "RestrictAddressFamilies").expect("restricted");
     for family in families.split_whitespace() {
         assert!(
-            ["AF_INET", "AF_INET6", "AF_UNIX"].contains(&family),
+            ["AF_INET", "AF_INET6", "AF_UNIX", "AF_NETLINK"].contains(&family),
             "{family}"
         );
     }
@@ -88,7 +88,7 @@ fn met_019_the_user_unit_keeps_the_basic_limits_and_the_network_families() {
     assert_eq!(value(&lines, "PrivateTmp"), Some("yes"));
     assert_eq!(
         value(&lines, "RestrictAddressFamilies"),
-        Some("AF_INET AF_INET6 AF_UNIX")
+        Some("AF_INET AF_INET6 AF_UNIX AF_NETLINK")
     );
     assert_eq!(value(&lines, "WantedBy"), Some("default.target"));
     assert_eq!(value(&lines, "ProtectSystem"), Some("strict"));

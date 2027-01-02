@@ -8,8 +8,10 @@ use serde_json::Value;
 
 use super::start::hook_files;
 
+mod late;
+mod links;
 mod stops;
-pub use stops::NOT_SIGNED_IN;
+use late::Late;
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct Saved {
@@ -24,6 +26,8 @@ pub struct Saved {
     pub steady: bool,
     #[serde(default)]
     pub text: String,
+    #[serde(default, skip_serializing_if = "Late::is_empty")]
+    pub late: Late,
 }
 
 #[derive(Debug)]
@@ -114,7 +118,7 @@ impl Acp {
         }
         let was_starting = self.saved.turn.is_none();
         let mut events = Vec::new();
-        for event in self.agent.read(line) {
+        for event in self.events(line, value.as_ref()) {
             match event {
                 DriveEvent::Reply {
                     id: ProgramRequestId::Text(id),
@@ -148,9 +152,21 @@ impl Acp {
         events
     }
 
+    /// The events of a line: a request names the real files behind its links, and a tool call is held
+    /// until its input came.
+    fn events(&mut self, line: &[u8], value: Option<&Value>) -> Vec<DriveEvent> {
+        let mut events = self.agent.read(line);
+        links::named(&mut events, value, &self.row.folder);
+        if !self.agent.late_input {
+            return events;
+        }
+        self.saved.late.shown(events)
+    }
+
     fn reply(&mut self, id: &str, ok: bool, result: &Value) -> Vec<DriveEvent> {
         if self.saved.turn.as_deref() == Some(id) {
             self.saved.turn = None;
+            self.saved.late.clear();
             let outcome = match (ok, result["stopReason"].as_str()) {
                 (true, Some("end_turn")) => TurnOutcome::Completed,
                 (true, Some("cancelled")) => TurnOutcome::Interrupted,
@@ -211,6 +227,12 @@ impl Acp {
     fn initialized(&mut self, result: &Value) -> Vec<DriveEvent> {
         if result["protocolVersion"] != 1 {
             return self.failure();
+        }
+        // The program that runs, which an update can have put in the place of the copy that the start
+        // asked. It has read no folder yet.
+        let version = result["agentInfo"]["version"].as_str();
+        if let Some(said) = self.agent.not_measured(self.row.mode, version) {
+            return self.fails(said);
         }
         let folder = self.row.folder.to_string_lossy();
         let Ok(line) = self.agent.new_session(&folder, self.row.mode) else {

@@ -18,7 +18,7 @@ use sqlx::{PgConnection, PgPool};
 use crate::api_errors::{ErrorCode, coded, internal};
 
 pub use model::{Entry, Key, Navigation, NavigationGroup, Sensitivity};
-pub use registry::{INTEGRATIONS, LIBRARY, PROJECTS, registry};
+pub use registry::{CODE, INTEGRATIONS, LIBRARY, PROJECTS, registry};
 pub use switching::Refusal;
 use switching::plan;
 
@@ -43,7 +43,7 @@ impl Error {
         match error {
             Error::Database(_) => internal(error),
             Error::Off(key) => coded(
-                format!("{} is off. Set it on in Settings.", key.name()),
+                format!("{} is off. Set it on in Extensions.", key.name()),
                 ErrorCode::Conflict,
             ),
             Error::Refused(Refusal::Needed { ref by, .. }) => {
@@ -96,6 +96,14 @@ async fn switch(
 pub async fn on_keys(db: &PgPool) -> Result<HashSet<Key>, Error> {
     let stored = store::switched_on(db).await?;
     Ok(on_set(registry(), stored.iter().map(String::as_str)))
+}
+
+/// Whether `key` is on, for a loop that does nothing while it is off (EXT-002).
+///
+/// # Errors
+/// As [`on_keys`].
+pub async fn is_on(db: &PgPool, key: Key) -> Result<bool, Error> {
+    Ok(on_keys(db).await?.contains(&key))
 }
 
 /// Ok when `key` is on.

@@ -6,7 +6,7 @@ use crate::{
 };
 use serde_json::Value;
 
-use super::{AcpAgent, HookFiles, ModeCall};
+use super::{AcpAgent, HookFiles, ModeCall, asks_for_sign_in, no_variables};
 
 /// The mode in which Copilot answers a prompt and does not go on by itself. Autopilot turns the
 /// questions off, so a thread keeps this one.
@@ -27,11 +27,15 @@ pub static COPILOT: AcpAgent = AcpAgent {
         ],
     }),
     takes: variable,
+    sets: no_variables,
+    asks_in: None,
     lead: Some("Message:"),
+    signed_out: asks_for_sign_in,
     signs_in: Some("login"),
     model_option: "model",
     effort_option: "reasoning_effort",
     models,
+    late_input: false,
     models_in_session: true,
     fixed: "Start a new GitHub Copilot thread to change permissions.",
     compacts: "GitHub Copilot compacts a thread by itself.",

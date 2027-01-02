@@ -8,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{Mode, Program};
-use crate::drive::acp::{AcpAgent, COPILOT, GROK};
+use crate::drive::acp::{AcpAgent, COPILOT, GROK, OPENCODE};
 
 /// The protocol of a program on its standard input and output.
 #[derive(Clone, Copy, Debug)]
@@ -94,9 +94,20 @@ const COPILOT_CONTROLS: &[(Control, Option<&str>)] = &[
     (Control::Models, Some("1.0.129")),
 ];
 
+const OPENCODE_CONTROLS: &[(Control, Option<&str>)] = &[
+    (Control::Approvals, Some("2.7.0")),
+    (Control::Models, Some("2.7.0")),
+];
+
 impl Program {
     /// Each program that the runner drives.
-    pub const ALL: [Self; 4] = [Self::ClaudeCode, Self::Codex, Self::Grok, Self::Copilot];
+    pub const ALL: [Self; 5] = [
+        Self::ClaudeCode,
+        Self::Codex,
+        Self::Grok,
+        Self::Copilot,
+        Self::Opencode,
+    ];
 
     #[must_use]
     pub const fn protocol(self) -> Protocol {
@@ -105,6 +116,7 @@ impl Program {
             Self::Codex => Protocol::AppServer,
             Self::Grok => Protocol::Acp(&GROK),
             Self::Copilot => Protocol::Acp(&COPILOT),
+            Self::Opencode => Protocol::Acp(&OPENCODE),
         }
     }
 
@@ -142,6 +154,7 @@ impl Program {
             Self::Codex => CODEX,
             Self::Grok => GROK_CONTROLS,
             Self::Copilot => COPILOT_CONTROLS,
+            Self::Opencode => OPENCODE_CONTROLS,
         };
         Capabilities {
             modes: [Mode::Ask, Mode::AcceptEdits, Mode::Plan, Mode::FullAccess]

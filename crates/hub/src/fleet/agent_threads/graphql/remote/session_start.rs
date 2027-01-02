@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 use super::{
     AgentThreadLaunchProgram, AgentThreadLaunchReceipt, Caller, Owner, Pair, Program, Start,
-    on_hub, refusal, refused, remote, shape, uuid, writer,
+    code_is_on, on_hub, refusal, refused, remote, shape, uuid, writer,
 };
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
@@ -45,6 +45,7 @@ impl SessionStartMutation {
         input: AgentSessionStartInput,
     ) -> Result<AgentThreadLaunchReceipt> {
         let (actor, account, caller) = writer(ctx)?;
+        code_is_on(ctx).await?;
         input.check_saved(caller)?;
         input.check_local()?;
         let input = if input.any_device {

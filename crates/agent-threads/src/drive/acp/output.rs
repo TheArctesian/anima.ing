@@ -51,12 +51,10 @@ impl AcpAgent {
         match kind {
             "agent_message_chunk" => vec![DriveEvent::TextDelta { text: text() }],
             "agent_thought_chunk" => vec![DriveEvent::ReasoningDelta { text: text() }],
-            "tool_call" => vec![DriveEvent::ToolCall {
-                id: held(update["toolCallId"].as_str().unwrap_or_default(), 1024),
-                name: self.tool(&update["title"]),
-                input: held(&update["rawInput"].to_string(), MAX_OUTPUT),
-                parent: None,
-            }],
+            "tool_call" => vec![self.tool_call(update)],
+            "tool_call_update" if self.late_input && update["status"] == "in_progress" => {
+                vec![self.tool_call(update)]
+            }
             "tool_call_update" => tool_update(update),
             "plan" => vec![DriveEvent::Plan {
                 explanation: None,
@@ -76,6 +74,15 @@ impl AcpAgent {
                     .collect(),
             }],
             _ => Vec::new(),
+        }
+    }
+
+    fn tool_call(&self, update: &Value) -> DriveEvent {
+        DriveEvent::ToolCall {
+            id: held(update["toolCallId"].as_str().unwrap_or_default(), 1024),
+            name: self.tool(&update["title"]),
+            input: held(&update["rawInput"].to_string(), MAX_OUTPUT),
+            parent: None,
         }
     }
 

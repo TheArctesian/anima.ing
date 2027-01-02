@@ -8,7 +8,7 @@ use super::{counter, row, writes};
 use crate::threads::runner::thread::{Step, Thread};
 
 const RECORDED: &str =
-    include_str!("../../../../../agent-threads/src/drive/tests/fixtures/copilot-setup.jsonl");
+    include_str!("../../../../../../agent-threads/src/drive/tests/fixtures/copilot-setup.jsonl");
 const SIGNED_OUT: usize = 0;
 const NEW: usize = 1;
 const OFF: usize = 2;

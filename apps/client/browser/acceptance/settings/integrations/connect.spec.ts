@@ -162,9 +162,20 @@ test('IT-9: GitHub takes one click to its page', async ({ page, context }) => {
   await expect(page.getByRole('dialog', { name: 'Connect GitHub' }).getByRole('button', { name: 'Continue in browser' })).toBeVisible();
   expect((await seen(page)).clicks).toBe(1);
   await picture(page, 'connect-github');
+  const dialog = page.getByRole('dialog', { name: 'Connect GitHub' });
+  const help = dialog.getByRole('button', { name: 'About creating a GitHub App' });
+  await page.keyboard.press('Tab');
+  await help.focus();
+  await expect(help).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible({ timeout: 1500 });
+  await expect(help).toBeFocused({ timeout: 1500 });
+  await expect(help).toHaveAttribute('aria-expanded', 'false');
   const reads = held.attemptReads;
   await page.waitForTimeout(500);
   expect(held.attemptReads - reads, 'an open connection is not read again and again').toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });
 
 test('IT-9: Make a bot opens the form of a new bot', async ({ page, context, hub }) => {
@@ -194,6 +205,20 @@ for (const size of WIDTHS) {
       await dialog.getByRole('searchbox').fill('dawa');
       await dialog.getByRole('button', { name: /^Dawarich/ }).click();
       await expect(dialog.getByLabel('Address')).toBeFocused();
+      const address = await dialog.getByLabel('Address').boundingBox();
+      const key = await dialog.getByLabel('API key', { exact: true }).boundingBox();
+      const name = await dialog.getByLabel('Name (optional)').boundingBox();
+      if (!address || !key || !name) throw new Error('Missing Dawarich fields');
+      expect(Math.abs(address.x - key.x)).toBeLessThan(1);
+      expect(Math.abs(address.x + address.width - name.x - name.width)).toBeLessThan(1);
+      if (size.width === 1440) {
+        expect(Math.abs(key.y - name.y)).toBeLessThan(1);
+        expect(key.x + key.width).toBeLessThan(name.x);
+      } else {
+        expect(name.y).toBeGreaterThan(key.y + key.height);
+        expect(key.width).toBeCloseTo(address.width);
+      }
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
       await picture(page, `connect-dawarich-${String(size.width)}`);
       await dialog.getByRole('button', { name: 'All integrations' }).click();
       await expect(page.getByRole('dialog', { name: 'Add an integration' })).toBeVisible();

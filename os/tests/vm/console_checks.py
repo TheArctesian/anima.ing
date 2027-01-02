@@ -110,9 +110,9 @@ def installed_orientation(machine):
 
 
 def installed_terminal_prompts(machine):
-    machine.command("plain=$(starship prompt --status 0); "
-                    "printf '%s' \"$plain\" | grep -F 'exit 0'; "
-                    "! printf '%s' \"$plain\" | LC_ALL=C grep '[^[:print:][:space:]]'")
-    machine.command("if (exit 37); then exit 1; else "
-                    "STARSHIP_CONFIG=/etc/anima/starship-powerline.toml starship prompt --status \"$?\"; "
-                    "fi | grep -F 'exit 37'")
+    """Each profile names the exit code only after a failure; the text console gets ASCII."""
+    for profile in ('"$STARSHIP_CONFIG"', '/etc/anima/starship-colour.toml', '/etc/anima/starship-powerline.toml'):
+        machine.command(f"export STARSHIP_CONFIG={profile}; "
+                        "if starship prompt --status 0 | grep -F exit; then exit 1; fi; "
+                        "starship prompt --status 37 | grep -F 'exit 37'")
+    machine.command("! starship prompt --status 37 | tr -d '\\033' | LC_ALL=C grep '[^[:print:][:space:]]'")

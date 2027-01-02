@@ -66,6 +66,7 @@ pub(super) fn to_graphql(error: Error) -> GraphQlError {
             "The hub holds no copy of the sign-in of this program.",
             ErrorCode::NotFound,
         ),
+        Error::Switch(switch) => switch.into_graphql(),
         Error::Unreadable
         | Error::Devices(_)
         | Error::Audit(_)

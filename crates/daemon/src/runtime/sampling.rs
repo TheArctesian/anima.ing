@@ -191,7 +191,8 @@ impl Network {
             return None;
         }
         self.next = now + NETWORK_EVERY;
-        self.watch.changed(readers::network(platform).await)
+        let read = readers::network(platform).await;
+        self.watch.changed(read, now.into_std())
     }
 }
 

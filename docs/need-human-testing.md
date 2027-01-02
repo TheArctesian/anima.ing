@@ -53,7 +53,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-486 | The device row, `anima link devices` and `/metrics` show the bytes of a device, and a relayed device shows the name of its relay region (LNK-019, TRL-002) | A test hub with its link, one device joined, and a network that blocks UDP for the relayed step | Open |
 | HT-484 | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) | The rights to start a workflow in GitHub Actions, and a branch that holds TRL-T6 | Open |
 | HT-487 | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) | Two computers on one LAN with the daemon and `anima-link` of this branch, a hub with the link, one computer that can sleep with Wake-on-LAN on | Open |
-| HT-496 | The MAC address of a device filled from the interfaces that its daemon reports, on a real Mac and on a real Linux computer (RA-075) | A Mac and a Linux computer, each with a wired connection and the daemon of this branch, a hub of this branch | Open |
+| HT-496 | The MAC address of a device filled from the interfaces that its daemon reports, on a real Mac and on a real Linux computer (RA-075) | A Mac and a Linux computer, each with a wired connection and the daemon of this branch, a hub of this branch | Failed |
 | HT-495 | The wake relay sends one packet to the broadcast address of each of its networks (RA-075) | A Linux wake relay with two local networks (for example Ethernet and Wi-Fi), a device that sleeps on the second network | Open |
 | HT-469 | The bootstrap of a real legacy daemon into the second unit of ROL-015, with its real check at the hub (U28, R-897) | A disposable Linux machine with a legacy daemon enrolled to a test hub, and a signed release that holds U6-daemon | Open |
 | HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
@@ -202,7 +202,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-424 | Find models on one machine, read the scan result and use one GGUF in its source folder (H98) | Anima Nightly with H98, a disposable test Hub, an enrolled machine with two disposable model files in an allowed folder | Open |
 | HT-425 | Validate one loaded copy with the fixed runtime request and read its combination (H99) | Anima Nightly with H99, a disposable test Hub, a ready copy on an enrolled runtime, and one unloaded copy | Open |
 | HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
-| HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
 | HT-120 | The model work of the daemon installs `llama-server`, starts it on loopback, supervises it and stops it on the Mac and on `pop-os` | A test hub that gives model items, and a daemon of this build in a test folder on both computers | Open |
 | HT-008 | A macOS release build with the pinned Rust version | A Mac builder | Open |
 | HT-010 | Merge a pull request, and a set of pull requests, on GitHub | A GitHub repository that is safe to change, GitHub on the hosted hub, and a sign-in of the command line (OD-25) | Open |
@@ -214,7 +213,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-016 | A release build on the Linux builder puts the bundle in its own clone | The Linux builder | Open |
 | HT-018 | Each machine with the old program `anima-agent` gets `anima-daemon` and enrols again | Each machine that has the old program, and a daemon on the hosted hub (HM-D16) | Open |
 | HT-021 | The delay of the session picture in the Linux application (GH-54) | The Linux computer, the Mac, and a hub that has VNC sessions (a local hub) | Open |
-| HT-023 | The hash chain of the audit log on the real hub | The hosted hub, and a key for the command line or an MCP client | Open |
 | HT-025 | A phone joins a hub with an invite, through the link in the app; the Paste invite and Joining screens | An iPhone and an Android phone with a build of `mobile/m1-shell`, the simulator and the emulator, a hub with an invite | Open |
 | HT-026 | The use of AI agent programs from real session files, on a Mac and on a Linux system unit | A hub and a daemon of this build, a Mac with Claude Code or Codex sessions, a Linux computer | Open |
 | HT-027 | The computer that signs in is a device of the hosted hub with no question | This computer, the Anima.ing account of HT-022 and its hosted hub | Open |
@@ -367,7 +365,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-224 | Published self-hosted hub image | See the entry | Open |
 | HT-257 | An iPad enrolls as iPadOS (M3-9) | See the entry | Open |
 | HT-225 | Nightly updater isolation and stable promotion rehearsal | See the entry | Open |
-| HT-227 | Read-only file systems are not disks | See the entry | Open |
+| HT-227 | Read-only file systems are not disks | See the entry | Failed |
 | HT-284 | Split a dev train before the remaining jobs finish | See the entry | Open |
 | HT-309 | Search Hugging Face from Hosting > Models | See the entry | Open |
 | HT-311 | Running now at the foot of the bar | See the entry | Open |
@@ -418,9 +416,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-551 | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) | A hub and daemons of this work, HT-549 done, and two computers | Open |
 | HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) | A hub and daemons of this work, a bot whose runs start (HT-356), and for step 5 a Mac and a Linux computer | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
-| HT-562 | Two real accounts of one coding agent on the page Integrations (IT-10) | A hub of this work with a runner, and two accounts of Claude Code or of Codex | Open |
-| HT-558 | A real refusal and a real test of an account of the hub (TH256) | A hub with a runner, an account of Claude Code or Codex that you can end at the vendor, and one notification channel | Open |
 | HT-563 | GitHub Copilot with your own sign-in (TH261) | A Mac with an Apple processor, and a GitHub account with Copilot | Open |
+| HT-566 | OpenCode with your own provider (TH262) | A Mac with an Apple processor, and an account or a key of a provider that OpenCode can use | Open |
+| HT-558 | A real refusal and a real test of an account of the hub (TH256) | A hub with a runner, an account of Claude Code or Codex that you can end at the vendor, and one notification channel | Open |
+| HT-562 | Two real accounts of one coding agent on the page Integrations (IT-10) | A hub of this work with a runner, and two accounts of Claude Code or of Codex | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -1197,6 +1196,10 @@ confirmation of the operator (VPS-005). A local hub is sufficient for this check
 
 Result: Open.
 
+Observation (agent, told by the operator to run the checks, 2027-01-01), on the Nightly 0.0.39 (`6d0c13df2f`) and its hub: steps 3, 5 and 6 gave the expected result, and step 4 on
+`pop-os`. Step 8: a summary of the log of this Mac showed no tool version. Step 4 did not agree on this Mac: the list
+says cargo and rustc 1.99.0, and the shell gives 1.100.1 (Homebrew). Step 7 was not done.
+
 ### HT-003: the tool inventory in an MCP client
 
 Needs HT-002.
@@ -1207,6 +1210,9 @@ Needs HT-002.
 3. Call it with `tool` set to `cargo`. Expected: the same devices as step 5 of HT-002.
 
 Result: Open.
+
+Observation (agent, told by the operator to run the checks, 2027-01-01), on the Nightly 0.0.39 (`6d0c13df2f`) and its hub: steps 2 and 3 gave the same devices and tools as the command
+line. The client used the login token of the operator, not a read API key, so step 1 is open.
 
 ### HT-161: a stopped node drains its model servers
 
@@ -1398,40 +1404,6 @@ steps with a test program that calls `Node::cycle` against a scripted hub, in a 
 - Steps 2 to 7, on 2026-11-21: as expected. Step 3 used a runtime placed by hand, because step 1 failed on that day
   (R-387 was not yet built). This release accepts `--verbosity 0`, `--no-slots` and the router mode with no model.
   Step 5: the folder `model-state/servers/<server>/` (`output.log`, `tmp/`) stays after each stop.
-
-Result: Open.
-
-### HT-121: the hardware values agree with what each system shows
-
-Built: `crates/daemon-core/src/hardware/`, `crates/daemon/src/readers/hardware/`, the hub migration `0721_metrics_hardware.sql` (numbered 0720 before the merge with `dev`, where 0720 holds the batteries), the field
-`hardware` of `capabilities`, `anima capability list` and `anima_capability_list` (task L1-1 of
-the compute plan; CAP-001 to CAP-005, CAP-032; R-165). The tests use scripted output in place of
-the real commands and files, and a scripted hub. This check gives the values that OD-C1 needs.
-
-The hub and the daemons must be of this build. A change to the hub on the VPS needs the
-confirmation of the operator (VPS-005). A local hub is sufficient for this check
-([setup/local-hub.md](procedures/setup/local-hub.md)).
-
-1. Start the `anima-daemon` of this build on the Mac of the operator and on the Linux PC
-   `pop-os`. Wait 1 minute. Run `anima capability list --json`.
-2. On the Mac, run `sysctl hw.memsize iogpu.wired_limit_mb`, `pmset -g batt`, `pmset -g therm`,
-   `df -k ~` and `system_profiler SPDisplaysDataType`. Expected: `systemMemoryBytes` and
-   `unifiedMemoryBytes` are `hw.memsize`; `usableMemoryBytes` is `iogpu.wired_limit_mb` × 1048576
-   with `WIRED_LIMIT` when that value is not 0, else three quarters of `hw.memsize` (above 36 GiB)
-   or two thirds with `DEFAULT_SHARE`; `freeDiskBytes` is the available space of `df` rounded
-   down to whole GiB; `metal` and `cpu` are usable and the other backends are `NOT_SUPPORTED`;
-   `powerSource` agrees with the first line of `pmset -g batt`.
-3. If a tool that runs Metal is at hand (for example `llama-server` or an MLX script that prints
-   `mx.metal.device_info()`), compare its `recommendedMaxWorkingSetSize` with
-   `usableMemoryBytes`. Write the two values in the result: they decide whether the default share
-   is correct for this Mac.
-4. On `pop-os`, run `free -b`, `nvidia-smi --query-gpu=name,memory.total --format=csv`,
-   `ls /dev/kfd /usr/share/vulkan/icd.d /etc/vulkan/icd.d` and `df -B1 ~`. Expected:
-   `systemMemoryBytes` is the total of `free -b`; `dedicatedMemoryBytes` is the sum of the
-   memory totals of `nvidia-smi`; `cuda` is usable when `nvidia-smi` runs; `vulkan` is usable
-   when an ICD file is listed; `rocm` is `NO_DEVICE` when the PC has no AMD GPU.
-5. On the Mac, leave the keyboard and the pointer for 6 minutes, wait for the next probe
-   (15 minutes) and run the command again. Expected: `operatorActive` is false.
 
 Result: Open.
 
@@ -2055,35 +2027,6 @@ link program of HM-T12. The steps are for the time when both exist.
 4. Move the mouse and type in a text field in the session for one minute. Expected: the screen
    follows; write how slow it feels.
 5. End the session, then turn port 5900 off again. Press VNC. Expected: the session does not open.
-
-Result: Open.
-
-### HT-023: the hash chain of the audit log on the real hub (GH-2 L0, LOG-021 to LOG-028)
-
-Built: migration `0506_events_audit_chain.sql` and the hash chain of the audit log
-([design-spec.md](spec/design-spec.md) Section 3.8.2). At its first start the hub links each audit entry
-that exists. `anima audit verify` and the MCP tool `anima_audit_verify` check the chain.
-
-The tests use a throwaway database with a few entries. No test ran the migration and the first link
-on the real hub, with its year of entries, and no test ran the daily check there.
-
-On the hosted hub (R-169): step 1 links the entries that a hub had before the migration. The hosted
-hub is new (R-140), so step 1 is for the self-host path only: do not do it, and write "not done
-(R-169)" for it in the result. The first link of the year of entries of the hub on the VPS is thus not
-checked by a person. Do steps 2 to 4 on the hosted hub. For `anima audit verify`, use a key for the
-command line; if the hub refuses the key, use the MCP tool `anima_audit_verify` and write the refusal
-down. If an API key can read the audit log is not verified.
-
-1. Self-host path only. Update the hub, start it, and look at its process log.
-   Expected: the hub starts. When the audit log had entries, one line says "audit entries linked in
-   the hash chain", with the count.
-2. Run `anima audit verify`.
-   Expected: "Chain whole". "Links" is the number of audit entries. "Head" shows a number and 64
-   hexadecimal characters. Write the head down outside the hub.
-3. Change something in the client, for example a tag of a device, and run `anima audit verify` again.
-   Expected: "Chain whole", with one more link than in step 2.
-4. The next day, open the Logs panel and filter for Error.
-   Expected: no event that says "The audit log chain is broken".
 
 Result: Open.
 
@@ -4920,7 +4863,7 @@ These checks were open before this document. The document in the column "Steps",
 | Phase 2 (O-1 to O-9) | 9 | 1 | 3 | The Phase 2 live criteria, and the Phase 3 acceptance run (work plan Section 4, tier 0) |
 | Phase 3 (P-1 to P-17) | 17 | 0 | 8 | The Phase 3 acceptance run, WP-53 (tier 0). On a hosted hub the run is the nine checks that stay (R-745) |
 | One-click (S1 to S8) | 26 | 0 | 0 | The task of each row |
-| Command line and MCP | 6 | 0 | 0 | The register row of [cli-mcp-plan.md](plans/cli-mcp-plan.md) |
+| Command line and MCP | 6 | 1 | 0 | The register row of [cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | A real release | 1 | 0 | 0 | OD-16 to OD-18 of the design specification |
 
 ### Phase 2
@@ -4995,7 +4938,7 @@ Steps and comments: [GH-60](work-items/device-manager/GH-60.md). A suite on loop
 | CLI-2 | The MCP section in Settings in the real desktop application | The desktop application | Open |
 | CLI-3 | Linux: the crate compiles; the Secret Service token store and its file fallback | A Linux desktop | Open |
 | CLI-4 | macOS: the Keychain item and its access control | This Mac | Open |
-| CLI-5 | TLS against a hub with a bad certificate | A hub with a bad certificate | Open |
+| CLI-5 | TLS against a hub with a bad certificate | A hub with a bad certificate | Passed (agent, told by the operator to run the checks, 2027-01-01): the command line of the Nightly 0.0.39 refused an expired, a self-signed and a wrong-name certificate of badssl.com, each with exit status 7 |
 | CLI-6 | The list of GH-60 against the production hub: sign-in, `anima ssh`, `anima files`, a confirmation prompt | The production hub | Open. Steps for the hosted hub: below (R-169). The read commands for GitHub were checked on 2026-11-16, against the hub on the VPS |
 
 ### The changed checks on the hosted hub
@@ -5957,6 +5900,78 @@ of Xcode: each needs root or a real account.
    rule; the user `_animabuild` stays.
 
 ## Passed
+
+### HT-023: the hash chain of the audit log on the real hub (GH-2 L0, LOG-021 to LOG-028)
+
+Built: migration `0506_events_audit_chain.sql` and the hash chain of the audit log
+([design-spec.md](spec/design-spec.md) Section 3.8.2). At its first start the hub links each audit entry
+that exists. `anima audit verify` and the MCP tool `anima_audit_verify` check the chain.
+
+The tests use a throwaway database with a few entries. No test ran the migration and the first link
+on the real hub, with its year of entries, and no test ran the daily check there.
+
+On the hosted hub (R-169): step 1 links the entries that a hub had before the migration. The hosted
+hub is new (R-140), so step 1 is for the self-host path only: do not do it, and write "not done
+(R-169)" for it in the result. The first link of the year of entries of the hub on the VPS is thus not
+checked by a person. Do steps 2 to 4 on the hosted hub. For `anima audit verify`, use a key for the
+command line; if the hub refuses the key, use the MCP tool `anima_audit_verify` and write the refusal
+down. If an API key can read the audit log is not verified.
+
+1. Self-host path only. Update the hub, start it, and look at its process log.
+   Expected: the hub starts. When the audit log had entries, one line says "audit entries linked in
+   the hash chain", with the count.
+2. Run `anima audit verify`.
+   Expected: "Chain whole". "Links" is the number of audit entries. "Head" shows a number and 64
+   hexadecimal characters. Write the head down outside the hub.
+3. Change something in the client, for example a tag of a device, and run `anima audit verify` again.
+   Expected: "Chain whole", with one more link than in step 2.
+4. The next day, open the Logs panel and filter for Error.
+   Expected: no event that says "The audit log chain is broken".
+
+Before: Open.
+
+Result: Passed (agent, told by the operator to run the checks, 2027-01-01), on the Nightly 0.0.39 (`6d0c13df2f`) and its hub, with the command line and the MCP tool. Step 1: not done (R-169).
+Steps 2 and 3: "Chain whole" with 36,569 links, and whole again with 36,575 links after more entries. Step 4: the
+search of the events for "audit log chain" gave no event; the command line was used, not the Logs panel.
+
+### HT-121: the hardware values agree with what each system shows
+
+Built: `crates/daemon-core/src/hardware/`, `crates/daemon/src/readers/hardware/`, the hub migration `0721_metrics_hardware.sql` (numbered 0720 before the merge with `dev`, where 0720 holds the batteries), the field
+`hardware` of `capabilities`, `anima capability list` and `anima_capability_list` (task L1-1 of
+the compute plan; CAP-001 to CAP-005, CAP-032; R-165). The tests use scripted output in place of
+the real commands and files, and a scripted hub. This check gives the values that OD-C1 needs.
+
+The hub and the daemons must be of this build. A change to the hub on the VPS needs the
+confirmation of the operator (VPS-005). A local hub is sufficient for this check
+([setup/local-hub.md](procedures/setup/local-hub.md)).
+
+1. Start the `anima-daemon` of this build on the Mac of the operator and on the Linux PC
+   `pop-os`. Wait 1 minute. Run `anima capability list --json`.
+2. On the Mac, run `sysctl hw.memsize iogpu.wired_limit_mb`, `pmset -g batt`, `pmset -g therm`,
+   `df -k ~` and `system_profiler SPDisplaysDataType`. Expected: `systemMemoryBytes` and
+   `unifiedMemoryBytes` are `hw.memsize`; `usableMemoryBytes` is `iogpu.wired_limit_mb` × 1048576
+   with `WIRED_LIMIT` when that value is not 0, else three quarters of `hw.memsize` (above 36 GiB)
+   or two thirds with `DEFAULT_SHARE`; `freeDiskBytes` is the available space of `df` rounded
+   down to whole GiB; `metal` and `cpu` are usable and the other backends are `NOT_SUPPORTED`;
+   `powerSource` agrees with the first line of `pmset -g batt`.
+3. If a tool that runs Metal is at hand (for example `llama-server` or an MLX script that prints
+   `mx.metal.device_info()`), compare its `recommendedMaxWorkingSetSize` with
+   `usableMemoryBytes`. Write the two values in the result: they decide whether the default share
+   is correct for this Mac.
+4. On `pop-os`, run `free -b`, `nvidia-smi --query-gpu=name,memory.total --format=csv`,
+   `ls /dev/kfd /usr/share/vulkan/icd.d /etc/vulkan/icd.d` and `df -B1 ~`. Expected:
+   `systemMemoryBytes` is the total of `free -b`; `dedicatedMemoryBytes` is the sum of the
+   memory totals of `nvidia-smi`; `cuda` is usable when `nvidia-smi` runs; `vulkan` is usable
+   when an ICD file is listed; `rocm` is `NO_DEVICE` when the PC has no AMD GPU.
+5. On the Mac, leave the keyboard and the pointer for 6 minutes, wait for the next probe
+   (15 minutes) and run the command again. Expected: `operatorActive` is false.
+
+Before: Open.
+
+Result: Passed (agent, told by the operator to run the checks, 2027-01-01), on the Nightly 0.0.39 (`6d0c13df2f`) and its hub, with this Mac (M2 Max, 32 GiB) and `pop-os`
+(daemon 0.8.43). Each value of steps 2, 4 and 5 agreed: the usable memory was two thirds of 32 GiB, the GPU memory was
+24,564 MiB, `cuda` and `vulkan` were usable, `rocm` was `NO_DEVICE`, and `operatorActive` was false on the idle Mac.
+Step 3 was not done: no tool that runs Metal was at hand.
 
 ### HT-022: the first real sign-in with the Anima.ing account (HM-T1 to HM-T7)
 
@@ -9316,7 +9331,7 @@ see.
    decides whether such a mark gets a different source or stays as it is.
 ## HT-227 — Read-only file systems are not disks
 
-Status: Open. Requirement: MET-027 (the read-only rule).
+Status: Failed. Requirement: MET-027 (the read-only rule).
 
 The daemon and the SSH collector now read `/proc/mounts` (Linux) or `mount` (macOS) and leave out
 each read-only file system: a disk series, the Disk value of the fleet list and the mounts of a
@@ -9327,6 +9342,13 @@ drive. The tests use captured outputs; they did not run on a real Fedora Atomic 
 2. On a Mac with the daemon, mount a disk image (open `Anima.dmg`). Storage shows no row for the
    image under `/Volumes`, and the fleet Disk value is the value of `/System/Volumes/Data`.
 3. On a Linux device collected over SSH (no daemon), the disks are the same as before the update.
+
+Result of step 1: Failed (agent, told by the operator to run the checks, 2027-01-01), on `bazzite` and `pop-os` (daemon 0.8.43). The two devices
+report no disk at all. Cause: the user unit has `ProtectSystem=strict` and `ProtectHome=read-only`, so the mount table that
+the daemon reads shows `/`, `/var` and the other real disks as `ro`, and the read-only rule leaves them out. Outside the
+unit the same disks are `rw`. Corrected on the branch
+`fix/linux-sandbox-readings`; do this step again with a daemon that holds it. Step 2: Passed with the Nightly 0.0.39 (`6d0c13df2f`) and its hub; a mounted
+disk image gave no row. But the sealed mount `/System/Developer` shows at times as a disk. Step 3: not done.
 
 ## HT-235 — A check and a web interface entry for an installed application
 
@@ -13620,6 +13642,11 @@ with `cargo build --release --locked --bin anima-hub`. Find a version whose daem
    line as in step 1, and the SHA-256 of the kept file is again the `sha256` of the record (step 2).
 7. Remove `/tmp/anima-releases`.
 
+Observation (agent, told by the operator to run the checks, 2027-01-01), with the `anima-hub` of the Nightly 0.0.39: steps 1 to 4 and 6 gave the
+expected result with 0.8.37, 0.8.39 and 0.8.43 for Linux, 0.8.39 for the Mac, and 404 for 0.8.36. Step 5 did not: the folder
+kept three versions. The text of `crates/hub/src/main/update.rs` says that this command removes no release, so step 5
+looks out of date. The entry stays Open until the operator decides step 5.
+
 
 ## HT-470 — The updates of machines in the client on a real hub (U7)
 
@@ -14120,7 +14147,7 @@ its firmware and its operating system. Give the site of B no wake relay.
 
 ## HT-496 — The MAC address filled from the daemon on a real Mac and on real Linux (RA-075)
 
-Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031,
+Status: Failed. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031,
 K8 `networkInterfaces` (R-911).
 
 What is built: each minute the daemon reads its network interfaces (Linux: `/sys/class/net`, `/proc/net/route` and
@@ -14144,6 +14171,16 @@ output.
 4. Type a different MAC address in the settings of a device of step 1. Wait two minutes. Expected: the typed address
    stays, and the client says "Typed in these settings."
 5. Read the logs of the daemon and of the hub (`journalctl`, the hub's log). Expected: no MAC address is in a log line.
+
+Result of step 1: Failed (agent, told by the operator to run the checks, 2027-01-01), on `pop-os` (daemon 0.8.43, Ethernet with the default
+route): the MAC address stays empty. Probable cause, from the code and the times: the daemon sends its interfaces once, at its
+start and at a change. This daemon started on 2026-12-25; the first MAC address in the events of the hub is of 2026-12-29, so
+a hub that did not know the member ignored the only report. It is not proven. A second defect, measured: the user unit does
+not allow `AF_NETLINK`, so `ip -4 -o addr show` ends with "Cannot open netlink socket" and the report has no IPv4 address,
+which the choice of a wake relay needs (TRL-004). It does not stop the MAC address. Both are corrected on the branch
+`fix/linux-sandbox-readings`. Step 2: the Mac mini has an
+address marked "(reported)", not compared on that Mac. Step 3: Passed on a Mac with Wi-Fi only. Step 5: no MAC
+address is in the logs of the daemons of this Mac and of `pop-os`; the log of the hub was not read. Step 4: not done.
 
 ## HT-495 — The wake relay sends to the broadcast address of each of its networks (RA-075)
 
@@ -15717,6 +15754,31 @@ a plan, the effort of a model, a limit that is used up, and the look of the scre
 
 Result: Open.
 
+## HT-566 — OpenCode with your own provider (TH262)
+
+Status: Open. Related: TH262 of [agent-threads.md](proposals/agent-threads.md), and the
+[record](research/agent-threads/th262-opencode.md).
+
+Built on the branch `int-agents-opencode`: OpenCode is an agent of Code, with Ask and Full access, and the app can install it on a Mac with
+an Apple processor. The tests used the real program 2.7.0 with a made model and no sign-in. They did not prove: the sign-in, the models of
+a provider, the effort of a model, a limit that is used up, and the look of the screens. The prompts below use a little of your provider.
+
+1. In the settings of this Mac in the app, open "Code tools" and press Review. Expected: a row "OpenCode" with version 2.7.0. If you have
+   no copy, press "Install and repair". Expected: "Installed" within a few minutes (115 MB).
+2. Start a new thread with OpenCode in a folder of your own. Expected, with no sign-in: the thread ends and says which command to run.
+3. Run that command in a terminal and choose your provider. Start the thread again in Ask with "Make a file named hello.txt".
+   Expected: a question before the file is made. Deny it. Expected: no file, and the turn ends.
+4. Send the same prompt again and allow it. Expected: the file is there, and the thread shows the tool one time.
+5. Open the list of models of a new thread. Expected: the models of your provider, and no free model of OpenCode. Choose one and start.
+   Expected: the thread names it.
+6. In a repository with an `AGENTS.md` that says "End each answer with the word DONE", start in Ask and ask a question. Expected: the
+   answer ends with DONE.
+7. In a folder that has a link to a file outside it, ask in Ask for a change of that link. Expected: the first line of the question names
+   the real file. Deny it.
+8. If you have a different version of OpenCode, start it in Ask. Expected: a refusal that names your version and Full access.
+
+Result: Open.
+
 ## HT-557 — A real Cloudflare account shows its domains and takes one approved record (H354, H357)
 
 Status: Open. Related: tasks H354 and H357 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-076, R-1006).
@@ -15855,3 +15917,42 @@ Use a hub of this work with a runner, and two accounts at one vendor. A test use
 4. In the menu of the second account, choose Rename, then "Make default". Expect the new name, and "Default" on that row. Reload the page. Expect the same.
 5. In the menu of the first account, choose Remove. Expect that the question says how many bots use it. Confirm. Expect one row with no name.
 6. On a phone, open the same page. Expect each button of the row in reach, and no text cut at the side.
+7. An API key (built on the branch `integrations/account-keys`; it costs a little money). Make a key at the vendor with a small spending limit. Select
+   "Add account", then "Use an API key", and paste the key. Expect that it saves by itself, and a row with "API key" and "Not used yet". Select Test.
+   Expect "Working". If the paste does not save by itself, write the first 10 characters of the key here, never the rest, and select "Save the key".
+8. Delete that key at the vendor, wait one minute, and select Test. Expect that the vendor refused it, and the main button "Change the key".
+
+## HT-564 — Code as an extension on a hub in use and on a new hub (CX-1)
+
+Status: Open. Task CX-1 of [extensions-plan.md](plans/extensions-plan.md), EXT-021 to EXT-023, R-1014.
+
+Built on the branch `extensions/code-switch`. The tests used a throwaway database and a hub with sample answers. They did not prove: the update of a
+real hub, the packaged desktop application, and a real session that runs while Code is set off.
+
+1. Update a hub that you use. Open the desktop application. Expect Code in the navigation bar, with your sessions.
+2. Start a session in Code and let it work. Open Extensions and set Code off. Expect that the item Code goes, also on a phone, where four items stay.
+3. Wait until the session had time to end its turn. Set Code on again. Expect that the session continued.
+4. Set Code off. Quit and open the application. Expect no item Code, also not for a moment at the start.
+5. Set Code off and run `anima agents start` for a device. Expect "Code is off. Set it on in Extensions."
+6. Make a new hub. Expect no item Code, and Code with its switch off on the page Extensions. Set it on. Expect the item.
+
+
+## HT-565-upstreams — Connect a real model provider with `anima gateway` (MG-T1)
+
+Status: Open. Tasks MG-T1 and MG-T4 of [extensions-plan.md](plans/extensions-plan.md) (MGW-016, MGW-018 to MGW-020, MGW-022).
+
+Built on the branch `compute/model-gateway`: the hub keeps the key of a model provider and lists its models
+(`crates/hub/src/fleet/model_gateway/`, `crates/anima-cli/src/model_gateway/`). The tests used a provider with sample answers. They did not prove that a
+real provider takes the key, nor the addresses of Amazon Bedrock. No prompt is sent yet: that is task MG-T2.
+
+Use a hub of this work and a key that you can delete after the test.
+
+1. Run `anima gateway connect test --url` with the base address of a provider, for example `https://api.deepinfra.com/v1/openai`. Expect a question
+   that names your hub. Answer y, and paste the key. Expect "Connected", and the key not on the screen.
+2. Run `anima gateway models test`. Expect names that you know from the page of the provider.
+3. Run `anima gateway offer test` with one of these names, then `anima gateway list`. Expect 1 model.
+4. Run `anima gateway connect wrong --anthropic` with a wrong key. Expect "The provider refused the key." and no new row in the list.
+5. If you have an account at Amazon Bedrock, connect it with `--bedrock` and its region. Expect its models in `anima gateway models`.
+6. Run `anima gateway disconnect test`. Expect an empty list. Delete the key at the provider.
+
+Result: Open.

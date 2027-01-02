@@ -13,6 +13,7 @@ use super::{
 };
 use crate::{
     api_errors::{begin, commit, internal, schema_dependency},
+    engine::extensions::{self, CODE},
     fleet::{access::Authenticated, bots::runs::run_by_hand, bots::schedule::Nodes, events::Trail},
 };
 
@@ -37,6 +38,9 @@ impl Mutation {
         let nodes = schema_dependency::<Arc<dyn Nodes>>(ctx)?;
         let trail = Trail::from_context(ctx)?;
         let mut tx = begin(ctx).await?;
+        extensions::require_on(&mut *tx, CODE)
+            .await
+            .map_err(extensions::Error::into_graphql)?;
         let made = run_by_hand(&mut tx, (bot, request), nodes.as_ref(), trail.now)
             .await
             .map_err(to_graphql)?;

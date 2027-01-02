@@ -2,6 +2,7 @@ import type { IconName } from '$lib/icons/icons';
 
 const MARKS: Readonly<Record<string, IconName>> = {
   projects: 'carbon:folder',
+  code: 'carbon:terminal',
   integrations: 'carbon:link',
   map: 'carbon:location',
   writing: 'carbon:document',

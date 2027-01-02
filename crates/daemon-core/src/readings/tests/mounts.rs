@@ -21,6 +21,15 @@ fn met_002_linux_mount_points_are_unescaped_and_the_last_mount_over_a_point_wins
 }
 
 #[test]
+fn met_002_in_the_sandbox_of_the_unit_only_a_read_only_file_system_is_left_out() {
+    let read_only = ReadOnly::linux_file_systems(MOUNTINFO_SANDBOX);
+    for disk in ["/", "/boot/efi", "/var/tmp"] {
+        assert!(!read_only.is_read_only(disk), "{disk}");
+    }
+    assert!(read_only.is_read_only("/mnt/Install CD"));
+}
+
+#[test]
 fn met_027_a_drive_lists_only_its_writable_mounts() {
     let drive = Drive {
         name: "nvme0n1".to_owned(),

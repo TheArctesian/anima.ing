@@ -124,6 +124,8 @@ entity_id! {
     DnsAccountId,
     /// One exact change of a DNS record (HOST-076).
     DnsChangeId,
+    /// A provider of cloud models with the key of the operator (MGW-018).
+    UpstreamId,
     /// A workstream: one purpose that stays over many threads (WKS-001).
     WorkstreamId,
     /// A piece of work of a workstream (WKS-005).

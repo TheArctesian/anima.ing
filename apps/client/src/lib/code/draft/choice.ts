@@ -20,7 +20,7 @@ export interface DraftChoice {
 /** T3 Code's default: full access (agent-threads.md Section 6.2, decision of the operator). */
 export const FIRST_CHOICE: DraftChoice = { program: 'claude_code', model: null, effort: null, mode: 'full_access' };
 
-const PROGRAMS: readonly Program[] = ['claude_code', 'codex', 'grok', 'copilot'];
+const PROGRAMS: readonly Program[] = ['claude_code', 'codex', 'grok', 'copilot', 'opencode'];
 const MODE_IDS: Readonly<Record<Mode, string>> = { ask: 'approval-required', accept_edits: 'auto-accept-edits', full_access: 'full-access', plan: 'plan' };
 const EFFORTS = Object.keys(EFFORT_WORDS) as Effort[];
 const DEFAULT = 'default';
@@ -35,10 +35,11 @@ const PROGRAM_EFFORTS: Readonly<Record<Program, readonly Effort[]>> = {
   codex: ['low', 'medium', 'high', 'xhigh', 'max'],
   grok: [],
   copilot: [],
+  opencode: [],
 };
 
 /** A program that Anima drives in Ask and Full access only. */
-const asksOrRuns = (program: Program): boolean => program === 'grok' || program === 'copilot';
+const asksOrRuns = (program: Program): boolean => program === 'grok' || program === 'copilot' || program === 'opencode';
 
 /** The runner's answer to `models`, as far as it came: the picker says why it shows only the default (TH104). */
 export type DraftModels =

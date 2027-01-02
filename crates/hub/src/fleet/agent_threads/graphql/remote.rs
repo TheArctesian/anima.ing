@@ -23,6 +23,7 @@ use super::super::{
     remote::{self, Caller, Error, Owner, Pair, Payload, Program, Start},
     terms,
 };
+use super::code_is_on;
 use crate::{
     api_errors::{internal, pool, schema_dependency},
     fleet::{
@@ -149,6 +150,7 @@ impl RemoteMutation {
         ctx: &Context<'_>,
         input: AgentThreadStartInput,
     ) -> Result<AgentThreadLaunchReceipt> {
+        code_is_on(ctx).await?;
         let owner = Owner {
             account: account(ctx)?,
             device: uuid(&input.device)?,

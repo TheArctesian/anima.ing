@@ -8,16 +8,31 @@
 mod copilot;
 mod grok;
 mod input;
+mod opencode;
 mod output;
 mod permission;
 
 pub use copilot::COPILOT;
 pub use grok::GROK;
 pub use input::{Setting, Setup};
+pub use opencode::OPENCODE;
 
 use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
 
 use super::{DriveEvent, Mode};
+
+/// Variables that Anima gives a program, by their names.
+pub type Variables = Vec<(&'static str, String)>;
+
+/// Where a program starts.
+#[derive(Clone, Copy, Debug)]
+pub struct Place<'a> {
+    pub folder: &'a Path,
+    /// The instruction files of the repository that the program does not find by itself in a mode
+    /// that asks.
+    pub instructions: &'a [PathBuf],
+}
 
 /// How a program takes the mode of a thread.
 #[derive(Clone, Debug, PartialEq)]
@@ -61,15 +76,24 @@ pub struct AcpAgent {
     pub hooks: Option<HookFiles>,
     /// Whether the program gets the variable of this name.
     pub takes: fn(&str) -> bool,
+    /// The variables that Anima sets for a mode.
+    pub sets: fn(Mode, &Place<'_>) -> Variables,
+    /// The only versions in which a mode that asks was measured, for a program that does not
+    /// confirm over ACP that it asks; `None` when it confirms the mode.
+    pub asks_in: Option<&'static [&'static str]>,
     /// The text that goes before a prompt which the program could read as a command of its own.
     lead: Option<&'static str>,
-    /// The argument with which the program signs a person in, when a record names it.
+    /// Whether this error of `session/new` says that nobody is signed in.
+    pub signed_out: fn(&Value) -> bool,
+    /// The arguments with which the program signs a person in, when a record names them.
     pub signs_in: Option<&'static str>,
     /// The `configId` of the model and of the effort on `session/set_config_option`.
     model_option: &'static str,
     effort_option: &'static str,
     /// The models in an answer of the start, when the program names them there.
     models: fn(&Value) -> Option<DriveEvent>,
+    /// The program names a tool first and gives the input in a later update.
+    pub late_input: bool,
     /// The program names its models in the answer to `session/new`, not to `initialize`.
     pub models_in_session: bool,
     /// What the person reads when a running thread cannot take a different mode or speed.
@@ -89,6 +113,35 @@ impl AcpAgent {
     #[must_use]
     pub fn models(&self, answer: &Value) -> Option<DriveEvent> {
         (self.models)(answer)
+    }
+
+    /// Why `mode` cannot start with this version, in words for the person. A program that does not
+    /// confirm that it asks can only be trusted to ask in a version in which that was measured.
+    #[must_use]
+    pub fn not_measured(&self, mode: Mode, version: Option<&str>) -> Option<String> {
+        let measured = self.asks_in.filter(|_| mode != Mode::FullAccess)?;
+        // `--version` says the name of the program too, and the answer to `initialize` does not.
+        let version = version
+            .and_then(|said| said.split_whitespace().next_back())
+            .map(|number| number.trim_start_matches('v'));
+        if version.is_some_and(|version| measured.contains(&version)) {
+            return None;
+        }
+        let name = self.name;
+        let here = version
+            .filter(|version| {
+                version.len() <= 32
+                    && version
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b))
+            })
+            .map_or_else(String::new, |version| {
+                format!(" This computer has {version}.")
+            });
+        Some(format!(
+            "Anima knows that {name} asks before it acts only in version {}.{here} Choose Full access, or use that version.",
+            measured.join(" or ")
+        ))
     }
 
     /// Whether `options`, the settings of a session as the program gives them, still hold `mode`.
@@ -111,6 +164,16 @@ impl AcpAgent {
                 }),
         }
     }
+}
+
+/// The error of ACP for a session that needs a sign-in first.
+fn asks_for_sign_in(error: &Value) -> bool {
+    error["code"] == -32000
+}
+
+/// Nothing: the program takes its mode over ACP.
+fn no_variables(_: Mode, _: &Place<'_>) -> Variables {
+    Vec::new()
 }
 
 fn call(id: &str, method: &str, params: &Value) -> String {

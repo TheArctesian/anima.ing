@@ -24,7 +24,7 @@
 <!-- The way to connect one account of a source (SRC-003). -->
 {#if source.key === 'github'}
   <!-- The operator makes the GitHub App in their own account; Anima.ing only keeps its key (PRJ-018). -->
-  {#if !quiet}<p>Makes a GitHub App in your account; the hub keeps its key.</p>{/if}
+  {#if !quiet}<p>You own the GitHub App. Your hub stores its key.</p>{/if}
   <GithubConnect {opener} {begun} {quiet} onKeyFile={() => { connecting = true; }} />
 {:else if quiet}
   <!-- Nothing waits. -->

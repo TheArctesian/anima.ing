@@ -67,7 +67,7 @@ function dialogue(thread: LiveThread, links: Destination['links']): string | nul
 
 function eligible({ row }: LiveThread, program: Runner): boolean {
   return row.localModel === true && row.state === 'idle' && row.lineage == null && row.parent === undefined
-    && row.program !== program && row.program !== 'grok' && row.program !== 'copilot';
+    && row.program !== program && row.program !== 'grok' && row.program !== 'copilot' && row.program !== 'opencode';
 }
 
 export function handoffDraft(thread: LiveThread, program: Runner, model: string, destination: Destination): ThreadDraft | null {
