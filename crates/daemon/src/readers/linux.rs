@@ -6,7 +6,6 @@ use daemon_core::readings::{
     Drive, Reading, df,
     drives::{self, LSBLK_ARGS, LSBLK_OLD_ARGS},
     linux,
-    mounts::ReadOnly,
 };
 
 use super::command::FixedCommand;
@@ -53,8 +52,8 @@ pub async fn reading() -> Reading {
 
 /// The pure part of a reading: the parsers on the bytes of the files and the output of `df`.
 fn assemble(files: Files, df_output: Option<&[u8]>, drives: Option<Vec<Drive>>) -> Reading {
-    let [stat, meminfo, net, uptime, loadavg, diskstats, mount_table] = files.proc;
-    let read_only = mount_table.map_or_default(|bytes| ReadOnly::linux(&bytes));
+    let [stat, meminfo, net, uptime, loadavg, diskstats] = files.proc;
+    let read_only = files.read_only;
     Reading {
         cpu: stat.and_then(|bytes| linux::cpu(&bytes)),
         memory: meminfo.and_then(|bytes| linux::memory(&bytes)),

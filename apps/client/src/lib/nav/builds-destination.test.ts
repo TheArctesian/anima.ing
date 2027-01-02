@@ -30,9 +30,9 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-function links(platform: Capabilities, buildsOn = true, libraryOn = false): HTMLAnchorElement[] {
+function links(platform: Capabilities, buildsOn = true, libraryOn = false, codeOn = true): HTMLAnchorElement[] {
   mocks.platform = platform;
-  app = mount(Nav, { target: document.body, props: { pathname: '/devices', now: new Date('2026-11-12T12:00:00Z'), buildsOn, libraryOn } });
+  app = mount(Nav, { target: document.body, props: { pathname: '/devices', now: new Date('2026-11-12T12:00:00Z'), buildsOn, libraryOn, codeOn } });
   flushSync();
   return [...document.querySelectorAll('a')];
 }
@@ -55,4 +55,8 @@ it('XP-13 places an enabled Library above Builds and leaves the footer in place'
   expect(links(DESKTOP_MAC, true, true).map((link) => link.getAttribute('href'))).toEqual([
     '/devices', '/code', '/hosting', '/library', '/builds', '/extensions', '/settings',
   ]);
+});
+
+it('EXT-023: the desktop app shows no Code item while Code is off', () => {
+  expect(links(DESKTOP_MAC, true, false, false).map((link) => link.getAttribute('href'))).toEqual(['/devices', '/hosting', '/builds', '/extensions', '/settings']);
 });

@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (273)
+## 2. Open decisions (275)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -185,6 +185,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-THR165 | What occurs when a commit seems to have a secret (THR-314)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR166 | Which agent does a review (THR-328)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR167 | Can a review go to GitHub (THR-335)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
+| OD-THR172 | OpenCode does not confirm that it asks, and the variable that turns off the settings of a repository is in no document (record, Section 4). OpenCode makes new v… | Open. A is built | [proposals/agent-threads.md](proposals/agent-threads.md) |
+| OD-THR173 | With no sign-in, OpenCode can use free models that its vendor hosts. The terms permit the vendor to use the content of an account that does not pay to improve i… | Open. A is built | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-SBS1 | Is the heavy line something that the agent asks for, or is it automatic? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
 | OD-SBS2 | What does a warning do? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
 | OD-SBS3 | How many heavy commands can run at one time? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
@@ -368,7 +370,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (534)
+## 4. Checks that only the operator can do (532)
 
 | Check | What |
 | --- | --- |
@@ -411,7 +413,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-160 | a fault of the child fetch process has its own cause |
 | HT-124 | the child fetch process downloads a real release |
 | HT-120 | the model work of the daemon on the Mac and on `pop-os` |
-| HT-121 | the hardware values agree with what each system shows |
 | HT-004 | no window of Apple on a Mac without the developer tools |
 | HT-005 | the tool inventory of a daemon that runs as a system unit |
 | HT-145 | a Codex thread in the home folder cannot write in the folder of the daemon (THR-041) |
@@ -432,7 +433,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-031 | a hosted hub reaches SSH of a computer on its link (HM-T12) |
 | HT-077 | the switches of the open ports in Settings (HMD-049; task HM-T13) |
 | HT-070 | a hosted hub opens a VNC session to a computer on its link (HMD-048, HMD-049; task HM-T14) |
-| HT-023 | the hash chain of the audit log on the real hub (GH-2 L0, LOG-021 to LOG-028) |
 | HT-033 | an SSH session on a phone, with the key row |
 | HT-025 | a phone joins a hub with an invite, through the link in the app |
 | HT-032 | the containers of a real device, and the log of one (HOST-001, HOST-013; tasks H1 to H4) |
@@ -627,7 +627,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-225 | Nightly updater isolation and stable promotion rehearsal |
 | HT-306 | The install of a catalogue entry on a real machine (H60) |
 | HT-226 | Brand marks in their real colours |
-| HT-227 | Read-only file systems are not disks |
 | HT-235 | A check and a web interface entry for an installed application |
 | HT-232 | Switch between the installed desktop channels |
 | HT-308 | The Hosting page of one machine |
@@ -798,7 +797,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-490 | A display session is open in one tab or window of the web client |
 | HT-484 | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) |
 | HT-487 | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) |
-| HT-496 | The MAC address filled from the daemon on a real Mac and on real Linux (RA-075) |
 | HT-495 | The wake relay sends to the broadcast address of each of its networks (RA-075) |
 | HT-497 | The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005) |
 | HT-501 | The notice "connection unstable" on a real slow network (RA-070) |
@@ -862,13 +860,16 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) |
 | HT-545-repair | A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113) |
 | HT-548 | The payment card of a real account in Settings, the command line and MCP (HM-T71) |
+| HT-563 | GitHub Copilot with your own sign-in (TH261) |
+| HT-566 | OpenCode with your own provider (TH262) |
 | HT-557 | A real Cloudflare account shows its domains and takes one approved record (H354, H357) |
 | HT-561 | The Routes page connects Cloudflare, shows the domains and adds one approved record (H355) |
 | HT-558 | A real refusal and a real test of an account of the hub (TH256) |
 | HT-553 | One click connects Claude Code, Codex and GitHub |
 | HT-556 | The talk key starts a speech model that stopped |
 | HT-562 | Two real accounts of one coding agent on the page Integrations (IT-10) |
-| HT-NEW-gateway-upstreams | Connect a real model provider with `anima gateway` (MG-T1) |
+| HT-564 | Code as an extension on a hub in use and on a new hub (CX-1) |
+| HT-565-upstreams | Connect a real model provider with `anima gateway` (MG-T1) |
 | HT-NEW-gateway-prompt | Send a prompt to a cloud model through the model address (MG-T2, MG-T3) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
@@ -903,7 +904,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | CLI-2 | The MCP section in Settings in the real desktop application |
 | CLI-3 | Linux: the crate compiles; the Secret Service token store and its file fallback |
 | CLI-4 | macOS: the Keychain item and its access control |
-| CLI-5 | TLS against a hub with a bad certificate |
 | CLI-6 | The list of GH-60 against the production hub: sign-in, `anima ssh`, `anima files`, a confirmation prompt |
 | REL-1 | A real release confirms the signature, the notarization and the AppImage launcher (OD-16 to OD-18) |
 

@@ -1,4 +1,4 @@
-use super::super::terms;
+use super::super::{graphql::code_is_on, terms};
 use super::{browser_sessions, previews, store};
 use crate::{
     api_errors::{ErrorCode, coded, internal, pool},
@@ -8,7 +8,7 @@ use crate::{
     },
     ids::DeviceId,
 };
-use agent_threads::managed::Command;
+use agent_threads::{control::Action, managed::Command};
 use async_graphql::{Context, ID, InputObject, Json, Object, Result};
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -233,6 +233,9 @@ impl Mutation {
             principal,
             action: serde_json::from_value(input.action.0).map_err(|_| invalid())?,
         };
+        if matches!(command.action, Action::Start { .. }) {
+            code_is_on(ctx).await?;
+        }
         terms::graphql::admit_action(ctx, (principal, command.request), device, &command.action)
             .await?;
         let trail = Trail::from_context(ctx)?;

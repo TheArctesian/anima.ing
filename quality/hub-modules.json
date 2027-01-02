@@ -160,6 +160,7 @@
       "access",
       "devices",
       "events",
+      "extensions",
       "checkout",
       "jobs",
       "projects"
@@ -170,6 +171,7 @@
       "credentials",
       "devices",
       "events",
+      "extensions",
       "notifications",
       "projects",
       "sources"

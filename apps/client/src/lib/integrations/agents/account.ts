@@ -61,17 +61,17 @@ function renewal(account: AgentAccount): Action {
   return account.kind === 'COMPUTER_COPY' && account.deviceId !== null && account.failure !== 'COMPUTER_SIGNED_OUT' ? 'copy' : 'sign-in';
 }
 
-/** `can` leaves out what this hub does not do yet. */
-export function actionsOf(account: AgentAccount, can: (action: Action) => boolean): { readonly main: Action; readonly more: readonly Action[] } {
+/** The main button, and the menu beside it. */
+export function actionsOf(account: AgentAccount): { readonly main: Action; readonly more: readonly Action[] } {
   const renew = renewal(account);
-  const all: readonly Action[] = [
-    ...(account.state === 'NEEDS_SIGN_IN' ? [renew] : (['test', renew] as const)),
+  const needs = account.state === 'NEEDS_SIGN_IN';
+  const more: readonly Action[] = [
+    ...(needs ? [] : [renew]),
     ...(renew === 'copy' ? (['sign-in'] as const) : []),
     ...(account.isDefault ? [] : (['default'] as const)),
     'rename', 'remove',
   ];
-  const [main = 'rename', ...more] = all.filter(can);
-  return { main, more };
+  return { main: needs ? renew : 'test', more };
 }
 
 /** A name that no account of the program has: `Account 2`, or the computer that a copy came from. */

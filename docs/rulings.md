@@ -11283,6 +11283,31 @@ It decides OD-THR169 (option A) of [agent-threads.md](proposals/agent-threads.md
 
 It does not decide: a download of either program (the operator is asked for each one, with its name, source and size), a sign-in with a real account, a
 merge into `dev` or a release.
+
+## R-1012 — GitHub Copilot has no Ask in a repository with hook files
+
+Operator, 2027-01-01, in chat, first-hand: "refuse Ask in repositories with hook files". The question was: "What should Ask mode do for Copilot
+in a repository that has hook files?", with the options A (refuse Ask there, say why and offer Full access; recommended), B (ask one time
+for trust in the hook files) and C (Full access only, in each repository).
+
+It decides OD-THR170 (option A) of [agent-threads.md](proposals/agent-threads.md) and approves THR-357. The reason: Copilot runs the hook files
+of a repository with the first prompt, and a hook can allow a command with no question ([record](research/agent-threads/th261-github-copilot.md)).
+
+It does not decide: a sign-in with a real account, a merge into `dev` or a release.
+
+## R-1013 — Ask of GitHub Copilot starts in a repository that names MCP servers
+
+Operator, 2027-01-01, in chat, first-hand: "A". The session that plans the integrations asked the question and wrote the answer to the session
+that builds the agents. The question was: "Should Copilot's Ask mode work in repositories that list their own tool servers (A), or be refused
+there (B)?", with the strengths and the weaknesses of both.
+
+It decides OD-THR171 (option A) of [agent-threads.md](proposals/agent-threads.md): a file of a repository that names MCP servers does not stop a
+start of GitHub Copilot in Ask. Copilot starts such a server only in a folder that the person trusted in Copilot, and each command and change
+still asks ([record](research/agent-threads/th261-github-copilot.md), Section 4).
+
+The operator knew the weakness: after the trust, a later version of the file can start a different program with no new question.
+
+It does not change THR-357: hook files still refuse Ask. It does not decide a sign-in with a real account, a merge into `dev` or a release.
 ## R-1010 — The API text for several cloud servers in one order and for one paste
 
 Operator, 2027-01-01, in chat. The session asked OD-CVM4 of [cloud-machines.md](proposals/cloud-machines.md): "Do you accept the new API
@@ -11306,7 +11331,23 @@ needs `ANIMA_PUBLIC_CRATE`. Both new variables stay unset. This amends R-436 in 
 `ANIMA_PUBLIC_CRATE`. The rest of R-436 stays: nothing is published to crates.io now.
 
 It does not decide: to set `ANIMA_PUBLIC_CLI`, a release, the key of the tap, or a date for Homebrew or the crate.
-## R-NEW-modelgateway — Build the model gateway, with the models of the person, of Anima.ing and of their own clouds
+
+## R-1014 — Code is an extension with a switch
+
+Operator, 2027-01-01, first-hand in the session that built it. The first request was for the website: "I want to remove the
+multiplexer from the main offerings and put it into extensions". The session then asked if Code becomes an extension in the
+application too, on by default for existing users. Before the question it said that a yes is also the new ruling in place of
+the one that gives Code its own navigation item. The answer: "yes, make Code an extension in the app too".
+
+1. Code is an extension (EXT-021 to EXT-023 of [extensions-plan.md](plans/extensions-plan.md), Section 4.22).
+2. This replaces R-287 in one point: the item of the navigation bar shows only while Code is on. Its place and its name stay
+   (R-287, R-350, MOB-010, NAV-001).
+3. A hub that had an operator account before this change keeps Code on. A new hub has it off, as each extension (EXT-001).
+4. K-E7 (`contracts/extensions/registry.md`) gets the entry `code`, and one seeded row in migration 2021 (CON-001).
+
+It does not decide: that a session that runs stops when Code is set off. The session that built it chose that it continues
+(EXT-022). The entry "AI coding sessions" (XP-11, retired) stays in the list.
+## R-1015 — Build the model gateway, with the models of the person, of Anima.ing and of their own clouds
 
 Operator, 2026-12-31, first-hand in a coding session (XP-15 and Section 4.15 of
 [extensions-plan.md](plans/extensions-plan.md); R-705; R-910; OD-OFR4). The operator named the suppliers to ask and wrote:

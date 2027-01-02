@@ -10,10 +10,10 @@ it('PRJ-039: WAITING_FOR_BROWSER says GitHub is opening and offers Continue in b
   expect(view).toMatchObject({ line: 'Opening GitHub in your browser.', continueInBrowser: true, cancel: true, start: false });
 });
 
-it('PRJ-039: AT_GITHUB tells the operator to press Create, about a taken name and about the password', () => {
+it('PRJ-039: AT_GITHUB names the next action on GitHub', () => {
   const view = describeAttempt(attempt({ phase: 'AT_GITHUB' }));
   expect(view.line).toBe(
-    'Waiting for you on GitHub. Press "Create GitHub App". If the name is taken, change it there and press again. GitHub may ask for your password first.',
+    'On GitHub, select “Create GitHub App”.',
   );
   expect(view.continueInBrowser && view.cancel).toBe(true);
 });

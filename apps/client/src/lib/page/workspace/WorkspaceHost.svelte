@@ -5,7 +5,7 @@
   import { provideWorkspace, type Entry } from './context';
   import RetainedPage from './RetainedPage.svelte';
 
-  const { children, projectsOn, copyEnds }: { copyEnds: number; children: Snippet<[boolean]>; projectsOn: boolean } = $props();
+  const { children, projectsOn, codeOn, copyEnds }: { copyEnds: number; children: Snippet<[boolean]>; projectsOn: boolean; codeOn: boolean } = $props();
   // One instance per route component, including just the latest resource on detail routes.
   // The signed-in layout owns the map and drops it on sign-out.
   const entries = new SvelteMap<Entry['content'], Entry>();
@@ -28,12 +28,14 @@
   provideWorkspace((entry) => {
     if (entries.get(entry.content)?.path !== entry.path) entries.set(entry.content, entry);
   });
-  $effect(() => {
-    if (!projectsOn) {
-      for (const [key, entry] of entries) {
-        if (entry.path === '/projects' || entry.path.startsWith('/projects/')) entries.delete(key);
-      }
+  function dropPages(root: string): void {
+    for (const [key, entry] of entries) {
+      if (entry.path === root || entry.path.startsWith(`${root}/`)) entries.delete(key);
     }
+  }
+  $effect(() => {
+    if (!projectsOn) dropPages('/projects');
+    if (!codeOn) dropPages('/code');
   });
 </script>
 

@@ -8767,7 +8767,7 @@ type RemoteAuthPayload {
   operator: Operator!
 }
 
-enum AgentTermsProgram { claude_code codex grok }
+enum AgentTermsProgram { claude_code codex grok copilot opencode }
 
 enum AgentTermsVerdict { allowed restricted unclear }
 

@@ -26,7 +26,7 @@
       <span class="note">On your own hardware</span>
     {:else if size !== undefined}
       {#if total !== null}<span><b>{total}</b> a month{count > 1 ? ` for ${String(count)}` : ''}</span>{:else if hourly === null}<span>{provider} does not say the price here. Look at its price list first.</span>{/if}
-      <span class="note">{hourly === null ? '' : `${hourly}, `}before tax, until you delete {count > 1 ? 'each' : 'it'}</span>
+      <span class="note">{hourly === null ? '' : `${hourly} · `}Before tax. Billed until deleted.</span>
     {/if}
   </div>
   <FormButton icon={count > 1 ? 'carbon:list' : 'carbon:add'} type="submit" tone="primary" size="lg" {busy} aria-disabled={!ready}>{count > 1 ? 'See the total' : 'Make server'}</FormButton>

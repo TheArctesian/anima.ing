@@ -3,7 +3,7 @@ import { onOperations, openSettings } from '../../../gallery/steps';
 import type { SyntheticHub } from '../../../synthetic/synthetic-hub';
 import { expect, test } from '../../../test-hub';
 
-// IT-10: several accounts of one coding agent, against the operations of the hub (TH255, TH256).
+// IT-10: several accounts of one coding agent, against the operations of the hub (TH255 to TH257).
 test.use({ signedIn: true, reducedMotion: 'reduce' });
 
 const AT = '2026-12-31T10:00:00Z';
@@ -25,6 +25,10 @@ async function openCodex(page: Page, first: readonly Account[]) {
     CodeHubAccountRename: ({ id, label }) => { put(id, { label }); return { renameHubAgentAccount: { id } }; },
     CodeHubAccountDefault: ({ id }) => { held.accounts = held.accounts.map((each) => ({ ...each, isDefault: each.id === id })); return { setDefaultHubAgentAccount: { id } }; },
     CodeHubAccountRemove: ({ id }) => { held.accounts = held.accounts.filter((each) => each.id !== id); return { removeHubAgentAccount: true }; },
+    CodeHubAccountKey: ({ label }) => {
+      held.accounts = [...held.accounts, account('h2', String(label), { kind: 'API_KEY', state: 'NOT_USED', lastWorkedAt: null })];
+      return { addHubAgentAccountKey: { id: 'h2' } };
+    },
     CodeHubAccountTest: ({ id }) => { put(id, { testing: true }); return { testHubAgentAccount: { id } }; },
   };
   await onOperations(page, Object.keys(answers), async (route) => {
@@ -51,6 +55,7 @@ async function picture(page: Page, name: string): Promise<void> {
   if (folder !== undefined) await page.screenshot({ path: `${folder}/${name}.png`, animations: 'disabled' });
 }
 
+const A_KEY = `sk-proj-${'x'.repeat(30)}`;
 const WORK = account('h1', 'Work', { isDefault: true, bots: ['docs', 'triage'] });
 const REFUSED = account('h2', 'Personal', { state: 'NEEDS_SIGN_IN', failure: 'REFUSED', lastFailedAt: AT });
 
@@ -85,6 +90,24 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
       await expect(line(page, 'Account 2')).toContainText('Not used yet');
       await expect(line(page, 'Account 1')).toContainText('Default');
       await picture(page, `accounts-added-${String(size.width)}`);
+    });
+
+    test('THR-344: an API key becomes an account, and the page does not keep it', async ({ page }) => {
+      const { held } = await openCodex(page, [account('h1', 'Account 1', { isDefault: true })]);
+      await detail(page).getByRole('button', { name: 'Add account' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByText('Use an API key').click();
+      await expect(dialog.getByText('OpenAI bills each request.')).toBeVisible();
+      await dialog.getByLabel('API key').fill(A_KEY);
+      await picture(page, `accounts-key-${String(size.width)}`);
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      await dialog.getByRole('button', { name: 'Save the key' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(line(page, 'Account 2')).toContainText('API key');
+      await expect(line(page, 'Account 2')).toContainText('Not used yet');
+      expect(held.asked).toEqual([{ name: 'CodeHubAccountKey', variables: { program: 'codex', key: A_KEY, label: 'Account 2' } }]);
+      expect(await page.content()).not.toContain(A_KEY);
+      expect(page.url()).not.toContain(A_KEY);
     });
   });
 }

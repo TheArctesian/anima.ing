@@ -25,6 +25,7 @@ pub enum Fault {
     TooMuch,
     Slow,
     NoModels,
+    NotSignedIn,
 }
 
 impl Fault {
@@ -36,6 +37,9 @@ impl Fault {
             Self::TooMuch => "The program wrote too much before it answered.",
             Self::Slow => "The program did not answer within two minutes.",
             Self::NoModels => "The program provided no models.",
+            Self::NotSignedIn => {
+                "The program is not signed in on this computer. Sign in with it in a terminal, then try again."
+            }
         }
     }
 }

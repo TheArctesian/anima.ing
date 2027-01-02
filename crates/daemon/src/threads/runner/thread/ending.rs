@@ -3,9 +3,16 @@
 
 use agent_threads::control::{Change, ProgramEnd};
 
-use super::{Step, Thread};
+use super::{Driver, Step, Thread};
 
 impl Thread {
+    /// The copy of the program that this thread runs, for the words of an end with no sign-in.
+    pub fn starts_from(&mut self, copy: &std::path::Path) {
+        if let Driver::Acp(acp) = &mut self.driver {
+            acp.starts_from(copy);
+        }
+    }
+
     /// The thread was not running when the runner started: its holder ended (THR-049).
     pub fn lost(&mut self) -> Vec<Step> {
         self.ended_with(

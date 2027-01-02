@@ -15,7 +15,7 @@ use sqlx::PgPool;
 
 use self::making::bot_of;
 use crate::{
-    hub::start,
+    hub::{set_code, start},
     projects::forge::{Forge, NAME, forge},
 };
 
@@ -243,3 +243,18 @@ async fn th198_the_refused_events_of_a_stranger_are_bounded(pool: PgPool) {
 }
 
 const REFUSED: &str = "SELECT count(*) FROM bots.triggers WHERE outcome = 'refused'";
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn ext_022_the_hub_reads_no_repository_for_a_bot_while_code_is_off(pool: PgPool) {
+    let forge = forge(&pool).await;
+    bot(&forge, "fix").await;
+    github(&forge, &[], &[], &[]);
+    let watching = Watching {
+        scheduling: forge.kit.scheduling(Arc::new(forge.clock.clone())),
+    };
+    for (on, repositories) in [(false, 0), (true, 1)] {
+        set_code(&pool, on).await;
+        let round = watching.round_while_on().await.expect("a round");
+        assert_eq!(round.repositories, repositories, "Code on: {on}");
+    }
+}
