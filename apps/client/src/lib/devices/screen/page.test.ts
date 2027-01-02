@@ -39,7 +39,7 @@ vi.mock('$app/state', async () => {
 endTransitionsAtOnce();
 
 function button(label: string): HTMLButtonElement {
-  const found = [...document.querySelectorAll('button')].find((candidate) => candidate.textContent.trim() === label);
+  const found = [...document.querySelectorAll('button')].find((candidate) => (candidate.querySelector('[id$="-title"]') ?? candidate).textContent.trim() === label);
   if (!found) throw new Error(`no button ${label}`);
   return found;
 }

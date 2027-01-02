@@ -114,6 +114,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `81ebaff595fb3057276231c6ac4659d66850e439` (2027-01-01, CVM-034 to CVM-036), by source, after a merge of `dev`. Three things differ from the two comparisons above it: "Enroll another device" of HM-T70, which has its own line; the pictures and buttons in the dialog of the cloud servers; and, in Settings, the first server that opens after a cloud account connects. This mockup draws none of them, and the parts that it draws did not change.
 
+- Compared: `bd1cce346b73c6f9fd00e769056f267ddc4815b1` (2027-01-01, CVM-035, OD-CVM6), by source. "New server" is beside "Add device" when a cloud account is connected, the dialog "Add device" has two groups, and the empty page has both buttons. This mockup does not draw the head of the list, its empty state or the dialog "Add device"; [devices-v2](../devices-v2/index.html) and [own-cloud](../own-cloud/index.html) do. The parts that it draws did not change.
+
 - Compared: `d2fd86514a8976311dfcd0ccc6a981c885f7b8c2` (2027-01-01, TH261), by source. The Code tools panel of the tab Settings has one more row of the same form, GitHub Copilot, on a Mac with an Apple processor; the example here has that row too, with the address of its terms. The layout, the order and the other rows do not change.
 
 - Compared: `358e3b0246d41df58e1b8d12ed1d7c17dbeb4d07` (2027-01-01, TH262), by source. The Code tools panel of the tab Settings has one more row of the same form, OpenCode, on a Mac with an Apple processor; the example here has that row too, with the address of its terms. The layout, the order and the other rows do not change.

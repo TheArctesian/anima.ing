@@ -102,7 +102,7 @@ test('ITG-011: Devices keeps the servers and leads to the accounts in Settings',
   await open(page);
   await page.goto(`${HUB_ORIGIN}/devices`);
   await page.getByRole('button', { name: 'Add device' }).first().click();
-  await page.getByRole('button', { name: 'Server in your own cloud' }).click();
+  await page.getByRole('button', { name: 'Your cloud servers' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('web-1', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'New server' })).toBeVisible();
