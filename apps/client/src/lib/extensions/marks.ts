@@ -13,7 +13,6 @@ const MARKS: Readonly<Record<string, IconName>> = {
   health: 'carbon:activity',
   documents: 'carbon:certificate',
   reminders: 'carbon:notification',
-  assistant_sessions: 'carbon:terminal',
   wardrobe: 'carbon:tag',
   library: 'carbon:catalog',
   model_gateway: 'carbon:connect',
