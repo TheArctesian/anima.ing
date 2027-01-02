@@ -60,6 +60,8 @@ fn ais_022_with_no_salt_an_empty_list_asks_for_it_then_the_key_goes() {
     backlog.done();
     backlog.take_salt(Some(&salt_text()));
     let sent = backlog.outgoing().expect("the accounts");
+    let text = serde_json::to_string(&sent).expect("json");
+    assert!(!text.contains(ID), "the identifier never leaves: {text}");
     let accounts = sent.accounts.expect("the accounts member");
     assert_eq!(accounts.len(), 1);
     assert_eq!(accounts[0].source, "codex");
@@ -71,18 +73,6 @@ fn ais_022_with_no_salt_an_empty_list_asks_for_it_then_the_key_goes() {
     assert_eq!(accounts[0].plan.as_deref(), Some("pro"));
     assert_eq!(accounts[0].limits[0].window, "300 min");
     assert_eq!(accounts[0].limits[0].used_percent, Some(35));
-}
-
-#[test]
-fn thr_149_the_address_leaves_and_the_identifier_never() {
-    let mut backlog = UsageBacklog::default();
-    backlog.take_salt(Some(&salt_text()));
-    backlog.take(report(Some(vec![signed_in()])));
-    let sent = backlog.outgoing().expect("a batch");
-    let text = serde_json::to_string(&sent).expect("json");
-    assert!(text.contains(NAME), "{text}");
-    assert!(!text.contains(ID), "{text}");
-    assert!(!text.contains("user-"), "{text}");
 }
 
 /// Codex gives the name of a workspace when it has no address.

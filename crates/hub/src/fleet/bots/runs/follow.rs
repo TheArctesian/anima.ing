@@ -26,9 +26,11 @@ use zeroize::Zeroizing;
 
 use super::super::{
     Error,
+    accounts::{self, Held, Shown},
     model::{RunReason, RunResult},
+    pauses,
     runner::channel::RunReport,
-    store::{active_run, runs as stored},
+    store::runs as stored,
 };
 use super::{
     Running, choice,
@@ -44,6 +46,7 @@ pub(super) struct Followed {
     pub run: Uuid,
     pub bot: BotId,
     pub trigger: BotTriggerId,
+    pub held: Held,
     pub repository: RepositoryId,
     pub token: PushToken,
 }
@@ -198,14 +201,23 @@ fn git_of(token: &PushToken) -> Option<Git> {
 }
 
 /// Clears the active run of the bot and ends its record with `end`; a start that the runner refused
-/// gives its trigger back to the wait. Returns whether this call cleared it.
+/// gives its trigger back to the wait. Marks the account with what the end shows (THR-345). Returns
+/// whether this call cleared it.
 async fn settle(running: &Running, run: &Followed, end: RunReason) -> Result<bool, Error> {
     let now = running.clock.now();
     let mut tx = running.pool.begin().await?;
     if end.result() == RunResult::Refused {
         stored::unstarted(&mut tx, run.trigger).await?;
     }
-    let released = active_run::release(&mut *tx, (run.bot, run.run), end, now).await?;
+    let refused = match Shown::by(end) {
+        Some(shown) => accounts::mark(&mut tx, (run.held, shown), now).await?,
+        None => None,
+    };
+    let ended = ((run.bot, run.run), end);
+    let released = pauses::end_run(&mut tx, &running.bus, ended, now).await?;
+    if let Some(refused) = refused {
+        super::audit(running, &mut tx, refused, now).await?;
+    }
     tx.commit().await?;
     Ok(released)
 }

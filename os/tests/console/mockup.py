@@ -19,12 +19,17 @@ for name, crate in [('backupSamples', 'anima-os-backup'), ('sessionSamples', 'an
     samples = {path.stem: json.loads(path.read_text()) for path in sorted((root / 'crates' / crate / 'samples').glob('*.json'))}
     fixture += f'\nfixture.{name}={json.dumps(samples)};\n'
 fixture += Path(__file__).with_name('backups-fixture.js').read_text()
+fixture += Path(__file__).with_name('folders-fixture.js').read_text()
+fixture += Path(__file__).with_name('sharing-fixture.js').read_text()
 fixture += '\nfixture.operations=' + Path(__file__).with_name('operations.json').read_text() + ';\n'
 fixture += "\nfixture.scan=[{device:'wlan0',bssid:'00:11:22:33:44:01',ssid:'Workshop',signal:'91',security:'WPA3'},{device:'wlan0',bssid:'00:11:22:33:44:02',ssid:'Guest',signal:'64',security:'--'}];\nsetTimeout(()=>{fixture.signedIn=true;document.querySelector('[name=password]').value='preview';document.querySelector('#unlock-form').requestSubmit();},100);\n"
 fixture += """
 fixture.builds=[{attempt:'a7320a3c-0000-4000-8000-000000000001',workspace:'abc12345-0000-4000-8000-000000000001',
  phase:'failed',strategy:'railpack',workerProgress:{schema:1,stage:'detecting',failed:true}}];
 fixture.useBackups('healthy');
+fixture.useFolders('busy');
+fixture.useSharing('on');
+fixture.sharing.passwordCodes=[...'k7mw-9hqx-t3ra-vd5n'].map(letter=>letter.charCodeAt(0));
 for(const part of [fixture.backups.plan,fixture.backups.status])part.notCovered[0].names=['films','notes','photos','recorder','workshop-web'];
 fixture.busyServer();
 fixture.hosting={setup:'settings-saved',service:'active',socket:true};

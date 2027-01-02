@@ -157,3 +157,30 @@ async fn thr_233_only_a_person_confirms_and_only_the_terms_of_now(pool: PgPool) 
     let by_key = daemons.graphql(Some(&key), START, start(LAUNCH)).await;
     assert_eq!(code(&by_key), "TERMS_NOT_CONFIRMED", "{by_key}");
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn bot_038_each_program_with_a_terms_row_can_be_confirmed(pool: PgPool) {
+    let daemons = unconfirmed(&pool).await;
+    let read = daemons.operate(TERMS, json!({ "device": PVE_01 })).await;
+    let rows = read["data"]["agentTerms"].as_array().expect("rows").clone();
+    assert!(rows.iter().any(|row| row["program"] == "copilot"), "{read}");
+    for row in rows {
+        let answered = daemons
+            .operate(
+                ANSWER,
+                json!({ "input": { "device": PVE_01, "program": row["program"],
+                    "revision": row["revision"], "answer": "confirm" } }),
+            )
+            .await;
+        assert_eq!(answered["errors"], Value::Null, "{answered}");
+    }
+    let read = daemons.operate(TERMS, json!({ "device": PVE_01 })).await;
+    let rows = read["data"]["agentTerms"].as_array().expect("rows");
+    assert!(
+        rows.iter().all(|row| row["confirmedAt"].is_string()),
+        "{read}"
+    );
+}

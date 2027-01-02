@@ -1,7 +1,8 @@
-//! `anima code stream pause`, `resume`, `finish` and `delete`.
+//! `anima code stream pause`, `resume`, `finish`, `stop` and `delete`.
 
 use super::documents::{
-    WorkstreamDelete, WorkstreamSetState, workstream_delete, workstream_set_state,
+    WorkstreamDelete, WorkstreamSetState, WorkstreamStop, workstream_delete, workstream_set_state,
+    workstream_stop,
 };
 use super::read::find;
 use super::render;
@@ -57,6 +58,33 @@ impl StreamArgs {
     pub async fn finish(self, invocation: &Invocation) -> Result<(), Failure> {
         let finished = workstream_set_state::WorkstreamState::FINISHED;
         self.set(invocation, finished).await
+    }
+
+    /// Stops everything (WKS-029). It asks no question: a stop must be quick, and it deletes nothing.
+    ///
+    /// # Errors
+    /// As [`StreamArgs::pause`].
+    pub async fn stop(self, invocation: &Invocation) -> Result<(), Failure> {
+        let hub = invocation.hub()?;
+        let id = find(&hub, &self.stream).await?.id;
+        let variables = workstream_stop::Variables { id };
+        let answer = hub.run::<WorkstreamStop>(variables).await?;
+        (invocation.output).data(&answer.stop_workstream, |stop| {
+            let threads = |ids: &[String]| match ids {
+                [] => "none".to_owned(),
+                ids => ids.join(", "),
+            };
+            let mut table = Table::record();
+            table.pair("Name", stop.workstream.name.as_str());
+            table.pair("State", format!("{:?}", stop.workstream.state));
+            table.pair("Stop sent", threads(&stop.stopped_thread_ids));
+            table.pair("Waits for its computer", threads(&stop.waiting_thread_ids));
+            table.pair(
+                "Stop it at its computer",
+                threads(&stop.not_stopped_thread_ids),
+            );
+            table
+        })
     }
 }
 

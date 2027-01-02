@@ -255,7 +255,7 @@ fn k12_7_3_an_ack_counts_only_for_a_sequence_that_the_run_sent() {
     let run = "0190a000-0000-7000-8000-0000000000a1";
     let frame = serde_json::json!({
         "type": "start", "run": run, "program": "codex", "kind": "bot_run", "access": "full",
-        "prompt": "p", "signIn": {"copy": 1, "bytes": "e30="}, "limits": {"seconds": 60}
+        "prompt": "p", "signIn": {"account": "0190a000-0000-7000-8000-00000000acc0", "copy": 1, "form": "login_file", "bytes": "e30="}, "limits": {"seconds": 60}
     });
     let decoded = decode_from_hub(frame.to_string().as_bytes());
     let Ok(FromHub::Start(start)) = decoded else {

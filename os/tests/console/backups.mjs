@@ -173,7 +173,7 @@ async function checkDoubt(tools) {
 }
 
 /** Real key presses: Tab until the wanted control has the focus, then Enter. */
-function keyboard({js, cmd}) {
+export function keyboard({js, cmd}) {
   const press = async (key, code, keyCode, modifiers = 0, typed) => {
     for (const type of ['keyDown', 'keyUp']) await cmd('Input.dispatchKeyEvent', {type, key, code, windowsVirtualKeyCode: keyCode, modifiers, ...type === 'keyDown' && typed ? {text: typed} : {}});
   };
@@ -328,7 +328,7 @@ async function checkSentWork(tools) {
   const {js, click, assert} = tools;
   await visit(tools, 'healthy', 'fixture.sampleWork()');
   const work = text('main [data-jobs]');
-  await assert(`document.querySelectorAll('main [data-jobs] .job').length === 3 && ['62%', '1 of 3 done', 'Stopped by a restart'].every(part => ${work}.includes(part)) && !${work}.includes('Testing a backup')`, 'Running work has its progress, and a restore that stopped is told');
+  await assert(`document.querySelectorAll('main [data-jobs] .job').length === 3 && ['62%', '1 of 3 done', 'Stopped before the end'].every(part => ${work}.includes(part)) && !${work}.includes('Testing a backup')`, 'Running work has its progress, and a restore that stopped is told');
   await assert(`!!document.querySelector('[data-brought-back]') && ${state}.querySelector('button').dataset.action === 'backup-cancel'`, 'A restore of this week is told, and the copy can be cancelled');
   await click('[data-backup-state] [data-action=backup-cancel]');
   await assert(`${calls('backup-cancel')}[0]?.args.job === fixture.sessionSamples['backup-jobs'].jobs.find(row => row.kind === 'backup').id`, 'Cancel names the job of the copy between two things');
@@ -362,7 +362,7 @@ async function checkNames(tools) {
 }
 
 async function checkRestore(tools) {
-  const {js, click, assert} = tools;
+  const {js, click, assert, shot} = tools;
   await visit(tools, 'healthy', `fixture.backups.files.entries[1].name = '<img data-untrusted-file>'; fixture.backups.copies.away = ['${PLACE}']; fixture.backups.copies.copies.push({...fixture.backups.copies.copies[0], thing: 'server'})`);
   await click('.page-top [data-action=backup-restore]');
   await assert(`${text('.dialog .notice')}.startsWith('Blue drive is not plugged in') && ${text('.dialog')}.includes('Your current files do not change.')`, 'Copies that cannot be read are named');
@@ -378,6 +378,7 @@ async function checkRestore(tools) {
   await assert(`${text('.backup-path')}.includes('/2026') && !document.querySelector('[data-untrusted-file]') && ${text('.dialog')}.includes('<img data-untrusted-file>4.0 MiB')`, 'A folder opens, and the name of a file is text');
   await click('.dialog [data-action=backup-restore-pick]');
   await assert(`${text('[data-restore-target]')}.includes('It goes into a new shared folder. ') && !${text('.dialog')}.includes('(restored') && ${text('.dialog')}.includes('This copy is not complete') && !/replace/i.test(${text('.dialog')}) && !${calls('backup-restore')}.length`, 'The last step says where the files go and offers no replacement');
+  await shot('backup-restore-incomplete', '.dialog [data-restore-target]');
   await click('.dialog [data-action=backup-restore-start]');
   await assert(`JSON.stringify(Object.keys(${calls('backup-restore')}[0]?.args ?? {}).sort()) === '["copy","path","thing"]' && ${calls('backup-restore')}[0].args.path === '/2026/beach.jpg'`, 'The request names the copy and the file');
   await click('.dialog [data-action=close]');

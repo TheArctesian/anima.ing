@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ActionLink from '$lib/forms/ActionLink.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import type { HubResult } from '$lib/hub/hub';
@@ -30,10 +31,11 @@
     <p class:fault={meaningOf(account).attention}>{meaningOf(account).words}</p>
     {#if account.checked}<p>Last read {new Date(account.checked).toLocaleString()}</p>{/if}
     {#if code !== null}
-      <p>Open <a href="https://hardcover.app/link" target="_blank" rel="noopener noreferrer">Hardcover</a> and enter <strong>{code}</strong> to approve reading access.</p>
+      <p>Enter <strong>{code}</strong> at Hardcover to approve reading access.</p>
     {/if}
   </div>
   <div class="actions">
+    {#if code !== null}<ActionLink primary size="sm" icon="carbon:launch" href="https://hardcover.app/link" target="_blank" rel="noopener noreferrer">Open Hardcover</ActionLink>{/if}
     <FormButton size="sm" aria-label="Refresh {account.label}" aria-disabled={reading.busy || !canRefresh(account)} onclick={() => void refresh()}>Refresh</FormButton>
     <FormButton size="sm" tone="danger" aria-label="Disconnect {account.label}" aria-disabled={reading.busy} onclick={() => { asking = true; }}>Disconnect</FormButton>
   </div>
@@ -66,10 +68,6 @@
     margin: 0;
     color: var(--text-secondary);
     font-size: var(--text-sm);
-  }
-
-  a {
-    color: var(--accent);
   }
 
   .fault {

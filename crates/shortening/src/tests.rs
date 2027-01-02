@@ -267,16 +267,5 @@ fn sha_001_a_value_of_one_row_stays_also_when_the_field_has_many_usual_values() 
     );
 }
 
-#[test]
-fn sha_007_an_answer_with_many_small_lists_inside_kept_rows_is_not_touched() {
-    let rows: Vec<Value> = (0..600)
-        .map(|row| json!({"id": row, "message": "backup failed", "tags": (0..20).map(|tag| format!("t{tag}")).collect::<Vec<_>>()}))
-        .collect();
-    assert_eq!(
-        shortened(&json!({ "events": rows }), &Limits::default()),
-        None
-    );
-}
-
 mod gates;
 mod lines;

@@ -209,3 +209,85 @@ fn d_3_output_that_cannot_be_read_is_down_with_a_fixed_message() {
     let valid = lines(&[("web", "running", "Up 1 day")]);
     assert_unreadable_outputs(|output| docker::read(output, "web"), &valid);
 }
+
+const PROJECT: &str = "com.docker.compose.project";
+const WAITS: &str = "migrate:service_completed_successfully:false,db:service_started:false";
+
+/// The labels of Compose 5.8.1, in the order in which Docker prints them.
+fn compose(names: &str, status: &str, (project, service, waits): (&str, &str, &str)) -> String {
+    let state = if status.starts_with("Up") {
+        "running"
+    } else {
+        "exited"
+    };
+    let mut line: serde_json::Value = serde_json::from_str(&line(names, state, status)).unwrap();
+    line["Labels"] = json!(format!(
+        "com.docker.compose.container-number=1,com.docker.compose.depends_on={waits},\
+         com.docker.compose.oneoff=False,{PROJECT}.config_files=/srv/a.yaml,/srv/b.yaml,\
+         {PROJECT}.working_dir=/srv,{PROJECT}={project},com.docker.compose.service={service},\
+         com.docker.compose.version=5.8.1"
+    ));
+    line.to_string()
+}
+
+/// `p-migrate-1` and `p-db-1` with the given status, beside `web`, which waits for both.
+fn beside_web(status: &str, web_project: &str, name: &str) -> ProbeResult {
+    let text = [
+        compose("p-migrate-1", status, ("p", "migrate", "")),
+        compose("p-db-1", status, ("p", "db", "")),
+        compose("p-web-1", "Up 2 days", (web_project, "web", WAITS)),
+    ]
+    .join("\n");
+    docker::read(&finished(&text), name)
+}
+
+#[test]
+fn host_008_a_service_that_another_one_waits_to_complete_is_up_after_exit_0() {
+    let result = beside_web("Exited (0) 4 days ago", "p", "p-migrate-1");
+    assert_eq!(verdict(&result), ("up", None));
+}
+
+#[test]
+fn host_008_a_stopped_server_is_down_although_it_exits_with_0() {
+    let result = beside_web("Exited (0) 4 days ago", "p", "p-db-1");
+    assert_eq!(verdict(&result), ("down", Some("the container is exited")));
+}
+
+#[test]
+fn host_008_a_run_once_service_that_failed_is_down() {
+    for status in ["Exited (1) 4 days ago", "Exited (137) 4 days ago"] {
+        let result = beside_web(status, "p", "p-migrate-1");
+        assert_eq!(
+            verdict(&result),
+            ("down", Some("the container is exited")),
+            "{status}"
+        );
+    }
+}
+
+#[test]
+fn host_008_only_a_service_of_the_same_project_can_wait_for_a_container() {
+    let result = beside_web("Exited (0) 4 days ago", "q", "p-migrate-1");
+    assert_eq!(verdict(&result), ("down", Some("the container is exited")));
+}
+
+#[test]
+fn host_008_the_inventory_of_anima_os_tells_which_service_waits() {
+    let row = |service: &str, state: &str, status: &str, waits: &str| {
+        json!({ "id": "4f5c", "names": format!("p-{service}-1"), "state": state,
+                "status": status, "project": "p", "service": service, "waits": waits })
+        .to_string()
+    };
+    let text = [
+        row("web", "running", "Up 2 days", WAITS),
+        row("migrate", "exited", "Exited (0) 2 days ago", ""),
+        row("db", "exited", "Exited (0) 2 days ago", ""),
+    ]
+    .join("\n");
+    let read = |name| docker::read(&finished(&text), name);
+    assert_eq!(verdict(&read("p-migrate-1")), ("up", None));
+    assert_eq!(
+        verdict(&read("p-db-1")),
+        ("down", Some("the container is exited"))
+    );
+}

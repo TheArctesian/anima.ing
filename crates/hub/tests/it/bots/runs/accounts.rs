@@ -52,10 +52,14 @@ impl Nodes for Accounts {
             .into_iter()
             .collect())
     }
+
+    async fn gives_lead_tools(&self, _: DeviceId) -> Result<bool, NodeUnreadable> {
+        Ok(true)
+    }
 }
 
 async fn copied_from(pool: &PgPool) -> Vec<(String, Uuid)> {
-    sqlx::query_as("SELECT program, device_id FROM bots.hub_sign_ins ORDER BY program")
+    sqlx::query_as("SELECT program, device_id FROM bots.agent_accounts ORDER BY program")
         .fetch_all(pool)
         .await
         .unwrap()

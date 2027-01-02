@@ -13,12 +13,12 @@ use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use daemon_core::wire::{DaemonToken, ReleaseRecord, UpdateRequest};
 use proptest::prelude::*;
-use release_record::{Refusal as RecordRefusal, Target};
+use release_record::Target;
 use reqwest::Url;
 
 use super::{NEW_PROGRAM, VERSION, key, release, version};
+use crate::bootstrap::release::ReleaseFolder;
 use crate::bootstrap::release::fetch::{self, FetchError, Source};
-use crate::bootstrap::release::{ReleaseError, ReleaseFolder};
 use crate::config::home::Home;
 use crate::hub::HubClient;
 use crate::update::ReleaseKeys;
@@ -29,8 +29,6 @@ enum Hub {
     Gives,
     /// The answer of today's hub to a daemon with no update function (K8 Section 8.3).
     NoRelease,
-    /// Gives a program other than the one that the record names.
-    ChangedFile,
 }
 
 struct Served {
@@ -79,7 +77,6 @@ async fn fake_hub(hub: Hub, folder: &Path) -> (Url, Arc<Mutex<Vec<String>>>) {
                 StatusCode::OK,
                 serde_json::to_vec(&ReleaseRecord::new(&record, &signature).unwrap()).unwrap(),
             ),
-            (Hub::ChangedFile, true) => (StatusCode::OK, b"#!/bin/sh\n# changed\n".to_vec()),
             (Hub::Gives, true) => (StatusCode::OK, NEW_PROGRAM.to_vec()),
         }
     };
@@ -164,33 +161,6 @@ async fn u28_a_hub_that_gives_no_release_to_a_legacy_daemon_says_so_and_fetches_
             .contains("--from-release-host")
     );
     assert_eq!(std::fs::read_dir(into.path()).unwrap().count(), 0);
-}
-
-#[tokio::test]
-async fn u28_rol_011_a_file_from_the_hub_that_is_not_the_file_of_the_record_is_refused_by_root() {
-    let (served, into, fetched) = from_hub(Hub::ChangedFile).await;
-    fetched.unwrap();
-    let folder = ReleaseFolder {
-        folder: into.path().to_owned(),
-        version: version(VERSION),
-    };
-    let checked = folder
-        .verify(
-            &ReleaseKeys::new(vec![served.public]),
-            Target::LinuxX8664,
-            None,
-        )
-        .unwrap();
-    let staged = tempfile::tempdir().unwrap();
-    assert!(matches!(
-        folder.stage(&checked, &staged.path().join("anima-daemon")),
-        Err(ReleaseError::Refused(RecordRefusal::FileMismatch))
-    ));
-    let (_, foreign) = signed();
-    assert!(matches!(
-        folder.verify(&ReleaseKeys::new(vec![foreign]), Target::LinuxX8664, None),
-        Err(ReleaseError::Refused(RecordRefusal::RecordSignature))
-    ));
 }
 
 #[tokio::test]

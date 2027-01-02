@@ -1,0 +1,74 @@
+fragment DnsAccountParts on DnsAccount {
+  id
+  label
+  fault
+  connectedAt
+  provider { key name }
+}
+
+fragment DnsContentParts on DnsRecordContent {
+  kind
+  name
+  value
+  ttl
+  proxied
+}
+
+fragment DnsChangeParts on DnsChange {
+  id
+  account
+  domain
+  domainName
+  action
+  before { ...DnsContentParts }
+  after { ...DnsContentParts }
+  digest
+  state
+  fault
+  byPerson
+  expiresAt
+}
+
+query DnsProviders {
+  dnsProviders { key name tokenLink }
+}
+
+query DnsAccounts {
+  dnsAccounts { ...DnsAccountParts }
+}
+
+query DnsDomains($account: ID!) {
+  dnsDomains(account: $account) { id name state owner }
+}
+
+query DnsRecords($account: ID!, $domain: ID!) {
+  dnsRecords(account: $account, domain: $domain) {
+    id
+    madeByAnima
+    content { ...DnsContentParts }
+  }
+}
+
+query DnsChanges {
+  dnsChanges { ...DnsChangeParts }
+}
+
+query DnsChange($id: ID!) {
+  dnsChange(id: $id) { ...DnsChangeParts }
+}
+
+mutation DnsConnect($input: ConnectDnsAccountInput!) {
+  connectDnsAccount(input: $input) { ...DnsAccountParts }
+}
+
+mutation DnsDisconnect($id: ID!) {
+  disconnectDnsAccount(id: $id)
+}
+
+mutation DnsChangePrepare($input: DnsChangeInput!) {
+  prepareDnsChange(input: $input) { ...DnsChangeParts }
+}
+
+mutation DnsChangeApprove($input: ApproveDnsChangeInput!) {
+  approveDnsChange(input: $input) { ...DnsChangeParts }
+}

@@ -19,7 +19,7 @@ use crate::{
     logs::Capture,
 };
 
-const START: &str = "mutation($input: AgentSessionStartInput!) {
+pub(super) const START: &str = "mutation($input: AgentSessionStartInput!) {
     startAgentSession(input: $input) { launch state binding firstCommand }
 }";
 const SECRET_PROMPT: &str = "Synthetic session prompt 7f3a";
@@ -53,7 +53,7 @@ fn claim(switch: &str) -> Value {
     })
 }
 
-fn start(launch: &str, extra: &Value) -> Value {
+pub(super) fn start(launch: &str, extra: &Value) -> Value {
     let mut input = json!({
         "launch": launch, "device": PVE_01, "program": "codex",
         "project": "github.com/acme/app", "prompt": SECRET_PROMPT,

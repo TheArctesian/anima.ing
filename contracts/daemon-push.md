@@ -330,8 +330,8 @@ Request:
     and `ip -4 -o addr show`. macOS: `/sbin/ifconfig`, `/sbin/route -n get default` and
     `/usr/sbin/networksetup -listallhardwareports`. Each command has a limit of 2 seconds. Windows sends none yet.
   - *When.* The daemon reads them at start and each minute. It sends the whole list in its first batch after
-    start and again when the list that it reads changes, and with each next batch until one is accepted, except
-    after `MALFORMED`: then it waits for the next change. Absent means "unchanged". A read that fails sends
+    start, again when the list that it reads changes and again when 24 hours have passed since it last sent it, and
+    with each next batch until one is accepted, except after `MALFORMED`: then it waits for the next of these. Absent means "unchanged". A read that fails sends
     nothing; `[]` means that the computer has no interface to report now.
   - `kind`: `wired` (an Ethernet card on a bus: Linux type 1 with a `device` and no `bridge`; macOS a hardware
     port other than Wi-Fi that is not a bridge), `wireless` (Linux `wireless` or `phy80211`; macOS the port
@@ -868,6 +868,12 @@ token still works, and writes the summary and entries in one transaction. A requ
 that skips a sequence is `MALFORMED`. A retry can repeat stored sequences and does not
 change their content. After commit, the hub returns the thread `id` and `lastSequence`,
 the highest contiguous stored sequence. An upload does not refresh the device's metrics.
+
+An entry with `"change": "state"` and `"state": "stopped"` can have the member `end` (R-989, THR-296): how the program
+ended, in one fixed word. `finished`: it ended with the code 0. `error`: it ended with a different code, or the daemon ended it
+because it could not work. `killed`: a signal ended it, and nobody asked for the end. `asked`: a person or a command of the hub
+asked for the end. The daemon leaves `end` out when it does not know. It never sends the code, the signal or the text of an
+error. A hub that does not know the member, or the word, ignores it.
 
 ## 5. Renewal (MET-013)
 
@@ -1646,9 +1652,9 @@ the switch.
 - A malformed member refuses the batch (`MALFORMED`).
 
 The hub writes the list in the push transaction. Only a strictly greater `revision` replaces the stored list of
-the device. Then, in the same transaction, for each row with `state` `signed_out`, the hub deletes its copy of
-that program when the copy came from this device (`Removal::SignedOut` of TH204) and writes the audit entry
-`agent.sign_in.remove` with the cause `signed_out`. A row with `unknown`, a program with no row, and `copy` `off`
+the device. Then, in the same transaction, for each row with `state` `signed_out`, the hub deletes each copy of
+that program that came from this device (`Removal::SignedOut` of TH204) and writes the audit entry
+`agent.sign_in.remove` with the cause `signed_out`. The account of the copy stays and needs a new sign-in (THR-348). A row with `unknown`, a program with no row, and `copy` `off`
 keep the copy. The deletion of a device deletes each copy that came from it, with the cause `device_removed`.
 
 ### 14.3 The request (`POST /daemon/v1/sign-ins/requests`)
@@ -1712,8 +1718,8 @@ The body is `SignInCopy`:
   matches (unknown, ended, of a different device or program), it answers `204` and drops the body, so the route
   tells nothing about a request.
 - A body that breaks a rule gets `400 MALFORMED`, and the request that it names ends with `UNAVAILABLE`.
-- With `sent`, the hub decodes the bytes, seals them and keeps the copy (TH204: it replaces an earlier copy of that
-  program), writes the audit entry `agent.sign_in.copy`, ends the request and answers `204`. With any other
+- With `sent`, the hub decodes the bytes, seals them and keeps the copy for the account that the person named, or for the
+  default account of that program (THR-348), writes the audit entry `agent.account.add` or `agent.account.sign_in`, ends the request and answers `204`. With any other
   `state`, it ends the request with that state.
 - The hub never echoes the body. It wipes the buffer of the body and of the decoded bytes when it drops them.
 

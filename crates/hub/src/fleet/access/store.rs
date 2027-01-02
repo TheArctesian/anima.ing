@@ -6,6 +6,7 @@
 mod attempts;
 pub(super) mod command_line;
 mod keys;
+mod new_codes;
 mod permitted;
 pub(super) mod remote_sessions;
 pub(super) mod sign_in;
@@ -23,10 +24,11 @@ pub(super) use command_line::{
     move_linked,
 };
 pub(super) use keys::{KEY_NAME_INDEX, NewKey, StoredKey, delete_key, insert_key, keys_of};
+pub(super) use new_codes::{fail_new_code, new_codes_closed, pass_new_code};
 pub(super) use permitted::{permitted_networks, replace_labelled_networks};
 pub(super) use tokens::{
     NewToken, Open, delete_builder_token, delete_operator_tokens, delete_token,
-    delete_token_of_ticket, fail_token_totp, insert_token, insert_token_with_idle,
+    delete_token_of_ticket, fail_token_totp, hold_token, insert_token, insert_token_with_idle,
     keep_browser_ticket, lock_token_totp, open_token, pass_token_totp, token_by_hash, touch_token,
 };
 
@@ -151,7 +153,8 @@ pub(super) async fn set_totp(
     last_step: Option<i64>,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "update access.operators set totp_secret_enc = $2, totp_last_step = $3 where id = $1",
+        "update access.operators set totp_secret_enc = $2, totp_last_step = $3, \
+         new_code_failures = 0, new_codes_closed_until = null where id = $1",
     )
     .bind(operator)
     .bind(sealed)

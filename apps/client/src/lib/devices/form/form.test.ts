@@ -3,7 +3,7 @@ import type { HubError } from '$lib/hub/hub';
 import { connectionTestInput, testOutcome, testsSavedRecord, testsStoredCredential } from './connection-test';
 import { FORM_FIELD, fieldErrorsFrom } from './field-errors';
 import { testResult } from './result.fixture';
-import { createInput, credentialInput, updateInput } from './input';
+import { credentialInput, updateInput } from './input';
 import { defaultRemoteValues } from './remote/values';
 import { validateDevice } from './validate';
 import { formValues, type DeviceFields, type DeviceFormValues, type HostKey } from './values';
@@ -99,30 +99,6 @@ describe('validateDevice', () => {
   });
 });
 
-describe('createInput', () => {
-  it('DEV-010: sends trimmed values, clean tags and the default check', () => {
-    const values = withValues(formValues(null), { name: ' nas ', host: ' [::1] ', tags: [' a ', 'a', '', 'b'] });
-    expect(createInput(values, 'site-1')).toEqual({
-      siteId: 'site-1',
-      name: 'nas',
-      host: '::1',
-      kind: 'server',
-      os: 'OTHER',
-      tags: ['a', 'b'],
-      addDefaultCheck: true,
-    });
-  });
-
-  it('DEV-010: sends SSH settings only when SSH is on', () => {
-    const values = withValues(formValues(null), {
-      name: 'n',
-      host: 'h',
-      ssh: { enabled: true, port: '2200', username: ' root ', auth: 'PRIVATE_KEY' },
-    });
-    expect(createInput(values, 's').ssh).toEqual({ enabled: true, port: 2200, username: 'root', auth: 'PRIVATE_KEY' });
-  });
-});
-
 describe('updateInput', () => {
   const initial = formValues(SAVED);
 
@@ -166,7 +142,6 @@ describe('updateInput, one field at a time', () => {
   it('DEV-010: with SSH off and no earlier port, a garbage port sends 22', () => {
     const off = withValues(formValues(null), { name: 'n', host: 'h', ssh: { enabled: false, port: '', username: '', auth: 'PASSWORD' } });
     expect(connectionTestInput(null, off, null).ssh?.port).toBe(22);
-    expect(createInput(withValues(off, { ssh: { ...off.ssh, enabled: true, port: '2200', username: 'u' } }), 's').ssh?.port).toBe(2200);
   });
 });
 

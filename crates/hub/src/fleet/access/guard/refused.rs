@@ -44,11 +44,23 @@
 /// Connecting a cloud account takes its credentials, and disconnecting it forgets them: login,
 /// browser or command-line token only. The servers in it are open to a key with the permission
 /// `CLOUD_SERVERS` (CVM-030, `Permission::gating`).
+/// Connecting a DNS account takes its token, disconnecting it forgets the token, and approving a
+/// change of a record is the decision of a person: login, browser or command-line token only. The
+/// reads and the proposals are open to a key with the permission `DNS` (HOST-076).
+/// Connecting a model provider takes its key and lets prompts go there; its catalogue is read with
+/// that key: login, browser or command-line token only (MGW-018, MGW-022).
 /// Confirming the terms of an agent, or withdrawing it, is the answer of a person: login,
 /// browser or command-line token only (THR-233, MCP-005).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 178] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 188] = [
+    "connectModelUpstream",
+    "disconnectModelUpstream",
+    "setModelUpstreamModels",
+    "modelUpstreamCatalogue",
+    "connectDnsAccount",
+    "disconnectDnsAccount",
+    "approveDnsChange",
     "answerAgentTerms",
     "connectCloudAccount",
     "disconnectCloudAccount",
@@ -219,6 +231,8 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 178] = [
     "replyHubAgentSignIn",
     // The copy of a sign-in from a node and the nodes that can give one: a person only (R-770).
     "copyAgentSignInToHub",
+    // A key of a vendor for the runs of the hub: a person only (THR-344).
+    "addHubAgentAccountKey",
     "agentSignInSources",
     // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
     "agentSessionContent",
@@ -243,4 +257,6 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 178] = [
     "orderWorkstreamPieces",
     "linkWorkstreamPiece",
     "decideWorkstreamQuestion",
+    "tellWorkstreamLead",
+    "stopWorkstream",
 ];

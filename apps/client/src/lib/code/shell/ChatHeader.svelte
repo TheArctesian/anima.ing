@@ -99,6 +99,9 @@
 
   .none {
     margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--code-quiet-text);
     font-size: var(--text-xs);
   }

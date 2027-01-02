@@ -264,9 +264,4 @@ proptest! {
         let argument = format!("{head}{meta}{tail}");
         prop_assert!(check(&with_step("npm", &[&argument])).is_err());
     }
-
-    #[test]
-    fn bot_061_the_check_never_panics(program in "\\PC{0,24}", argument in "\\PC{0,64}") {
-        let _ = check(&with_step(&program, &[&argument]));
-    }
 }

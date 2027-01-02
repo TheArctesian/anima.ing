@@ -101,7 +101,11 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
 - Compared: `58b21da20a4f181d4db4e35da46fe57e71c99d36` (2026-12-29, OS3-R30, AOS-048), by source. The new card "Machine check" is only on the Overview of a device with Anima OS, inside "Device details". The card is drawn in Frame 9 of [the overview mockup](../device-overview-v2/index.html). This prototype does not draw it.
 
+- Compared: `65305319bce8f4bef10c9ef6a3bc7382d5170584` (2026-12-29, HM-T70), by source. The change is in the dialog that opens after "Enroll another device": a choice between the app and the command line, drawn in [computer-install](../computer-install/index.html). This mockup does not draw that dialog, and the page around it is the same.
+
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the pinned device identity and Overview tabs on desktop and the offset focus outline. The review link receives Tab focus and Enter moves the indication to the centered Work heading. The specimen lacks this fragment.
+
+- Compared: `ed48f0e45ee0dbe9f7555bb40ea3f7bcc8720fe2` (2026-12-30, HM-T70), by source, after a merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
 
 - Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. Frame 9 of [the overview mockup](../device-overview-v2/index.html) draws the card; this prototype does not. No new picture was made.
 
@@ -130,3 +134,15 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The cloud form explains that automatic deletion includes the disk. Choosing to keep the server removes the warning. The invalid name explanation stays associated with the field.
 
 - Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The incoming Settings specimen adds a watch callback without changing the device list. Larger mobile controls apply only inside cloud setup. Devices keeps its existing navigation and search actions.
+
+- Compared: `e667f9f61789f65112d758766105dfd14b2d1fe9` (2026-12-31, RA-036), by source. In Device Settings, Sessions and files, the session limit input fits inside the border shared with the two step buttons. The stepper keeps its original height. The browser checks compare both vertical edges and require full input visibility.
+
+- Compared: `212d3f36a4ddacc1cbe684597544368b7425b1c7` (2026-12-30, HM-T70), by source, after a second merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
+
+- Compared: `4f98d6a13ea599a3e99954cfae3866179143ea4c` (2026-12-31, HM-T70), by source, after a third merge of `dev`. The layout files that differ from `dev` are `DevicesPage.svelte` and the install command of a cloud server, both of this branch and compared in its own line above. `dev` made the cloud dialog solid, with larger controls on a phone; the install command sits inside it, and `cloud-draft.spec.ts` passes on the merged build at 320 and 390 px in Chromium, WebKit and Firefox. The panel of this branch, "Enroll another device", is a different panel, which `dev` did not change. The other changes of `dev` have their own lines. No new picture was made.
+
+- Compared: `248f4db8965edea1e258f33d1d9617e4b899962d` (2026-12-31, IT-9), by source. In Settings only the section Integrations changed: it draws its title on one line with its controls, and the phone rule that removes the space in a section leaves it out. This mockup does not draw that section, and the parts that it draws did not change.
+
+- Compared: `56e0d5d68073f1064993774c309074b592a4e4e2` (2026-12-31, CVM-034 to CVM-036), by source. The dialog of the cloud servers lets its title wrap and its buttons grow. Nothing else of this screen changed, and this mockup does not draw that dialog. The dialog itself was looked at in WebKit at 320, 390 and 1280 px (several.spec.ts, paste.spec.ts).
+
+- Compared: `81ebaff595fb3057276231c6ac4659d66850e439` (2027-01-01, CVM-034 to CVM-036), by source, after a merge of `dev`. Three things differ from the two comparisons above it: "Enroll another device" of HM-T70, which has its own line; the pictures and buttons in the dialog of the cloud servers; and, in Settings, the first server that opens after a cloud account connects. This mockup draws none of them, and the parts that it draws did not change.

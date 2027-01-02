@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::drive::{AccountFacts, ModelChoice, Program};
+use crate::drive::{AccountFacts, Capabilities, ModelChoice, Program};
 
 /// The account of one program of this computer, as its newest report said it (THR-132). It is
 /// kept in the memory of the runner only: it is not saved, logged or sent to the hub (THR-051).
@@ -118,7 +118,7 @@ impl ProfileRow {
         let name = match self.program {
             Program::ClaudeCode => "CLAUDE_CONFIG_DIR",
             Program::Codex => "CODEX_HOME",
-            Program::Grok => return None,
+            Program::Grok | Program::Copilot | Program::Opencode => return None,
         };
         Some((name, self.folder.as_deref()?))
     }
@@ -162,6 +162,9 @@ pub struct ProgramState {
     /// program.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+    /// What the program can do in Code (THR-214); a runner of before this record names nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub can: Option<Capabilities>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

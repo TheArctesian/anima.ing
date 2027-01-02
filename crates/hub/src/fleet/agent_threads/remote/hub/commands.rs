@@ -153,7 +153,7 @@ fn resolved(payload: Payload, offer: Option<&Offer>) -> Result<Payload, Error> {
     let refusal = match &payload {
         Payload::Prompt { .. } => "thread_unknown",
         Payload::Answer { .. } => "invalid_answer",
-        Payload::Stop { .. } | Payload::StopLive { .. } => "target_stale",
+        Payload::Stop { .. } | Payload::StopTree | Payload::StopLive { .. } => "target_stale",
     };
     let offer = offer.ok_or(Error::Refused(refusal))?;
     let payload = match payload {

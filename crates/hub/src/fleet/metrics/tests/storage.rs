@@ -8,9 +8,7 @@ use sqlx::PgPool;
 
 use super::database::{DOCKER_HOST, PVE_01, day_at, device, write};
 use crate::fleet::metrics::{
-    DriveKind, MetricKind, Readings, latest, readings, storage,
-    storage::{STORAGE_KINDS, storage as rows_of},
-    store,
+    DriveKind, MetricKind, Readings, latest, readings, storage, storage::storage as rows_of, store,
 };
 
 fn pop_os() -> Vec<Drive> {
@@ -101,7 +99,6 @@ fn met_031_a_device_without_known_drives_lists_its_mounts_with_no_kind_or_activi
         "nothing used: the size is unknown"
     );
     assert_eq!(shown.drives[1].size_bytes, Some(500.0));
-    assert_eq!(STORAGE_KINDS.len(), 5);
 }
 
 fn card(values: &[(MetricKind, &str, f64)], drives: Vec<Drive>) -> Readings {

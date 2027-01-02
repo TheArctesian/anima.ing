@@ -263,8 +263,10 @@ finds an entry that a union kept two times (`decision-row-twice`, `finding-twice
 mockups have one record for each mockup (`docs/mockup/records/`, PLN-019), and the table of
 `docs/mockup/README.md` is generated from them by `bun run register`, so two interface branches conflict only
 when both compared the same mockup. The merge settles that (`src/merge/mockups.ts`, from `finish.ts`): it keeps
-the record whose comparison is at the later commit (`git merge-base --is-ancestor`; with no order, the one of
-the branch), writes the table again, and the documents gate on the merge commit checks the kept comparison. A
+the lines "Compared" of both sides, the later one last (`git merge-base --is-ancestor`; with no order, the one of
+the branch); when the sides differ in another field too, it keeps the later record whole. Then it writes the table
+again, and the documents gate on the merge commit passes a layout file that is as one of the latest comparisons saw
+it (`src/documents/screens.ts`): a file that both sides changed is as neither saw it, so it needs a new comparison. A
 branch that still changes the table of before the records is settled the same way: each row that it changed
 after the merge base becomes its record. Two branches that each add a record touch the same lines of the
 generated table: the merge takes neither table, merges the parts of the index that a person writes three ways
@@ -416,6 +418,14 @@ counts as a top-level module, so `crates/hub/src/fleet/devices/store.rs` is in t
 `domains` maps each domain to the domains it may import. Any other top-level module under `crates/hub/src` or inside a group is `unlisted-module`.
 Signals: `forbidden-edge`, `leaf-imports-domain`, `unlisted-module`, `foreign-store` (even on an allowed edge),
 `import-cycle`, `allow-list-cycle`. Changing the list is a contract change.
+
+## The copy of the ACP registry (THR-351 to THR-353)
+
+`bun run quality:agents` reads the public ACP registry and writes `crates/daemon-core/src/agents/acp-registry.json`. A
+person starts it, reads the difference and commits it. No gate and no program runs it, and nothing else reads the
+registry. The copy holds only words about each program: no command, argument, package or address of a download. One wrong entry (an
+unknown kind, an address that is not `https`, an identifier that is there twice) refuses the whole registry and writes
+nothing. An entry of the copy does not permit an install (THR-354), and a place that names programs to a person obeys BOT-044.
 
 ## Not handled by `imports`
 

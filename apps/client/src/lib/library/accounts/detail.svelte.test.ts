@@ -45,10 +45,9 @@ it('ITG-014: a feed address goes to the hub and leaves the page', async () => {
   const { changes } = await open('Goodreads', []);
   const address = fill('Goodreads RSS feed URL', ' https://feeds.example.com/a ');
   expect(address.type).toBe('password');
-  fill('Account name', 'Shelf');
   button('Connect feed').click();
   await settled();
-  expect(changes).toEqual([{ action: 'connect', provider: 'Goodreads', label: 'Shelf', value: 'https://feeds.example.com/a' }]);
+  expect(changes).toEqual([{ action: 'connect', provider: 'Goodreads', label: 'Goodreads', value: 'https://feeds.example.com/a' }]);
   expect(address.value).toBe('');
 });
 
@@ -57,20 +56,19 @@ it('ITG-014: Hardcover shows the code to enter while it waits for the approval',
   await open('Hardcover', held, { id: 'r2', code: 'SAMPLE-CODE' });
   held.push(account({ id: 'r2', provider: 'Hardcover', label: 'Books', state: 'waiting' }));
   fill('Public OAuth client ID', 'client');
-  fill('Account name', 'Books');
   button('Sign in with Hardcover').click();
   await settled();
   expect(document.querySelector('li')?.textContent).toContain('SAMPLE-CODE');
+  expect(document.querySelector('li a')?.getAttribute('href')).toBe('https://hardcover.app/link');
 });
 
 it('ITG-014: Audible needs no key, and its account gives the command of the companion', async () => {
   const held: ReadingAccount[] = [];
   const { changes } = await open('Audible', held);
   held.push(account({ provider: 'Audible', state: 'local-waiting' }));
-  fill('Account name', 'Listening');
   button('Set up local sync').click();
   await settled();
-  expect(changes).toEqual([{ action: 'browser', provider: 'Audible', label: 'Listening' }]);
+  expect(changes).toEqual([{ action: 'browser', provider: 'Audible', label: 'Audible' }]);
   expect(document.body.textContent).toContain('companion.ts r1');
   expect(document.body.textContent).toContain('--forget');
 });

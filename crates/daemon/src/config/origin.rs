@@ -176,11 +176,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn met_020_the_default_hub_is_an_https_origin() {
-        assert_eq!(Origin::default_hub().as_text(), DEFAULT_HUB);
-    }
-
-    #[test]
     fn met_020_a_non_https_origin_is_refused_at_parse_time() {
         for text in [
             "http://hub.anima.ing",

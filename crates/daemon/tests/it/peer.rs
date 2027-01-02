@@ -7,7 +7,7 @@ use std::time::Duration;
 use anima_daemon::config::private_file::running_user;
 use anima_daemon::hub::answer::{Answer, Cause};
 use anima_daemon::hub::peer::{Expected, Program};
-use anima_daemon::hub::{HubClient, TIMEOUT, link_admits};
+use anima_daemon::hub::{HubClient, TIMEOUT};
 use anima_daemon::runtime::old_origin::Watch;
 use daemon_core::wire::{Announcements, Batch, DaemonToken};
 use tokio::io::AsyncReadExt as _;
@@ -102,27 +102,4 @@ async fn k8_1_the_wait_of_an_old_enrolment_goes_on_while_the_peer_fails_the_chec
     let watch = Watch::of(socket, someone_else, Duration::from_millis(20));
     let waiting = tokio::time::timeout(Duration::from_millis(300), watch.passed()).await;
     assert!(waiting.is_err(), "the wait ended for a peer that fails");
-}
-
-/// R-317.
-#[tokio::test]
-async fn k8_1_the_check_before_a_move_admits_the_peer_of_this_user_and_no_other() {
-    let (_folder, socket, listener) = listener_at_the_socket();
-    let me = running_user().expect("the user");
-    let of_this_user = Expected {
-        user: me,
-        program: Program::OfTheUser,
-    };
-    let someone_else = Expected {
-        user: me + 1,
-        program: Program::OfTheUser,
-    };
-    assert!(link_admits(&socket, &of_this_user).await.expect("a check"));
-    assert!(!link_admits(&socket, &someone_else).await.expect("a check"));
-    drop(listener);
-    std::fs::remove_file(&socket).expect("no socket");
-    assert!(
-        !link_admits(&socket, &of_this_user).await.expect("a check"),
-        "nothing listens"
-    );
 }

@@ -497,23 +497,29 @@ For the page of the download and for a message to the persons who have 0.2.1. Th
 - **Versions.** The version is now the number of the release commit, for example 0.8.15. The numbers are higher than 0.2.1 and have gaps; each is one commit of `main`.
 - **Updates.** From this version, the application gets each change of `main` that changes it, with no step of a person. Settings > Updates shows the version and the check.
 
-### `anima` alone: Homebrew and crates.io (R-217 to R-219)
+### `anima` alone: the one-line install, Homebrew and crates.io (R-217 to R-219, R-1011)
 
 Built, and never run with a switch on. A release of the desktop application can also release `anima` alone, in three jobs after the job `publish`:
 
-| Job | What it makes public | Secret, environment |
-| --- | --- | --- |
-| `cli-publish` | `anima/<version>/anima-darwin-universal.tar.gz`, `anima/<version>/anima-linux-x86_64.tar.gz`, `anima/<version>/SHA256SUMS`, then `anima/latest.json`, at `https://releases.anima.ing` | The bucket token, `release-publish` |
-| `tap` | `Formula/anima.rb` in `TheArctesian/homebrew-anima`: `brew install thearctesian/anima/anima` | `HOMEBREW_TAP_DEPLOY_KEY`, `release-tap` |
-| `crate` | The crate `anima-cli` on crates.io, with the version of the release | `CARGO_REGISTRY_TOKEN`, `release-crate` |
+| Job | What it makes public | Secret, environment | Its switch, with `ANIMA_PUBLIC_RELEASES` |
+| --- | --- | --- | --- |
+| `cli-publish` | `anima/<version>/anima-darwin-universal.tar.gz`, `anima/<version>/anima-linux-x86_64.tar.gz`, `anima/<version>/SHA256SUMS`, then `anima/latest.json`, at `https://releases.anima.ing` | The bucket token, `release-publish` | `ANIMA_PUBLIC_CLI` |
+| `tap` | `Formula/anima.rb` in `TheArctesian/homebrew-anima`: `brew install thearctesian/anima/anima` | `HOMEBREW_TAP_DEPLOY_KEY`, `release-tap` | `ANIMA_PUBLIC_CLI` and `ANIMA_PUBLIC_HOMEBREW` |
+| `crate` | The crate `anima-cli` on crates.io, with the version of the release | `CARGO_REGISTRY_TOKEN`, `release-crate` | `ANIMA_PUBLIC_CLI` and `ANIMA_PUBLIC_CRATE` |
 
 The job `cli`, with no secret, makes the files first: each `anima` is the program inside the application that the same run built (the macOS one has its Developer ID signature), and the job starts the Linux program to see that it runs alone. A trial runs `cli` and none of the three jobs above. Each archive also carries the licence files of `deploy/release/licences.txt` beside `anima`, and the formula installs them in its prefix (`LICENSE`, and the `NOTICE` and `LICENSE-APACHE` of `crates/shortening`, whose Apache-2.0 parts need them in each copy); the bundles that the release workflow and the Windows trial build carry them under `licences/` (task B8k). The bundles of the Builds view carry them too (`bundle_settings` of `builder/carried.rs`).
 
-**The switch of its own.** The three jobs run only while `ANIMA_PUBLIC_RELEASES` and a second variable, `ANIMA_PUBLIC_CLI`, are both `on`. The second does not exist today. So the first release of the desktop application does not depend on these jobs, and the desktop jobs never wait for them.
+**The switches (R-1011).** `ANIMA_PUBLIC_CLI` lets a release put the files of `anima` alone in the bucket. The one-line install (`https://anima.ing/install.sh`, HM-T70) needs these files and nothing else: no key of the tap and no token of crates.io. The formula and the crate each need one more variable, `ANIMA_PUBLIC_HOMEBREW` and `ANIMA_PUBLIC_CRATE`. A job whose switch is not `on` is skipped, and the release stays green. None of the three variables exists today, and the desktop jobs never wait for these jobs.
 
-**A version on crates.io is permanent (R-219).** It cannot be deleted, only marked as withdrawn (`cargo yank`). With the switch on, each push to `main` that changes `crates/anima-cli`, the lock file or the release files becomes a version there for good. The name `anima-cli` was free on 2026-11-19; the first publish takes it for the account of the token.
+To publish the files, the operator sets the first switch before the promotion that must carry them. A release reads the switch when it starts, so a switch that is set later waits for the next release of the desktop application:
 
-Before `ANIMA_PUBLIC_CLI` is set, the operator does these steps. No agent does them (R-180, R-195): each makes a credential.
+```sh
+gh variable set ANIMA_PUBLIC_CLI --body on --repo TheArctesian/anima.ing
+```
+
+**A version on crates.io is permanent (R-219).** It cannot be deleted, only marked as withdrawn (`cargo yank`). With `ANIMA_PUBLIC_CRATE` on, each release of `anima` alone becomes a version there for good. Leave it unset while R-436 holds: nothing is published to crates.io now, and `cargo package -p anima-cli` fails. The name `anima-cli` was free on 2026-11-19; the first publish takes it for the account of the token.
+
+Before `ANIMA_PUBLIC_HOMEBREW` (steps 1 and 2) or `ANIMA_PUBLIC_CRATE` (steps 3 and 4) is set, the operator does these steps. No agent does them (R-180, R-195): each makes a credential.
 
 1. **The key of the tap.** A deploy key can write to one repository only. On your Mac:
 
@@ -543,13 +549,13 @@ Before `ANIMA_PUBLIC_CLI` is set, the operator does these steps. No agent does t
    ```
 
    After the first publish, a token for only "publish-update" of `anima-cli` is enough: make it, set the secret again, and revoke the first.
-5. **The switch**, only after a release of the desktop application is public and a trial has passed with the job `cli`:
+5. **The switch of the channel**, only after the files of a release are public. For Homebrew (for the crate, the name is `ANIMA_PUBLIC_CRATE`):
 
    ```sh
-   gh variable set ANIMA_PUBLIC_CLI --body on --repo TheArctesian/anima.ing
+   gh variable set ANIMA_PUBLIC_HOMEBREW --body on --repo TheArctesian/anima.ing
    ```
 
-If a job names an environment that does not exist, GitHub makes it with no rule; so make the two environments before the switch. To stop: `gh variable delete ANIMA_PUBLIC_CLI --repo TheArctesian/anima.ing`. A version that is on crates.io stays; `cargo yank --version <version> anima-cli` marks it as withdrawn.
+If a job names an environment that does not exist, GitHub makes it with no rule; so make the environment of a channel before its switch. To stop a channel, delete its variable, for example `gh variable delete ANIMA_PUBLIC_HOMEBREW --repo TheArctesian/anima.ing`; without `ANIMA_PUBLIC_CLI`, all three jobs stop. A version that is on crates.io stays; `cargo yank --version <version> anima-cli` marks it as withdrawn.
 
 What is not known until the first run: if the Linux program starts on a computer with no `libdbus-1` (it uses the key store of the desktop through that library), if R2 takes the `put-object` of the `aws` program of the machine, and what `brew audit` says of the formula in the tap. HT-041 has the checks.
 

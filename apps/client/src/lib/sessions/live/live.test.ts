@@ -282,10 +282,13 @@ it('D-6: a change pushed while a query is in flight survives the answer', async 
   });
 });
 
-it('D-6: unmounting stops listening to the subscription', async () => {
+it('D-6 MOB-010: unmounting stops listening and removes the open panel', async () => {
   const fake = await show({ LiveSessions: ANSWER(DESK) });
   expect(fake.listeners('LiveSessionChanged')).toBe(1);
+  await open();
+  expect(panel()?.parentElement).toBe(document.body);
   await unmount(app as ReturnType<typeof mount>);
   app = undefined;
   expect(fake.listeners('LiveSessionChanged')).toBe(0);
+  expect(panel()).toBeNull();
 });

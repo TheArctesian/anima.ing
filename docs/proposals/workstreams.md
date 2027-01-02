@@ -1,18 +1,18 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 3 (2026-12-28) records the start of the build with no trial (R-982); WK2, WK3 and the merge rule of WK10 are built in 1dde14297c; the check of WK3 with the real GitHub is HT-539. Version 2 (2026-12-28) adds Full auto (Section 3.7) at the word of the operator: the lead starts its own work and the hub merges (R-980 decides OD-WKS1 and OD-WKS3). Version 1 (2026-12-28) is the first form, written at the word of the operator in chat after the comparison with Factory AI. WKS-001 to WKS-043 are in build by R-982. Its open decisions are OD-WKS4 and OD-WKS5.
+evidence: Version 5 (2026-12-30) adds Section 3.9 (WKS-054 to WKS-058) for Stop everything, approved by R-999; WK9 is built in 14d30c8ebd and waits for HT-551. Version 4 (2026-12-30) adds Section 3.8 (WKS-044 to WKS-053) for the wake of the lead and a start on a different computer, approved by R-989; WK5 is built in 198790a76d and waits for HT-549. Version 3 (2026-12-28) records the start of the build with no trial (R-982); WK2, WK3 and the merge rule of WK10 are built in 1dde14297c; the check of WK3 with the real GitHub is HT-539. Version 2 (2026-12-28) adds Full auto (Section 3.7) at the word of the operator: the lead starts its own work and the hub merges (R-980 decides OD-WKS1 and OD-WKS3). Version 1 (2026-12-28) is the first form, written at the word of the operator in chat after the comparison with Factory AI. WKS-001 to WKS-043 are in build by R-982. Its open decisions are OD-WKS4 and OD-WKS5.
 ---
 
 # Proposal: workstreams (one goal that stays, a lead agent, and one page that shows where the work is)
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
 
-Version: 3. Date: 2026-12-28.
+Version: 5. Date: 2026-12-30.
 From: the operator, 2026-12-28. They asked for a look at Factory Workstreams and at all the work of Factory, and then for plans.
 Status: the header of this document holds the state (PLN-020). R-982 names the tasks that can be built (PLN-007).
 Map: [work-plan.md](../work-plan.md), category Use. It serves row 4.24 of the [priority order](../plan/priorities.md).
-Identifiers: WKS-001 to WKS-043, OD-WKS1 to OD-WKS6, tasks WK0 to WK11.
+Identifiers: WKS-001 to WKS-058, OD-WKS1 to OD-WKS6, tasks WK0 to WK11.
 Language: STE (design specification Section 0).
 
 ## 1. The proposal in short
@@ -110,8 +110,8 @@ the decisions here belong to one workstream. [jobs.md](jobs.md) owns the placeme
 - **WKS-026.** The page shows the use that the programs report, for each piece. A thread with no report shows "Not known", and never zero. A price is not shown for a subscription.
 - **WKS-027.** The person can set a limit for the workstream: runs in one day, or tokens where the program reports them. It is off by default. At the limit no new run starts, and the page asks the person.
 - **WKS-028.** One summary comes each day when something changed: what was finished, what waits for you, what is next. There is no notification for each run.
-- **WKS-029.** **Stop everything** pauses the workstream, stops the lead and stops each thread that the hub started for it. A stop for a computer that is off is kept until the computer is back. This is a change of K10, because a command to a thread ends after 10 minutes
-  today. The page names each thread that still runs, also the ones of the desk, which only their computer can stop.
+- **WKS-029.** **Stop everything** pauses the workstream, stops the lead and stops each thread that the hub started for it. A stop for a computer that is off is kept until the computer is back. This is a change of K10 (R-999), because each other command to a thread ends after
+  10 minutes. The page names each thread that still runs, also the ones of the desk, which only their computer can stop.
 - **WKS-030.** Each function has its `anima` command (`anima code stream`), then its MCP tool, then the client (CMD-030). An MCP tool can read and propose. It cannot make a workstream, accept a piece, raise a level or merge. The tools of
   the lead are the tools of its own run, bound to its workstream.
 
@@ -148,6 +148,56 @@ the decisions here belong to one workstream. [jobs.md](jobs.md) owns the placeme
 - **WKS-043.** By default the lead and its agents get the text of an issue or a comment only from the accounts in "Who may ask" (THR-268). Other text is a count with a link. The person can open this to each account. This makes an attack harder and does not stop it: an agent
   can also read a web page or a file.
 
+### 3.8 The wake of the lead and a start on a computer (task WK5)
+
+- **WKS-044.** The hub keeps, for each workstream, the **facts that the lead knows**. A fact has fixed words and identifiers, never a text of a person or of an agent. The facts are: an accepted, dropped or finished piece; a piece that
+  ended, that waits for the person or that stopped with nothing to show; the state of the pull request of a piece; the answer to a question; the version of the brief and of each piece that the person wrote; a message of the person; and
+  a start that did not work. The lead wakes when a fact is true that it does not know. A fact that stops to be true is forgotten, so it wakes the lead again when it comes back. An open pull request whose checks run gives no fact, and an answer of GitHub that is not ready is not read as a change.
+- **WKS-045.** What the lead does itself is not a fact: its proposal, its order, its question, its summary and the start of a piece do not wake it. So a run of the lead never causes the next one by itself.
+- **WKS-046.** The hub looks each 30 seconds. It writes one trigger for one workstream, and only when the bot is not paused, has no active run and has no waiting trigger of that workstream. The facts count as known when the run starts,
+  and not when the trigger is written, so each fact that comes during the wait is in the same run. A fact that comes during a run makes one more run after it. Two wakes of one workstream are five minutes apart or more, and one hour after a run that no computer started. When no
+  program ran for a run, the lead does not know its facts, and its messages wait again. When the hub cannot prove that, a message stays given, so no instruction is done two times; the person then writes it again.
+- **WKS-047.** The schedule of a lead starts a run of the lead for a workstream that has a new fact. With no new fact the time is Skipped with "Nothing changed". A bot that leads no active workstream has its schedule as before. A
+  mention, a label and the other events of GitHub start an ordinary run of the bot, with no tools of a lead.
+- **WKS-048.** The person writes to the lead with `anima code stream tell`. The next run gets the text one time. It is text of the person, so no log and no audit entry has it (LOG-007). An API key, an MCP tool and a declared AI agent
+  cannot do this: the text would be an instruction with the authority of the person.
+- **WKS-049.** A lead runs on a computer, not on the runner of the hub: the runner cannot give it its tools yet. For a bot on the hub the trigger is Refused with that reason. For a bot on any computer the hub selects only computers. A
+  computer whose Anima.ing is too old for the tools gets no run of a lead, and the trigger says "The computer needs an update".
+- **WKS-050.** The hub binds the run to its workstream before the computer can see the launch. A launch of a lead whose workstream is gone never starts. The launch of an agent of a piece never starts when, before a computer claimed it, the
+  person deleted, dropped or paused the work or set the level Propose.
+- **WKS-051.** In the levels Work and Full auto the lead can start a piece with the tool `anima_workstream_start_piece`. The hub refuses it unless: the workstream is Active; the person accepted the piece (in Work and, until WK11, also in Full auto);
+  the piece has a repository, no agent works on it or waits to start, and it has no open pull request; fewer than three agents of the piece stopped with nothing (WKS-040), and a start of the last 24 hours that ended with no agent counts as one; the bot is not paused; each piece that it waits for is Done; and fewer pieces run than the number of WKS-009.
+- **WKS-052.** The lead names what the piece needs only from a fixed list: `macos` or `linux`. The hub selects from the computers that offer a folder of the project of the piece for the program of the lead, that take work, that report and
+  whose account is not at its limit (THR-291). With no such computer the hub starts nothing and says why. The lead never names a computer, a folder, a program or a mode.
+- **WKS-053.** The agent of a piece is an ordinary unattended thread, with no tools of the lead. Its prompt has the brief, the piece, its finish line and the decisions of the piece. The hub links the thread to the piece. A repeat of the
+  call with the same key starts nothing again. The prompt tells the agent to make its own branch and worktree from the newest commit of the default branch, to open a pull request and not to merge. The hub does not make the worktree yet:
+  this is an instruction and not a rule (WK11 has the worktree of WKS-033).
+
+### 3.9 Stop everything (WK9, R-999)
+
+The hub keeps the stop. A computer gets the stop command of today, so an older daemon obeys too. Only the end of the threads below (WKS-058) needs a daemon that says that it can do it.
+
+- **WKS-054.** `stopWorkstream` does these things in one transaction: it pauses the workstream, so nothing new starts; it refuses each launch of the workstream that no computer claimed; and it writes one **standing stop** for each other launch that the hub started for the workstream and that did not end: the run of
+  the lead now, and the agent of each piece. A repeat changes nothing. It does not pause the bot, which can lead other workstreams.
+- **WKS-055.** A standing stop has no end time. When the computer shows the hub a live process of that launch, the hub queues the ordinary command `stop` with the target `end` for that process. When the command expires or its target is old, the hub queues a new one for the process that is live then. A computer that got the stop and says nothing for one minute gets a new one. The standing stop
+  ends when the computer records the end, when the thread stopped, when the launch ended with no thread, or when the device leaves the hub.
+- **WKS-056.** While a standing stop is there, the hub gives the thread no prompt, also not its first one, gives the launch no permission to start, and gives its run no tools of a lead. When the person makes the workstream active again, the standing stops stay: they are for the old agents, and a new agent has a new launch.
+- **WKS-057.** The answer names three lists: the threads whose computer has the stop, the threads that work on a computer that is off, and the linked threads that work and that the hub did not start or cannot control, which only their computer can stop. A thread that rests is in none of them, and gets its stop too. An agent that starts at that moment has no thread yet, and a repeat names it. `anima code stream stop` shows them, and the page of WK6 shows them until they end.
+  Only a person can call it. No MCP tool has it, and the reason is in Section 7 of the plan of the command line.
+- **WKS-058.** The stop of an agent also ends each thread that this agent started with the tools of its tree, and each one below those. The computer also drops the starts that still wait, and it says that the stop is done only when each of them ended. The stop reaches the threads below also when the agent itself ended before it. This applies only to Stop everything: the stop of one thread keeps the threads Today the runner gives the tools of a tree only to a thread that was started at its computer, so an agent of a workstream has no thread below it yet; TH193 gives them to a run, and this rule holds from then.
+  below it. A computer with an older Anima.ing ends only the agent. The answer then names each thread below that works as one that only its computer can stop. After an update of that computer, a repeat of the command stops them.
+
+**Limits that stay:**
+
+- An agent on a computer that is off, or that has no connection, works until the computer is back. The hub cannot end a program that it cannot reach.
+- An agent whose computer told of it for the first time more than 10 minutes after its start is not under the control of the hub. The answer names it as one that only its computer can stop.
+- When an agent ended while its computer had no connection, and the person started the same thread again there, the stop can end that thread one time.
+- The hub learns of a thread below from the entries that the computer shares. When the computer does not share them, the answer cannot name it. A computer that can end the threads below ends it all the same.
+- A thread below that is under a stopped thread which the computer no longer lists (it keeps the newest 50 stopped threads) is not found, and works on.
+- When a program ended but a process that it started did not, the computer gives no answer to the first stop. The hub asks again, and the computer then says that the stop is done, because the program is not there any more. The computer ends such a process at the next start of its holder.
+- A program that an agent started with no tool of Anima.ing, for example a server that it left in the background, is no thread. The end of the agent ends it only when it is in the group of processes of the agent.
+- A start that waited for its computer when the person stopped everything does not count as a failed start of its piece.
+
 ## 4. What the person sees
 
 The page has the name and one line at the top: **"2 working · 1 waits for you · 4 of 9 done"**.
@@ -169,6 +219,8 @@ On the phone the first part is the full page, and the other parts are behind one
 - A stolen login can make a workstream in Full auto. It can start Full access threads and merge today (R-459). The audit log has an entry for each change of a level or a permission, each start and each merge, with the workstream and the commit, and with no text of the brief.
 - The report of an agent is data for the lead (THR-110). A bad report can cause bad work. It cannot cause a merge by itself, because the hub reads the facts of WKS-035 and not the report.
 - The tools of the lead are not a wall (WKS-021). An agent on a computer with the login of the person can call the hub as the person. A bot has this power today.
+- A fact that comes and goes, for example a pull request that GitHub reads as ready, then not ready, can wake a lead each five minutes. WKS-027 (WK7) sets the limit of the use. When the database fails between the queue of a launch and its record, one
+  trigger can start two runs of a bot; the log of the hub says it.
 - WK3 to WK5 and WK9 to WK11 need a separate security read before they merge, as THR-285.
 
 ## 6. Tasks
@@ -182,11 +234,11 @@ R-982 names WK2, WK3, WK4, WK5, WK9, WK10 and WK11. The conditions in "Needs" st
 | WK2 | The states of a piece as a pure function of facts, with its tests (WKS-005 to WKS-008, WKS-031) | None | Done (1dde14297c) |
 | WK3 | The contract text, the store, the audit entries and `anima code stream`: the workstream with no lead, its pieces, threads that exist and its decisions (WKS-001 to WKS-004, WKS-009, WKS-010, WKS-022 to WKS-024, WKS-032) | WK2. The contract is approved (R-981). The person links a pull request by its number; the automatic link waits for TH238 | Built (1dde14297c), with its security read of 2026-12-28. It waits for HT-539 |
 | WK4 | The tools of the lead at level 1, the check of the level in the hub, the identifiers of the calls (WKS-011, WKS-013 to WKS-015, WKS-017 to WKS-021) | WK3; TH234 (the result of a run); a security read. The contract is approved (R-985) | Built (4646c0b094): the six tools, the route, and the tool server of the daemon, with its security read and the corrections of its findings. It waits for HT-541, which waits for WK5 |
-| WK5 | The wake of the lead, one run for many events, and level 2 with a start on a different computer (WKS-012, WKS-016) | WK4; TH235; a ruling for the two new things of WKS-011; a security read. From WK4: stop a launch whose workstream was deleted before the claim, or it starts as an ordinary run with no tools; show "The computer needs an update" when a daemon that does not know the member `tools` drops the claim, because it sends no refusal; start a new session for a Codex lead, which cannot resume with tools; permit the six tools in the mode `ask`, or an unattended lead waits for a person | Not started |
+| WK5 | The wake of the lead, one run for many events, and level 2 with a start on a different computer (WKS-012, WKS-016) | WK4; TH235; a security read. The causes of a wake and the start on a different computer are approved (R-989). From WK4: stop a launch whose workstream was deleted before the claim, or it starts as an ordinary run with no tools; show "The computer needs an update" when a daemon that does not know the member `tools` drops the claim, because it sends no refusal; start a new session for a Codex lead, which cannot resume with tools; permit the six tools in the mode `ask`, or an unattended lead waits for a person | Built (198790a76d): the wakes, the message to the lead, the tool that starts a piece, and what a computer says of the tools. Its security read is done, with the corrections of its findings. It waits for HT-549. These limits stay: a lead with a local model asks the person before each tool; the lead does not see the last message of an agent; the person links a pull request until TH238; the worktree of an agent is an instruction until WK11 |
 | WK6 | The page on the desktop, then the phone, and the summary of the day (WKS-028) | WK1, WK3 | Not started |
 | WK7 | The result and the limit: merged, reverted, needed a fix, use (WKS-025 to WKS-027) | WK3; TH238 | Not started |
 | WK8 | The human check: Full auto for one night on a real project with a test branch, with two computers, one of them off | WK5, WK6, WK9 to WK11 | Not started |
-| WK9 | Stop everything, with a stop that waits for a computer (WKS-029) | WK4; a change of K10 with its ruling; a security read | Not started |
+| WK9 | Stop everything, with a stop that waits for a computer (WKS-029, WKS-054 to WKS-058) | WK4; a change of K10 with its ruling; a security read | Built in 14d30c8ebd: the hub and `anima code stream stop`. The page is WK6. Waits for HT-551 |
 | WK10 | The merge by the hub: the permission, the facts of WKS-035 as a pure function with its tests, one merge at a time, a project with its own procedure, a target branch that fails, and "Take it back" (WKS-034 to WKS-038) | WK3; TH238; a ruling for the contract (CON-001); a security read | In part: the rule of WKS-035 is built (1dde14297c). No code calls it yet |
 | WK11 | Full auto: the lead starts its own pieces, answers questions, and stops only for the cases of WKS-040; the loop and the review are on (WKS-033, WKS-039 to WKS-043) | WK5, WK9, WK10; the tasks of the loop (Section 6.19 of agent-threads.md) and of the review (its Section 6.22); a security read | Not started |
 

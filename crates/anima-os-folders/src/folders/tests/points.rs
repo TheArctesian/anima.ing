@@ -1,6 +1,7 @@
 use super::{DAY, NOW, SAME, Server, TODAY};
 use crate::{
-    Error,
+    Error, Request,
+    answer::answer,
     folders::{PointOf, differences::Difference, trial::GIB},
     record::{Access, Point, PointKind, Right, Who},
 };
@@ -30,7 +31,7 @@ fn a_restore_makes_a_private_folder_beside_the_present_files() {
         (read(&new), read(&server.folders.files(id))),
         ("one".into(), "two".into())
     );
-    let record = server.folders.record();
+    let record = &server.folders.record;
     assert_eq!(record.folders[1].access, [] as [Access; 0]);
     let writable = server.drive.writable.borrow();
     assert!(writable[&new] && !writable[&server.folders.point_path(id, point)]);
@@ -45,20 +46,9 @@ fn a_day_makes_one_point_and_keeps_nine() {
         server.folders.daily(id, TODAY + day * DAY).unwrap();
         server.folders.daily(id, TODAY + day * DAY + 60).unwrap();
     }
-    let points = &server.folders.record().folder(id).unwrap().points;
+    let points = &server.folders.record.folder(id).unwrap().points;
     assert!((9..=10).contains(&points.len()), "{}", points.len());
     assert_eq!(server.folders.differences(), SAME);
-}
-
-#[test]
-fn a_nearly_full_drive_gets_no_new_point_and_loses_none() {
-    let mut server = Server::new();
-    let id = server.films();
-    server.folders.daily(id, TODAY).unwrap();
-    server.drive.free.set(20 * GIB);
-    let answer = server.folders.daily(id, TODAY + DAY);
-    assert!(matches!(answer, Err(Error::NoSpace(_))));
-    assert_eq!(server.folders.record().folder(id).unwrap().points.len(), 1);
 }
 
 #[test]
@@ -71,7 +61,7 @@ fn a_failed_point_is_not_in_the_record() {
         .add_point(id, PointKind::Manual, NOW)
         .unwrap_err();
     assert_eq!(
-        server.folders.record().folder(id).unwrap().points,
+        server.folders.record.folder(id).unwrap().points,
         [] as [Point; 0]
     );
 }
@@ -100,12 +90,12 @@ fn a_person_removes_a_point_by_the_name_of_its_folder() {
     let id = server.films();
     let mut add = || server.folders.add_point(id, PointKind::Manual, NOW);
     let points: Vec<_> = (0..20).map(|_| add().unwrap()).collect();
-    assert!(matches!(add(), Err(Error::BadRequest(_))));
+    assert!(matches!(add(), Err(Error::TooMany(_))));
     let answer = server.folders.remove_point(id, points[0], "films");
     assert!(matches!(answer, Err(Error::NotConfirmed)));
     server.folders.remove_point(id, points[0], "Films").unwrap();
     assert!(!server.folders.point_path(id, points[0]).exists());
-    assert_eq!(server.folders.record().folder(id).unwrap().points.len(), 19);
+    assert_eq!(server.folders.record.folder(id).unwrap().points.len(), 19);
 }
 
 #[test]
@@ -147,7 +137,7 @@ fn a_point_that_leaves_a_nested_volume_out_says_so() {
         .folders
         .add_point(id, PointKind::Manual, NOW)
         .unwrap();
-    let folder = server.folders.record().folder(id).unwrap();
+    let folder = server.folders.record.folder(id).unwrap();
     assert!(folder.point(whole).unwrap().complete);
     assert!(!folder.point(part).unwrap().complete);
     let found = server.folders.differences();
@@ -181,7 +171,7 @@ fn a_restore_leaves_both_folders_their_whole_limit_in_the_promise() {
     let new = server.folders.restore_point(from, "B".into(), NOW).unwrap();
     server.folders.remove_point(id, point, "Films").unwrap();
     for id in [id, new] {
-        let folder = server.folders.record().folder(id).unwrap();
+        let folder = server.folders.record.folder(id).unwrap();
         assert_eq!(folder.promised(Some(9 * GIB)), 10 * GIB);
     }
 }
@@ -251,13 +241,51 @@ fn a_person_never_meets_the_point_of_a_copy() {
     assert_eq!(shown["points"].as_array().unwrap().len(), 20);
     let restored = server.folders.restore_point(new, "B".into(), NOW);
     assert!(matches!(restored, Err(Error::NotFound)));
-    for day in 0..=7 {
-        server.folders.daily(id, TODAY + day * DAY).unwrap();
+    let during = server.folders.daily(id, TODAY);
+    assert!(matches!(during, Err(Error::Copying)));
+    for day in 1..=7 {
+        // A run can ask again on the same day.
+        for _ in 0..3 {
+            server.folders.daily(id, TODAY + day * DAY).unwrap();
+        }
         assert!(server.folders.point_path(id, new.point).exists());
     }
-    // The backup program lost it, so nothing else would ever free its space.
+    // A backup that still runs can read it, however long it takes.
+    server.drive.backs_up.set(true);
     server.folders.daily(id, TODAY + 8 * DAY).unwrap();
+    assert!(server.folders.point_path(id, new.point).exists());
+    // The backup program lost it, so nothing else would ever free its space.
+    server.drive.backs_up.set(false);
+    server.folders.daily(id, TODAY + 9 * DAY).unwrap();
     assert!(!server.folders.point_path(id, new.point).exists());
-    let kept = server.folders.record().folder(id).unwrap().kept_points();
-    assert_eq!(kept.count(), 20 + 7, "no point of a person went");
+    let kept = server.folders.record.folder(id).unwrap().kept_points();
+    assert_eq!(kept.count(), 20 + 8, "no point of a person went");
+}
+
+#[test]
+fn a_folder_tells_the_time_of_its_newest_point() {
+    let mut server = Server::new();
+    let id = server.films();
+    let told = |server: &mut Server| {
+        let shown = answer(&mut server.folders, Request::Show { id }, None).unwrap();
+        let listed = answer(&mut server.folders, Request::List {}, None).unwrap();
+        assert_eq!(shown["lastPointAt"], listed["folders"][0]["lastPointAt"]);
+        shown["lastPointAt"].clone()
+    };
+    temporary(&mut server, id).unwrap();
+    assert_eq!(told(&mut server), serde_json::Value::Null);
+    for (made, time) in [(TODAY, NOW), (TODAY + DAY, Some(TODAY + DAY))] {
+        server
+            .folders
+            .add_point(id, PointKind::Daily, time)
+            .unwrap();
+        temporary(&mut server, id).unwrap();
+        assert_eq!(told(&mut server), made);
+    }
+    // Made before a time server set the clock.
+    server
+        .folders
+        .add_point(id, PointKind::Manual, None)
+        .unwrap();
+    assert_eq!(told(&mut server), serde_json::Value::Null);
 }

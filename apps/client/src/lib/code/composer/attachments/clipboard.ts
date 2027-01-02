@@ -8,7 +8,7 @@ export function pasteLongText(card: CardState, editor: Editor | undefined, canAt
   const end = card.prompt.length;
   const room = canAttach && card.attachments.length < LIMITS.count;
   const names = card.attachments.map((attachment) => attachment.name);
-  const decision = pasteDecision({ files: [], folders: 0, plainText: text, asText: false, chips: false }, { promptLength: end, selection: { start: end, end }, names, room });
+  const decision = pasteDecision(text, { promptLength: end, selection: { start: end, end }, names, room });
   if (decision.act === 'fold') card.add([new File([text], decision.name, { type: decision.mime })], 0, 'clipboard');
   else if (decision.act === 'refuse') card.problem = `${decision.title}. ${decision.description}`;
   else editor?.insert(text);

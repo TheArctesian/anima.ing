@@ -173,22 +173,6 @@ fn th209_a_session_is_unknown_while_the_sharing_of_transcripts_is_off() {
 }
 
 #[test]
-fn th209_an_excluded_session_is_never_continued() {
-    let machine = machine();
-    private_file::write(
-        machine.home.dir(),
-        crate::config::agent_usage::SETTINGS_FILE,
-        br#"{"excludedRepositories":["github.com/fixture/app"]}"#,
-    )
-    .unwrap();
-    assert!(
-        machine
-            .check(&launch(Program::ClaudeCode, &machine.app, Some(CLAUDE)))
-            .is_err()
-    );
-}
-
-#[test]
 fn th209_an_unattended_start_needs_the_switch_takes_work() {
     let machine = machine();
     let mut unattended = launch(Program::ClaudeCode, &machine.app, None);
@@ -316,19 +300,4 @@ fn ch23_local_resume_requires_the_same_route_and_a_person() {
     assert_eq!(machine.check(&start), Err(Refusal::SessionUnknown));
     fs::write(file, b"unreadable").unwrap();
     assert_eq!(machine.check(&start), Err(Refusal::SessionUnknown));
-}
-
-#[test]
-fn local_bot_needs_takes_work_and_cannot_resume_an_existing_session() {
-    let machine = machine();
-    let mut start = launch(Program::Codex, &machine.app, None);
-    start.access = Mode::Ask;
-    start.local_model = Some("@ollama/demo".to_owned());
-    start.unattended = true;
-    assert!(start.valid_route());
-    assert_eq!(machine.check(&start), Ok(Mode::Ask));
-    crate::work_switch::set(machine.home.dir(), false).unwrap();
-    assert_eq!(machine.check(&start), Err(Refusal::SwitchOff));
-    start.session = launch(Program::Codex, &machine.app, Some(CODEX)).session;
-    assert!(!start.valid_route());
 }

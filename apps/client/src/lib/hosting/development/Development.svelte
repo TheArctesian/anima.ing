@@ -30,7 +30,7 @@
         </select>
       </label>
     {:else if store.status === 'ready'}
-      <strong>{store.main.length} projects loaded</strong>
+      <strong>{store.main.length} {store.main.length === 1 ? 'project' : 'projects'} loaded</strong>
     {/if}
     {#if store.hasMore('main') && store.status === 'ready'}
       <FormButton tone="ghost" size="sm" onclick={() => void store.more('main')}>More projects</FormButton>

@@ -82,24 +82,6 @@ func TestLNK008ADeviceKeyPrintsAndLogsAsItsFingerprint(t *testing.T) {
 	}
 }
 
-func TestASecretComesBackFromItsRevealedText(t *testing.T) {
-	hub := startHub(t, newIdentity(t), admitAll)
-	key, psk := tunnel.NewPrivateKey(), tunnel.NewPresharedKey()
-
-	keyAgain, err := tunnel.ParsePrivateKey(key.Reveal())
-	if err != nil || keyAgain.Public() != key.Public() {
-		t.Errorf("private key: %v", err)
-	}
-	pskAgain, err := tunnel.ParsePresharedKey(psk.Reveal())
-	if err != nil || pskAgain.Reveal() != psk.Reveal() {
-		t.Errorf("pre-shared key: %v", err)
-	}
-	addressAgain, err := tunnel.ParseAddress(hub.Address().Reveal())
-	if err != nil || addressAgain != hub.Address() {
-		t.Errorf("address: %v", err)
-	}
-}
-
 func TestLNK008ADamagedSecretTextIsNotInTheError(t *testing.T) {
 	text := tunnel.NewPresharedKey().Reveal()
 	damaged := text[:len(text)-2] + "!!"

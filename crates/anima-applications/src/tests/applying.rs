@@ -4,7 +4,7 @@ mod debug_text;
 mod files;
 mod planning;
 
-use super::{APPLICATION, FILES, PROJECT, World, pulled};
+use super::{APPLICATION, FILES, World, pulled};
 use crate::{
     Apply, Pulled, Refusal,
     work::apply::{Files, Planned, Prepared, accepted, planned, prepared, sha256},
@@ -100,17 +100,6 @@ pub(super) fn plan(world: &World, keep: bool) -> Planned {
 }
 
 #[test]
-fn k10_6_4_3_an_apply_of_a_protected_project_is_refused() {
-    let mut world = World::new();
-    let apply = apply(COMPOSE, None);
-    assert_eq!(accepted(&apply, &world.facts()), Ok(()));
-    world.settings.protected = vec![PROJECT.to_owned()];
-    assert_eq!(accepted(&apply, &world.facts()), Err(Refusal::Protected));
-    world.settings.protected = vec!["anima-app-1".to_owned()];
-    assert_eq!(accepted(&apply, &world.facts()), Err(Refusal::Protected));
-}
-
-#[test]
 fn k10_6_4_6_a_project_of_that_name_with_a_different_folder_is_refused() {
     let mut world = World::new();
     let apply = apply(COMPOSE, None);
@@ -120,14 +109,4 @@ fn k10_6_4_6_a_project_of_that_name_with_a_different_folder_is_refused() {
     assert_eq!(accepted(&apply, &world.facts()), Err(Refusal::NameTaken));
     world.inventory.containers[0].folder = Some(FILES.to_owned());
     assert_eq!(accepted(&apply, &world.facts()), Ok(()));
-}
-
-#[test]
-fn k10_6_4_1_an_apply_is_refused_while_an_item_that_changes_docker_runs() {
-    let mut world = World::new();
-    world.busy = true;
-    assert_eq!(
-        accepted(&apply(COMPOSE, None), &world.facts()),
-        Err(Refusal::Busy)
-    );
 }

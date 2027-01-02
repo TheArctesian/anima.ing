@@ -1,6 +1,6 @@
 //! Erasing a removed folder, after its name was typed or its days in Removed are over.
-use super::{Folders, nested};
-use crate::{Error, Result, retention, volumes::Volumes};
+use super::{Folders, files::tree, nested};
+use crate::{Error, Result, budget::Budget, retention, volumes::Volumes};
 use std::{fs, path::Path};
 use uuid::Uuid;
 
@@ -20,25 +20,59 @@ impl<V: Volumes> Folders<V> {
             Ok(())
         })?;
         let removed = self.record.removed(id)?.removed.as_ref();
-        if removed.is_some_and(crate::record::Removed::is_over) {
+        // A person confirmed an erase that began.
+        if removed.is_some_and(|removed| removed.is_over() || removed.erase_began) {
             self.erase(id)?;
         }
         Ok(())
     }
 
-    /// The restore points go last, so a refusal on the way loses none.
+    /// Go on with the erases that began. The first one that needs more time ends this, so that the
+    /// start of the server does not wait for all.
+    pub fn finish_erases(&mut self) {
+        let began = self.record.folders.iter();
+        let began = began.filter(|folder| folder.erase_began());
+        for id in began.map(|folder| folder.id).collect::<Vec<_>>() {
+            match self.erase(id) {
+                Ok(()) => (),
+                Err(Error::Unfinished) => return,
+                Err(error) => eprintln!("anima-os-folders: folder {id}: {error}"),
+            }
+        }
+    }
+
+    /// The restore points go last, so a refusal on the way loses none. The folder stays in the
+    /// record until all is gone, so that the same request goes on after a stop.
     pub(super) fn erase(&mut self, id: Uuid) -> Result<()> {
-        let folder = self.record.folder(id)?;
-        if self.has_strangers(folder)? {
+        if self.has_strangers(self.record.folder(id)?)? {
             return Err(Error::InUse(
                 "The folder holds something that Anima did not make. Run the folder check.",
             ));
         }
+        self.change(|record| {
+            let removed = &mut record.folder_mut(id)?.removed;
+            removed.get_or_insert_default().erase_began = true;
+            Ok(())
+        })?;
+        let folder = self.record.folder(id)?;
         let (files, apart) = (self.files(id), self.directory(id).join(nested::NESTED));
-        nested::take_apart(&self.volumes, &files, &apart)?;
-        self.delete_if_there(&files)?;
-        for point in &folder.points {
-            self.delete_if_there(&self.point_path(id, point.id))?;
+        let budget = Budget::new(self.erase_time);
+        match nested::take_apart(&self.volumes, &files, &apart, budget.half()) {
+            // The search loses nothing, but in a very large folder it could take the whole time
+            // of each request. What is erased one by one does not come back.
+            Err(Error::Unfinished) => {
+                self.empty_if_there(&files, budget)?;
+                self.empty_if_there(&apart, budget)?;
+            }
+            taken => taken?,
+        }
+        let points = folder.points.iter();
+        let points = points.map(|point| self.point_path(id, point.id));
+        for volume in std::iter::once(files).chain(points) {
+            if volume.try_exists()? {
+                self.volumes.delete(&volume)?;
+                budget.check()?;
+            }
         }
         for directory in [apart, self.points_directory(id), self.directory(id)] {
             // Not a recursive removal: something that we did not make stops it here.
@@ -51,6 +85,15 @@ impl<V: Volumes> Folders<V> {
             record.folders.retain(|folder| folder.id != id);
             Ok(())
         })
+    }
+
+    fn empty_if_there(&self, directory: &Path, budget: Budget) -> Result<()> {
+        if !directory.try_exists()? {
+            return Ok(());
+        }
+        // Only root can change the path to it.
+        let top = fs::File::open(directory)?.into();
+        tree::empty(&self.volumes, &top, budget)
     }
 
     pub(super) fn delete_if_there(&self, volume: &Path) -> Result<()> {

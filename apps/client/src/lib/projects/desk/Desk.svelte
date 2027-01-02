@@ -1,6 +1,7 @@
 <script lang="ts">
   import { usePage } from '$lib/page/workspace/context';
   const panelPage = usePage();
+  import { tick } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import Notice from '$lib/states/Notice.svelte';
   import type { ProjectGroups } from '../groups/groups.svelte';
@@ -62,10 +63,16 @@
   /** Focus goes back to the folder that the panel opened from, when the panel had it. */
   function close(): void {
     const folder = openId === null ? undefined : places.get(openId);
-    const hadFocus = document.activeElement !== null && document.querySelector('.group-panel')?.contains(document.activeElement) === true;
+    const active = document.activeElement;
+    const panel = active?.closest('.group-panel');
     openId = null;
     naming = null;
-    if (hadFocus) folder?.focus();
+    if (!folder || !panel || panel.id !== folder.getAttribute('aria-controls') || !panel.closest('.desk')?.contains(folder)) return;
+    // The list stays inert until Svelte applies the close. Respect focus moved elsewhere in the meantime.
+    void tick().then(() => {
+      if (openId !== null || !panelPage.active || !folder.isConnected) return;
+      if (document.activeElement === active || document.activeElement === document.body) folder.focus();
+    });
   }
 
   $effect(() => {

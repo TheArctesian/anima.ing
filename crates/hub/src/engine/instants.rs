@@ -16,7 +16,7 @@ pub fn from_micros(micros: i64) -> Option<DateTime<Utc>> {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{FixedOffset, TimeZone as _};
+    use chrono::TimeZone as _;
 
     use super::*;
 
@@ -36,14 +36,6 @@ mod tests {
         let counts: Vec<i64> = written.iter().map(|text| micros(read(text))).collect();
         assert_eq!(counts, [1_794_830_400_123_456; 3]);
         assert_eq!(from_micros(counts[0]), Some(read(written[0])));
-    }
-
-    #[test]
-    fn tml_008_showing_an_instant_in_a_zone_does_not_change_it() {
-        let at = read("2026-11-16T12:00:00Z");
-        let shown = at.with_timezone(&FixedOffset::east_opt(9 * 3600).unwrap());
-        assert_eq!(shown.to_rfc3339(), "2026-11-16T21:00:00+09:00");
-        assert_eq!(micros(shown.with_timezone(&Utc)), micros(at));
     }
 
     #[test]

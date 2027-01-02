@@ -6,7 +6,6 @@ import { account, attempt, fakeHub, NOW, type FakeHub } from '../sources.fixture
 import { sourcesApi } from '../api';
 import SourceAccounts from '../SourceAccounts.svelte';
 import { SourcesStore } from '../store.svelte';
-import { HUB_RESTARTED, RESTARTED } from './attempt';
 import type { GithubConnectApi } from './api';
 import type { LinkOpening } from './browser';
 import { GithubConnectStore } from './github-connect.svelte';
@@ -88,7 +87,7 @@ const logged = () => consoleSpies.flatMap((spy) => spy.mock.calls.flat().map(Str
 
 it('PRJ-039: the GitHub row says the hub keeps the key and offers the key-file way as the second action', async () => {
   await show();
-  expect(text()).toContain('Makes a GitHub App in your account; the hub keeps its key.');
+  expect(text()).toContain('You own the GitHub App. Your hub stores its key.');
   expect(button('Connect GitHub')).toBeDefined();
   await click('Use key file');
   expect(document.querySelector('[role="dialog"]')).not.toBeNull();
@@ -149,6 +148,14 @@ it('PRJ-039: text from GitHub is text only', async () => {
 
 it('PRJ-039: Continue in browser asks for a new link and Cancel cancels the attempt', async () => {
   await show(attempt({ phase: 'AT_GITHUB' }));
+  const help = document.querySelector<HTMLButtonElement>('button[aria-label="About creating a GitHub App"]');
+  expect(help?.getAttribute('aria-expanded')).toBe('false');
+  help?.click();
+  await settled();
+  expect(help?.getAttribute('aria-expanded')).toBe('true');
+  expect(text()).toContain('If the name is taken, choose another and try again.');
+  expect(text()).toContain('GitHub may ask for your password.');
+  help?.click();
   await click('Continue in browser');
   expect(hub.sent).toEqual([{ operation: 'OpenGithubConnect', variables: { id: 'attempt-1' } }]);
   expect(opened).toEqual([hub.link]);
@@ -166,7 +173,7 @@ it('PRJ-039: a failed attempt with an App offers to delete it on GitHub, and an 
   expect(opened).toEqual([settings]);
 });
 
-it('PRJ-039: when the hub holds no attempt that the client had open, the hub-restarted sentence shows', async () => {
+it('PRJ-039: when the hub holds no attempt that the client had open, the store says that the hub restarted', async () => {
   const reads = [attempt({ phase: 'AT_GITHUB' }), null];
   const api = {
     current: () => Promise.resolve({ ok: true as const, value: reads.shift() ?? null }),
@@ -177,7 +184,6 @@ it('PRJ-039: when the hub holds no attempt that the client had open, the hub-res
   expect(store.restarted).toBe(false);
   await store.load();
   expect(store.restarted).toBe(true);
-  expect(store.restarted ? RESTARTED.line : '').toBe(HUB_RESTARTED);
 });
 
 it('PRJ-039: a refused start shows the hub words and opens nothing', async () => {

@@ -16,7 +16,7 @@ use anima_hub::{
             listen::{self, Listening},
         },
         runs::{Forge, Round, Running, Starter},
-        schedule::{Nodes, Window},
+        schedule::Nodes,
     },
 };
 use anima_runner_channel::{
@@ -35,8 +35,9 @@ use super::{
     runner::{Silent, bots_with, token, version},
     schedule::{Facts, INSTRUCTIONS, READY, at, confirm, hourly, ticking, triggers},
 };
-use crate::hub::{confirm_agent_terms, start, test_vault};
+use crate::hub::{confirm_agent_terms, set_code, start, test_vault};
 
+mod account_health;
 mod accounts;
 mod any_device;
 mod by_hand;
@@ -46,6 +47,7 @@ mod refusals;
 mod replies;
 mod secrecy;
 mod sessions;
+mod switched_off;
 
 const SIGN_IN: &str = "harness";
 const STATE: &str = "query($id: ID!) { bot(id: $id) { activeRun } }";
@@ -64,16 +66,12 @@ struct Scene {
 
 impl Scene {
     async fn new(pool: &PgPool) -> Self {
-        Self::with_windows(pool, Vec::new()).await
-    }
-
-    /// A scene whose accounts have `windows` (THR-276).
-    async fn with_windows(pool: &PgPool, windows: Vec<Window>) -> Self {
-        Self::with_nodes(pool, Arc::new(Facts(READY, windows))).await
+        Self::with_nodes(pool, Arc::new(Facts(READY, Vec::new()))).await
     }
 
     /// A scene whose nodes and accounts are `nodes`.
     async fn with_nodes(pool: &PgPool, nodes: Arc<dyn Nodes>) -> Self {
+        set_code(pool, true).await;
         confirm_agent_terms(pool).await;
         let link = Link::new(Need::PLACEHOLDER);
         let bots = bots_with(pool, link.clone()).await;
@@ -106,6 +104,7 @@ impl Scene {
             vault: test_vault(),
             forge: Arc::clone(&github) as Arc<dyn Forge>,
             nodes,
+            leads: Arc::new(nodes::NoLeads),
             clock,
             random: || Some([9; 16]),
         };
@@ -185,7 +184,7 @@ impl Scene {
 
 fn ready(runs: &[(&str, &str)]) -> Value {
     json!({
-        "type": "ready", "protocol": 2, "runnerVersion": "0.9.3",
+        "type": "ready", "protocol": 4, "runnerVersion": "0.9.3",
         "catalogue": [{"program": "codex", "version": "0.71.0"}],
         "installed": [{"program": "codex", "version": "0.71.0"}],
         "slots": 2,

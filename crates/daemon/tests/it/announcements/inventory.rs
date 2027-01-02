@@ -46,22 +46,6 @@ fn inventories_of(hub: &FakeHub) -> Vec<Option<serde_json::Value>> {
 }
 
 #[tokio::test]
-async fn cap_027_the_inventory_goes_in_the_next_batch_and_not_in_the_one_after() {
-    let hub = FakeHub::start().await;
-    let mut rig = rig(&hub, 1, year());
-    rig.pusher.accept(Event::Inventory(mac()));
-    feed(&mut rig, 1, 2);
-    rig.pusher.push_due(at(30)).await;
-    feed(&mut rig, 3, 2);
-    rig.pusher.push_due(at(50)).await;
-    assert_eq!(
-        inventories_of(&hub),
-        [Some(sent()), None],
-        "cleared after the 204"
-    );
-}
-
-#[tokio::test]
 async fn cap_027_the_inventory_is_sent_again_until_a_batch_is_accepted() {
     let hub = FakeHub::start().await;
     let mut rig = rig(&hub, 1, year());

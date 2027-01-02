@@ -101,10 +101,16 @@ reasons! {
     BufferFull = "buffer_full" => Failed,
     /// The copy of its sign-in left the hub during the run (K12 Section 8.3).
     SignInRemoved = "sign_in_removed" => Failed,
+    /// The vendor refused the account of the run (THR-345).
+    SignInRefused = "sign_in_refused" => Failed,
     /// The last turn on the node failed.
     TurnFailed = "turn_failed" => Failed,
     /// The node took the start, and its program did not start.
     StartFailed = "start_failed" => Failed,
+    /// The program on the node ended with an error during its turn, and nobody asked for the end.
+    ProgramFailed = "program_failed" => Failed,
+    /// Something ended the program on the node during its turn, and nobody asked for the end.
+    ProgramKilled = "program_killed" => Failed,
     /// The runner gave no cause for the failure, or one that this hub does not know.
     OtherFailure = "other_failure" => Failed,
 
@@ -112,7 +118,7 @@ reasons! {
     BotStopped = "bot_stopped" => Stopped,
     /// The runner names a stop by the operator.
     Operator = "operator" => Stopped,
-    /// `stopAgentThread` ended the program on the node, confirmed by the node.
+    /// `stopAgentThread` or a person at the node ended the program there, confirmed by the node.
     ThreadEnded = "thread_ended" => Stopped,
     /// `stopBot` while the hub had no channel to the runner.
     StoppedWithoutRunner = "stopped_without_runner" => Stopped,
@@ -151,4 +157,12 @@ reasons! {
     UnknownOutcome = "unknown_outcome" => NotKnown,
     /// The runner stopped the run and gave no cause that this hub knows.
     UnknownStop = "unknown_stop" => NotKnown,
+}
+
+impl RunReason {
+    /// The reason in plain words, for a notification: the stored word with spaces.
+    #[must_use]
+    pub fn words(self) -> String {
+        self.as_str().replace('_', " ")
+    }
 }

@@ -1,0 +1,24 @@
+[package]
+name = "anima-os-sharing"
+description = "People of an Anima OS server and the folders that they open on the home network"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+anima-os-folders = { path = "../anima-os-folders" }
+anima-os-maintenance = { path = "../anima-os-maintenance" }
+md4.workspace = true
+rustix = { version = "1.1", features = ["event", "fs", "net", "process", "rand"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+tempfile.workspace = true

@@ -11,16 +11,23 @@ use super::super::codex::Codex;
 use super::super::thread::Thread;
 use super::super::{Runner, login};
 use super::SideChatStart;
+use super::acp_mode;
 use super::chosen_folder;
 use crate::threads::wire;
 use agent_threads::control::Refusal;
 
-pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Codex>) -> Thread {
+pub(super) fn thread_for_start(
+    new: &NewThread,
+    copy: &Path,
+    row: ThreadRow,
+    codex: Option<Codex>,
+) -> Thread {
     let codex = codex.map(|codex| match &new.side_chat {
         Some(side) => codex.for_side_chat(side.source.clone()),
         None => codex,
     });
     let mut thread = Thread::new(row, new.effort, codex);
+    thread.starts_from(copy);
     if new.managed_id.is_none()
         && new.side_chat.is_none()
         && new.provider_address.is_none()
@@ -31,7 +38,7 @@ pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Co
     if new.managed_id.is_none()
         && new.side_chat.is_none()
         && new.provider_address.is_none()
-        && !(new.program == Program::Codex && new.mode == Mode::Plan)
+        && new.program.holds(new.mode)
     {
         thread.preview_root = super::super::calls::PreviewRoot::find(&thread.row.folder);
         thread.row.preview_files = thread.preview_root.is_some();
@@ -155,8 +162,8 @@ impl NewThread {
         }
     }
 
-    /// The new thread of a start call; `None` for a different call, and for a start that asks
-    /// Codex to plan first, which Codex cannot do (TH105).
+    /// The new thread of a start call; `None` for a different call, and for a mode that the
+    /// program cannot hold (THR-214), as Codex cannot plan first (TH105).
     pub(in crate::threads::runner) fn of(action: agent_threads::control::Action) -> Option<Self> {
         let (action, managed_id) = match action {
             agent_threads::control::Action::StartManaged { thread, start }
@@ -189,7 +196,7 @@ impl NewThread {
                 worktree,
                 base,
                 profile,
-            } if !(program == Program::Codex && mode == Mode::Plan) => {
+            } if program.holds(mode) => {
                 let (provider_address, model) =
                     Self::split_route(managed_id, provider_address, model);
                 Some(Self {
@@ -230,12 +237,10 @@ impl Runner {
         path: &Path,
     ) -> Result<(ThreadRow, wire::Action), Refusal> {
         let folder = chosen_folder(&new.folder, self.dir.parent().unwrap_or(&self.dir))?;
-        let model = new
-            .model
-            .as_deref()
-            .map(Model::new)
-            .transpose()
-            .map_err(|_| Refusal::BadValue)?;
+        super::hook_files::checked(new.program, new.mode, &folder)?;
+        acp_mode::measured(new.program, new.mode, self.silence.version(path))?;
+        let model = new.model.as_deref().map(Model::new).transpose();
+        let model = model.map_err(|_| Refusal::BadValue)?;
         let launch = new.launch(id, path, model.clone());
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
         let named = new.profile.as_deref();
@@ -245,6 +250,7 @@ impl Runner {
             self.start_environment(id, path, new.program)?,
             profile.as_ref(),
         );
+        let env = acp_mode::with_variables((new.program, new.mode), Some(&folder), env);
         let row = ThreadRow {
             provider_address: new.provider_address.clone(),
             preview_files: false,
@@ -271,6 +277,7 @@ impl Runner {
             prompted: None,
             turn_ended: None,
             ended: None,
+            end: None,
             open: Vec::new(),
             queued: Vec::new(),
             queue_paused: false,
@@ -303,7 +310,7 @@ impl Runner {
             tracing::warn!(%error, %id, "the temporary folder of a thread could not be made");
             Refusal::FolderNotPermitted
         })?;
-        let env = login::with_folder_of(self.env.clone(), path);
+        let env = login::taken(program, login::with_folder_of(self.env.clone(), path));
         let mut env = super::private_tmp::with_tmp(env, &tmp);
         #[cfg(target_os = "linux")]
         crate::workspace_auth::bind(program, &mut env).map_err(|_| Refusal::Profile {

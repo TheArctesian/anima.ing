@@ -28,6 +28,8 @@ enum Change {
     Twice,
     /// Puts a link to a file elsewhere in the place of the login file.
     Link(std::path::PathBuf),
+    /// Expects the login file of an API key, then writes [`FIRST`] in its place.
+    Key(serde_json::Value),
 }
 
 struct Writes(Change);
@@ -47,6 +49,12 @@ impl Drive for Writes {
         let login = prepared.home.join(".codex/auth.json");
         match &self.0 {
             Change::Twice => write(&login, FIRST),
+            Change::Key(expected) => {
+                let file = std::fs::read(&login).expect("a login file");
+                let held: serde_json::Value = serde_json::from_slice(&file).expect("one object");
+                assert_eq!(&held, expected);
+                write(&login, FIRST);
+            }
             Change::Link(target) => {
                 std::fs::remove_file(&login).expect("removed");
                 symlink(target, &login).expect("a link");
@@ -64,10 +72,14 @@ impl Drive for Writes {
 }
 
 async fn running(change: Change) -> Runner {
+    running_with(change, given::start(RUN)).await
+}
+
+async fn running_with(change: Change, start: serde_json::Value) -> Runner {
     given::clear_inheritable();
     let mut runner = given::runner(Arc::new(Writes(change)), RESTRICTED);
     runner.next().await;
-    runner.send(&given::start(RUN)).await;
+    runner.send(&start).await;
     for state in [RunState::Preparing, RunState::Running] {
         let FromRunner::State(reported) = runner.next_frame().await else {
             panic!("a state")
@@ -144,7 +156,7 @@ async fn th218_after_forget_sign_in_the_run_ends_and_sends_no_refresh() {
     let mut runner = running(Change::Twice).await;
     assert!(matches!(runner.next_frame().await, FromRunner::Refresh(_)));
     runner
-        .send(&json!({"type": "forgetSignIn", "program": "codex", "copy": 7}))
+        .send(&json!({"type": "forgetSignIn", "account": given::ACCOUNT, "copy": 7}))
         .await;
     let FromRunner::Ended(ended) = runner.next_frame().await else {
         panic!("ended, with no refresh")
@@ -167,4 +179,21 @@ async fn th218_a_link_in_the_place_of_the_login_file_is_never_sent() {
         matches!(runner.next_frame().await, FromRunner::Ended(_)),
         "no refresh"
     );
+}
+
+#[tokio::test]
+async fn thr_344_codex_gets_its_key_in_its_login_file_and_a_key_is_never_refreshed() {
+    use base64::Engine as _;
+    let mut start = given::start(RUN);
+    start["signIn"]["form"] = json!("api_key");
+    start["signIn"]["bytes"] =
+        json!(base64::engine::general_purpose::STANDARD.encode("zq-fake-key"));
+    let expected = json!({"auth_mode": "apikey", "OPENAI_API_KEY": "zq-fake-key"});
+    let mut runner = running_with(Change::Key(expected), start).await;
+    tokio::time::sleep(REFRESH_EVERY * 3).await;
+    stop(&mut runner).await;
+    let FromRunner::Ended(ended) = runner.next_frame().await else {
+        panic!("the end, with no refresh before it")
+    };
+    assert_eq!(ended.result.outcome.as_str(), "stopped");
 }

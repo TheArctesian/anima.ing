@@ -16,6 +16,7 @@ use super::{
     error::VoiceError,
     held, keys,
     microphone::Microphone,
+    models,
 };
 
 /// A quarter of a second: 16,000 samples of two bytes each second. A shorter press is a slip.
@@ -72,8 +73,16 @@ fn stopped(reason: &str) -> &'static str {
         "copy_missing" => "The speech model is not on this Mac.",
         "copy_changed" => "The files of the speech model changed. Turn voice on again in Settings.",
         "runtime_missing" => "The program that runs the speech model is not installed.",
+        "probe_failed" | "stopped_by_hub" => {
+            "The speech model stopped. Turn voice on again in Settings."
+        }
         _ => "The speech model stopped.",
     }
+}
+
+/// The daemon waits before it tries again by itself, up to 4 hours. For each other reason a new try changes nothing.
+pub(super) fn waits_to_try(problem: &NotReady) -> bool {
+    matches!(problem, NotReady::Stopped(reason) if matches!(reason.as_str(), "load_failed" | "memory_busy"))
 }
 
 fn problem(error: VoiceError) -> &'static str {
@@ -91,7 +100,13 @@ pub fn begin(app: &AppHandle, voice: &Voice) {
     let (app, voice) = (app.clone(), voice.clone());
     tauri::async_runtime::spawn_blocking(move || {
         if let Some(Err(not_ready)) = speech_folder().map(|folder| speech_ready(&folder)) {
-            return fail(&app, &voice, number, no_words(&not_ready.into()));
+            let again = waits_to_try(&not_ready);
+            fail(&app, &voice, number, no_words(&not_ready.into()));
+            if again && models::ask_again().is_ok() {
+                let text = "The speech model stopped. Anima is starting it again.";
+                fail(&app, &voice, number, text);
+            }
+            return;
         }
         let mut microphone = held(&voice.0.microphone);
         let turn = &voice.0.turn;

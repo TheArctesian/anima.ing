@@ -41,12 +41,12 @@ use crate::{
             self, Bus,
             process_log::{InternalErrors, RequestSpan},
         },
-        link, metrics,
+        link, metrics, model_gateway,
         sessions::{self, Live},
         targets::AddressPolicy,
         vpn,
     },
-    work::{projects, workstreams},
+    work::{domains, projects, workstreams},
 };
 
 #[derive(MergedSubscription, Default)]
@@ -152,6 +152,27 @@ impl Dependencies {
             claims: self.computer_claims.clone(),
         }
     }
+
+    /// The model providers of the person (MGW-018).
+    fn model_gateway(&self) -> model_gateway::ModelGateway {
+        model_gateway::ModelGateway {
+            db: self.pool.clone(),
+            bus: self.bus.clone(),
+            clock: self.clock.clone(),
+            vault: self.vault.clone(),
+            caller: self.cloud_caller.clone(),
+        }
+    }
+
+    /// The DNS accounts of the person (HOST-076).
+    fn dns_accounts(&self) -> domains::dns::DnsAccounts {
+        domains::dns::DnsAccounts::new(
+            (self.pool.clone(), self.bus.clone()),
+            self.clock.clone(),
+            self.vault.clone(),
+            self.cloud_caller.clone(),
+        )
+    }
 }
 
 /// Put each dependency into the schema data, with the devices loaders (WP-06 H-2);
@@ -193,7 +214,7 @@ fn guarded_roots() -> Builder {
 }
 
 fn schema_builder(dependencies: Dependencies) -> Builder {
-    let cloud_servers = dependencies.cloud_servers();
+    let builder = with_providers(guarded_roots(), &dependencies);
     let Dependencies {
         config,
         clock,
@@ -221,7 +242,7 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         workstream_forge,
     } = dependencies;
     let paths = session_paths::of(&config, &vpn_feed);
-    let builder = guarded_roots()
+    let builder = builder
         .data(config)
         .data(clock.clone())
         .data(pool.clone())
@@ -246,7 +267,6 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         .data(vpn_broker)
         .data(sources)
         .data(projects::KeyChanges::default())
-        .data(cloud_servers)
         .data(computer_claims)
         .data(workstream_forge);
     with_shared_records(builder, files, reminders)
@@ -264,6 +284,14 @@ pub fn engine_routes(parts: &Dependencies) -> Router {
 }
 
 type Builder = SchemaBuilder<Query, Mutation, Subscription>;
+
+/// The accounts of the person at providers on the internet.
+fn with_providers(builder: Builder, parts: &Dependencies) -> Builder {
+    builder
+        .data(parts.cloud_servers())
+        .data(parts.dns_accounts())
+        .data(parts.model_gateway())
+}
 
 /// The parts that the bots of Code read: the runner of the hub, the facts of the nodes and the
 /// open requests for a copy of a sign-in.

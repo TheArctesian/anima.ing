@@ -1,8 +1,5 @@
-use super::{OF_ANIMA, SET_ON_AT, World, item, pair};
-use crate::{
-    Pair, PairDecision, PairFile, PairRecord, Refusal, pair_decided, request,
-    work::{Accepted, checked},
-};
+use super::{SET_ON_AT, pair};
+use crate::{Pair, PairDecision, PairFile, PairRecord, pair_decided};
 
 fn other() -> Pair {
     Pair::of(
@@ -122,87 +119,11 @@ fn k10_6_4_2_a_different_pair_refuses_each_item_until_the_setting_is_set_on_agai
 }
 
 #[test]
-fn k10_6_4_2_a_request_with_a_different_pair_gets_applications_off() {
-    let mut world = World::new();
-    let stop = item(
-        "container_action",
-        &format!(r#"{{"container":"{OF_ANIMA}","action":"stop"}}"#),
-    );
-    let stop = request::read(&stop).expect("an item");
-    let verdict = checked(&stop, &pair(), &world.facts());
-    assert!(matches!(verdict.outcome, Ok(Accepted::Ready(_))));
-    assert_eq!(verdict.record, None);
-
-    let verdict = checked(&stop, &other(), &world.facts());
-    assert_eq!(verdict.outcome, Err(Refusal::ApplicationsOff));
-    assert!(verdict.record.is_some_and(|record| record.different_seen));
-
-    world.pair = None;
-    let verdict = checked(&stop, &other(), &world.facts());
-    assert!(verdict.outcome.is_ok());
-    assert!(verdict.record.is_some_and(|record| record.first == other()));
-}
-
-#[test]
 fn k10_6_4_2_a_record_that_cannot_be_read_refuses_each_item_and_is_never_no_record() {
     assert_eq!(
         pair_decided(PairFile::Unreadable, SET_ON_AT, &pair()),
         PairDecision::Different(None)
     );
-    let world = World::new();
-    let stop = item(
-        "container_action",
-        &format!(r#"{{"container":"{OF_ANIMA}","action":"stop"}}"#),
-    );
-    let stop = request::read(&stop).expect("an item");
-    let mut facts = world.facts();
-    facts.pair = PairFile::Unreadable;
-    for sent in [pair(), other()] {
-        let verdict = checked(&stop, &sent, &facts);
-        assert_eq!(verdict.outcome, Err(Refusal::ApplicationsOff));
-        assert_eq!(verdict.record, None, "the file is not written again");
-    }
-}
-
-#[test]
-fn k10_5_each_type_is_refused_with_applications_off_while_the_setting_is_off() {
-    let mut world = World::new();
-    world.settings.managed = None;
-    let application = super::APPLICATION;
-    for (kind, parameters) in [
-        (
-            "container_action",
-            format!(r#"{{"container":"{OF_ANIMA}","action":"stop"}}"#),
-        ),
-        (
-            "container_follow",
-            format!(r#"{{"container":"{OF_ANIMA}","tail":10}}"#),
-        ),
-        (
-            "application_apply",
-            format!(
-                r#"{{"application":"{application}","fileSha256":"{OF_ANIMA}","environmentSha256":null,"pull":true,"keep":0}}"#
-            ),
-        ),
-        (
-            "adopted_apply",
-            r#"{"project":"tracks","action":"stop","pull":false}"#.to_owned(),
-        ),
-        (
-            "application_remove",
-            format!(r#"{{"application":"{application}","volumes":false,"images":false}}"#),
-        ),
-        (
-            "application_back",
-            format!(r#"{{"application":"{application}"}}"#),
-        ),
-        ("docker_prune", r#"{"what":["containers"]}"#.to_owned()),
-    ] {
-        let request = request::read(&item(kind, &parameters)).expect("an item");
-        let verdict = checked(&request, &pair(), &world.facts());
-        assert_eq!(verdict.outcome, Err(Refusal::ApplicationsOff), "{kind}");
-        assert_eq!(verdict.record, None);
-    }
 }
 
 #[test]

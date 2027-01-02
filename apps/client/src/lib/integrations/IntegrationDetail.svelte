@@ -5,17 +5,22 @@
   import RunnerFact from '$lib/code/bots/runner/RunnerFact.svelte';
   import { STATE_WORDS } from '$lib/code/bots/words';
   import OwnCloud from '$lib/devices/own-cloud/OwnCloud.svelte';
-  import { supportsExit } from '$lib/desktop/link/exit';
+  import ActionLink from '$lib/forms/ActionLink.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import { hubIsHosted } from '$lib/hosted/mark';
   import { useHub } from '$lib/hub/context';
   import ReadingDetail from '$lib/library/accounts/ReadingDetail.svelte';
   import type { LinkOpening } from '$lib/sources/connect/browser';
   import SourceAccounts from '$lib/sources/SourceAccounts.svelte';
   import ExitKeyPart from '$lib/vpn/exit-key/ExitKeyPart.svelte';
-  import { exitKeyOf } from '$lib/vpn/exit-key/exit-key.svelte';
+  import { usageDialog } from '$lib/agent-usage/modal/dialog.svelte';
+  import AccountsPart from './agents/AccountsPart.svelte';
+  import ConnectStep from './add/ConnectStep.svelte';
+  import { programOf } from './add/ways';
+  import { onArrival } from './detail/arrival.svelte';
+  import { alsoFor, exitKeyFor } from './detail/exit-key';
+  import NextAction from './detail/NextAction.svelte';
   import type { IntegrationsState } from './integrations.svelte';
-  import { botsOnHub, type Integration, PROGRAMS } from './list';
+  import { botsOnHub, type Integration } from './list';
   import StandingMark from './StandingMark.svelte';
 
   interface Props {
@@ -23,46 +28,72 @@
     row: Integration;
     /** False while the page is out of sight. */
     active: boolean;
+    /** The person connected it just now, so the way on shows. */
+    fresh: boolean;
+    /** The cloud account that the person connected just now: "New server" opens with it (CVM-035). */
+    startWith?: string | undefined;
     onback: () => void;
+    onadd: () => void;
+    /** The hub took a first sign-in or account from the form of this detail. */
+    onconnected: () => void;
     now?: (() => Date) | undefined;
     opener?: (() => LinkOpening) | undefined;
   }
 
-  const { integrations, row, active, onback, now, opener }: Props = $props();
+  const { integrations, row, active, fresh, startWith, onback, onadd, onconnected, now, opener }: Props = $props();
   const id = $props.id();
   const hub = useHub();
-  /** Vultr also rents the VPN exits of a desktop computer; a hosted hub has no VPN (R-222). */
-  const exitKey = $derived(row.id === 'cloud-vultr' && supportsExit() && !hubIsHosted(hub.address.origin) ? exitKeyOf(hub.address.origin) : undefined);
-  const also = $derived(exitKey === undefined ? undefined : { label: 'Also use this key for VPN exits on this computer', save: (credentials: Readonly<Record<string, string>>) => exitKey.save(credentials['api_key'] ?? '') });
-  const program = $derived(row.kind === 'agent' ? PROGRAMS.find((each) => each === row.key) : undefined);
+  const exitKey = $derived(exitKeyFor(row.id, hub));
+  const also = $derived(alsoFor(exitKey));
+  const program = $derived(programOf(row));
+  /** The clouds have this button beside their servers. */
+  const addable = $derived(row.kind !== 'cloud' && (integrations.accountsOf(row) ?? 0) > 0);
   const provider = $derived(row.kind === 'cloud' ? integrations.providers.find((each) => each.key === row.key) : undefined);
+  // The form of a first account leaves the page with the account that it made, so the detail tells of it.
+  onArrival(() => integrations.accountsOf(row), () => { onconnected(); });
+  const keyed = $derived((integrations.accounts?.of(row.key) ?? []).toSorted((a, b) => b.addedAt.localeCompare(a.addedAt))[0]?.kind === 'API_KEY');
   const users = $derived(program === undefined ? [] : botsOnHub(integrations.bots.list, program));
 </script>
 
 <section aria-labelledby="{id}-name">
   <header>
-    <span class="back"><FormButton tone="ghost" icon="carbon:arrow-left" onclick={onback}>Back</FormButton></span>
-    <BrandMark mark={row.mark} size="sm" />
-    <h3 id="{id}-name" tabindex="-1">{row.name}</h3>
-    <StandingMark standing={row.standing} />
+    <span class="back"><FormButton reflow tone="ghost" icon="carbon:arrow-left" onclick={onback}>Back</FormButton></span>
+    <BrandMark mark={row.mark} />
+    <div class="who">
+      <h3 id="{id}-name" tabindex="-1">{row.name}</h3>
+      <StandingMark standing={row.standing} />
+    </div>
+    {#if addable}<FormButton icon="carbon:add" onclick={onadd}>Add account</FormButton>{/if}
   </header>
+  {#if fresh}<NextAction {row} {keyed} />{/if}
   {#if program !== undefined}
-    <div class="part"><AgentSignIn bots={integrations.bots} signIns={integrations.signIns} {program} /></div>
-    {#if users.length > 0}
-      <div class="part">
-        <h4>Used by</h4>
-        <ul>{#each users as bot (bot.id)}<li>{bot.name}<span>{STATE_WORDS[bot.state]}</span></li>{/each}</ul>
-        <a href={resolve('/code')}>Open Code</a>
-      </div>
+    {#if integrations.accounts !== undefined}
+      <div class="part"><AccountsPart accounts={integrations.accounts} bots={integrations.bots} {program} {now} {opener} /></div>
+    {:else}
+      <div class="part"><AgentSignIn bots={integrations.bots} signIns={integrations.signIns} {program} {opener} onsigned={onconnected} /></div>
     {/if}
+    <div class="part">
+      <h4>Used by</h4>
+      {#if users.length > 0}
+        <ul>{#each users as bot (bot.id)}<li>{bot.name}<span>{STATE_WORDS[bot.state]}</span></li>{/each}</ul>
+      {:else}
+        <p>No bot on the hub uses it yet.</p>
+      {/if}
+      <div class="links">
+        <ActionLink icon="carbon:terminal" href={resolve('/code')}>Open Code</ActionLink>
+        <FormButton reflow icon="carbon:chart-line" onclick={() => { usageDialog.show(); }}>Agent usage</FormButton>
+      </div>
+    </div>
     <div class="part"><RunnerFact bots={integrations.bots} {program} /></div>
   {:else if provider !== undefined}
-    <div class="part"><OwnCloud cloud={integrations.cloud} {provider} {active} {also} /></div>
+    <div class="part"><OwnCloud cloud={integrations.cloud} {provider} {active} {also} {startWith} /></div>
     {#if exitKey !== undefined}<div class="part"><ExitKeyPart {exitKey} /></div>{/if}
+  {:else if integrations.accountsOf(row) === 0}
+    <div class="part"><ConnectStep {integrations} {row} begun={{}} also={undefined} {opener} onconnected={() => undefined} /></div>
   {:else if row.kind === 'reading'}
-    <div class="part"><ReadingDetail reading={integrations.reading} service={row.key} {active} /></div>
+    <div class="part"><ReadingDetail reading={integrations.reading} service={row.key} {active} adding={false} /></div>
   {:else}
-    <div class="part"><SourceAccounts store={integrations.sources} source={row} {now} {opener} /></div>
+    <div class="part"><SourceAccounts store={integrations.sources} source={row} adding={false} {now} {opener} /></div>
   {/if}
 </section>
 
@@ -75,8 +106,14 @@
     padding: var(--space-4) var(--space-5);
   }
 
+  .who {
+    display: grid;
+    flex: 1 1 calc(var(--space-16) * 2);
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
   h3 {
-    flex: 1;
     margin: 0;
     font-size: var(--text-lg);
     font-weight: var(--weight-medium);
@@ -88,6 +125,8 @@
 
   .part {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: var(--space-3);
     padding: var(--space-4) var(--space-5);
     border-block-start: var(--border-thin) solid var(--border-subtle);
@@ -122,11 +161,16 @@
     color: var(--text-secondary);
   }
 
-  a {
-    justify-self: start;
-    color: var(--accent);
+  p {
+    margin: 0;
+    color: var(--text-secondary);
     font-size: var(--text-sm);
-    text-underline-offset: var(--space-1);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 
   .back {

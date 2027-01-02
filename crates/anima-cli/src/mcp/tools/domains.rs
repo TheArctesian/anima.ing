@@ -7,7 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    domains::{self, Provider},
+    domains::{self, Provider, dns::tools::DnsTool},
     hub::Hub,
     mcp::{
         arguments::parse,
@@ -25,12 +25,14 @@ pub enum DomainTool {
     Ingress,
     Inspect,
     Plan,
+    /// The connected DNS accounts (HOST-076).
+    Dns(DnsTool),
 }
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ConnectInput {
-    /// Omit for manual DNS. Cloudflare is unavailable pending provider scope review.
+    /// Omit for manual DNS. The operator connects Cloudflare with `anima domain account connect`.
     #[serde(default)]
     provider: Provider,
     /// An exact proposed DNS zone. The operator supplies it during review if omitted.
@@ -53,13 +55,19 @@ const CONNECTION: &str = "The opaque request ID and expiry, same-origin browser 
      A confirmed manual zone remains PENDING_DNS_PROOF.";
 
 impl DomainTool {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 12] = [
         Self::Connect,
         Self::Zones,
         Self::Status,
         Self::Ingress,
         Self::Inspect,
         Self::Plan,
+        Self::Dns(DnsTool::Accounts),
+        Self::Dns(DnsTool::Domains),
+        Self::Dns(DnsTool::Records),
+        Self::Dns(DnsTool::Prepare),
+        Self::Dns(DnsTool::Changes),
+        Self::Dns(DnsTool::Change),
     ];
 
     #[must_use]
@@ -92,6 +100,7 @@ impl DomainTool {
             Self::Ingress => ingress::prepare_definition(),
             Self::Inspect => ingress::inspect_definition(),
             Self::Plan => wildcard::definition(),
+            Self::Dns(tool) => tool.definition(),
         }
     }
 
@@ -115,6 +124,7 @@ impl DomainTool {
             Self::Ingress => ingress::prepare(hub, arguments).await,
             Self::Inspect => ingress::inspect(hub, arguments).await,
             Self::Plan => wildcard::read(hub, arguments).await,
+            Self::Dns(tool) => tool.call(hub, arguments).await,
         }
     }
 }

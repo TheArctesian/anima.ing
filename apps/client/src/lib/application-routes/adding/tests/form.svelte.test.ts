@@ -34,7 +34,10 @@ async function settle(): Promise<void> {
 const text = () => document.body.textContent;
 const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((each) => each.textContent.trim() === label);
 const radio = (label: string) => [...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((each) => each.textContent.trim().startsWith(label));
-const choice = (line: string) => [...document.querySelectorAll<HTMLLabelElement>('label')].find((each) => each.textContent.includes(line))?.querySelector('input');
+const choice = (line: string) => [...document.querySelectorAll<HTMLOptionElement>('[role="dialog"] option')].find((each) => each.textContent.includes(line));
+function choose(line: string): void {
+  type('Application', choice(line)?.value ?? '');
+}
 const field = (label: string) => {
   const id = [...document.querySelectorAll('label')].find((each) => each.textContent.trim() === label)?.getAttribute('for') ?? '';
   return document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
@@ -65,7 +68,7 @@ async function submit(): Promise<void> {
 it('H21: a web route goes to a chosen application and port, is private first, and opens with its DNS records', async () => {
   const store = await openForm(true);
   expect(text()).toContain('Add a route');
-  choice('nas · TCP port 3000')?.click();
+  choose('nas · TCP port 3000');
   type('Name', 'Wiki.example.com');
   await submit();
   expect(adder.sent).toEqual([{ name: 'wiki.example.com', applicationId: 'app-wiki', deviceId: 'device-nas', kind: 'WEB', access: 'PRIVATE', port: 3000, listenPort: null, protocol: null, redirectTo: null }]);
@@ -83,7 +86,7 @@ it('H110: a public TCP stream reviews exact ports and protocol before one add', 
   await openForm(false);
   radio('TCP stream')?.click();
   flushSync();
-  choice('atlas · TCP port 993')?.click();
+  choose('atlas · TCP port 993');
   type('Name', 'mail.example.com');
   type('Port of the hub', '9993');
   radio('Public')?.click();
@@ -118,7 +121,7 @@ it('H110: editing a reviewed HTTPS destination submits only the revised redirect
   await openForm(true);
   radio('Redirect')?.click();
   flushSync();
-  choice('nas')?.click();
+  choose('nas');
   type('Name', 'old.example.com');
   type('Redirect to', 'https://new.example.com/Old');
   button('Review route')?.click();
@@ -140,7 +143,7 @@ it('H110: editing a reviewed HTTPS destination submits only the revised redirect
 it('SF-232: a refusal of the hub stays on the form in its words', async () => {
   adder.addFails = { code: 'FORBIDDEN', message: 'Turn on the second factor of the account before a route is added or checked.' };
   await openForm(false);
-  choice('nas · TCP port 3000')?.click();
+  choose('nas · TCP port 3000');
   type('Name', 'wiki.example.com');
   await submit();
   expect(text()).toContain('The hub did not add the route');
@@ -150,17 +153,17 @@ it('SF-232: a refusal of the hub stays on the form in its words', async () => {
 it('SF-227: a name that shares a domain with the hub opens with the warning', async () => {
   adder.sameSiteAsHub = true;
   await openForm(true);
-  choice('nas · TCP port 3000')?.click();
+  choose('nas · TCP port 3000');
   type('Name', 'wiki.hub.example.com');
   await submit();
   expect(text()).toContain('This name shares a domain with the hub');
 });
 
-it('H21: Cancel goes back to the list; a list of applications that fails shows its reason', async () => {
+it('H21: a list of applications that fails shows its reason, and the dialog still closes', async () => {
   adder.targetsFail = { code: 'unreachable', message: 'The hub did not answer.' };
   const store = await openForm(true);
   expect(text()).toContain('The hub did not answer.');
-  button('Routes')?.click();
+  document.querySelector<HTMLButtonElement>('[role="dialog"] [data-dismiss]')?.click();
   flushSync();
   expect(store.adding).toBe(false);
 });

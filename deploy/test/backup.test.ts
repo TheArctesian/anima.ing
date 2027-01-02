@@ -48,20 +48,30 @@ describe.skipIf(process.platform === "win32")("backup.sh files (DB-007, VPS-006)
     expect((await run(RESTORE_CHECK, [path])).exitCode).toBe(0);
   });
 
-  test("TH204: the dump keeps the table of copied sign-ins and none of its rows, and the drill still passes", async () => {
+  test("TH204, TH255: the dump keeps the tables of the sign-ins and none of their rows, and the drill still passes", async () => {
     const marker = "zq-sign-in-marker-5521";
     await owner(`insert into bots.hub_sign_ins values ('codex', '00000000-0000-0000-0000-0000000000a1', now(),
       'key-1', decode(repeat('00', 24), 'hex'), convert_to('${marker}', 'UTF8'))`);
+    const account = "00000000-0000-0000-0000-0000000000b1";
+    await owner(`insert into bots.agent_accounts (id, program, label, kind, added_at, signed_in_at)
+      values ('${account}', 'codex', 'Account 1', 'hub_sign_in', now(), now())`);
+    await owner(`insert into bots.agent_account_values (account_id, key_id, nonce, ciphertext)
+      values ('${account}', 'key-1', decode(repeat('00', 24), 'hex'), convert_to('${marker}', 'UTF8'))`);
     const path = await backUp();
     const listed = await finish([join(toolDirectory(), "pg_restore"), "--list", path]);
-    expect(listed.stdout).toMatch(/TABLE bots hub_sign_ins/);
-    expect(listed.stdout).not.toMatch(/TABLE DATA bots hub_sign_ins/);
+    for (const table of ["hub_sign_ins", "agent_account_values"]) {
+      expect(listed.stdout).toContain(`TABLE bots ${table} `);
+      expect(listed.stdout).not.toContain(`TABLE DATA bots ${table} `);
+    }
     const plain = await finish([join(toolDirectory(), "pg_restore"), "-f", "-", path]);
     expect(plain.exitCode).toBe(0);
     const hex = Buffer.from(marker).toString("hex");
     expect(plain.stdout).not.toContain(marker);
     expect(plain.stdout).not.toContain(hex);
-    expect(readFileSync(`${path}.counts`, "utf8")).not.toContain("hub_sign_ins");
+    const counts = readFileSync(`${path}.counts`, "utf8");
+    expect(counts).not.toContain("hub_sign_ins");
+    expect(counts).not.toContain("agent_account_values");
+    expect(counts).toContain("bots.agent_accounts 1\n");
     expect((await run(RESTORE_CHECK, [path])).exitCode).toBe(0);
   });
 

@@ -46,6 +46,12 @@ describe('the computers that can hold managed workspaces', () => {
     expect(notHostWords(laptop, [laptop])).toContain('No computer on this hub runs Anima OS yet');
   });
 
+  it('distinguishes unreported systems from a hub with no compatible computers', () => {
+    const unknown: Machine = { id: 'u', name: 'build-box', hosts: null };
+    expect(notHostWords(laptop, [laptop, unknown])).toContain('Check another computer above');
+    expect(notHostWords(laptop, [unknown, laptop, node])).toContain('Choose an Anima OS computer above');
+  });
+
   it('keeps every computer when the systems cannot be read', async () => {
     const { hub } = fakeHub({ DeviceHosts: { devices: { edges: [{ node: { id: 'l', name: 'Laptop' } }], pageInfo: { hasNextPage: false } } } });
     expect(await readMachines(hub)).toEqual({ ok: true, value: [{ id: 'l', name: 'Laptop', hosts: null }] });

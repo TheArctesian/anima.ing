@@ -14,7 +14,7 @@
   import { phoneLayout } from './phone/layout.svelte';
   import { measureBar } from './phone/measure';
   import './phone/bar.css';
-  import { DEVICES, HOSTING, THREADS, EXTENSIONS, SETTINGS, PHONE_DESTINATIONS, isActive, isActiveOnPhone, optionalDestinations, type NavDestination } from './nav';
+  import { DEVICES, HOSTING, THREADS, EXTENSIONS, SETTINGS, phoneDestinations, isActive, isActiveOnPhone, optionalDestinations, type NavDestination } from './nav';
 
   interface Props {
     /** The current route, for the active item. */
@@ -25,6 +25,8 @@
     onnavigate?: () => void;
     /** The Projects extension is on: its entry shows, and only then (EXT-002). */
     projectsOn?: boolean;
+    /** False only when the hub said that Code is off (EXT-023). */
+    codeOn?: boolean;
     libraryOn?: boolean;
     vpnOn?: boolean;
     /** The hub can publish a release: the Builds entry shows in the desktop app, and only then (PRO-038). */
@@ -40,7 +42,7 @@
     oncollapse?: (collapsed: boolean) => void;
   }
 
-  const { pathname, now, onnavigate, projectsOn = false, libraryOn = false, vpnOn = false, buildsOn = false, iconOnly = false, collapsed = false, canCollapse = false, ontogglecollapse, oncollapse }: Props =
+  const { pathname, now, onnavigate, projectsOn = false, codeOn = true, libraryOn = false, vpnOn = false, buildsOn = false, iconOnly = false, collapsed = false, canCollapse = false, ontogglecollapse, oncollapse }: Props =
     $props();
   const hub = useHub();
 </script>
@@ -86,12 +88,12 @@
       <span class="words">Anima.ing</span>
     </div>
   {/if}
-  <!-- The phone bar has five places; the other pages open from Extensions and Settings (MOB-010). -->
+  <!-- The phone bar has five places, or four while Code is off; the other pages open from Extensions and Settings (MOB-010). -->
   {#if phoneLayout()}
-    {#each PHONE_DESTINATIONS as item (item.href)}{@render destination(item)}{/each}
+    {#each phoneDestinations(codeOn) as item (item.href)}{@render destination(item)}{/each}
   {:else}
     {@render destination(DEVICES)}
-    {#if capabilities().agentThreads || capabilities().runnerReport}{@render destination(THREADS)}{/if}
+    {#if codeOn && (capabilities().agentThreads || capabilities().runnerReport)}{@render destination(THREADS)}{/if}
     {@render destination(HOSTING)}
     {#each optionalDestinations(projectsOn, capabilities().builds && buildsOn, libraryOn, vpnOn) as item (item.href)}
       {@render destination(item)}
@@ -276,6 +278,8 @@
   }
 
   @media (min-width: 768px) and (pointer: coarse) {
+    /* Keep the divider inside the gutter so the icon target gets the full rail width. */
+    :global(:root[data-nav='icons']) nav { padding-inline-end: calc(var(--space-3) - var(--border-thin)); }
     .item { min-block-size: var(--target-min-touch); }
   }
 </style>

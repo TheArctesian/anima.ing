@@ -2,10 +2,15 @@
 //! daemon of `pve-01` on its real routes: it takes the launch of the bot, binds a thread and
 //! uploads the entries that `thread_sync` uploads. The hub must see the end of the run by itself.
 
+mod accounts;
 mod children;
 mod ends;
 mod gaps;
+mod leads;
+mod pauses;
 mod results;
+
+pub(super) use self::leads::NoLeads;
 
 use anima_hub::clock::Clock as _;
 use axum::{
@@ -42,6 +47,9 @@ struct Thread {
     id: String,
     sent: usize,
     revision: usize,
+    /// The tools that the claimed item named, and the first prompt.
+    tools: Value,
+    prompt: Value,
 }
 
 impl Node {
@@ -90,6 +98,8 @@ impl Node {
             id: String::new(),
             sent: 0,
             revision: 0,
+            tools: work["parameters"]["tools"].clone(),
+            prompt: Value::Null,
         };
         self.says(
             &mut thread,
@@ -107,12 +117,12 @@ impl Node {
                 "stopTargets": [{"kind": "end", "process": "process-1"}], "requests": []}});
         let (status, offered) = self.post("/work/v1/thread-control", control).await;
         assert_eq!(status, StatusCode::NO_CONTENT, "{offered}");
-        self.obeys("prompt").await;
+        thread.prompt = self.obeys("prompt").await;
         thread
     }
 
-    /// The daemon takes the one command that waits, of the kind `kind`, and records it.
-    async fn obeys(&self, kind: &str) {
+    /// The daemon takes the one command that waits, of the kind `kind`, and records it; its payload.
+    async fn obeys(&self, kind: &str) -> Value {
         let (status, waiting) = self
             .post("/work/v1/commands", json!({"device": DEVICE}))
             .await;
@@ -123,6 +133,7 @@ impl Node {
         let done = json!({"id": commands[0]["id"], "outcome": "recorded", "cause": null});
         let (status, kept) = self.post("/work/v1/command-result", done).await;
         assert_eq!(status, StatusCode::OK, "{kept}");
+        commands[0]["payload"].clone()
     }
 
     /// The person ends `thread`, and the daemon does it.

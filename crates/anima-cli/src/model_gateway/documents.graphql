@@ -1,0 +1,27 @@
+fragment ModelUpstreamParts on ModelUpstream {
+  name
+  kind
+  place
+  models
+  connectedAt
+}
+
+query GatewayUpstreams {
+  modelUpstreams { ...ModelUpstreamParts }
+}
+
+query GatewayCatalogue($name: String!, $search: String!) {
+  modelUpstreamCatalogue(name: $name, search: $search)
+}
+
+mutation GatewayConnect($input: ConnectModelUpstreamInput!) {
+  connectModelUpstream(input: $input) { ...ModelUpstreamParts }
+}
+
+mutation GatewayOffer($name: String!, $models: [String!]!) {
+  setModelUpstreamModels(name: $name, models: $models) { models }
+}
+
+mutation GatewayDisconnect($name: String!) {
+  disconnectModelUpstream(name: $name)
+}

@@ -46,6 +46,18 @@ type Documents = {
     "\n  query ApplicationRoutes {\n    applicationRoutes {\n      ...RouteFields\n    }\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n        }\n      }\n    }\n  }\n": typeof types.ApplicationRoutesDocument,
     "\n  mutation CheckApplicationRoute($id: ID!) {\n    checkApplicationRoute(id: $id) {\n      ...RouteFields\n    }\n  }\n": typeof types.CheckApplicationRouteDocument,
     "\n  mutation RemoveApplicationRoute($id: ID!) {\n    removeApplicationRoute(id: $id)\n  }\n": typeof types.RemoveApplicationRouteDocument,
+    "\n  fragment DnsAccountFields on DnsAccount {\n    id label fault connectedAt\n    provider { key name }\n  }\n": typeof types.DnsAccountFieldsFragmentDoc,
+    "\n  fragment DnsContentFields on DnsRecordContent {\n    kind name value ttl proxied\n  }\n": typeof types.DnsContentFieldsFragmentDoc,
+    "\n  fragment DnsChangeFields on DnsChange {\n    id account domain domainName action digest state fault byPerson expiresAt\n    before { ...DnsContentFields }\n    after { ...DnsContentFields }\n  }\n": typeof types.DnsChangeFieldsFragmentDoc,
+    "\n  query DnsAccounts {\n    dnsProviders { key name tokenLink }\n    dnsAccounts { ...DnsAccountFields }\n  }\n": typeof types.DnsAccountsDocument,
+    "\n  query DnsDomains($account: ID!) {\n    dnsDomains(account: $account) { id name state owner }\n  }\n": typeof types.DnsDomainsDocument,
+    "\n  query DnsRecords($account: ID!, $domain: ID!) {\n    dnsRecords(account: $account, domain: $domain) {\n      id madeByAnima\n      content { ...DnsContentFields }\n    }\n  }\n": typeof types.DnsRecordsDocument,
+    "\n  query DnsChanges {\n    dnsChanges { ...DnsChangeFields }\n  }\n": typeof types.DnsChangesDocument,
+    "\n  query DnsChange($id: ID!) {\n    dnsChange(id: $id) { ...DnsChangeFields }\n  }\n": typeof types.DnsChangeDocument,
+    "\n  mutation ConnectDnsAccount($input: ConnectDnsAccountInput!) {\n    connectDnsAccount(input: $input) { ...DnsAccountFields }\n  }\n": typeof types.ConnectDnsAccountDocument,
+    "\n  mutation DisconnectDnsAccount($id: ID!) {\n    disconnectDnsAccount(id: $id)\n  }\n": typeof types.DisconnectDnsAccountDocument,
+    "\n  mutation PrepareDnsChange($input: DnsChangeInput!) {\n    prepareDnsChange(input: $input) { ...DnsChangeFields }\n  }\n": typeof types.PrepareDnsChangeDocument,
+    "\n  mutation ApproveDnsChange($input: ApproveDnsChangeInput!) {\n    approveDnsChange(input: $input) { ...DnsChangeFields }\n  }\n": typeof types.ApproveDnsChangeDocument,
     "fragment HostingRouteCheckReviewFields on HostingRouteCheckRequest {\n  id revision expiresAt state blocker routeId name kind access applicationId deviceId\n  port listenPort protocol rule\n  receipt { routeId checkedAt observation proof failedReads waitsFor }\n}": typeof types.HostingRouteCheckReviewFieldsFragmentDoc,
     "query ReviewHostingRouteCheck($id: ID!) {\n  hostingRouteCheckReview(id: $id) { ...HostingRouteCheckReviewFields }\n}": typeof types.ReviewHostingRouteCheckDocument,
     "query SavedProofForReview($id: ID!) {\n  applicationRoute(id: $id) {\n    id name kind access applicationId deviceId port listenPort protocol proof checkedAt\n  }\n}": typeof types.SavedProofForReviewDocument,
@@ -111,7 +123,7 @@ type Documents = {
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": typeof types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": typeof types.SetCheckNotificationsDocument,
     "\n  fragment CodeFixedBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n": typeof types.CodeFixedBotFieldsFragmentDoc,
-    "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": typeof types.CodeBotFieldsFragmentDoc,
+    "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    pauseCause\n    pauseReason\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": typeof types.CodeBotFieldsFragmentDoc,
     "\n  fragment CodeBotTriggerFields on BotTrigger {\n    id\n    bot\n    kind\n    reference\n    repositoryId\n    author\n    authorLogin\n    at\n    outcome\n    reason\n    thread\n  }\n": typeof types.CodeBotTriggerFieldsFragmentDoc,
     "\n  query CodeBots {\n    bots { ...CodeBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": typeof types.CodeBotsDocument,
     "\n  query CodeFixedBots {\n    bots { ...CodeFixedBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": typeof types.CodeFixedBotsDocument,
@@ -238,7 +250,8 @@ type Documents = {
     "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n": typeof types.KeepAwakeSettingDocument,
     "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n": typeof types.SetDeviceKeepAwakeDocument,
     "\n  query DeviceMachineCheck($id: ID!) {\n    device(id: $id) {\n      machineCheck {\n        checkedAt\n        outOfDate\n        checks {\n          id\n          title\n          state\n          help\n        }\n      }\n    }\n  }\n": typeof types.DeviceMachineCheckDocument,
-    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n": typeof types.CloudProvidersDocument,
+    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required pasted help link choices { value label } }\n      setups { choice page steps rights command }\n    }\n  }\n": typeof types.CloudProvidersDocument,
+    "\n  query CloudProvidersBefore {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n": typeof types.CloudProvidersBeforeDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": typeof types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": typeof types.CloudAccountOptionsDocument,
     "\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault takesInstall deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": typeof types.CloudServersDocument,
@@ -250,6 +263,10 @@ type Documents = {
     "\n  mutation SetCloudAccountLimits($id: ID!, $input: CloudAccountLimitsInput!) {\n    setCloudAccountLimits(id: $id, input: $input) { id }\n  }\n": typeof types.SetCloudAccountLimitsDocument,
     "\n  mutation SetCloudServerEnd($id: ID!, $input: CloudServerEndInput!) {\n    setCloudServerEnd(id: $id, input: $input) { id }\n  }\n": typeof types.SetCloudServerEndDocument,
     "\n  mutation CreateCloudServer($input: CreateCloudServerInput!) {\n    createCloudServer(input: $input) { id }\n  }\n": typeof types.CreateCloudServerDocument,
+    "\n  query CloudServersPlan($input: CloudServersPlanInput!) {\n    cloudServersPlan(input: $input) { order names monthlyEach monthly refusal account { currency monthlyLimit } }\n  }\n": typeof types.CloudServersPlanDocument,
+    "\n  query CloudServersOrder($id: ID!) {\n    cloudServersOrder(id: $id) { id lines { name state fault server { id state fault takesInstall device { id } } } }\n  }\n": typeof types.CloudServersOrderDocument,
+    "\n  mutation CreateCloudServers($input: CreateCloudServersInput!) {\n    createCloudServers(input: $input) { id }\n  }\n": typeof types.CreateCloudServersDocument,
+    "\n  mutation RetryCloudServers($order: ID!) {\n    retryCloudServers(order: $order) { id }\n  }\n": typeof types.RetryCloudServersDocument,
     "\n  mutation DeleteCloudServer($id: ID!, $confirm: String!) {\n    deleteCloudServer(id: $id, confirm: $confirm)\n  }\n": typeof types.DeleteCloudServerDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.DeviceBeatsDocument,
     "\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.PhoneRequestsDocument,
@@ -323,6 +340,15 @@ type Documents = {
     "query DeviceThresholdMachineAlerts($device: ID!) {\n  deviceThresholdAlerts(deviceId: $device) {\n    id revision metric thresholdBasisPoints muteUntil deliveryMuted\n    incident { id openedWindowEnd }\n    evidence { state windowEnd observedAt expectedSlots observedSlots minuteMeansPercent }\n  }\n}": typeof types.DeviceThresholdMachineAlertsDocument,
     "query DeviceThresholdRequestReview($id: ID!) {\n  deviceThresholdReview(requestId: $id) {\n    request { id deviceId ruleId ruleRevision revision operation state expiresAt }\n    metric previousThresholdBasisPoints proposedThresholdBasisPoints\n    previousMuteUntil proposedMuteUntil destinationIds approvalIntent\n  }\n}": typeof types.DeviceThresholdRequestReviewDocument,
     "mutation DeviceThresholdApprovalForReview($id: ID!, $revision: ID!, $intent: String!) {\n  approveDeviceThresholdChange(requestId: $id, expectedRevision: $revision, approvalIntent: $intent) {\n    id deviceId ruleId ruleRevision revision operation state expiresAt\n  }\n}": typeof types.DeviceThresholdApprovalForReviewDocument,
+    "\n  query CodeHubAccounts {\n    hubAgentAccounts { id program label kind deviceId isDefault state failure lastWorkedAt lastFailedAt testing addedAt signedInAt bots }\n  }\n": typeof types.CodeHubAccountsDocument,
+    "mutation CodeHubAccountRename($id: ID!, $label: String!) { renameHubAgentAccount(id: $id, label: $label) { id } }": typeof types.CodeHubAccountRenameDocument,
+    "mutation CodeHubAccountDefault($id: ID!) { setDefaultHubAgentAccount(id: $id) { id } }": typeof types.CodeHubAccountDefaultDocument,
+    "mutation CodeHubAccountRemove($id: ID!) { removeHubAgentAccount(id: $id) }": typeof types.CodeHubAccountRemoveDocument,
+    "mutation CodeHubAccountTest($id: ID!) { testHubAgentAccount(id: $id) { id } }": typeof types.CodeHubAccountTestDocument,
+    "\n  mutation CodeHubAccountCopy($program: AgentThreadLaunchProgram!, $device: ID!, $account: ID, $label: String) {\n    copyAgentSignInToHub(program: $program, device: $device, account: $account, label: $label) { copiedAt }\n  }\n": typeof types.CodeHubAccountCopyDocument,
+    "\n  mutation CodeHubAccountKey($program: String!, $key: String!, $account: ID, $label: String) {\n    addHubAgentAccountKey(program: $program, key: $key, account: $account, label: $label) { id }\n  }\n": typeof types.CodeHubAccountKeyDocument,
+    "\n  subscription CodeHubAccountSignIn($program: AgentThreadLaunchProgram!, $account: ID, $label: String) {\n    hubAgentSignIn(program: $program, account: $account, label: $label) { session state url code expiresAt }\n  }\n": typeof types.CodeHubAccountSignInDocument,
+    "mutation CodeHubAccountSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }": typeof types.CodeHubAccountSignInReplyDocument,
     "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": typeof types.LibraryListDocument,
     "\n  query LibraryLookup($isbn: String!) {\n    libraryLookup(isbn: $isbn) {\n      isbn\n      title\n      author\n      editionYear\n      pages\n      coverJpeg\n    }\n  }\n": typeof types.LibraryLookupDocument,
     "\n  mutation LibrarySave($input: LibraryBookInput!, $proposalId: String, $tracker: LibraryImportInput) {\n    saveLibraryBook(input: $input, proposalId: $proposalId, tracker: $tracker) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": typeof types.LibrarySaveDocument,
@@ -351,6 +377,7 @@ type Documents = {
     "\n  query LinkRelay {\n    linkRelay {\n      relay {\n        name\n        nodes\n        kind\n      }\n      next {\n        name\n        nodes\n        kind\n      }\n      moveStartedAt\n    }\n  }\n": typeof types.LinkRelayDocument,
     "\n  mutation CreateLinkInvite($name: String!) {\n    createLinkInvite(name: $name) {\n      invite\n      expiresAt\n    }\n  }\n": typeof types.CreateLinkInviteDocument,
     "\n  mutation RevokeLinkDevice($key: String!) {\n    revokeLinkDevice(key: $key)\n  }\n": typeof types.RevokeLinkDeviceDocument,
+    "\n  mutation CreateComputerInstall($name: String!) {\n    createComputerInstall(name: $name) {\n      invite\n      claim\n      expiresAt\n    }\n  }\n": typeof types.CreateComputerInstallDocument,
     "\n  query DeviceMetrics($id: ID!, $range: MetricRange!) {\n    device(id: $id) {\n      id\n      metricsSource\n      gpus {\n        index\n        name\n        vendor\n        hasVram\n      }\n      batteries {\n        name\n        state\n      }\n      readings {\n        at\n        cpuPercent\n        memoryPercent\n        diskPercent\n        diskMount\n        otherDrives\n        vramPercent\n        vramGpu {\n          index\n          name\n          vendor\n          hasVram\n        }\n      }\n      storage {\n        drives {\n          name\n          kind\n          sizeBytes\n          mounted\n          mounts {\n            path\n            usedBytes\n            sizeBytes\n            percent\n          }\n          readBps\n          writeBps\n          busyPercent\n        }\n      }\n      metrics(range: $range) {\n        kind\n        label\n        gpuIndex\n        points {\n          at\n          value\n          min\n          max\n        }\n      }\n    }\n  }\n": typeof types.DeviceMetricsDocument,
     "\n  subscription MetricsAdded($deviceId: ID!) {\n    metricsAdded(deviceId: $deviceId) {\n      deviceId\n      at\n      samples {\n        kind\n        label\n        value\n      }\n      readings {\n        at\n        cpuPercent\n        memoryPercent\n        diskPercent\n        diskMount\n        otherDrives\n        vramPercent\n        vramGpu {\n          index\n          name\n          vendor\n          hasVram\n        }\n      }\n    }\n  }\n": typeof types.MetricsAddedDocument,
     "\n  query DaemonStatus($id: ID!) {\n    device(id: $id) {\n      id\n      metricsSource\n      metricsStale\n      daemonVersion\n      readings {\n        at\n      }\n    }\n  }\n": typeof types.DaemonStatusDocument,
@@ -561,6 +588,18 @@ const documents: Documents = {
     "\n  query ApplicationRoutes {\n    applicationRoutes {\n      ...RouteFields\n    }\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n        }\n      }\n    }\n  }\n": types.ApplicationRoutesDocument,
     "\n  mutation CheckApplicationRoute($id: ID!) {\n    checkApplicationRoute(id: $id) {\n      ...RouteFields\n    }\n  }\n": types.CheckApplicationRouteDocument,
     "\n  mutation RemoveApplicationRoute($id: ID!) {\n    removeApplicationRoute(id: $id)\n  }\n": types.RemoveApplicationRouteDocument,
+    "\n  fragment DnsAccountFields on DnsAccount {\n    id label fault connectedAt\n    provider { key name }\n  }\n": types.DnsAccountFieldsFragmentDoc,
+    "\n  fragment DnsContentFields on DnsRecordContent {\n    kind name value ttl proxied\n  }\n": types.DnsContentFieldsFragmentDoc,
+    "\n  fragment DnsChangeFields on DnsChange {\n    id account domain domainName action digest state fault byPerson expiresAt\n    before { ...DnsContentFields }\n    after { ...DnsContentFields }\n  }\n": types.DnsChangeFieldsFragmentDoc,
+    "\n  query DnsAccounts {\n    dnsProviders { key name tokenLink }\n    dnsAccounts { ...DnsAccountFields }\n  }\n": types.DnsAccountsDocument,
+    "\n  query DnsDomains($account: ID!) {\n    dnsDomains(account: $account) { id name state owner }\n  }\n": types.DnsDomainsDocument,
+    "\n  query DnsRecords($account: ID!, $domain: ID!) {\n    dnsRecords(account: $account, domain: $domain) {\n      id madeByAnima\n      content { ...DnsContentFields }\n    }\n  }\n": types.DnsRecordsDocument,
+    "\n  query DnsChanges {\n    dnsChanges { ...DnsChangeFields }\n  }\n": types.DnsChangesDocument,
+    "\n  query DnsChange($id: ID!) {\n    dnsChange(id: $id) { ...DnsChangeFields }\n  }\n": types.DnsChangeDocument,
+    "\n  mutation ConnectDnsAccount($input: ConnectDnsAccountInput!) {\n    connectDnsAccount(input: $input) { ...DnsAccountFields }\n  }\n": types.ConnectDnsAccountDocument,
+    "\n  mutation DisconnectDnsAccount($id: ID!) {\n    disconnectDnsAccount(id: $id)\n  }\n": types.DisconnectDnsAccountDocument,
+    "\n  mutation PrepareDnsChange($input: DnsChangeInput!) {\n    prepareDnsChange(input: $input) { ...DnsChangeFields }\n  }\n": types.PrepareDnsChangeDocument,
+    "\n  mutation ApproveDnsChange($input: ApproveDnsChangeInput!) {\n    approveDnsChange(input: $input) { ...DnsChangeFields }\n  }\n": types.ApproveDnsChangeDocument,
     "fragment HostingRouteCheckReviewFields on HostingRouteCheckRequest {\n  id revision expiresAt state blocker routeId name kind access applicationId deviceId\n  port listenPort protocol rule\n  receipt { routeId checkedAt observation proof failedReads waitsFor }\n}": types.HostingRouteCheckReviewFieldsFragmentDoc,
     "query ReviewHostingRouteCheck($id: ID!) {\n  hostingRouteCheckReview(id: $id) { ...HostingRouteCheckReviewFields }\n}": types.ReviewHostingRouteCheckDocument,
     "query SavedProofForReview($id: ID!) {\n  applicationRoute(id: $id) {\n    id name kind access applicationId deviceId port listenPort protocol proof checkedAt\n  }\n}": types.SavedProofForReviewDocument,
@@ -626,7 +665,7 @@ const documents: Documents = {
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": types.SetCheckNotificationsDocument,
     "\n  fragment CodeFixedBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n": types.CodeFixedBotFieldsFragmentDoc,
-    "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": types.CodeBotFieldsFragmentDoc,
+    "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    pauseCause\n    pauseReason\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": types.CodeBotFieldsFragmentDoc,
     "\n  fragment CodeBotTriggerFields on BotTrigger {\n    id\n    bot\n    kind\n    reference\n    repositoryId\n    author\n    authorLogin\n    at\n    outcome\n    reason\n    thread\n  }\n": types.CodeBotTriggerFieldsFragmentDoc,
     "\n  query CodeBots {\n    bots { ...CodeBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": types.CodeBotsDocument,
     "\n  query CodeFixedBots {\n    bots { ...CodeFixedBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": types.CodeFixedBotsDocument,
@@ -753,7 +792,8 @@ const documents: Documents = {
     "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n": types.KeepAwakeSettingDocument,
     "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n": types.SetDeviceKeepAwakeDocument,
     "\n  query DeviceMachineCheck($id: ID!) {\n    device(id: $id) {\n      machineCheck {\n        checkedAt\n        outOfDate\n        checks {\n          id\n          title\n          state\n          help\n        }\n      }\n    }\n  }\n": types.DeviceMachineCheckDocument,
-    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n": types.CloudProvidersDocument,
+    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required pasted help link choices { value label } }\n      setups { choice page steps rights command }\n    }\n  }\n": types.CloudProvidersDocument,
+    "\n  query CloudProvidersBefore {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n": types.CloudProvidersBeforeDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": types.CloudAccountOptionsDocument,
     "\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault takesInstall deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": types.CloudServersDocument,
@@ -765,6 +805,10 @@ const documents: Documents = {
     "\n  mutation SetCloudAccountLimits($id: ID!, $input: CloudAccountLimitsInput!) {\n    setCloudAccountLimits(id: $id, input: $input) { id }\n  }\n": types.SetCloudAccountLimitsDocument,
     "\n  mutation SetCloudServerEnd($id: ID!, $input: CloudServerEndInput!) {\n    setCloudServerEnd(id: $id, input: $input) { id }\n  }\n": types.SetCloudServerEndDocument,
     "\n  mutation CreateCloudServer($input: CreateCloudServerInput!) {\n    createCloudServer(input: $input) { id }\n  }\n": types.CreateCloudServerDocument,
+    "\n  query CloudServersPlan($input: CloudServersPlanInput!) {\n    cloudServersPlan(input: $input) { order names monthlyEach monthly refusal account { currency monthlyLimit } }\n  }\n": types.CloudServersPlanDocument,
+    "\n  query CloudServersOrder($id: ID!) {\n    cloudServersOrder(id: $id) { id lines { name state fault server { id state fault takesInstall device { id } } } }\n  }\n": types.CloudServersOrderDocument,
+    "\n  mutation CreateCloudServers($input: CreateCloudServersInput!) {\n    createCloudServers(input: $input) { id }\n  }\n": types.CreateCloudServersDocument,
+    "\n  mutation RetryCloudServers($order: ID!) {\n    retryCloudServers(order: $order) { id }\n  }\n": types.RetryCloudServersDocument,
     "\n  mutation DeleteCloudServer($id: ID!, $confirm: String!) {\n    deleteCloudServer(id: $id, confirm: $confirm)\n  }\n": types.DeleteCloudServerDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": types.DeviceBeatsDocument,
     "\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.PhoneRequestsDocument,
@@ -838,6 +882,15 @@ const documents: Documents = {
     "query DeviceThresholdMachineAlerts($device: ID!) {\n  deviceThresholdAlerts(deviceId: $device) {\n    id revision metric thresholdBasisPoints muteUntil deliveryMuted\n    incident { id openedWindowEnd }\n    evidence { state windowEnd observedAt expectedSlots observedSlots minuteMeansPercent }\n  }\n}": types.DeviceThresholdMachineAlertsDocument,
     "query DeviceThresholdRequestReview($id: ID!) {\n  deviceThresholdReview(requestId: $id) {\n    request { id deviceId ruleId ruleRevision revision operation state expiresAt }\n    metric previousThresholdBasisPoints proposedThresholdBasisPoints\n    previousMuteUntil proposedMuteUntil destinationIds approvalIntent\n  }\n}": types.DeviceThresholdRequestReviewDocument,
     "mutation DeviceThresholdApprovalForReview($id: ID!, $revision: ID!, $intent: String!) {\n  approveDeviceThresholdChange(requestId: $id, expectedRevision: $revision, approvalIntent: $intent) {\n    id deviceId ruleId ruleRevision revision operation state expiresAt\n  }\n}": types.DeviceThresholdApprovalForReviewDocument,
+    "\n  query CodeHubAccounts {\n    hubAgentAccounts { id program label kind deviceId isDefault state failure lastWorkedAt lastFailedAt testing addedAt signedInAt bots }\n  }\n": types.CodeHubAccountsDocument,
+    "mutation CodeHubAccountRename($id: ID!, $label: String!) { renameHubAgentAccount(id: $id, label: $label) { id } }": types.CodeHubAccountRenameDocument,
+    "mutation CodeHubAccountDefault($id: ID!) { setDefaultHubAgentAccount(id: $id) { id } }": types.CodeHubAccountDefaultDocument,
+    "mutation CodeHubAccountRemove($id: ID!) { removeHubAgentAccount(id: $id) }": types.CodeHubAccountRemoveDocument,
+    "mutation CodeHubAccountTest($id: ID!) { testHubAgentAccount(id: $id) { id } }": types.CodeHubAccountTestDocument,
+    "\n  mutation CodeHubAccountCopy($program: AgentThreadLaunchProgram!, $device: ID!, $account: ID, $label: String) {\n    copyAgentSignInToHub(program: $program, device: $device, account: $account, label: $label) { copiedAt }\n  }\n": types.CodeHubAccountCopyDocument,
+    "\n  mutation CodeHubAccountKey($program: String!, $key: String!, $account: ID, $label: String) {\n    addHubAgentAccountKey(program: $program, key: $key, account: $account, label: $label) { id }\n  }\n": types.CodeHubAccountKeyDocument,
+    "\n  subscription CodeHubAccountSignIn($program: AgentThreadLaunchProgram!, $account: ID, $label: String) {\n    hubAgentSignIn(program: $program, account: $account, label: $label) { session state url code expiresAt }\n  }\n": types.CodeHubAccountSignInDocument,
+    "mutation CodeHubAccountSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }": types.CodeHubAccountSignInReplyDocument,
     "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": types.LibraryListDocument,
     "\n  query LibraryLookup($isbn: String!) {\n    libraryLookup(isbn: $isbn) {\n      isbn\n      title\n      author\n      editionYear\n      pages\n      coverJpeg\n    }\n  }\n": types.LibraryLookupDocument,
     "\n  mutation LibrarySave($input: LibraryBookInput!, $proposalId: String, $tracker: LibraryImportInput) {\n    saveLibraryBook(input: $input, proposalId: $proposalId, tracker: $tracker) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": types.LibrarySaveDocument,
@@ -866,6 +919,7 @@ const documents: Documents = {
     "\n  query LinkRelay {\n    linkRelay {\n      relay {\n        name\n        nodes\n        kind\n      }\n      next {\n        name\n        nodes\n        kind\n      }\n      moveStartedAt\n    }\n  }\n": types.LinkRelayDocument,
     "\n  mutation CreateLinkInvite($name: String!) {\n    createLinkInvite(name: $name) {\n      invite\n      expiresAt\n    }\n  }\n": types.CreateLinkInviteDocument,
     "\n  mutation RevokeLinkDevice($key: String!) {\n    revokeLinkDevice(key: $key)\n  }\n": types.RevokeLinkDeviceDocument,
+    "\n  mutation CreateComputerInstall($name: String!) {\n    createComputerInstall(name: $name) {\n      invite\n      claim\n      expiresAt\n    }\n  }\n": types.CreateComputerInstallDocument,
     "\n  query DeviceMetrics($id: ID!, $range: MetricRange!) {\n    device(id: $id) {\n      id\n      metricsSource\n      gpus {\n        index\n        name\n        vendor\n        hasVram\n      }\n      batteries {\n        name\n        state\n      }\n      readings {\n        at\n        cpuPercent\n        memoryPercent\n        diskPercent\n        diskMount\n        otherDrives\n        vramPercent\n        vramGpu {\n          index\n          name\n          vendor\n          hasVram\n        }\n      }\n      storage {\n        drives {\n          name\n          kind\n          sizeBytes\n          mounted\n          mounts {\n            path\n            usedBytes\n            sizeBytes\n            percent\n          }\n          readBps\n          writeBps\n          busyPercent\n        }\n      }\n      metrics(range: $range) {\n        kind\n        label\n        gpuIndex\n        points {\n          at\n          value\n          min\n          max\n        }\n      }\n    }\n  }\n": types.DeviceMetricsDocument,
     "\n  subscription MetricsAdded($deviceId: ID!) {\n    metricsAdded(deviceId: $deviceId) {\n      deviceId\n      at\n      samples {\n        kind\n        label\n        value\n      }\n      readings {\n        at\n        cpuPercent\n        memoryPercent\n        diskPercent\n        diskMount\n        otherDrives\n        vramPercent\n        vramGpu {\n          index\n          name\n          vendor\n          hasVram\n        }\n      }\n    }\n  }\n": types.MetricsAddedDocument,
     "\n  query DaemonStatus($id: ID!) {\n    device(id: $id) {\n      id\n      metricsSource\n      metricsStale\n      daemonVersion\n      readings {\n        at\n      }\n    }\n  }\n": types.DaemonStatusDocument,
@@ -1189,6 +1243,54 @@ export function graphql(source: "\n  mutation RemoveApplicationRoute($id: ID!) {
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  fragment DnsAccountFields on DnsAccount {\n    id label fault connectedAt\n    provider { key name }\n  }\n"): (typeof documents)["\n  fragment DnsAccountFields on DnsAccount {\n    id label fault connectedAt\n    provider { key name }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment DnsContentFields on DnsRecordContent {\n    kind name value ttl proxied\n  }\n"): (typeof documents)["\n  fragment DnsContentFields on DnsRecordContent {\n    kind name value ttl proxied\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment DnsChangeFields on DnsChange {\n    id account domain domainName action digest state fault byPerson expiresAt\n    before { ...DnsContentFields }\n    after { ...DnsContentFields }\n  }\n"): (typeof documents)["\n  fragment DnsChangeFields on DnsChange {\n    id account domain domainName action digest state fault byPerson expiresAt\n    before { ...DnsContentFields }\n    after { ...DnsContentFields }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DnsAccounts {\n    dnsProviders { key name tokenLink }\n    dnsAccounts { ...DnsAccountFields }\n  }\n"): (typeof documents)["\n  query DnsAccounts {\n    dnsProviders { key name tokenLink }\n    dnsAccounts { ...DnsAccountFields }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DnsDomains($account: ID!) {\n    dnsDomains(account: $account) { id name state owner }\n  }\n"): (typeof documents)["\n  query DnsDomains($account: ID!) {\n    dnsDomains(account: $account) { id name state owner }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DnsRecords($account: ID!, $domain: ID!) {\n    dnsRecords(account: $account, domain: $domain) {\n      id madeByAnima\n      content { ...DnsContentFields }\n    }\n  }\n"): (typeof documents)["\n  query DnsRecords($account: ID!, $domain: ID!) {\n    dnsRecords(account: $account, domain: $domain) {\n      id madeByAnima\n      content { ...DnsContentFields }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DnsChanges {\n    dnsChanges { ...DnsChangeFields }\n  }\n"): (typeof documents)["\n  query DnsChanges {\n    dnsChanges { ...DnsChangeFields }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DnsChange($id: ID!) {\n    dnsChange(id: $id) { ...DnsChangeFields }\n  }\n"): (typeof documents)["\n  query DnsChange($id: ID!) {\n    dnsChange(id: $id) { ...DnsChangeFields }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ConnectDnsAccount($input: ConnectDnsAccountInput!) {\n    connectDnsAccount(input: $input) { ...DnsAccountFields }\n  }\n"): (typeof documents)["\n  mutation ConnectDnsAccount($input: ConnectDnsAccountInput!) {\n    connectDnsAccount(input: $input) { ...DnsAccountFields }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DisconnectDnsAccount($id: ID!) {\n    disconnectDnsAccount(id: $id)\n  }\n"): (typeof documents)["\n  mutation DisconnectDnsAccount($id: ID!) {\n    disconnectDnsAccount(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation PrepareDnsChange($input: DnsChangeInput!) {\n    prepareDnsChange(input: $input) { ...DnsChangeFields }\n  }\n"): (typeof documents)["\n  mutation PrepareDnsChange($input: DnsChangeInput!) {\n    prepareDnsChange(input: $input) { ...DnsChangeFields }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ApproveDnsChange($input: ApproveDnsChangeInput!) {\n    approveDnsChange(input: $input) { ...DnsChangeFields }\n  }\n"): (typeof documents)["\n  mutation ApproveDnsChange($input: ApproveDnsChangeInput!) {\n    approveDnsChange(input: $input) { ...DnsChangeFields }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "fragment HostingRouteCheckReviewFields on HostingRouteCheckRequest {\n  id revision expiresAt state blocker routeId name kind access applicationId deviceId\n  port listenPort protocol rule\n  receipt { routeId checkedAt observation proof failedReads waitsFor }\n}"): (typeof documents)["fragment HostingRouteCheckReviewFields on HostingRouteCheckRequest {\n  id revision expiresAt state blocker routeId name kind access applicationId deviceId\n  port listenPort protocol rule\n  receipt { routeId checkedAt observation proof failedReads waitsFor }\n}"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -1449,7 +1551,7 @@ export function graphql(source: "\n  fragment CodeFixedBotFields on Bot {\n    i
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n"): (typeof documents)["\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n"];
+export function graphql(source: "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    pauseCause\n    pauseReason\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n"): (typeof documents)["\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    pauseCause\n    pauseReason\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1957,7 +2059,11 @@ export function graphql(source: "\n  query DeviceMachineCheck($id: ID!) {\n    d
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n"): (typeof documents)["\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n"];
+export function graphql(source: "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required pasted help link choices { value label } }\n      setups { choice page steps rights command }\n    }\n  }\n"): (typeof documents)["\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required pasted help link choices { value label } }\n      setups { choice page steps rights command }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CloudProvidersBefore {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n"): (typeof documents)["\n  query CloudProvidersBefore {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -2002,6 +2108,22 @@ export function graphql(source: "\n  mutation SetCloudServerEnd($id: ID!, $input
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CreateCloudServer($input: CreateCloudServerInput!) {\n    createCloudServer(input: $input) { id }\n  }\n"): (typeof documents)["\n  mutation CreateCloudServer($input: CreateCloudServerInput!) {\n    createCloudServer(input: $input) { id }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CloudServersPlan($input: CloudServersPlanInput!) {\n    cloudServersPlan(input: $input) { order names monthlyEach monthly refusal account { currency monthlyLimit } }\n  }\n"): (typeof documents)["\n  query CloudServersPlan($input: CloudServersPlanInput!) {\n    cloudServersPlan(input: $input) { order names monthlyEach monthly refusal account { currency monthlyLimit } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CloudServersOrder($id: ID!) {\n    cloudServersOrder(id: $id) { id lines { name state fault server { id state fault takesInstall device { id } } } }\n  }\n"): (typeof documents)["\n  query CloudServersOrder($id: ID!) {\n    cloudServersOrder(id: $id) { id lines { name state fault server { id state fault takesInstall device { id } } } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateCloudServers($input: CreateCloudServersInput!) {\n    createCloudServers(input: $input) { id }\n  }\n"): (typeof documents)["\n  mutation CreateCloudServers($input: CreateCloudServersInput!) {\n    createCloudServers(input: $input) { id }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RetryCloudServers($order: ID!) {\n    retryCloudServers(order: $order) { id }\n  }\n"): (typeof documents)["\n  mutation RetryCloudServers($order: ID!) {\n    retryCloudServers(order: $order) { id }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -2297,6 +2419,42 @@ export function graphql(source: "mutation DeviceThresholdApprovalForReview($id: 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query CodeHubAccounts {\n    hubAgentAccounts { id program label kind deviceId isDefault state failure lastWorkedAt lastFailedAt testing addedAt signedInAt bots }\n  }\n"): (typeof documents)["\n  query CodeHubAccounts {\n    hubAgentAccounts { id program label kind deviceId isDefault state failure lastWorkedAt lastFailedAt testing addedAt signedInAt bots }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeHubAccountRename($id: ID!, $label: String!) { renameHubAgentAccount(id: $id, label: $label) { id } }"): (typeof documents)["mutation CodeHubAccountRename($id: ID!, $label: String!) { renameHubAgentAccount(id: $id, label: $label) { id } }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeHubAccountDefault($id: ID!) { setDefaultHubAgentAccount(id: $id) { id } }"): (typeof documents)["mutation CodeHubAccountDefault($id: ID!) { setDefaultHubAgentAccount(id: $id) { id } }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeHubAccountRemove($id: ID!) { removeHubAgentAccount(id: $id) }"): (typeof documents)["mutation CodeHubAccountRemove($id: ID!) { removeHubAgentAccount(id: $id) }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeHubAccountTest($id: ID!) { testHubAgentAccount(id: $id) { id } }"): (typeof documents)["mutation CodeHubAccountTest($id: ID!) { testHubAgentAccount(id: $id) { id } }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeHubAccountCopy($program: AgentThreadLaunchProgram!, $device: ID!, $account: ID, $label: String) {\n    copyAgentSignInToHub(program: $program, device: $device, account: $account, label: $label) { copiedAt }\n  }\n"): (typeof documents)["\n  mutation CodeHubAccountCopy($program: AgentThreadLaunchProgram!, $device: ID!, $account: ID, $label: String) {\n    copyAgentSignInToHub(program: $program, device: $device, account: $account, label: $label) { copiedAt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeHubAccountKey($program: String!, $key: String!, $account: ID, $label: String) {\n    addHubAgentAccountKey(program: $program, key: $key, account: $account, label: $label) { id }\n  }\n"): (typeof documents)["\n  mutation CodeHubAccountKey($program: String!, $key: String!, $account: ID, $label: String) {\n    addHubAgentAccountKey(program: $program, key: $key, account: $account, label: $label) { id }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription CodeHubAccountSignIn($program: AgentThreadLaunchProgram!, $account: ID, $label: String) {\n    hubAgentSignIn(program: $program, account: $account, label: $label) { session state url code expiresAt }\n  }\n"): (typeof documents)["\n  subscription CodeHubAccountSignIn($program: AgentThreadLaunchProgram!, $account: ID, $label: String) {\n    hubAgentSignIn(program: $program, account: $account, label: $label) { session state url code expiresAt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeHubAccountSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }"): (typeof documents)["mutation CodeHubAccountSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n"): (typeof documents)["\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -2406,6 +2564,10 @@ export function graphql(source: "\n  mutation CreateLinkInvite($name: String!) {
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation RevokeLinkDevice($key: String!) {\n    revokeLinkDevice(key: $key)\n  }\n"): (typeof documents)["\n  mutation RevokeLinkDevice($key: String!) {\n    revokeLinkDevice(key: $key)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateComputerInstall($name: String!) {\n    createComputerInstall(name: $name) {\n      invite\n      claim\n      expiresAt\n    }\n  }\n"): (typeof documents)["\n  mutation CreateComputerInstall($name: String!) {\n    createComputerInstall(name: $name) {\n      invite\n      claim\n      expiresAt\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

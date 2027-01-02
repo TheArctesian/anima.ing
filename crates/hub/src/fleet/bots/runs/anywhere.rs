@@ -5,17 +5,22 @@
 //! their gates. With no machine, the waiting triggers say `NO_MACHINE` and wait for a later round,
 //! as a trigger of a node that is down waits.
 
+mod piece;
+
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
+use sqlx::PgPool;
 
+pub use self::piece::{Launched, PieceStarts, Queued, Spot, System, launched, piece_prompt_fits};
 use super::super::{
     Error,
     model::{Bot, Program, Reason},
-    schedule::Start as NodeStart,
+    runner::on_channel,
+    schedule::{Nodes, Start as NodeStart},
     store::runs as stored,
 };
-use super::{Starter, choice, hub, node};
+use super::{Starter, choice, given, hub, node};
 use crate::{
     fleet::agent_threads::{
         self,
@@ -52,15 +57,18 @@ async fn candidates(
 ) -> Result<Vec<Candidate>, Error> {
     let running = &starter.running;
     let program = bot.definition.program;
+    let for_lead = given::next_leads(running, bot).await?;
     let last: HashMap<Option<DeviceId>, DateTime<Utc>> = stored::last_runs(&running.pool, bot.id)
         .await?
         .into_iter()
         .collect();
     let view = running.link.view();
     let hub_can_take = match choice::hub_lacks(bot, &view) {
-        None => bot.hub_sign_in && starter.limited(program, None, now).await? == Some(false),
+        // The runner of the hub cannot give the tools of a lead (WKS-049).
+        _ if for_lead => false,
+        None => bot.hub_sign_in && starter.limited(bot, None, now).await? == Some(false),
         Some(choice::Lack::Program) => {
-            starter.ask_install(program, now);
+            running.link.ask_install(on_channel(program), now);
             false
         }
         Some(choice::Lack::Runner) => false,
@@ -71,11 +79,20 @@ async fn candidates(
         load: view.active_runs,
         last_run: last.get(&None).copied(),
     }];
-    let nodes = offering(starter, bot).await?;
+    let nodes = if bot.definition.account.is_some() {
+        // The hub holds the account, so a run waits for the hub and never moves to the sign-in of a node
+        // (THR-342).
+        Vec::new()
+    } else {
+        offering(&running.pool, bot).await?
+    };
     let devices: Vec<DeviceId> = nodes.iter().map(|(device, _)| *device).collect();
     let loads = agent_threads::active_threads(&running.pool, &devices).await?;
     for (device, folder) in nodes {
-        let can_take = node_can_take(starter, bot, (device, &folder), now).await?;
+        let has_tools =
+            !for_lead || matches!(running.nodes.gives_lead_tools(device).await, Ok(true));
+        let can_take =
+            has_tools && takes(running.nodes.as_ref(), bot, (device, &folder), now).await;
         candidates.push(Candidate {
             load: loads.get(&device).copied().unwrap_or(0),
             last_run: last.get(&Some(device)).copied(),
@@ -88,8 +105,7 @@ async fn candidates(
 
 /// The nodes that offer a folder of the repository of `bot` for its program now; none when the
 /// hub has no operator account or the offers cannot be read.
-async fn offering(starter: &Starter, bot: &Bot) -> Result<Vec<(DeviceId, String)>, Error> {
-    let pool = &starter.running.pool;
+async fn offering(pool: &PgPool, bot: &Bot) -> Result<Vec<(DeviceId, String)>, Error> {
     let Ok(account) = remote::operator(&mut *pool.acquire().await?).await else {
         return Ok(Vec::new());
     };
@@ -111,24 +127,23 @@ async fn offering(starter: &Starter, bot: &Bot) -> Result<Vec<(DeviceId, String)
 }
 
 /// Whether the node `device` can take a run of `bot` in `folder` at `now`: its daemon reports, both
-/// switches are on, and the account of the program there is not Limited (THR-264, THR-276).
-async fn node_can_take(
-    starter: &Starter,
+/// switches are on, and the account of the program there is not Limited (THR-264, THR-276). A fact
+/// that cannot be read counts as no.
+async fn takes(
+    nodes: &dyn Nodes,
     bot: &Bot,
     (device, folder): (DeviceId, &str),
     now: DateTime<Utc>,
-) -> Result<bool, Error> {
+) -> bool {
+    let program = bot.definition.program;
     let asked = NodeStart {
         project: bot.definition.project,
         folder,
-        program: bot.definition.program,
+        program,
     };
-    match starter.running.nodes.node(device, asked).await {
+    match nodes.node(device, asked).await {
         Ok(facts) if choice::node_takes(facts) => {}
-        _ => return Ok(false),
+        _ => return false,
     }
-    let limited = starter
-        .limited(bot.definition.program, Some(device), now)
-        .await?;
-    Ok(limited == Some(false))
+    super::limited_on(nodes, (device, program), now).await == Some(false)
 }

@@ -1,14 +1,24 @@
+mod daily;
 mod erase;
+mod erase_began;
+mod files;
+mod full;
+mod held;
+mod low_space;
 mod points;
+mod remove_file;
+mod repeated;
+mod restore;
 
 use super::{
-    Folders,
+    Folders, Shown,
     differences::Difference,
     trial::{GIB, Trial},
 };
 use crate::{
     Error,
     record::{PointKind, Right, Who},
+    request::Kind,
 };
 use std::fs;
 use tempfile::TempDir;
@@ -18,6 +28,10 @@ const TODAY: u64 = 1_800_000_000;
 const NOW: Option<u64> = Some(TODAY);
 const DAY: u64 = 86_400;
 const SAME: [Difference; 0] = [];
+
+fn shown(kind: Kind, name: &str) -> Shown<'_> {
+    Shown { kind, name }
+}
 
 struct Server {
     place: TempDir,
@@ -67,7 +81,7 @@ fn a_new_folder_has_its_limit_and_survives_a_restart() {
     let files = server.folders.files(id);
     assert_eq!(server.drive.limits.borrow()[&files], 10 * GIB);
     server.restart();
-    assert_eq!(server.folders.record().folder(id).unwrap().name, "Films");
+    assert_eq!(server.folders.record.folder(id).unwrap().name, "Films");
     assert_eq!(server.folders.differences(), SAME);
 }
 
@@ -79,7 +93,7 @@ fn a_failed_step_leaves_nothing_behind() {
         let answer = server.folders.create("Films".into(), GIB, NOW);
         assert!(matches!(answer, Err(Error::Storage(_))), "{step}");
         server.restart();
-        assert!(server.folders.record().folders.is_empty(), "{step}");
+        assert!(server.folders.record.folders.is_empty(), "{step}");
         assert_eq!(server.entries(), 0, "{step}");
     }
 }
@@ -95,7 +109,7 @@ fn folders_cannot_promise_the_space_of_the_server() {
     let answer = server.folders.set_limit(id, 31 * GIB);
     assert!(matches!(answer, Err(Error::NoSpace(_))));
     assert_eq!(
-        server.folders.record().folder(id).unwrap().limit_bytes,
+        server.folders.record.folder(id).unwrap().limit_bytes,
         30 * GIB
     );
 }
@@ -106,7 +120,7 @@ fn a_limit_cannot_go_below_the_files() {
     let id = server.films();
     server.drive.used.set(Some(5 * GIB));
     let answer = server.folders.set_limit(id, 4 * GIB);
-    assert!(matches!(answer, Err(Error::NoSpace(_))));
+    assert_eq!(answer.unwrap_err().code(), "limit_below_use");
     server.folders.set_limit(id, 6 * GIB).unwrap();
     assert_eq!(
         server.drive.limits.borrow()[&server.folders.files(id)],

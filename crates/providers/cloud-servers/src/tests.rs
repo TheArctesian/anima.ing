@@ -8,5 +8,6 @@ mod form;
 mod google;
 mod hetzner;
 mod ovhcloud;
+mod pasted;
 mod proxmox;
 mod vultr;

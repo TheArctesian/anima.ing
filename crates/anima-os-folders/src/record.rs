@@ -1,4 +1,5 @@
 //! The one record of the folders and of who may open them.
+pub mod notes;
 #[cfg(test)]
 mod tests;
 
@@ -22,7 +23,7 @@ const MAX_ACCESS: usize = 64;
 pub struct Record {
     schema: u32,
     pub folders: Vec<Folder>,
-    /// The household accounts. Sharing on the home network fills it; until then it is empty.
+    /// Always empty: `anima-os-sharing` keeps the people and their folders in a record of its own.
     pub people: Vec<Person>,
 }
 
@@ -46,6 +47,9 @@ pub struct Folder {
     pub shares_bytes: bool,
     pub access: Vec<Access>,
     pub points: Vec<Point>,
+    /// The request that made the folder, for a caller that lost the answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<Uuid>,
 }
 
 /// The time in Removed is a count of days that the server saw, not a difference of dates: one
@@ -56,6 +60,9 @@ pub struct Removed {
     pub at: Option<u64>,
     pub last_day: Option<u64>,
     pub days: u32,
+    /// Written before the first thing is erased. The rest is never a whole folder again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub erase_began: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -163,7 +170,7 @@ impl Record {
 
     pub fn add(&mut self, folder: Folder) -> Result<()> {
         if self.folders.len() >= MAX_FOLDERS {
-            return Err(Error::BadRequest("The server holds at most 100 folders."));
+            return Err(Error::TooMany("The server holds at most 100 folders."));
         }
         self.require_free_name(&folder.name, folder.id)?;
         self.folders.push(folder);
@@ -217,11 +224,12 @@ impl Removed {
 }
 
 impl Folder {
-    /// The new bytes that the folder may still ask from the drive. While a restore point or
+    /// The new bytes that the folder may still ask from the drive. While a point of a person or
     /// another folder holds the same bytes, a new version of a file frees none.
     pub fn promised(&self, used: Option<u64>) -> u64 {
-        // A temporary point is gone soon, and the copy that needs it stops when space is low.
-        let shared = self.shares_bytes || self.kept_points().next().is_some();
+        // A temporary point is gone soon, and daily points go when space is low.
+        let by_a_person = |point: &Point| point.kind == PointKind::Manual;
+        let shared = self.shares_bytes || self.points.iter().any(by_a_person);
         let freed = if shared { 0 } else { used.unwrap_or(0) };
         self.limit_bytes.saturating_sub(freed)
     }
@@ -243,6 +251,11 @@ impl Folder {
         } else {
             Err(Error::NotConfirmed)
         }
+    }
+
+    pub fn erase_began(&self) -> bool {
+        let removed = self.removed.as_ref();
+        removed.is_some_and(|removed| removed.erase_began)
     }
 
     pub fn has_apps(&self) -> bool {

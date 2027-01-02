@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use agent_threads::drive::Program;
+use agent_threads::drive::{Program, Protocol};
 use serde_json::Value;
 use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _};
 
@@ -25,6 +25,7 @@ pub enum Fault {
     TooMuch,
     Slow,
     NoModels,
+    NotSignedIn,
 }
 
 impl Fault {
@@ -36,6 +37,9 @@ impl Fault {
             Self::TooMuch => "The program wrote too much before it answered.",
             Self::Slow => "The program did not answer within two minutes.",
             Self::NoModels => "The program provided no models.",
+            Self::NotSignedIn => {
+                "The program is not signed in on this computer. Sign in with it in a terminal, then try again."
+            }
         }
     }
 }
@@ -71,8 +75,8 @@ pub async fn ask<T>(
     heard: impl FnMut(&Value) -> Heard<T>,
 ) -> Result<T, Fault> {
     let Asked { program, path, env } = asked;
-    let args: &[&str] = match program {
-        Program::ClaudeCode => &[
+    let args: &[&str] = match program.protocol() {
+        Protocol::StreamJson => &[
             "-p",
             "--input-format",
             "stream-json",
@@ -86,8 +90,8 @@ pub async fn ask<T>(
             "project,local",
             "--no-session-persistence",
         ],
-        Program::Codex => &["app-server"],
-        Program::Grok => &["agent", "--no-leader", "stdio"],
+        Protocol::AppServer => &["app-server"],
+        Protocol::Acp(agent) => agent.args,
     };
     let mut child = tokio::process::Command::new(&path)
         .args(args)

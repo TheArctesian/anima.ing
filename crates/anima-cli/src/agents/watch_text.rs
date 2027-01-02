@@ -56,11 +56,15 @@ pub fn text(change: &Change) -> Option<String> {
             }
             format!("prompt ({source}): {}{with}", short(text))
         }
-        Change::Asked { request, detail } => format!(
-            "NEEDS YOU: may it {}? {} (request {request})",
-            kind_words(detail.kind),
-            short(&detail.subject)
-        ),
+        Change::Asked { request, detail } => {
+            let changes = detail.diff.as_deref().map(short);
+            format!(
+                "NEEDS YOU: may it {}? {}{} (request {request})",
+                kind_words(detail.kind),
+                short(&detail.subject),
+                changes.map_or_else(String::new, |changes| format!(" [changes: {changes}]")),
+            )
+        }
         Change::Closed { request, why } => format!("request {request} closed: {why}"),
         Change::State { state, row } => match &row.ended {
             Some(why) if *state == RunState::Stopped => format!("stopped: {why}"),
@@ -145,6 +149,21 @@ mod tests {
         assert_eq!(
             line,
             format!("NEEDS YOU: may it run a command? rm -rf build (request {request})")
+        );
+    }
+
+    #[test]
+    fn a_request_with_a_change_of_a_file_shows_the_change() {
+        let detail: agent_threads::drive::Request = serde_json::from_value(serde_json::json!({
+            "id": "r", "kind": "file_change", "tool": "Edit", "subject": "Edit",
+            "diff": "/work/a\n- old\n+ new", "session_rules": [], "questions": []
+        }))
+        .expect("a request");
+        let request = uuid::Uuid::nil();
+        let line = text(&Change::Asked { request, detail }).expect("a line");
+        assert!(
+            line.contains("Edit [changes: /work/a - old + new]"),
+            "{line}"
         );
     }
 

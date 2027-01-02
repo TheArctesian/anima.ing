@@ -11,6 +11,9 @@ const KIND_LABELS: Record<NotificationKind, string> = {
   TEST: 'Test',
   REMINDER: 'Reminder',
   APPLICATION_FAILED: 'Application failed',
+  BOT_PAUSED: 'Bot paused',
+  BOT_MISSED: 'Runs missed',
+  AGENT_ACCOUNT: 'Agent account',
 };
 
 export const NO_REASON = 'The hub gave no reason.';

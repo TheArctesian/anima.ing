@@ -1,6 +1,6 @@
 /**
  * The nodes from which the hub can copy the sign-in of a program, in words (K8 Section 14.2, R-770): a node that cannot
- * give one is shown in grey with the sentence of the contract that says why. Pure.
+ * give one says why in one line, with the way to change it. Pure.
  */
 import type { AgentThreadLaunchProgram, SignInSource } from '../api';
 
@@ -9,23 +9,25 @@ export interface SourceChoice {
   readonly node: string;
   /** The hub can ask this node for a copy now. */
   readonly enabled: boolean;
-  /** Why the node cannot give a copy, or null. */
+  /** Why the node cannot give a copy and what to do, or null. */
   readonly reason: string | null;
+  /** The command that permits it at that computer, or null. */
+  readonly command: string | null;
 }
 
 /** The word of the program in `anima-daemon sign-ins allow <program>` (K8 Section 14.1). */
 const DAEMON_WORD: Readonly<Record<AgentThreadLaunchProgram, string>> = { claude_code: 'claude_code', codex: 'codex' };
 
-function reasonOf(source: SignInSource, node: string, name: string): string | null {
+function reasonOf(source: SignInSource, name: string): string | null {
   switch (source.copy) {
     case 'OFF':
-      return `${node} does not permit a copy of ${name}. At that computer, run \`anima-daemon sign-ins allow ${DAEMON_WORD[source.program]}\`.`;
+      return 'It does not permit a copy. Run this command there:';
     case 'UNSUPPORTED':
       return source.program === 'claude_code'
-        ? 'Claude Code on macOS keeps its sign-in in the Keychain, and a daemon that runs as a system service cannot read the sign-in of a person. Anima cannot copy it from this node.'
-        : `The daemon of ${node} runs as a system service and cannot read the sign-in of a person.`;
+        ? 'Anima cannot read it there: it is in the Keychain, or the daemon is a system service. Use the sign-in of the hub.'
+        : 'Its daemon is a system service, which cannot read the sign-in of a person. Use the sign-in of the hub.';
     case 'PERMITTED':
-      return source.state === 'SIGNED_OUT' ? `${name} is not signed in on ${node}.` : null;
+      return source.state === 'SIGNED_OUT' ? `Not signed in to ${name}. Sign in there first.` : null;
   }
 }
 
@@ -40,8 +42,8 @@ export function sourceChoices(
     .filter((source) => source.program === program)
     .map((source) => {
       const node = nodes.get(source.deviceId) ?? 'A node';
-      const reason = reasonOf(source, node, name);
-      return { device: source.deviceId, node, enabled: reason === null, reason };
+      const reason = reasonOf(source, name);
+      return { device: source.deviceId, node, enabled: reason === null, reason, command: source.copy === 'OFF' ? `anima-daemon sign-ins allow ${DAEMON_WORD[source.program]}` : null };
     })
     .sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.node.localeCompare(b.node));
 }

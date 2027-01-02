@@ -25,7 +25,7 @@ fn owner_policy_requires_a_current_revision_and_a_complete_bounded_list() {
     assert!(restored.replace(0, false, String::new()).is_err());
     for invalid in [
         "example/app\nhttps://github.com/other".into(),
-        "x".repeat(MAX_BYTES + 1),
+        format!("#{}", "x".repeat(MAX_BYTES)),
         "# comment\n".repeat(257),
     ] {
         assert!(restored.replace(1, true, invalid).is_err());

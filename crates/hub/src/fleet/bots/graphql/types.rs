@@ -1,15 +1,15 @@
 //! The K1 types of a bot (contracts/schema.graphql; TH188, R-768) and their mapping from
 //! the record.
 
-use async_graphql::{ID, InputObject, SimpleObject};
+use async_graphql::{ID, InputObject, MaybeUndefined, SimpleObject};
 use chrono::{DateTime, Utc};
 
 use super::super::{
     definition::{Draft, DraftSchedule},
     hub_load_warning,
     model::{
-        Bot as Record, EventKind, Place, Program, Reason, Schedule, State, Terms, Trigger,
-        TriggerKind, TriggerOutcome, WORKER_CAUTION, Weekday, When,
+        Bot as Record, EventKind, PauseCause, Place, Program, Reason, RunReason, Schedule, State,
+        Terms, Trigger, TriggerKind, TriggerOutcome, WORKER_CAUTION, Weekday, When,
     },
     schedule::planned,
 };
@@ -44,6 +44,8 @@ pub(super) struct Bot {
     project_id: ID,
     repository_id: ID,
     place: BotPlace,
+    /// The account of the hub that the bot names; null for the default (THR-342).
+    account: Option<ID>,
     instructions: String,
     schedule: Option<BotSchedule>,
     events: Vec<EventKind>,
@@ -58,6 +60,8 @@ pub(super) struct Bot {
     active_run: Option<ID>,
     active_workers: i32,
     skipped_while_paused: i32,
+    pause_cause: Option<PauseCause>,
+    pause_reason: Option<RunReason>,
     terms: Option<BotTerms>,
     hub_load_warning: bool,
     revision: i32,
@@ -85,6 +89,7 @@ impl Bot {
             project_id: id(&definition.project),
             repository_id: id(&definition.repository),
             place: (&definition.place).into(),
+            account: definition.account.as_ref().map(id),
             instructions: definition.instructions,
             schedule: definition.schedule.map(Into::into),
             events: definition.events,
@@ -104,6 +109,8 @@ impl Bot {
             active_run: bot.active_run.map(|value| id(&value)),
             active_workers: 0,
             skipped_while_paused: bot.skipped_while_paused,
+            pause_cause: bot.hub_pause.map(|pause| pause.cause),
+            pause_reason: bot.hub_pause.and_then(|pause| pause.last),
             terms: bot.terms.map(Into::into),
             hub_load_warning,
             revision: bot.revision,
@@ -235,6 +242,9 @@ pub(super) struct BotInput {
     place: Option<BotPlaceInput>,
     #[graphql(default)]
     any_device: bool,
+    /// An account of the hub (THR-342); null for the default of the program. Not with a computer. Left
+    /// out in a change, the bot keeps its account while its program and its place can use it.
+    pub(super) account: MaybeUndefined<ID>,
     instructions: String,
     schedule: Option<BotScheduleInput>,
     #[graphql(default)]
@@ -266,6 +276,7 @@ impl From<BotInput> for Draft {
             repository: input.repository_id.0,
             place: input.place.map(|place| (place.device_id.0, place.folder)),
             any_device: input.any_device,
+            account: input.account.take().map(|account| account.0),
             instructions: input.instructions,
             schedule: input.schedule.map(|schedule| DraftSchedule {
                 time: schedule.time,

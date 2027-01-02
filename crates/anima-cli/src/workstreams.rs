@@ -11,6 +11,7 @@ pub mod read;
 pub mod render;
 pub mod scope;
 pub mod state;
+pub mod tell;
 
 use crate::failure::Failure;
 use crate::invocation::Invocation;
@@ -26,12 +27,16 @@ pub enum StreamCommand {
     Make(definition::MakeArgs),
     /// Change a workstream; flags you leave out keep their value.
     Change(definition::ChangeArgs),
-    /// Pause a workstream. Agents that work continue.
+    /// Pause a workstream. Agents that work continue; `stop` ends them.
     Pause(state::StreamArgs),
     /// Make a paused or finished workstream active again.
     Resume(state::StreamArgs),
     /// Say that a workstream is finished.
     Finish(state::StreamArgs),
+    /// Stop everything: pause the workstream and end each agent that Anima.ing started for it. A
+    /// computer that is off gets the stop when it is back. Agents that one of them started itself
+    /// end too; on a computer with an older Anima.ing they continue, and the answer names them.
+    Stop(state::StreamArgs),
     /// Delete the record of a workstream; type its name to confirm. Threads, branches and pull
     /// requests stay.
     Delete(state::DeleteArgs),
@@ -42,6 +47,8 @@ pub enum StreamCommand {
     },
     /// Answer an open question, or change a decision.
     Decide(questions::DecideArgs),
+    /// Write to the lead: its next run gets the text.
+    Tell(tell::TellArgs),
 }
 
 impl StreamCommand {
@@ -58,9 +65,11 @@ impl StreamCommand {
             Self::Pause(args) => args.pause(invocation).await,
             Self::Resume(args) => args.resume(invocation).await,
             Self::Finish(args) => args.finish(invocation).await,
+            Self::Stop(args) => args.stop(invocation).await,
             Self::Delete(args) => args.run(invocation).await,
             Self::Piece { command } => command.run(invocation).await,
             Self::Decide(args) => args.run(invocation).await,
+            Self::Tell(args) => args.run(invocation).await,
         }
     }
 }

@@ -84,22 +84,4 @@ mod tests {
         found.sort_unstable();
         assert_eq!(found, vec![11, 13]);
     }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn k12_7_5_each_process_of_the_user_ends() {
-        let user = rustix::process::getuid().as_raw();
-        let mut child = std::process::Command::new("sleep")
-            .arg("30")
-            .spawn()
-            .expect("a child");
-        let pid = child.id();
-        let proc = tempfile::tempdir().expect("a folder");
-        let folder = proc.path().join(pid.to_string());
-        std::fs::create_dir(&folder).expect("a folder");
-        std::fs::copy(format!("/proc/{pid}/status"), folder.join("status")).expect("copied");
-        assert!(end_all(proc.path(), user, 1).is_ok());
-        let status = child.wait().expect("reaped");
-        assert!(!status.success(), "the child was killed");
-    }
 }

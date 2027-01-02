@@ -69,7 +69,11 @@
 - Compared: `74c2b8e483bb2f5621077b7ae8fc6c53cc73f150` (2026-12-28, IT-3), by source, after a merge of the running batch of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. The batch changed none of them, and the screens that it changed have their own lines.
 - Compared: `58b21da20a4f181d4db4e35da46fe57e71c99d36` (2026-12-29, OS3-R30, AOS-048), by source. The new card "Machine check" is only on the Overview of a device with Anima OS, inside "Device details". This mockup draws no such device and no such card, so it stays the same.
 
+- Compared: `65305319bce8f4bef10c9ef6a3bc7382d5170584` (2026-12-29, HM-T70), by source. The change is in the dialog that opens after "Enroll another device": a choice between the app and the command line, drawn in [computer-install](../computer-install/index.html). This mockup does not draw that dialog, and the page around it is the same.
+
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). The Work heading receives focus after following Review device work settings. Its outline is visible in Firefox, Chromium and WebKit. The two switches stay above the phone navigation bar.
+
+- Compared: `ed48f0e45ee0dbe9f7555bb40ea3f7bcc8720fe2` (2026-12-30, HM-T70), by source, after a merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
 
 - Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. This mockup does not draw the card. No new picture was made.
 
@@ -88,3 +92,17 @@
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The device tab layout stays in place when the Checks tab opens its editor. At 320 px the dialog uses the available width with a narrow margin and keeps both footer actions visible.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device list launch point now opens an opaque cloud form. Size text including the disk capacity wraps within the phone width. The resulting import preview uses a synthetic server.
+
+- Compared: `bae577525d0b6e9fd498e651e0c93c88e6555131` (2026-12-30). Compared the Work and Code detail structure with the synthetic project captures at 390 and 1280 pixels in both themes across Chromium, WebKit and Firefox. The workflow review keeps the run list behind a solid dialog. The selected workflow path fits at phone width and keyboard focus is visible on Cancel. The file preview now counts a single line in the singular. Native workflow execution was outside this comparison.
+
+- Compared: `ccecb39276ab76d55a09e5e8ba0d7aff747cdbf3` (2026-12-30, PRO-072), by source. The Projects grid, list and search controls keep their layout. The change returns focus to the folder button in the group view after the panel closes.
+
+- Compared: `88120c749849ed360718284d6e656610f52a8909` (2026-12-31, PRO-072), by source after merging dev. The Projects workspace still places Find a project alongside Grid and List. The merged desk change returns focus to a group folder after its panel closes. The workflow selector wraps the selected path in the separate detail dialog and the Code preview uses the singular for one line. Neither changes the workspace controls.
+
+- Compared: `212d3f36a4ddacc1cbe684597544368b7425b1c7` (2026-12-30, HM-T70), by source, after a second merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
+
+- Compared: `4f98d6a13ea599a3e99954cfae3866179143ea4c` (2026-12-31, HM-T70), by source, after a third merge of `dev`. The layout files that differ from `dev` are `DevicesPage.svelte` and the install command of a cloud server, both of this branch and compared in its own line above. `dev` made the cloud dialog solid, with larger controls on a phone; the install command sits inside it, and `cloud-draft.spec.ts` passes on the merged build at 320 and 390 px in Chromium, WebKit and Firefox. The panel of this branch, "Enroll another device", is a different panel, which `dev` did not change. The other changes of `dev` have their own lines. No new picture was made.
+
+- Compared: `56e0d5d68073f1064993774c309074b592a4e4e2` (2026-12-31, CVM-034 to CVM-036), by source. The dialog of the cloud servers lets its title wrap and its buttons grow. Nothing else of this screen changed, and this mockup does not draw that dialog. The dialog itself was looked at in WebKit at 320, 390 and 1280 px (several.spec.ts, paste.spec.ts).
+
+- Compared: `81ebaff595fb3057276231c6ac4659d66850e439` (2027-01-01, CVM-034 to CVM-036), by source, after a merge of `dev`. Three things differ from the two comparisons above it: "Enroll another device" of HM-T70, which has its own line; the pictures and buttons in the dialog of the cloud servers; and, in Settings, the first server that opens after a cloud account connects. This mockup draws none of them, and the parts that it draws did not change.

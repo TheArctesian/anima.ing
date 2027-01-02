@@ -46,7 +46,7 @@ class Anima < Formula
   end
 
   def install
-    bin.install "anima", "anima-link", "anima-daemon"
+    bin.install "anima", "anima-link", "anima-daemon", "anima-applications", "anima-hosting-settings"
     prefix.install "LICENSE", "NOTICE", "LICENSE-APACHE"
   end
 

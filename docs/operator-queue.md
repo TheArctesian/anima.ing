@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (270)
+## 2. Open decisions (275)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -65,6 +65,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI2 | Which agents are in the first build: the eight of 12.2? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI3 | May the command run the own program of an agent (`claude`, `codex`, `gemini`) to set it up, or must it only write files? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
+| OD-CMD14 | How does the command of step 1 get its one-time code? LNK-008 and Section 8.1 of hosted-mode.md keep the code out of command lines and out of the history of the… | Open | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
+| OD-CMD15 | Must the bridge carry the forward from a port of the device to the computer of the person (`ssh -R`)? Codex opens one for its desktop tools, and CMD-050 refuses… | Open | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
+| OD-CMD13 | What keeps the list current when no Anima.ing program is open? (A) A small timer of the person (a `LaunchAgent` or a systemd user timer). (B) Only a run of `ani… | Open | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-DRS6 | The patents of H.264. The gateway has an encoder that Anima.ing builds. The licence that Cisco pays covers only the file that Cisco itself gives out. The patent… | Open. The session proposes a question to a lawyer first, as this row is no legal advice. | [plans/direct-sessions-plan.md](plans/direct-sessions-plan.md) |
@@ -178,11 +181,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-THR126 | Should STO-001 name the shared project folder of AXT-054 as a bounded exception, limited by the size of a hosted folder that AXT-054 leaves to the hosted offeri… | Open. Recommendation: yes. STO-001 (R-675) keeps bulk data off the hub's disk; AXT-055 (R-714) needs a live directory on the hub's disk because the hub syncs a… | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR127 | Should the last sentence of THR-023 ("Under OD-THR4 option B the hub asks the daemon ... and does not keep them") be marked as not in force, since R-292 decided… | Open. Recommendation: yes, as an editorial fix. It changes no behaviour: THR-012 as changed already governs. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR160 | Is the wall of the daemon around a run on the one-click hub (TH220, R-782) enough, or does the run need an account of its own? | Open. The operator decides. Until then, TH220 is built as A and K12 Section 14 says that it is not a boundary. Both options need administrator rights on Ubuntu… | [proposals/agent-threads.md](proposals/agent-threads.md) |
-| OD-THR163 | After how many failures in a row does the hub pause a bot (THR-297)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR164 | When does the loop of a pull request run by itself (THR-306 to THR-310)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR165 | What occurs when a commit seems to have a secret (THR-314)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR166 | Which agent does a review (THR-328)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR167 | Can a review go to GitHub (THR-335)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
+| OD-THR172 | OpenCode does not confirm that it asks, and the variable that turns off the settings of a repository is in no document (record, Section 4). OpenCode makes new v… | Open. A is built | [proposals/agent-threads.md](proposals/agent-threads.md) |
+| OD-THR173 | With no sign-in, OpenCode can use free models that its vendor hosts. The terms permit the vendor to use the content of an account that does not pay to improve i… | Open. A is built | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-SBS1 | Is the heavy line something that the agent asks for, or is it automatic? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
 | OD-SBS2 | What does a warning do? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
 | OD-SBS3 | How many heavy commands can run at one time? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
@@ -205,6 +209,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-BOT12 | Does the fallback keep the standing permissions of the stopped session (BOT-006, BOT-051)? | Proposed, not ruled: no. It starts with fewer rights (no push to a shared branch, no delete), and the operator adds them. | [proposals/bots.md](proposals/bots.md) |
 | OD-BOT13 | Is the server on the same device in the first version (BOT-049), or on any device of the operator? | Proposed, not ruled: the same device. A server on another device waits for the spike of the path from one device to another. | [proposals/bots.md](proposals/bots.md) |
 | OD-BOT14 | Does the fallback also cover Codex when it stops on its limit? | Proposed, not ruled: later. Claude Code first. The terms of Codex are unclear (BOT-033). | [proposals/bots.md](proposals/bots.md) |
+| OD-CVM5 | Which provider gets a sign-in with its approval page? (A) DigitalOcean only, as the design in "An approval page of the provider" says. (B) None: one command and… | Open. | [proposals/cloud-machines.md](proposals/cloud-machines.md) |
+| OD-CVM6 | Is the new place of "New server" approved (CVM-035, item 3; PLN-019)? Part 1 of the mockup own-cloud shows it: (A) a button "New server" beside "Add device" whe… | Open. | [proposals/cloud-machines.md](proposals/cloud-machines.md) |
 | OD-PNL1 | Are Agents and Projects a part of the foundation, or extensions that are on by default? OD-E13 (operator, 2026-11-13) ruled that Projects is not a part of the f… | Proposed, not ruled: extensions that are on by default (PNL-006). It keeps EXT-005 and OD-E13, and the operator can still turn them off. Only EXT-001 and EXT-00… | [proposals/default-panels.md](proposals/default-panels.md) |
 | OD-PNL2 | What does "runner" mean in "add runners on easily": an agent runner (BOT-039), a build runner of GitHub Actions (PRO-027), or both? | Proposed, not ruled: both, in one choice on "Add runner" (PNL-005). The two flows stay separate. | [proposals/default-panels.md](proposals/default-panels.md) |
 | OD-PNL3 | Which features move out of the foundation as extensions? | Proposed, not ruled: none. Bookshelf (Library, Section 4.14), Maps (Map, Section 4.1) and the others are extensions already. The map canvas component stays shar… | [proposals/default-panels.md](proposals/default-panels.md) |
@@ -258,7 +264,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-SHA8 | Part 2: may a relay on the computer change the requests of a subscription sign-in (the terms of the provider) | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-SHA5 | The number of rows kept: fixed (15, plus each row of SHA-001), or Headroom's adaptive number | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-AOS15 | The Apple Silicon and Snapdragon previews (AOS-052, AOS-053), four questions. (1) Kernels and firmware in a signed image. (2) Update selection and fallback with… | Open, in part answered (R-777, operator, 2026-12-09): the operator has an M3 Mac and an M5 Mac and does not test on them, and has no Snapdragon laptop. The oper… | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
-| OD-AOS24 | May /persist change from full Btrfs quotas to simple quotas? The limit of a folder (OS3-R33) then also counts nested subvolumes, and many restore points cost le… | Open. A (recommended): yes, as a task of its own with a VM test on an existing installation. B: keep full quotas; an application can pass the limit of its folde… | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
 | OD-TMP1 | For which agents is this? | Open | [proposals/temporary-permission.md](proposals/temporary-permission.md) |
 | OD-TMP2 | What is the longest time? | Open | [proposals/temporary-permission.md](proposals/temporary-permission.md) |
 | OD-TMP3 | Can a grant permit a command in a shell? | Open | [proposals/temporary-permission.md](proposals/temporary-permission.md) |
@@ -365,7 +370,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (516)
+## 4. Checks that only the operator can do (532)
 
 | Check | What |
 | --- | --- |
@@ -408,7 +413,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-160 | a fault of the child fetch process has its own cause |
 | HT-124 | the child fetch process downloads a real release |
 | HT-120 | the model work of the daemon on the Mac and on `pop-os` |
-| HT-121 | the hardware values agree with what each system shows |
 | HT-004 | no window of Apple on a Mac without the developer tools |
 | HT-005 | the tool inventory of a daemon that runs as a system unit |
 | HT-145 | a Codex thread in the home folder cannot write in the folder of the daemon (THR-041) |
@@ -429,7 +433,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-031 | a hosted hub reaches SSH of a computer on its link (HM-T12) |
 | HT-077 | the switches of the open ports in Settings (HMD-049; task HM-T13) |
 | HT-070 | a hosted hub opens a VNC session to a computer on its link (HMD-048, HMD-049; task HM-T14) |
-| HT-023 | the hash chain of the audit log on the real hub (GH-2 L0, LOG-021 to LOG-028) |
 | HT-033 | an SSH session on a phone, with the key row |
 | HT-025 | a phone joins a hub with an invite, through the link in the app |
 | HT-032 | the containers of a real device, and the log of one (HOST-001, HOST-013; tasks H1 to H4) |
@@ -438,6 +441,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-061 | sign in to a hosted hub, and the metrics of this computer appear (HMD-053, HMD-054; tasks HM-T17 to HM-T19) |
 | HT-059 | the application hands its link to a unit of the user on a hosted hub (HMD-058, task HM-T24 parts b and c) |
 | HT-083 | the sign-out of a hosted hub takes the daemon off this computer and revokes it (HMD-056; task HM-T21) |
+| HT-552 | one command and a QR code add a computer with no application (task HM-T70) |
 | HT-129 | the one-line installation of the link and of the daemon on a computer with no application (task HM-T33, R-240 c) |
 | HT-112 | a newer application replaces the daemon of this computer and keeps its enrolment (HMD-055; task HM-T20) |
 | HT-117 | the daemon of this Mac waits for the person in the Keychain and does not stop (MET-013, MET-019; R-322) |
@@ -623,7 +627,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-225 | Nightly updater isolation and stable promotion rehearsal |
 | HT-306 | The install of a catalogue entry on a real machine (H60) |
 | HT-226 | Brand marks in their real colours |
-| HT-227 | Read-only file systems are not disks |
 | HT-235 | A check and a web interface entry for an installed application |
 | HT-232 | Switch between the installed desktop channels |
 | HT-308 | The Hosting page of one machine |
@@ -750,6 +753,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-443 | The guard of the runner on a Mac after the process lines (THR-049, R-315, FAS-008) |
 | HT-439 | The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008) |
 | HT-440 | Start Code from a phone on an enrolled computer (TH232) |
+| HT-554 | A project made from a phone stays after a restart of the Mac (TH232, THR-129) |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23, CH24) |
 | HT-445 | First Chat registration on desktop (CH22) |
 | HT-441 | Additional local runners (C3-RUNNERS) |
@@ -793,7 +797,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-490 | A display session is open in one tab or window of the web client |
 | HT-484 | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) |
 | HT-487 | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) |
-| HT-496 | The MAC address filled from the daemon on a real Mac and on real Linux (RA-075) |
 | HT-495 | The wake relay sends to the broadcast address of each of its networks (RA-075) |
 | HT-497 | The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005) |
 | HT-501 | The notice "connection unstable" on a real slow network (RA-070) |
@@ -824,6 +827,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-519 | Import a server of your own cloud account (CVM-T3) |
 | HT-518 | Limits and automatic delete in your own cloud accounts (CVM-T2) |
 | HT-531 | A server at Microsoft Azure and at Google Cloud (CVM-T5) |
+| HT-559 | Several servers in one order (CVM-T6) |
+| HT-560 | Connect a cloud account with one paste (CVM-T8) |
 | HT-517 | A server in your own cloud accounts (CVM-T1) |
 | HT-516 | A Mac on the native screen of the iPhone app (M4-6) |
 | HT-523 | ChatGPT in Chat through the person's own Codex sign-in (CH26) |
@@ -842,12 +847,29 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-535 | The terms of an agent are confirmed before its first thread (THR-233 to THR-235) |
 | HT-538 | An agent builds, installs and browses in a managed workspace (OS3-R29) |
 | HT-542 | Drive health on real drives (OS3-R32) |
+| HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) |
+| HT-555 | Daily restore points on a real hard drive (OS3-R39) |
+| HT-550 | Sharing on the home network with real computers (OS3-R38) |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) |
 | HT-539 | A piece of a workstream follows a real pull request (WK3) |
 | HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) |
+| HT-551 | Stop everything ends each agent of a workstream, also on a computer that was off (WK9) |
+| HT-549 | The lead of a workstream wakes by itself and starts agents on your computers (WK5) |
+| HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) |
 | HT-545-repair | A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113) |
+| HT-548 | The payment card of a real account in Settings, the command line and MCP (HM-T71) |
+| HT-563 | GitHub Copilot with your own sign-in (TH261) |
+| HT-566 | OpenCode with your own provider (TH262) |
+| HT-557 | A real Cloudflare account shows its domains and takes one approved record (H354, H357) |
+| HT-561 | The Routes page connects Cloudflare, shows the domains and adds one approved record (H355) |
+| HT-558 | A real refusal and a real test of an account of the hub (TH256) |
+| HT-553 | One click connects Claude Code, Codex and GitHub |
+| HT-556 | The talk key starts a speech model that stopped |
+| HT-562 | Two real accounts of one coding agent on the page Integrations (IT-10) |
+| HT-564 | Code as an extension on a hub in use and on a new hub (CX-1) |
+| HT-565-upstreams | Connect a real model provider with `anima gateway` (MG-T1) |
 | HT-NEW-hostedend | A sign-out and 30 minutes with no person end the browser session of a hosted hub (SF-236, SF-239) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
@@ -882,7 +904,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | CLI-2 | The MCP section in Settings in the real desktop application |
 | CLI-3 | Linux: the crate compiles; the Secret Service token store and its file fallback |
 | CLI-4 | macOS: the Keychain item and its access control |
-| CLI-5 | TLS against a hub with a bad certificate |
 | CLI-6 | The list of GH-60 against the production hub: sign-in, `anima ssh`, `anima files`, a confirmation prompt |
 | REL-1 | A real release confirms the signature, the notarization and the AppImage launcher (OD-16 to OD-18) |
 

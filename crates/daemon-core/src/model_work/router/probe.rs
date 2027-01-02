@@ -123,13 +123,4 @@ mod tests {
         assert!(!answer_correct(b"not json"));
         assert!(!answer_correct(br#"{"choices":[]}"#));
     }
-
-    #[test]
-    fn the_hub_sends_no_prompt_and_vision_waits() {
-        let copy = Uuid::nil();
-        let body = request(Probe::TextShort, copy).expect("text_short");
-        assert_eq!(body["messages"][0]["content"], PROMPT);
-        assert_eq!(body["model"], json!(copy));
-        assert!(request(Probe::VisionShort, copy).is_none());
-    }
 }

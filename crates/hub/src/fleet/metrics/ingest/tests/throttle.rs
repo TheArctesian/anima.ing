@@ -15,22 +15,13 @@ fn address(last: u32) -> IpAddr {
 }
 
 #[test]
-fn cr_15_an_address_is_written_once_a_minute() {
-    let mut throttle = Throttle::default();
-    assert!(throttle.admit(address(1), at(0)));
-    assert!(!throttle.admit(address(1), at(1)));
-    assert!(!throttle.admit(address(1), at(59)));
-    assert!(throttle.admit(address(1), at(60)));
-    assert!(!throttle.admit(address(1), at(61)));
-}
-
-#[test]
 fn cr_15_each_address_has_its_own_minute() {
     let mut throttle = Throttle::default();
     assert!(throttle.admit(address(1), at(0)));
     assert!(throttle.admit(address(2), at(10)));
     assert!(!throttle.admit(address(2), at(30)));
     assert!(throttle.admit(address(1), at(60)));
+    assert!(!throttle.admit(address(1), at(61)));
     assert!(!throttle.admit(address(2), at(69)));
     assert!(throttle.admit(address(2), at(70)));
 }

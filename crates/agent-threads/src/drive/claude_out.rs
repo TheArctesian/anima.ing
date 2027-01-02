@@ -30,12 +30,19 @@ pub struct ClaudeDecoder {
     /// The kind of fault that an `assistant` line of this turn named (`authentication_failed`),
     /// for the end of the turn (TH99).
     fault: Option<String>,
+    refused_sign_in: bool,
 }
 
 impl ClaudeDecoder {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Whether the last turn failed because the vendor refused the sign-in of the program.
+    #[must_use]
+    pub const fn refused_sign_in(&self) -> bool {
+        self.refused_sign_in
     }
 
     /// The events of one line. A line that is not JSON, or of a type this decoder does not
@@ -61,10 +68,16 @@ impl ClaudeDecoder {
             "control_request" => vec![control_request(&value)],
             "control_response" => control_response(&value["response"]),
             // The use of the turn comes before its end, so that the end is the last word.
-            "result" => turn_facts::claude_usage(&value, self.usage_scope)
-                .into_iter()
-                .chain([result(&value, self.fault.take())])
-                .collect(),
+            "result" => {
+                let fault = self.fault.take();
+                let sign_in = fault.as_deref() == Some("authentication_failed");
+                let end = result(&value, fault);
+                self.refused_sign_in = sign_in && failed(&end);
+                turn_facts::claude_usage(&value, self.usage_scope)
+                    .into_iter()
+                    .chain([end])
+                    .collect()
+            }
             // The limits of the account: kept at the machine (THR-051, THR-132).
             "rate_limit_event" => account::claude_limits(&value["rate_limit_info"])
                 .map(|facts| DriveEvent::Account {
@@ -303,6 +316,10 @@ fn fault_word(word: &str) -> bool {
         && word
             .bytes()
             .all(|byte| byte.is_ascii_lowercase() || byte == b'_')
+}
+
+fn failed(end: &DriveEvent) -> bool {
+    matches!(end, DriveEvent::TurnEnded { outcome, .. } if *outcome == TurnOutcome::Failed)
 }
 
 /// The end of a turn; `fault` is the kind of fault an `assistant` line of the turn named, which

@@ -28,7 +28,7 @@ interface ProgramModelStatus {
 
 export type ModelStatuses = Partial<Readonly<Record<Program, ProgramModelStatus>>>;
 
-const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok'];
+const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok', 'copilot', 'opencode'];
 const LIST_STATES: readonly string[] = ['listed', 'asking', 'failed', 'missing', 'not_asked'];
 
 function speedsFrom(value: unknown): readonly ModelSpeed[] {

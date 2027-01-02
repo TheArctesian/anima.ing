@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use super::events::{Event, Verdict};
 use super::model::{
-    Bot, Definition, Place, Reason, Schedule, Terms, TriggerKind, TriggerOutcome, When,
+    Bot, Definition, PauseCause, Place, Reason, Schedule, Terms, TriggerKind, TriggerOutcome, When,
 };
 use crate::fleet::events::{AuditAction, AuditTarget, ClientAddr, Severity, Source, TrailEntry};
 use crate::ids::RepositoryId;
@@ -52,6 +52,7 @@ fn fields(definition: &Definition) -> serde_json::Map<String, Value> {
         "projectId": definition.project.to_string(),
         "repositoryId": definition.repository.to_string(),
         "place": place(&definition.place),
+        "accountId": definition.account.map(|account| account.to_string()),
         "schedule": schedule(definition.schedule.as_ref()),
         "events": definition.events.iter().map(|event| event.as_str()).collect::<Vec<_>>(),
         "workers": definition.workers,
@@ -132,6 +133,18 @@ pub fn paused(bot: &Bot) -> TrailEntry {
     entry(bot, (AuditAction::Pause, "bot.pause"), message, json!({}))
 }
 
+/// `bot.pause` by the hub itself, with its cause (THR-297, THR-338).
+#[must_use]
+pub fn paused_by_hub(bot: &Bot, cause: PauseCause) -> TrailEntry {
+    let why = match cause {
+        PauseCause::Failures => "its last runs failed",
+        PauseCause::ComputerOff => "its computer was off for days",
+    };
+    let message = format!("Bot {} paused by the hub: {why}.", bot.definition.name);
+    let change = json!({ "cause": cause.as_str() });
+    entry(bot, (AuditAction::Pause, "bot.pause"), message, change)
+}
+
 /// `bot.resume`, with the count of the triggers that came during the pause (THR-279).
 #[must_use]
 pub fn resumed(bot: &Bot, skipped: i32) -> TrailEntry {
@@ -193,6 +206,7 @@ const fn kind_words(kind: TriggerKind) -> &'static str {
         TriggerKind::PullRequestOpened => "an opened pull request",
         TriggerKind::Schedule => "a time of the schedule",
         TriggerKind::Manual => "a run by hand",
+        TriggerKind::Workstream => "a workstream",
     }
 }
 
@@ -269,6 +283,7 @@ const fn outcome_words(outcome: TriggerOutcome) -> &'static str {
         TriggerOutcome::Waiting => "waits",
         TriggerOutcome::Skipped => "was skipped",
         TriggerOutcome::Refused => "was refused",
+        TriggerOutcome::Missed => "was missed",
     }
 }
 

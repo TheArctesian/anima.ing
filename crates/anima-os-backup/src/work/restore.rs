@@ -10,7 +10,7 @@ use super::{
     browse::{Found, inside},
     host::{SharedFolder, move_contents},
     running::{Entered, Running, UNFINISHED},
-    sources::{SETTINGS, Settings},
+    sources::{SETTINGS, SETTINGS_LIMIT, Settings},
 };
 use crate::{
     answer::{BroughtBack, NewFolder, RestoreDone},
@@ -24,8 +24,6 @@ const GIB: u64 = 1024 * 1024 * 1024;
 const NAME_LIMIT: usize = 64;
 /// How many restores the status can name.
 const RESTORED_LIMIT: usize = 20;
-/// No settings of a server are larger.
-const SETTINGS_LIMIT: usize = 1024 * 1024;
 
 impl<'b> Backup<'b> {
     /// Restores a thing, or one path of it.
@@ -107,6 +105,9 @@ impl<'b> Backup<'b> {
         }
         let restored = restored?;
         if let Some(folder) = &folder {
+            if path == found.files {
+                self.note_origin(&ask.thing, folder.id)?;
+            }
             self.left_behind(|left| {
                 left.folders.remove(&folder.id);
             })?;

@@ -5,16 +5,37 @@ mod tests;
 
 use crate::{
     Error, Request, Result,
+    answer::reply,
     record::{Right, Who},
+    request::MAX_REQUEST,
 };
+use serde_json::Value;
+use std::io::Read;
 use uuid::Uuid;
 
-pub const USAGE: &str = "anima-os-folders broker | list | check | daily | show ID
+pub const USAGE: &str = "anima-os-folders broker | list | check | daily | make-room | show ID
+  | request (one JSON request on standard input)
   | create --name NAME --limit BYTES | rename ID NAME | set-limit ID BYTES
   | access set ID app:APP|person:PERSON read|write|none
   | remove ID --confirm NAME | undelete ID | purge ID --confirm NAME
   | restore-point add ID | restore-point add ID --temporary POINT | restore-point list ID
   | restore-point remove ID POINT --confirm NAME | restore-point restore ID POINT --name NAME";
+
+/// Ask one request that comes as JSON, for a caller whose names must not be words of a command
+/// line. Each outcome is one answer as JSON.
+pub fn request(input: impl Read, ask: impl FnOnce(&Request) -> Result<Value>) -> Value {
+    let answer = read(input).and_then(|request| ask(&request));
+    answer.unwrap_or_else(|error| reply(Err(error)))
+}
+
+fn read(input: impl Read) -> Result<Request> {
+    let mut bytes = Vec::new();
+    input.take(MAX_REQUEST).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 == MAX_REQUEST {
+        return Err(Error::BadRequest("The request is too long."));
+    }
+    Ok(serde_json::from_slice(&bytes)?)
+}
 
 /// # Errors
 /// The words are not a command, or a value in them is not valid.
@@ -27,6 +48,7 @@ pub fn parse(words: &[&str]) -> Result<Request> {
         ["create", "--name", name, "--limit", limit] => Request::Create {
             name: text(name),
             limit_bytes: bytes(limit)?,
+            request_id: None,
         },
         ["rename", folder, name] => Request::Rename {
             id: id(folder)?,
@@ -72,6 +94,7 @@ fn restore_point(words: &[&str]) -> Result<Request> {
             id: id(folder)?,
             point: id(point)?,
             name: (*name).to_owned(),
+            request_id: None,
         },
         _ => return Err(Error::BadRequest(USAGE)),
     })

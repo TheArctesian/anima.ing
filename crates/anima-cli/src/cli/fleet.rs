@@ -2,8 +2,8 @@ use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::{
     agents, applications, capabilities, catalogue, checks, compute, containers, daemons, devices,
-    domains, hosting, jobs, link, maintenance, model_library, problems, routes, sessions, sites,
-    tags, updates, voice, web_interfaces,
+    domains, hosting, jobs, link, maintenance, model_gateway, model_library, problems, routes,
+    sessions, sites, tags, updates, voice, web_interfaces,
 };
 
 #[derive(Debug, clap::Subcommand)]
@@ -42,6 +42,11 @@ pub enum FleetCommand {
     Model {
         #[command(subcommand)]
         command: model_library::ModelCommand,
+    },
+    /// Providers of cloud models, connected with your keys (list, connect, models, offer, disconnect).
+    Gateway {
+        #[command(subcommand)]
+        command: model_gateway::GatewayCommand,
     },
     /// Metrics daemons (status, enrol, revoke, need).
     Daemon {
@@ -95,7 +100,7 @@ pub enum FleetCommand {
         #[command(subcommand)]
         command: routes::RouteCommand,
     },
-    /// Prepare a domain connection or inspect its scoped status.
+    /// Your domains and their DNS records (list, records, account, change), and manual connections.
     Domain {
         #[command(subcommand)]
         command: domains::DomainCommand,
@@ -148,6 +153,7 @@ impl FleetCommand {
             Self::Tag { command } => command.run(invocation).await,
             Self::Web { command } => command.run(invocation).await,
             Self::Model { command } => command.run(invocation).await,
+            Self::Gateway { command } => command.run(invocation).await,
             Self::Daemon { command } => command.run(invocation).await,
             Self::Update { command } => command.run(invocation).await,
             Self::Capability { command } => command.run(invocation).await,

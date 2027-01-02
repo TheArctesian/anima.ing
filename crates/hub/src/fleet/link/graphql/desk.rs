@@ -6,13 +6,13 @@ use std::{net::IpAddr, path::PathBuf};
 
 use async_graphql::{Context, Result};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use zeroize::Zeroizing;
 
 use super::{
     super::{
         claims::{CLAIM_BYTES, ClaimHash, ComputerClaims, OpenClaim},
-        model::ListedInvite,
+        model::{ListedInvite, Refusal},
     },
     Change, Control, Error, ListedDevice, MadeInvite, Request, Revoked,
     change::{self, Record},
@@ -81,20 +81,26 @@ impl Desk {
     }
 
     /// An invite and a claim for the computer `name`; a new claim ends the open one of the name.
-    pub async fn admit(&self, name: &str) -> Result<Admission> {
+    /// Both end after `minutes`, or after the whole life of an invite.
+    pub async fn admit(&self, name: &str, minutes: Option<u32>) -> Result<Admission> {
         let named = self.named(name).await?;
         if named.len() > 1 {
             return Err(coded(NAME_TWICE, ErrorCode::Conflict));
         }
         // An older invite of the name could join a second computer with the same name.
         self.cancel_invites(name).await?;
+        let now = self.record.now;
+        let end = minutes.map(|minutes| now + TimeDelta::minutes(minutes.into()));
         let (invite, expires) = if named.is_empty() {
-            let made = self.invite(name).await?;
+            let made = self.invite(name, minutes).await?;
             let invite = Zeroizing::new(made.invite.expose().to_owned());
-            (Some(invite), made.expires)
+            (
+                Some(invite),
+                end.map_or(made.expires, |end| end.min(made.expires)),
+            )
         } else {
             (self.record.note(change::install_claim_made(name))).await?;
-            (None, self.record.now + CLAIM_LIFE)
+            (None, end.unwrap_or(now + CLAIM_LIFE))
         };
         let random = access::random_bytes::<CLAIM_BYTES>().map_err(internal)?;
         let claim = Zeroizing::new(URL_SAFE_NO_PAD.encode(random));
@@ -102,7 +108,7 @@ impl Desk {
             device_name: name.to_owned(),
             expires,
         };
-        (self.claims.0).open(ClaimHash::of(&claim), open, self.record.now);
+        (self.claims.0).open(ClaimHash::of(&claim), open, now);
         Ok(Admission {
             invite,
             claim,
@@ -114,6 +120,12 @@ impl Desk {
     pub async fn addresses(&self, name: &str) -> Result<Vec<IpAddr>> {
         let named = self.named(name).await?;
         Ok(named.iter().map(|device| device.address).collect())
+    }
+
+    /// The names of the computers on the link.
+    pub async fn names(&self) -> Result<Vec<String>> {
+        let devices: Vec<ListedDevice> = self.asked(Request::DevicesList).await?;
+        Ok(devices.into_iter().map(|device| device.name).collect())
     }
 
     /// Cancels each open invite of the link for `name`, with one audit entry when there was one.
@@ -163,13 +175,23 @@ impl Desk {
     }
 
     /// An invite whose audit entry cannot be written is withdrawn (LOG-005).
-    async fn invite(&self, name: &str) -> Result<MadeInvite> {
+    async fn invite(&self, name: &str, minutes: Option<u32>) -> Result<MadeInvite> {
         let (asked, control) = (self.control.clone(), self.control.clone());
         let [name, entry_name, undo_name] = std::array::from_fn(|_| name.to_owned());
         let invitation = Change {
             call: async move {
-                let request = Request::InvitesMake { name: &name };
-                asked.call::<MadeInvite>(request).await
+                let request = |minutes| Request::InvitesMake {
+                    name: &name,
+                    minutes,
+                };
+                match asked.call::<MadeInvite>(request(minutes)).await {
+                    // A link of an earlier release does not know `minutes`. Its invite lives as
+                    // long as each other one, and the claim still ends when it was asked to.
+                    Err(Error::Refused(Refusal::BadRequest)) if minutes.is_some() => {
+                        asked.call(request(None)).await
+                    }
+                    made => made,
+                }
             },
             field: Some("name"),
             entry_of: move |made: &MadeInvite| change::invite_made(&entry_name, made),

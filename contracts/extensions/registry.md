@@ -1,6 +1,6 @@
 # K-E7 — Extension registry and switch (engine)
 
-Status: new (operator, 2026-11-13; ruling number to be assigned). Proposed for the path to Projects; it is not part of the Phase 3 freeze. Change it only through a programme ruling (CON-001). Requirement IDs: EXT-000 to EXT-012, NAV-* of `docs/plans/extensions-plan.md`. Owner: engine (`crates/hub/src/engine/extensions*`, `$lib/extensions/**`).
+Status: new (operator, 2026-11-13; ruling number to be assigned). Proposed for the path to Projects; it is not part of the Phase 3 freeze. Change it only through a programme ruling (CON-001). Requirement IDs: EXT-000 to EXT-012, EXT-021 to EXT-023, NAV-* of `docs/plans/extensions-plan.md`. Owner: engine (`crates/hub/src/engine/extensions*`, `$lib/extensions/**`).
 
 ## 1. Entry (`crates/hub/src/engine/extensions/registry.rs`, data only)
 
@@ -18,14 +18,15 @@ pub struct Entry {
 }
 ```
 
-## 2. The fifteen entries
+## 2. The sixteen entries
 
-The list is the fifteen extensions of Section 1.1 of `docs/plans/extensions-plan.md`, in that order. `integrations` is engine (ENG-002): it is listed with `fixed` true and cannot be switched. `project_design` is not an entry yet; it is added (needs `projects`, migrations 3400–3499) when XP-14 starts.
+The list is the sixteen extensions of Section 1.1 of `docs/plans/extensions-plan.md`, in that order, with `code` directly after `projects`. `integrations` is engine (ENG-002): it is listed with `fixed` true and cannot be switched. `project_design` is not an entry yet; it is added (needs `projects`, migrations 3400–3499) when XP-14 starts.
 
 | key | name | class | needs | works with | nav (group, route) | migrations | built |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `map` | Map | B | — | health, history, people | Life, /map | 2100–2199 | no |
-| `projects` | Projects | C | — | secrets, model_gateway, assistant_sessions, writing | Infrastructure, /projects | 2200–2299 | **yes** |
+| `projects` | Projects | C | — | code, secrets, model_gateway, assistant_sessions, writing | Infrastructure, /projects | 2200–2299 | **yes** |
+| `code` (R-1014) | Code | B | — | projects | Work, /code | none | **yes** |
 | `writing` | Writing | C | — | projects | Work, /writing | 2300–2399 | no |
 | `secrets` | Secrets | B | — | projects | Vault, /secrets | 2400–2499 | no |
 | `integrations` | Integrations | C | — | — | none | 2000–2019 | **yes, fixed** |
@@ -44,22 +45,23 @@ History's data class is B: the registry needs one value, and the plan says "the 
 
 ## 3. Switch table (schema `extensions`, migration 2020)
 
-`extensions.switches (key text pk, is_on boolean not null, changed_at timestamptz not null, changed_by text not null)`. No row means off (EXT-001); nothing seeds it. Rows whose key is not in the registry are ignored.
+`extensions.switches (key text pk, is_on boolean not null, changed_at timestamptz not null, changed_by text not null)`. No row means off (EXT-001). One row is seeded (R-1014, EXT-021): migration 2021 writes `code` as on, with `changed_by` `migration`, on a hub that has an operator account when it runs. Thus an update keeps Code on, and a new hub has it off. Rows whose key is not in the registry are ignored.
 
 ## 4. Hub behaviour
 
 The pure rule is `switching.rs`: `plan(registry, on_now: &HashSet<Key>, key, want: bool) -> Result<Vec<Key>, Refusal>`.
 
-- **EXT-001:** every extension is off by default; `setExtension` is the only writer.
+- **EXT-001:** every extension is off by default; `setExtension` is the only writer, except for the row of migration 2021 (Section 3).
 - **EXT-011 (on):** the result is `key` followed by each entry of `needs` that is not on yet. All are written in one transaction, with one audit entry each (`AuditTarget::Setting("extensions.<key>")`, action Activate). `Refusal::NotBuilt(k)` when `key` or a need has `built == false`; `Refusal::Fixed` for `integrations`. Both are CONFLICT.
 - **EXT-012 (off):** when any entry that is on has `key` in its `needs`, the result is `Refusal::Needed { by }`. That is CONFLICT with the message "<Name of by> is on and needs <Name>. Set <Name of by> off first." and `extensions.neededBy: [keys]` (K7). The hub never sets a second extension off.
 - **EXT-003:** off writes only the switch row. No delete mutation exists in this slice.
 - **EXT-002:** the scheduler and each run in flight read `extensions::on_keys(db)` (K-E1 Sections 8 and 10). With Projects off, no request leaves for GitHub and a running sync stops before its next request with outcome `stopped`. State is kept, so turning it on again resumes without a second import. `Extension.navigation` is returned for the client to show only while `on`.
 - **EXT-005:** the K3 edges are `extensions -> events` and `sources -> extensions, credentials, events` (and `access` in `graphql.rs`). No foundation or engine module imports `work::projects`; wiring passes the intake in.
 - **EXT-006, EXT-007, EXT-010:** `needs` and `works_with` are data. A unit test proves that no needed entry has needs. `worksWith` is display-only in this slice.
-- **When an extension is off:** every Projects root field calls `extensions::require_on(db, PROJECTS)` and fails with CONFLICT "Projects is off. Set it on in Settings."
+- **When an extension is off:** every Projects root field calls `extensions::require_on(db, PROJECTS)` and fails with CONFLICT "Projects is off. Set it on in Extensions."
+- **EXT-022 (R-1014), when Code is off:** `startAgentThread`, `startAgentSession`, `runBot` and the action `start` of `queueManagedCodeCommand` fail in the same way. No other root field of Code asks for the switch, so a session that runs is still read, prompted and stopped. The loops of the bots read no schedule and no event and start no run; the loop of the runs still settles the runs that are active. A lead of a workstream that runs can start its pieces until its run ends; no new run of a lead starts. When Code is on again, the loops continue as after a time when the hub was down.
 - **EXT-008, EXT-009:** not built.
 
 ## 5. K3 face of `engine::extensions`
 
-`Key`, `PROJECTS`, `on_keys(db) -> HashSet<Key>`, `require_on(db, Key) -> Result<(), Error>`, `registry() -> &'static [Entry]`. The GraphQL surface is in K1 (`Extension`, `Query.extensions`, `Mutation.setExtension`).
+`Key`, `PROJECTS`, `CODE`, `on_keys(db) -> HashSet<Key>`, `is_on(db, Key) -> Result<bool, Error>`, `require_on(db, Key) -> Result<(), Error>`, `registry() -> &'static [Entry]`. The GraphQL surface is in K1 (`Extension`, `Query.extensions`, `Mutation.setExtension`).

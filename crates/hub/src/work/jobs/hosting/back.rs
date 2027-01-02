@@ -16,7 +16,8 @@ const BACK_SECONDS: u64 = 600;
 /// Queue the way back of a managed application on the machine it is bound to.
 ///
 /// # Errors
-/// An unknown application, a duplicate or throttled submission, or a storage failure.
+/// An unknown application, a way back with data (K10 Section 6.4.9), a duplicate or throttled
+/// submission, or a storage failure.
 pub async fn enqueue_application_back(
     queue: super::super::Queue<'_>,
     back: ApplicationBack,
@@ -27,7 +28,9 @@ pub async fn enqueue_application_back(
     let outcome = async {
         let (device, generation) =
             store::history::binding::rollback_target(&mut tx, back.application).await?;
-        let job = queued(back_job(device, parameters), now);
+        let requested = back_job(device, parameters);
+        validate(&requested)?;
+        let job = queued(requested, now);
         admit(&mut tx, &job, &asker.0, now).await?;
         store::history::binding::lock_rollback_target(
             &mut tx,

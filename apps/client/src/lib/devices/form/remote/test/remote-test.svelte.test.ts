@@ -1,27 +1,22 @@
 // @vitest-environment jsdom
-import { flushSync } from 'svelte';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { installAnimations } from '../../../../forms/animations.fixture';
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { afterEach, expect, it, vi } from 'vitest';
+import type { HubResult } from '$lib/hub/hub';
 import type { ServerCertificate } from '$lib/sessions/api';
-import { OK, SAVED, button, leave, save, settle, show, type } from '../../form/form.fixture';
+import type { EditedValues } from '../../form/editing';
 import { testResult } from '../../result.fixture';
-import type { DeviceFields } from '../../values';
-import type { RemoteTestResult } from './remote-test';
-
-vi.mock('motion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('../../../../motion/engine.fixture')).fakeRun,
-}));
-
-beforeEach(() => {
-  installAnimations();
-});
-
-afterEach(leave);
+import { formValues, type DeviceFields } from '../../values';
+import RemoteTest from './RemoteTest.svelte';
+import type { RemoteTestInput, RemoteTestResult } from './remote-test';
 
 const CERTIFICATE: ServerCertificate = { fingerprintSha256: 'AA:BB:CC', subject: 'CN=desk', notAfter: '2027-01-02T00:00:00Z', firstSeenAt: '2026-11-04T09:00:00Z' };
-const WITH_RDP: DeviceFields = {
-  ...SAVED,
+const SAVED: DeviceFields = {
+  name: 'nas',
+  host: 'nas.home.arpa',
+  kind: 'server',
+  os: 'LINUX',
+  tags: [],
+  ssh: { enabled: true, port: 22, username: 'root', auth: 'PASSWORD' },
   rdp: {
     enabled: true, port: 3389, username: 'admin', domain: null, security: 'NLA', ignoreCertificate: false,
     resizeMethod: 'DISPLAY_UPDATE', audioOut: true, microphone: false, sharedDrive: false, credentialStored: false,
@@ -30,115 +25,107 @@ const WITH_RDP: DeviceFields = {
   vnc: { serverCertificate: null, enabled: true, port: 5900, username: null, credentialStored: false, credentialSource: null },
 };
 
-function answer(extra: Partial<RemoteTestResult>): { ok: true; value: RemoteTestResult } {
-  return { ok: true, value: { ...testResult({ reachable: true, authenticated: false, hostKeyChanged: false }), ...extra } };
+let app: ReturnType<typeof mount> | undefined;
+
+afterEach(() => {
+  if (app) void unmount(app);
+  app = undefined;
+  document.body.replaceChildren();
+});
+
+interface Options {
+  protocol?: 'RDP' | 'VNC';
+  acceptedFingerprint?: string;
+  withoutAccept?: boolean;
 }
 
-function rdpTest(): HTMLButtonElement {
-  const found = document.querySelector<HTMLButtonElement>('[data-connection-test="rdp"]');
-  if (!found) throw new Error('no RDP test button');
-  return found;
+function show(answer: Partial<RemoteTestResult>, { protocol = 'RDP', acceptedFingerprint, withoutAccept = false }: Options = {}) {
+  const values = $state(structuredClone(formValues(SAVED)) as EditedValues);
+  const result = { ...testResult({ reachable: true, authenticated: false, hostKeyChanged: false }), ...answer };
+  const onTest = vi.fn<(input: RemoteTestInput) => Promise<HubResult<RemoteTestResult>>>(() => Promise.resolve({ ok: true, value: result }));
+  const accept = vi.fn<(fingerprint: string) => Promise<HubResult<unknown>>>(() => Promise.resolve({ ok: true, value: undefined }));
+  app = mount(RemoteTest, {
+    target: document.body,
+    props: {
+      protocol, initial: formValues(SAVED), values, deviceId: 'd1', canTest: () => true, onTest,
+      ...(acceptedFingerprint === undefined ? {} : { acceptedFingerprint }),
+      ...(withoutAccept ? {} : { onAcceptServerCertificate: accept }),
+    },
+  });
+  flushSync();
+  return { values, onTest, accept };
 }
+
+const accepting = () => [...document.querySelectorAll('button')].find((candidate) => candidate.textContent.includes('Accept certificate'));
+
+async function press(target: HTMLButtonElement | null | undefined): Promise<void> {
+  if (!target) throw new Error('no such button');
+  target.click();
+  for (let turn = 0; turn < 4; turn += 1) await tick();
+}
+
+const test = () => press(document.querySelector<HTMLButtonElement>('[data-connection-test]'));
 
 it('DEV-013, SEC-007: a new RDP certificate shows its fingerprint, subject and expiry, and Accept calls back', async () => {
-  const accept = vi.fn(() => Promise.resolve(OK));
-  const calls = show(WITH_RDP, { section: 'rdp', onAcceptServerCertificate: accept }, answer({ serverCertificate: CERTIFICATE, certificateChanged: false }));
-  rdpTest().click();
-  await settle();
+  const { onTest, accept } = show({ serverCertificate: CERTIFICATE, certificateChanged: false });
+  await test();
+  expect(onTest).toHaveBeenCalledWith({ deviceId: 'd1', protocol: 'RDP' });
+  const seen = document.querySelector('[aria-label="Server certificate seen"]')?.textContent;
+  for (const part of ['AA:BB:CC', 'CN=desk', '2027-01-02']) expect(seen).toContain(part);
 
-  expect(calls.onTest).toHaveBeenCalledWith({ deviceId: 'd1', protocol: 'RDP' });
-  const seen = document.querySelector('[aria-label="Server certificate seen"]');
-  expect(seen?.textContent).toContain('AA:BB:CC');
-  expect(seen?.textContent).toContain('CN=desk');
-  expect(seen?.textContent).toContain('2027-01-02');
-
-  button('Accept certificate').click();
-  await settle();
+  await press(accepting());
   expect(accept).toHaveBeenCalledWith('AA:BB:CC');
   expect(document.body.textContent).toContain('Certificate accepted');
 });
 
 it('D-4: without the callback there is no Accept certificate button', async () => {
-  show(WITH_RDP, { section: 'rdp' }, answer({ serverCertificate: CERTIFICATE, certificateChanged: false }));
-  rdpTest().click();
-  await settle();
+  show({ serverCertificate: CERTIFICATE, certificateChanged: false }, { withoutAccept: true });
+  await test();
   expect(document.body.textContent).toContain('AA:BB:CC');
-  expect([...document.querySelectorAll('button')].some((found) => found.textContent.includes('Accept certificate'))).toBe(false);
+  expect(accepting()).toBeUndefined();
 });
 
-it('SEC-007: a changed RDP certificate is a warning, never the ok sentence', async () => {
-  show(WITH_RDP, { section: 'rdp', onAcceptServerCertificate: () => Promise.resolve(OK) }, answer({ authenticated: true, serverCertificate: CERTIFICATE, certificateChanged: true }));
-  rdpTest().click();
-  await settle();
-  expect(document.body.textContent).toContain('The server certificate changed');
+it('SEC-007: a changed RDP certificate is a warning, never the ok sentence, and its Accept is marked as dangerous', async () => {
+  const { accept } = show({ authenticated: true, serverCertificate: CERTIFICATE, certificateChanged: true });
+  await test();
+  expect(document.querySelector('[role="status"] .warning')?.textContent).toContain('The server certificate changed');
   expect(document.body.textContent).not.toContain('The device answered');
-  expect(document.querySelector('[role="status"] .warning')).not.toBeNull();
+  expect(accepting()?.classList.contains('danger')).toBe(true);
+  await press(accepting());
+  expect(accept).toHaveBeenCalledWith('AA:BB:CC');
 });
 
 it('DEV-013: the VNC test is tested by ID and, with authenticated false, is not shown as a refused sign-in', async () => {
-  const calls = show(WITH_RDP, { section: 'vnc' }, answer({ authenticated: false, message: null }));
-  document.querySelector<HTMLButtonElement>('[data-connection-test="vnc"]')?.click();
-  flushSync();
-  await settle();
-  expect(calls.onTest).toHaveBeenCalledWith({ deviceId: 'd1', protocol: 'VNC' });
+  const { onTest } = show({ authenticated: false, message: null }, { protocol: 'VNC' });
+  await test();
+  expect(onTest).toHaveBeenCalledWith({ deviceId: 'd1', protocol: 'VNC' });
   expect(document.body.textContent).toContain('The device answered');
   expect(document.body.textContent).not.toContain('refused');
 });
 
-it('DEV-013: for an unsaved device a new certificate shows the save note and no Accept', async () => {
-  show(null, { section: 'rdp', onAcceptServerCertificate: () => Promise.resolve(OK) }, answer({ serverCertificate: CERTIFICATE, certificateChanged: false }));
-  document.querySelector<HTMLInputElement>('[data-section="rdp"] input[type="checkbox"]')?.click();
-  flushSync();
-  type('host', 'desk.home.arpa');
-  type('rdp-username', 'admin');
-  rdpTest().click();
-  await settle();
+it('SEC-007: a certificate seen on settings that are not saved shows the save note and no Accept', async () => {
+  const { values } = show({ serverCertificate: CERTIFICATE, certificateChanged: false });
+  values.host = 'desk.home.arpa';
+  await test();
   expect(document.body.textContent).toContain('Save, then test again to accept this certificate.');
-  expect([...document.querySelectorAll('button')].some((found) => found.textContent.includes('Accept certificate'))).toBe(false);
-});
-
-it('SEC-007: a changed certificate on a saved device warns and Accept (danger) calls back with the fingerprint', async () => {
-  const accept = vi.fn(() => Promise.resolve(OK));
-  show(WITH_RDP, { section: 'rdp', onAcceptServerCertificate: accept }, answer({ serverCertificate: CERTIFICATE, certificateChanged: true }));
-  rdpTest().click();
-  await settle();
-  expect(document.body.textContent).toContain('The server certificate changed');
-  const accepting = button('Accept certificate');
-  expect(accepting.classList.contains('danger')).toBe(true);
-  accepting.click();
-  await settle();
-  expect(accept).toHaveBeenCalledWith('AA:BB:CC');
+  expect(accepting()).toBeUndefined();
 });
 
 it.each([
-  ['host', 'host', 'other.lan'],
-  ['port', 'rdp-port', '3390'],
-] as const)('SEC-007: editing the %s after a test hides Accept certificate, so a stale certificate is never accepted', async (_name, field, text) => {
-  const accept = vi.fn(() => Promise.resolve(OK));
-  show(WITH_RDP, { section: 'rdp', onAcceptServerCertificate: accept }, answer({ serverCertificate: CERTIFICATE, certificateChanged: false }));
-  rdpTest().click();
-  await settle();
-  expect(button('Accept certificate')).not.toBeNull();
-  type(field, text);
-  await settle();
-  expect([...document.querySelectorAll('button')].some((found) => found.textContent.includes('Accept certificate'))).toBe(false);
-  expect(accept).not.toHaveBeenCalled();
+  ['host', (values: EditedValues) => { values.host = 'other.lan'; }],
+  ['port', (values: EditedValues) => { values.rdp.port = '3390'; }],
+] as const)('SEC-007: editing the %s after a test hides Accept certificate, so a stale certificate is never accepted', async (_name, edit) => {
+  const { values } = show({ serverCertificate: CERTIFICATE, certificateChanged: false });
+  await test();
+  expect(accepting()).toBeDefined();
+  edit(values);
+  flushSync();
+  expect(accepting()).toBeUndefined();
 });
 
 it('DEV-013: the saved accepted certificate seen again gives ok and no second fingerprint block', async () => {
-  const saved = { ...WITH_RDP, rdp: { ...WITH_RDP.rdp, credentialStored: false, serverCertificate: CERTIFICATE } } as DeviceFields;
-  show(saved, { section: 'rdp' }, answer({ authenticated: true, serverCertificate: CERTIFICATE, certificateChanged: false }));
-  rdpTest().click();
-  await settle();
+  show({ authenticated: true, serverCertificate: CERTIFICATE, certificateChanged: false }, { acceptedFingerprint: 'AA:BB:CC' });
+  await test();
   expect(document.body.textContent).toContain('The device answered');
   expect(document.querySelector('[aria-label="Server certificate seen"]')).toBeNull();
-});
-
-it('DEV-013: a save restarts the test, so a shown result does not outlive it', async () => {
-  show(WITH_RDP, { section: 'rdp' }, answer({ authenticated: true }));
-  rdpTest().click();
-  await settle();
-  expect(document.body.textContent).toContain('The device answered');
-  await save();
-  expect(document.body.textContent).not.toContain('The device answered');
 });

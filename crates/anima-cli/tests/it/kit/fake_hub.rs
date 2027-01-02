@@ -45,11 +45,24 @@ impl FakeHub {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
         let origin = format!("http://{}", listener.local_addr().expect("an address"));
         let script = Shared::default();
-        let app = Router::new().route(
-            "/graphql",
-            post(answer).with_state(script.clone()).merge(socket),
-        );
+        let app = app(&script, socket);
         tokio::spawn(async move { axum::serve(listener, app).await.ok() });
+        Self { origin, script }
+    }
+
+    /// The hub at the end of the private link that keeps its files in `link`.
+    #[cfg(unix)]
+    pub fn at_socket(link: &std::path::Path) -> Self {
+        use std::os::unix::fs::DirBuilderExt as _;
+        let mut folder = std::fs::DirBuilder::new();
+        folder.recursive(true).mode(0o700).create(link).unwrap();
+        let socket = link.join("link.sock");
+        let listener = tokio::net::UnixListener::bind(&socket).expect("a socket");
+        let script = Shared::default();
+        let app =
+            app(&script, MethodRouter::new()).route("/health", axum::routing::get(|| async {}));
+        tokio::spawn(async move { axum::serve(listener, app).await.ok() });
+        let origin = format!("unix:{}", socket.display());
         Self { origin, script }
     }
 
@@ -61,6 +74,13 @@ impl FakeHub {
             .or_default()
             .push_back(body);
         self
+    }
+
+    /// Each answer is the operation, its one field and the value of the field.
+    pub fn answer_fields<const N: usize>(&self, answers: [(&str, &str, Value); N]) {
+        for (operation, field, value) in answers {
+            self.answer(operation, data(serde_json::json!({ field: value })));
+        }
     }
 
     /// Answer a read of this device even when several machines are queried together.
@@ -88,6 +108,11 @@ impl FakeHub {
     pub fn seen(&self) -> Vec<Seen> {
         self.script.lock().expect("script").seen.clone()
     }
+}
+
+fn app(script: &Shared, socket: MethodRouter) -> Router {
+    let graphql = post(answer).with_state(script.clone()).merge(socket);
+    Router::new().route("/graphql", graphql)
 }
 
 pub fn data(data: Value) -> Value {

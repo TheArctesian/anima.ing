@@ -22,7 +22,7 @@ use super::{
     Bus, Signal,
     actor::ActorKind,
     chain::check_chain,
-    model::{EventFilter, EventSummary, Severity, Source},
+    model::{AuditRecord, EventFilter, EventSummary, Operator, Severity, Source},
     page::{MAX_PAGE_SIZE, Position, decode_cursor, fetch_limit, page_size, split_page},
     retention::Log,
     store,
@@ -115,6 +115,11 @@ impl Query {
             .map_err(internal)?;
         let operator = person_only(ctx)
             .is_ok_and(|identity| matches!(identity.kind(), TokenKind::Login | TokenKind::Browser));
+        if person_only(ctx).is_err()
+            || schema_dependency::<Operator>(ctx)?.actor.kind() == ActorKind::Agent
+        {
+            rows.iter_mut().for_each(hide_computer_of_sign_in);
+        }
         if !operator {
             for entry in &mut rows {
                 if entry.target_type == "job" && entry.change["operation"] == "container_follow" {
@@ -162,6 +167,24 @@ impl Subscription {
         Ok(stream::unfold(receiver, move |receiver| {
             next_event(receiver, min)
         }))
+    }
+}
+
+/// Takes the computer of a copied sign-in out of an entry of an account of the hub: only a person sees
+/// it (THR-281).
+fn hide_computer_of_sign_in(entry: &mut AuditRecord) {
+    let of_account = entry.change["action"].as_str().is_some_and(|action| {
+        action.starts_with("agent.account.") || action.starts_with("agent.sign_in.")
+    });
+    if !of_account {
+        return;
+    }
+    if let Some(change) = entry.change.as_object_mut() {
+        change.remove("deviceId");
+    }
+    if entry.target_type == "device" {
+        "setting".clone_into(&mut entry.target_type);
+        "bots.hub.sign_ins".clone_into(&mut entry.target_id);
     }
 }
 

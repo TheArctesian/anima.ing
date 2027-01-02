@@ -2,6 +2,7 @@
 
 pub mod look;
 pub mod phrase;
+mod qr;
 pub mod stream;
 pub mod table;
 pub mod text;

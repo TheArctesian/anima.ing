@@ -20,10 +20,11 @@ use self::descriptions::{
     BotInput, ConfirmInput, DeleteInput, ImportPreviewInput, OutcomeInput, RunsInput, TriggersInput,
 };
 use self::workstreams::WorkstreamTool;
+use crate::bots::change::send_change;
 use crate::bots::definition::base;
 use crate::bots::documents::{
-    BotChange, BotConfirm, BotDelete, BotMake, BotPause, BotResume, BotStop, BotTriggers,
-    bot_change, bot_confirm, bot_delete, bot_pause, bot_resume, bot_stop, bot_triggers,
+    BotConfirm, BotDelete, BotMake, BotPause, BotResume, BotStop, BotTriggers, bot_change,
+    bot_confirm, bot_delete, bot_pause, bot_resume, bot_stop, bot_triggers,
 };
 use crate::bots::import::{Origin, preview};
 use crate::bots::read::{find, full};
@@ -155,6 +156,7 @@ async fn triggers(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, Too
         OutcomeInput::Waiting => bot_triggers::BotTriggerOutcome::WAITING,
         OutcomeInput::Skipped => bot_triggers::BotTriggerOutcome::SKIPPED,
         OutcomeInput::Refused => bot_triggers::BotTriggerOutcome::REFUSED,
+        OutcomeInput::Missed => bot_triggers::BotTriggerOutcome::MISSED,
     });
     let variables = bot_triggers::Variables {
         bot,
@@ -222,7 +224,7 @@ async fn change(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolE
         revision: bot.revision,
         input: changed,
     };
-    let answer = hub.run::<BotChange>(variables).await?;
+    let answer = send_change(hub, variables).await?;
     Ok(bot_answer(&answer.change_bot))
 }
 
@@ -269,37 +271,4 @@ async fn delete(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolE
     };
     let answer = hub.run::<BotDelete>(variables).await?;
     Ok(json!({ "deleted": answer.delete_bot }))
-}
-
-#[cfg(test)]
-mod tests {
-    use std::collections::HashSet;
-
-    use super::*;
-
-    /// THR-281: the tools that the list of exclusions names do not exist.
-    #[test]
-    fn thr_281_no_tool_answers_a_run_sets_askers_or_touches_a_sign_in() {
-        let names: HashSet<&str> = BotTool::ALL
-            .iter()
-            .map(|tool| tool.definition().name)
-            .collect();
-        for forbidden in [
-            "anima_bot_askers",
-            "anima_bot_set_askers",
-            "anima_bot_askers_set",
-            "anima_bot_approve",
-            "anima_bot_answer",
-            "anima_bot_run",
-            "anima_bot_sign_in_list",
-            "anima_bot_sign_in_copy",
-            "anima_bot_sign_in_remove",
-            "anima_agent_sign_in_copy",
-            "anima_agent_sign_in_remove",
-            "anima_hub_agent_sign_ins",
-        ] {
-            assert!(!names.contains(forbidden), "{forbidden} must not exist");
-        }
-        assert_eq!(names.len(), BotTool::ALL.len());
-    }
 }

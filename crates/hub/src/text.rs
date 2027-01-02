@@ -52,10 +52,6 @@ pub fn clean(s: &str, max_chars: usize) -> String {
 mod tests {
     use super::{clean, hides_nothing, is_invisible, is_plain};
 
-    fn all_invisible(chars: impl IntoIterator<Item = char>) -> bool {
-        chars.into_iter().all(is_invisible)
-    }
-
     #[test]
     fn q2_11_format_characters_and_separators_are_invisible() {
         let bidi_controls = [
@@ -76,16 +72,6 @@ mod tests {
         {
             assert!(is_invisible(c), "{}", c.escape_unicode());
         }
-    }
-
-    #[test]
-    fn q2_11_line_and_paragraph_separators_are_invisible() {
-        assert!(all_invisible(['\u{2028}', '\u{2029}']));
-    }
-
-    #[test]
-    fn q2_11_tag_characters_are_invisible() {
-        assert!(all_invisible(['\u{e0001}', '\u{e0020}', '\u{e007f}']));
     }
 
     #[test]

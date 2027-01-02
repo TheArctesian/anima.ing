@@ -1,8 +1,8 @@
 //! The K1 roots of a sign-in that the hub makes itself (K12 Section 8.4, IT-3): the subscription
 //! `hubAgentSignIn` shows its steps, and `replyHubAgentSignIn` gives the code of the person. Both
 //! are for the person in the app or a browser only (R-771, MCP-004). The sign-in ends when the
-//! client ends the subscription. The earlier sign-in of the program stays until the new one works:
-//! the hub replaces it in the transaction that writes `agent.sign_in.create`.
+//! client ends the subscription. The earlier sign-in of the account stays until the new one works:
+//! the hub replaces it in the transaction that writes `agent.account.sign_in` or `agent.account.add`.
 //!
 //! The page and the codes are in no log, event or audit entry (LOG-007).
 #![expect(
@@ -30,7 +30,7 @@ use zeroize::Zeroizing;
 
 use self::replies::Lease;
 pub use self::replies::Replies;
-use super::{sign_ins::person_asks, types::program as bot_program};
+use super::{sign_in_copy::destination, sign_ins::person_asks, types::program as bot_program};
 use crate::{
     api_errors::{ErrorCode, coded, pool, schema_dependency},
     clock::Clock,
@@ -39,7 +39,7 @@ use crate::{
         agent_threads::graphql::LaunchProgram,
         bots::{
             Error,
-            model::Program,
+            accounts::Destination,
             runner::{
                 SignIn,
                 channel::{
@@ -141,13 +141,13 @@ impl Keeping {
         })
     }
 
-    /// Seals the sign-in as one of the hub itself and replaces the earlier one of `program`.
-    async fn keep(&self, program: Program, sign_in: &SignIn) -> Result<(), Error> {
+    /// Seals the sign-in as one of the hub itself, for the account `to`.
+    async fn keep(&self, to: &Destination, sign_in: &SignIn) -> Result<(), Error> {
         let now = self.clock.now();
         let mut tx = self.db.begin().await?;
-        let made = sign_ins::keep(&mut tx, (&self.vault, sign_in), (program, None), now).await?;
+        let (_, entry) = sign_ins::keep(&mut tx, (&self.vault, sign_in), (to, None), now).await?;
         Trail::new(&self.bus, self.who.clone(), now)
-            .write(&mut tx, sign_ins::made_entry(&made))
+            .write(&mut tx, entry)
             .await
             .map_err(Error::Audit)?;
         tx.commit().await?;
@@ -157,7 +157,7 @@ impl Keeping {
 
 /// One open sign-in: the subscription of the person holds it, and its end ends the sign-in.
 struct Active {
-    program: Program,
+    to: Destination,
     feed: Feed,
     keeping: Keeping,
     session: Uuid,
@@ -191,7 +191,7 @@ impl Active {
         let Some(sign_in) = sign_in else {
             return HubAgentSignInState::Failed;
         };
-        match self.keeping.keep(self.program, &sign_in).await {
+        match self.keeping.keep(&self.to, &sign_in).await {
             Ok(()) => HubAgentSignInState::Succeeded,
             Err(error) => {
                 tracing::warn!(job = "runner", fault = %error, "a sign-in of the hub was not kept");
@@ -239,37 +239,43 @@ pub struct Subscription;
 #[Subscription(name = "HubSignInSubscription")]
 impl Subscription {
     /// Sign the hub in to a program. Ends the sign-in when the client ends the subscription. Person
-    /// only, in the app or a browser. CONFLICT while a different sign-in of that program is open.
+    /// only, in the app or a browser. With `account` it gives a new value to that account, with `label`
+    /// it makes a new one, and with neither it is for the default account of the program, or makes
+    /// the first one (THR-348). CONFLICT while a different sign-in of that program is open.
     /// UNAVAILABLE when the hub has no runner that is ready. No MCP tool (MCP-004).
     #[graphql(guard = "Authenticated")]
     #[expect(
-        clippy::unused_async,
-        reason = "async-graphql accepts only an async function here"
+        clippy::too_many_arguments,
+        reason = "the K1 root takes these arguments"
     )]
     async fn hub_agent_sign_in(
         &self,
         ctx: &Context<'_>,
         program: LaunchProgram,
+        account: Option<ID>,
+        label: Option<String>,
     ) -> Result<impl Stream<Item = HubAgentSignInStep>> {
         person_asks(ctx)?;
         let link = schema_dependency::<Link>(ctx)?;
         runner_ready(link)?;
         let keeping = Keeping::from_context(ctx)?;
         let (program, session) = (bot_program(program), Uuid::now_v7());
-        let feed = link
-            .login(session, on_channel(program))
-            .map_err(|closed| match closed {
-                Closed::Open => coded(
-                    "A sign-in of this program is open. End it first.",
-                    ErrorCode::Conflict,
-                ),
-                Closed::Unavailable(_) => coded(
-                    "The runner of this hub is not ready.",
-                    ErrorCode::Unavailable,
-                ),
-            })?;
+        let named = (account.as_ref(), label.as_deref());
+        let to = destination(ctx, program, named).await?;
+        let feed =
+            link.login(session, (on_channel(program), to.id))
+                .map_err(|closed| match closed {
+                    Closed::Open => coded(
+                        "A sign-in of this program is open. End it first.",
+                        ErrorCode::Conflict,
+                    ),
+                    Closed::Unavailable(_) => coded(
+                        "The runner of this hub is not ready.",
+                        ErrorCode::Unavailable,
+                    ),
+                })?;
         let active = Active {
-            program,
+            to,
             feed,
             session,
             expires_at: keeping.clock.now() + LIFE,

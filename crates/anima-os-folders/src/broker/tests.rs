@@ -1,4 +1,4 @@
-use super::{MAX_REQUEST, serve_one, tell_ready};
+use super::{MAX_REQUEST, receive, send, tell_ready};
 use crate::Request;
 use serde_json::{Value, json};
 use std::{
@@ -12,10 +12,13 @@ fn exchange(sent: &[u8], owner: u32) -> (bool, String) {
     near.write_all(sent).unwrap();
     near.shutdown(Shutdown::Write).unwrap();
     let mut asked = false;
-    let served = serve_one(&far, owner, |request| {
-        asked = true;
-        assert_eq!(request, Request::List {});
-        Ok(json!({ "folders": [] }))
+    let served = receive(&far, owner).and_then(|request| {
+        let answer = request.unwrap().map(|request| {
+            asked = true;
+            assert_eq!(request, Request::List {});
+            json!({ "folders": [] })
+        });
+        send(&far, answer)
     });
     drop(far);
     // A refused caller can see a reset after the reply, because the broker left its text unread.
@@ -71,4 +74,31 @@ fn systemd_hears_that_the_socket_is_open() {
     let length = systemd.recv(&mut heard).unwrap();
     assert_eq!(&heard[..length], b"READY=1");
     tell_ready(None).unwrap();
+}
+
+#[test]
+fn a_request_whose_caller_gave_up_is_not_carried_out() {
+    for sent in [&b"{\"action\":\"list\"}\n"[..], b"{}\n"] {
+        let (mut near, far) = UnixStream::pair().unwrap();
+        near.write_all(sent).unwrap();
+        drop(near);
+        assert!(receive(&far, own()).unwrap().is_none());
+    }
+}
+
+#[test]
+fn a_broker_that_does_not_run_is_told_apart() {
+    assert!(!std::path::Path::new(super::SOCKET).exists());
+    assert_eq!(
+        super::ask(&Request::List {}).unwrap_err().code(),
+        "not_running"
+    );
+}
+
+#[test]
+fn a_broker_that_stops_during_its_work_is_not_a_wrong_request() {
+    let (near, far) = UnixStream::pair().unwrap();
+    far.shutdown(std::net::Shutdown::Write).unwrap();
+    let answer = super::exchange(&near, &Request::List {});
+    assert_eq!(answer.unwrap_err().code(), "failed");
 }

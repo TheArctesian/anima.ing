@@ -20,7 +20,7 @@ export interface ProfilesOutcome {
   readonly profiles: readonly Profile[];
 }
 
-const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok'];
+const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok', 'copilot', 'opencode'];
 /** The runner keeps at most 6 named profiles and the usual folders of Claude Code and Codex (K8: 8 accounts). */
 const MOST = 8;
 

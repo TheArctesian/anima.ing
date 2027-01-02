@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { modeTokens, springMotion, staggerDelayMs, tweenMotion, type SpringName } from './options';
+import { springMotion, staggerDelayMs, tweenMotion, type SpringName } from './options';
 import { duration, ease, reducedMotion, spring, stagger } from './tokens';
 
 const names: SpringName[] = ['default', 'snappy', 'move', 'momentum'];
@@ -36,12 +36,5 @@ describe('staggerDelayMs', () => {
     expect(staggerDelayMs(0, false)).toBe(0);
     expect(staggerDelayMs(3, false)).toBe(3 * intervalMs);
     expect(staggerDelayMs(maxItems + 5, false)).toBe((maxItems - 1) * intervalMs);
-  });
-});
-
-describe('modeTokens', () => {
-  it('MOT-021: thresholds and gesture constants do not change under reduced motion', () => {
-    expect(modeTokens(true).threshold).toEqual(modeTokens(false).threshold);
-    expect(modeTokens(true).gesture).toEqual(modeTokens(false).gesture);
   });
 });

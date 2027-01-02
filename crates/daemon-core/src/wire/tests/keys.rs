@@ -57,10 +57,14 @@ fn r_147_accepted_reads_with_or_without_keys_and_ignores_other_members() {
 #[test]
 fn lvs_005_a_screen_sharing_member_of_the_wrong_shape_keeps_the_rest_of_accepted() {
     let id = "0190a000-0000-7000-8000-0000000000aa";
-    let asked: PushAccepted =
-        serde_json::from_str(&format!(r#"{{"screenSharing":{{"setUp":"{id}"}}}}"#)).unwrap();
+    let asked: PushAccepted = serde_json::from_str(&format!(
+        r#"{{"screenSharing":{{"setUp":"{id}","later":1}}}}"#
+    ))
+    .unwrap();
     let set_up = id.parse().unwrap();
     assert_eq!(asked.screen_sharing, Some(ScreenSharingAsk { set_up }));
+    let none: PushAccepted = serde_json::from_str("{}").unwrap();
+    assert_eq!(none.screen_sharing, None);
     for member in [r#""x""#, r#"{"setUp":7}"#, "null", "[]"] {
         let text = format!(r#"{{"keys":{{"current":[]}},"screenSharing":{member}}}"#);
         let told: PushAccepted = serde_json::from_str(&text).unwrap();

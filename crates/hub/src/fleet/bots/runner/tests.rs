@@ -1,5 +1,5 @@
 //! The hub's side of its runner (THR-264, THR-290, SEC-003, LOG-007): the sealed form of a copied
-//! sign-in opens only with the key, the program and the node that sealed it; the plain type prints
+//! sign-in opens only with the key, the account, the program and the kind that sealed it; the plain type prints
 //! nothing; the warning of a small hub follows K12 Section 9; and the hub holds no code of the
 //! install or of the home of a run (TH217).
 
@@ -22,15 +22,15 @@ use super::{
 };
 use crate::{
     fleet::{
-        bots::model::Program,
+        bots::{accounts::Kind, model::Program},
         credentials::{self, Vault, test_vault},
     },
-    ids::DeviceId,
+    ids::AgentAccountId,
 };
 
 const MARKER: &[u8] = b"{\"refresh_token\":\"zq-sign-in-marker-5521\"}";
 
-fn device() -> DeviceId {
+fn account() -> AgentAccountId {
     Uuid::now_v7().into()
 }
 
@@ -41,11 +41,14 @@ fn other_vault() -> Vault {
 }
 
 #[test]
-fn th204_a_sealed_sign_in_opens_with_the_same_key_program_and_node() {
-    let (vault, node) = (test_vault(), Some(device()));
+fn th204_a_sealed_sign_in_opens_with_the_same_key_account_program_and_kind() {
+    let (vault, holder) = (
+        test_vault(),
+        (account(), Program::Codex, Kind::ComputerCopy),
+    );
     let sealed = SignIn::new(MARKER.to_vec())
         .unwrap()
-        .seal(&vault, (Program::Codex, node))
+        .seal(&vault, holder)
         .unwrap();
     assert!(
         !sealed
@@ -54,25 +57,26 @@ fn th204_a_sealed_sign_in_opens_with_the_same_key_program_and_node() {
             .any(|window| window == MARKER),
         "the sealed form holds the plain sign-in"
     );
-    let opened = sign_in::open(&vault, &sealed, (Program::Codex, node)).unwrap();
+    let opened = sign_in::open(&vault, &sealed, holder).unwrap();
     assert_eq!(opened.expose(), MARKER);
 }
 
 #[test]
-fn th204_a_sealed_sign_in_moved_to_a_different_program_or_node_or_key_does_not_open() {
-    let (vault, node) = (test_vault(), Some(device()));
+fn thr_341_a_sealed_sign_in_moved_to_a_different_account_program_kind_or_key_does_not_open() {
+    let (id, codex, copy) = (account(), Program::Codex, Kind::ComputerCopy);
     let sealed = SignIn::new(MARKER.to_vec())
         .unwrap()
-        .seal(&vault, (Program::Codex, node))
+        .seal(&test_vault(), (id, codex, copy))
         .unwrap();
-    for (vault, place) in [
-        (test_vault(), (Program::ClaudeCode, node)),
-        (test_vault(), (Program::Codex, Some(device()))),
-        (test_vault(), (Program::Codex, None)),
-        (other_vault(), (Program::Codex, node)),
+    for (vault, holder) in [
+        (test_vault(), (account(), codex, copy)),
+        (test_vault(), (id, Program::ClaudeCode, copy)),
+        (test_vault(), (id, codex, Kind::HubSignIn)),
+        (test_vault(), (id, codex, Kind::ApiKey)),
+        (other_vault(), (id, codex, copy)),
     ] {
         assert!(matches!(
-            sign_in::open(&vault, &sealed, place),
+            sign_in::open(&vault, &sealed, holder),
             Err(credentials::Error::Decrypt | credentials::Error::WrongKey)
         ));
     }

@@ -7,8 +7,10 @@ use super::Error;
 use super::model::{Asker, Bot, Definition, Schedule, Terms, When};
 use crate::ids::BotId;
 
+pub(in crate::fleet::bots) mod accounts;
 pub(in crate::fleet::bots) mod active_run;
 pub(in crate::fleet::bots) mod events;
+pub(in crate::fleet::bots) mod pauses;
 mod row;
 pub(in crate::fleet::bots) mod run_history;
 pub(in crate::fleet::bots) mod runs;
@@ -22,10 +24,13 @@ pub(in crate::fleet::bots) use triggers::triggers;
 
 const COLUMNS: &str = "id, name, program, local_model, project_id, repository_id, device_id, folder, \
     any_device, instructions, schedule_time, schedule_days, schedule_every_hours, \
-    schedule_time_zone, events, workers, paused, skipped_while_paused, active_run, \
+    schedule_time_zone, events, workers, paused, pause_cause, pause_reason, pause_at, skipped_while_paused, active_run, \
     active_device_id, terms_at, terms_revision, terms_program, terms_device_id, terms_folder, \
-    terms_any_device, revision, created_at, changed_at, EXISTS (SELECT 1 FROM \
-    bots.hub_sign_ins AS copy WHERE copy.program = bots.bots.program) AS hub_sign_in";
+    terms_any_device, revision, created_at, changed_at, account_id, \
+    EXISTS (SELECT 1 FROM bots.agent_accounts AS account JOIN bots.agent_account_values AS value \
+    ON value.account_id = account.id WHERE account.program = bots.bots.program \
+    AND account.state <> 'needs_sign_in' AND (account.id = bots.bots.account_id \
+    OR (bots.bots.account_id IS NULL AND account.is_default))) AS hub_sign_in";
 
 async fn askers_of(
     conn: impl PgExecutor<'_>,
@@ -122,15 +127,15 @@ pub(super) async fn write_definition(
     let statement = if new {
         "INSERT INTO bots.bots (id, name, program, project_id, repository_id, device_id, folder, \
          instructions, schedule_time, schedule_days, schedule_every_hours, schedule_time_zone, \
-         events, workers, revision, created_at, changed_at, any_device, local_model) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 1, $15, $15, $16, $17)"
+         events, workers, revision, created_at, changed_at, any_device, local_model, account_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 1, $15, $15, $16, $17, $18)"
     } else {
         "UPDATE bots.bots SET name = $2, program = $3, project_id = $4, repository_id = $5, \
          device_id = $6, folder = $7, instructions = $8, schedule_time = $9, schedule_days = $10, \
          schedule_every_hours = $11, schedule_time_zone = $12, events = $13, workers = $14, \
          terms_at = NULL, terms_revision = NULL, terms_program = NULL, terms_device_id = NULL, \
          terms_folder = NULL, terms_any_device = false, revision = revision + 1, \
-         changed_at = $15, any_device = $16, local_model = $17 WHERE id = $1"
+         changed_at = $15, any_device = $16, local_model = $17, account_id = $18 WHERE id = $1"
     };
     let written = sqlx::query(statement)
         .bind(id)
@@ -150,6 +155,7 @@ pub(super) async fn write_definition(
         .bind(now)
         .bind(any_device)
         .bind(&definition.local_model)
+        .bind(definition.account)
         .execute(conn)
         .await;
     match written {
@@ -158,7 +164,8 @@ pub(super) async fn write_definition(
     }
 }
 
-/// Pauses or resumes; a resume sets the count of skipped triggers to 0 (THR-279).
+/// Pauses or resumes; a resume sets the count of skipped triggers (THR-279) and the count of runs that
+/// failed in a row (THR-297) to 0.
 pub(super) async fn set_paused(
     conn: &mut PgConnection,
     id: BotId,
@@ -167,6 +174,10 @@ pub(super) async fn set_paused(
 ) -> Result<(), Error> {
     sqlx::query(
         "UPDATE bots.bots SET paused = $2, \
+         pause_cause = CASE WHEN $2 THEN pause_cause END, \
+         pause_reason = CASE WHEN $2 THEN pause_reason END, \
+         pause_at = CASE WHEN $2 THEN pause_at END, \
+         failures_from = CASE WHEN $2 THEN failures_from ELSE $3 END, \
          skipped_while_paused = CASE WHEN $2 THEN skipped_while_paused ELSE 0 END, \
          revision = revision + 1, changed_at = $3 WHERE id = $1",
     )

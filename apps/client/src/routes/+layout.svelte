@@ -182,7 +182,7 @@
       pathname={page.url.pathname}
       now={clock.current}
       onnavigate={navigate}
-      projectsOn={extensions.isOn('projects')} libraryOn={extensions.isOn('library')}
+      projectsOn={extensions.isOn('projects')} codeOn={extensions.codeOn} libraryOn={extensions.isOn('library')}
       buildsOn={publishing.on} vpnOn={extensions.vpnOn && supportsExit()}
       iconOnly={nav.iconOnly}
       collapsed={folding.collapsed}
@@ -201,7 +201,7 @@
       <div class="stage">
         <!-- The pages stay mounted under a selected session tab (WP-14 E-2, R-044). -->
         <div class="pages" class:workspace={/^\/(devices\/[^/]+|projects(?:\/[^/]+)?|logs|builds)\/?$/u.test(page.url.pathname)} class:covered={sessions.active !== null} inert={sessions.active !== null}>
-          <WorkspaceHost copyEnds={hub.status.current.copyEnds ?? 0} projectsOn={extensions.isOn('projects')}>
+          <WorkspaceHost copyEnds={hub.status.current.copyEnds ?? 0} projectsOn={extensions.isOn('projects')} codeOn={extensions.codeOn}>
             {#snippet children(workspaceOpen)}
               <!-- A page that showed the copy of an earlier answer loads again when the hub answers again (FND-007). -->
               {#key `${page.url.pathname} ${String(hub.status.current.copyEnds ?? 0)}`}

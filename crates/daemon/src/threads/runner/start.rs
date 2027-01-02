@@ -1,8 +1,6 @@
 //! The start of a new thread (TH11, THR-041, THR-114): the checks of the runner, the count
 //! against the soft limit, the start in the holder and its answer.
 
-use std::path::PathBuf;
-
 use agent_threads::control::{Refusal, RunState};
 use agent_threads::drive::Program;
 use uuid::Uuid;
@@ -15,61 +13,21 @@ use super::{Runner, Waits, login};
 const ASK_AGAIN: std::time::Duration = std::time::Duration::from_secs(60);
 use crate::threads::wire;
 
+pub(super) mod acp_mode;
+mod asks;
+pub(super) mod hook_files;
 mod new_thread;
 pub(super) mod private_tmp;
 mod scratch;
 mod side_chat;
+use asks::Asking;
+pub(super) use asks::Asks;
 pub(super) use side_chat::SideChatStart;
 mod worktree;
 pub(super) use crate::threads::notice::chosen_folder;
 use new_thread::thread_for_start;
 pub(super) use new_thread::{NewThread, NewWorktree, TreeStart};
 pub(super) use worktree::WorktreeMade;
-
-/// The starts whose copy is being asked for its version (TH97).
-pub(super) struct Asks {
-    pub sender: tokio::sync::mpsc::Sender<(u64, super::silence::Answers)>,
-    pub receiver: Option<tokio::sync::mpsc::Receiver<(u64, super::silence::Answers)>>,
-    open: std::collections::BTreeMap<u64, Asking>,
-    next: u64,
-    /// The starts whose worktree is being made, by the ID of their thread (TH116).
-    making: std::collections::BTreeMap<Uuid, Asking>,
-    worktrees: tokio::sync::mpsc::Sender<WorktreeMade>,
-    pub made: Option<tokio::sync::mpsc::Receiver<WorktreeMade>>,
-}
-
-impl Asks {
-    /// Whether the worktree of the start of `thread` is being made.
-    pub(super) fn making(&self, thread: Uuid) -> bool {
-        self.making.contains_key(&thread)
-    }
-}
-
-impl Default for Asks {
-    fn default() -> Self {
-        let (sender, receiver) = tokio::sync::mpsc::channel(16);
-        let (worktrees, made) = tokio::sync::mpsc::channel(16);
-        Self {
-            sender,
-            receiver: Some(receiver),
-            open: std::collections::BTreeMap::new(),
-            next: 0,
-            making: std::collections::BTreeMap::new(),
-            worktrees,
-            made: Some(made),
-        }
-    }
-}
-
-/// A start that waits for the answer of its copy.
-struct Asking {
-    new: NewThread,
-    back: Caller,
-    path: PathBuf,
-    copies: Vec<PathBuf>,
-    /// The thread, when it was decided before the start: its worktree is made first.
-    id: Option<Uuid>,
-}
 
 impl Runner {
     /// Checks a new thread, counts it against the soft limit (THR-114) and asks the holder to
@@ -88,6 +46,7 @@ impl Runner {
             path,
             copies,
             id: managed_id,
+            called_off: false,
         };
         match self.silence.kept(&asking.path) {
             Some(true) => self.start_checked(asking).await,
@@ -101,6 +60,7 @@ impl Runner {
                 // One ask for each copy at a time: a later start waits for the same answer.
                 let asked = self.asks.open.values().any(|open| open.path == asking.path);
                 let env = login::with_folder_of(self.env.clone(), &asking.path);
+                let env = login::taken(asking.new.program, env);
                 let (path, copies) = (asking.path.clone(), asking.copies.clone());
                 let ask = async move {
                     let load = super::silence::load().await;
@@ -242,6 +202,9 @@ impl Runner {
     /// A start with no project gets its new folder here, after each check that needs no folder,
     /// and loses it again when a later check refuses the start (THR-041).
     async fn start_checked(&mut self, mut asking: Asking) -> Result<(), Refusal> {
+        if asking.called_off {
+            return Err(Refusal::NotRunning);
+        }
         if asking.new.worktree.is_some() && asking.id.is_none() {
             return self.make_worktree(asking);
         }
@@ -264,7 +227,11 @@ impl Runner {
             path,
             copies,
             id,
+            called_off,
         } = asking;
+        if called_off {
+            return Err(Refusal::NotRunning);
+        }
         // The holder or the count can change while the copy is asked.
         self.may_start(0)?;
         let id = id.unwrap_or_else(Uuid::now_v7);
@@ -280,8 +247,8 @@ impl Runner {
         notice.extend(super::silence::chosen(new.program, &path, named, &copies));
         self.rights_copy(id, path.clone());
         let codex = self.codex_for_start(&row, &new, &path);
+        let mut thread = thread_for_start(&new, &path, row, codex);
         self.silence.started(id, new.program, path);
-        let mut thread = thread_for_start(&new, row, codex);
         thread.shared_provider = shares_sign_in(&new, &action);
         self.threads.insert(id, thread);
         self.tree_start_kept(id, &new.tree);

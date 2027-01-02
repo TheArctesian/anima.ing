@@ -12,6 +12,7 @@ use super::documents::{
     cloud_servers,
 };
 use super::server::{self, End, Order};
+use super::several_tools::SeveralTool;
 use crate::hub::Hub;
 use crate::mcp::arguments::{confirmed, json, object, parse};
 use crate::mcp::catalogue::{Access, KeyPermission};
@@ -26,6 +27,7 @@ pub enum CloudServerTool {
     Found,
     Create,
     Delete,
+    Several(SeveralTool),
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -76,10 +78,10 @@ struct CreateInput {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct SizeInput {
-    cores: i64,
-    memory_mb: i64,
-    disk_gb: i64,
+pub(super) struct SizeInput {
+    pub cores: i64,
+    pub memory_mb: i64,
+    pub disk_gb: i64,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -91,17 +93,21 @@ struct DeleteInput {
     confirm: String,
 }
 
-const READS: Access = Access::PermittedRead(KeyPermission::CloudServers);
-const CHANGES: Access = Access::Permitted(KeyPermission::CloudServers);
+pub(super) const READS: Access = Access::PermittedRead(KeyPermission::CloudServers);
+pub(super) const CHANGES: Access = Access::Permitted(KeyPermission::CloudServers);
 
 impl CloudServerTool {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 10] = [
         Self::Accounts,
         Self::Options,
         Self::List,
         Self::Found,
         Self::Create,
         Self::Delete,
+        Self::Several(SeveralTool::Plan),
+        Self::Several(SeveralTool::Create),
+        Self::Several(SeveralTool::Order),
+        Self::Several(SeveralTool::Retry),
     ];
 
     #[must_use]
@@ -113,6 +119,7 @@ impl CloudServerTool {
             Self::Found => found_definition(),
             Self::Create => create_definition(),
             Self::Delete => delete_definition(),
+            Self::Several(tool) => tool.definition(),
         }
     }
 
@@ -144,6 +151,7 @@ impl CloudServerTool {
             }
             Self::Create => create(hub, arguments).await,
             Self::Delete => delete(hub, arguments).await,
+            Self::Several(tool) => tool.call(hub, arguments).await,
         }
     }
 }
@@ -233,7 +241,8 @@ fn create_definition() -> Definition {
         "anima_cloud_server_create",
         CHANGES,
         Effect::Adds,
-        "Rents a server in the operator's own cloud account. It installs Anima.ing and becomes a \
+        "Rents one server in the operator's own cloud account; for several of one kind use \
+         anima_cloud_servers_plan. It installs Anima.ing and becomes a \
          device in some minutes. It costs the operator money until it is deleted: before you call \
          this, tell the operator the type, the location and the price from \
          anima_cloud_account_options, and get a yes. For work that ends, give deleteAfterHours \

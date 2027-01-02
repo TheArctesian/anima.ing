@@ -99,7 +99,7 @@ const fn source_of(program: Program) -> Option<Source> {
     match program {
         Program::ClaudeCode => Some(Source::ClaudeCode),
         Program::Codex => Some(Source::Codex),
-        Program::Grok => None,
+        Program::Grok | Program::Copilot | Program::Opencode => None,
     }
 }
 

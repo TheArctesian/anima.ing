@@ -16,6 +16,7 @@ pub mod link;
 pub mod machine_checks;
 pub mod maintenance;
 pub mod metrics;
+pub mod model_gateway;
 pub mod notifications;
 pub mod os_updates;
 pub mod retention;

@@ -8,12 +8,14 @@ use uuid::Uuid;
 use crate::{
     config::home::Home,
     remote_code::{
-        command::Offer,
+        command::{Offer, Target},
         launch::{ProcessIdentity, Reservation, started_fixture},
     },
 };
 
 use super::*;
+
+mod tree;
 
 struct Running {
     _temp: tempfile::TempDir,

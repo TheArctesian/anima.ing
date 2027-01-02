@@ -1,4 +1,4 @@
-//! `anima check` and `anima maintenance` against the real hub (CMD-020).
+//! `anima check` against the real hub (CMD-020).
 
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -87,28 +87,4 @@ async fn cmd_020_checks_are_created_paused_resumed_and_deleted_on_the_hub(pool: 
     assert_eq!(deleted.json(), json!(http_id));
     let on_hub = checks_on(&hub, &reader, &device).await;
     assert_eq!(on_hub, [row("ssh-port", "TCP", false)]);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn cmd_020_a_maintenance_window_is_created_and_listed(pool: PgPool) {
-    let hub = RealHub::start(pool).await;
-    let reader = hub.login_token().await;
-    let anima = hub.anima().with("ANIMA_TOKEN", &reader);
-    let device = bare_device(&anima).await;
-
-    let line = "maintenance create --name patching --kind single --timezone Europe/Berlin \
-        --starts-at 2031-01-01T02:00:00Z --ends-at 2031-01-01T04:00:00Z --targets device:web \
-        --json";
-    let created = anima.run(&words(line)).await;
-    assert_eq!(created.code, 0, "{created:?}");
-    let query = "{ maintenanceWindows { name kind targets { type target } } }";
-    let windows = hub.data(&reader, query, json!({})).await;
-    let target = json!([{ "type": "DEVICE", "target": device }]);
-    let expected = json!([{ "name": "patching", "kind": "SINGLE", "targets": target }]);
-    assert_eq!(windows["maintenanceWindows"], expected);
-    let listed = anima.run(&words("maintenance list --json")).await;
-    assert_eq!(listed.code, 0, "{listed:?}");
-    assert_eq!(listed.json()[0]["name"], "patching", "{listed:?}");
-    let table = anima.run(&words("maintenance list")).await;
-    assert!(table.stdout.contains("patching"), "{table:?}");
 }

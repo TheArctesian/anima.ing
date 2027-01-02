@@ -26,14 +26,11 @@ impl Thread {
                 steps.push(Step::Checkpoint);
             }
         }
-        if let Driver::Grok(grok) = &mut self.driver {
-            steps.extend(
-                std::mem::take(&mut grok.writes)
-                    .into_iter()
-                    .map(Step::Write),
-            );
-            if grok.failed {
+        if let Driver::Acp(acp) = &mut self.driver {
+            steps.extend(std::mem::take(&mut acp.writes).into_iter().map(Step::Write));
+            if acp.failed {
                 steps.push(Step::EndProgram);
+                self.end_failed();
             }
         }
         // A new use of tokens goes to the clients with the row when no turn runs: the change of
@@ -88,7 +85,7 @@ impl Thread {
                 // servers up) before it works on a prompt.
                 let mark = match self.driver {
                     Driver::Codex(_) => matches!(other, DriveEvent::TurnStarted { .. }),
-                    Driver::Claude(_) | Driver::Grok(_) => {
+                    Driver::Claude(_) | Driver::Acp(_) => {
                         matches!(other, DriveEvent::Session { .. })
                     }
                 };
@@ -143,11 +140,13 @@ impl Thread {
     /// record could not say so first (THR-041): the turn ends as one that Codex refused, so
     /// nothing waits for it and the profile stays.
     pub fn held_back(&mut self, line: &str) -> Vec<Step> {
-        if self.grok_prompt(line) {
+        if let Some(name) = self.acp_prompt(line) {
             self.not_sent(true);
             self.stall();
             let mut steps = vec![said(DriveEvent::Notice {
-                text: "Anima could not write its record, so the Grok prompt did not go. Make room on the disk, then send again.".into(),
+                text: format!(
+                    "Anima could not write its record, so the {name} prompt did not go. Make room on the disk, then send again."
+                ),
             })];
             steps.extend(self.state_change());
             return steps;
@@ -208,6 +207,7 @@ impl Thread {
             // Codex did not start its thread: the program ends, and its end stops the thread.
             Err(fault) => {
                 self.last_error = Some(fault.clone());
+                self.end_failed();
                 vec![said(DriveEvent::Notice { text: fault }), Step::EndProgram]
             }
         }

@@ -12,6 +12,7 @@ mod merge;
 mod tests;
 mod views;
 
+pub use self::linked::LivePulls;
 pub(crate) use self::linked::{Progress, linked};
 pub use self::views::MergeMethod;
 pub(super) use self::{changes::Mutation, graphql::Query};

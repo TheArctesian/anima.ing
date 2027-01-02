@@ -18,6 +18,7 @@
 
 mod anywhere;
 mod by_hand;
+pub mod check;
 mod choice;
 mod compose;
 mod ending;
@@ -34,8 +35,8 @@ mod tests;
 mod thread;
 
 use std::{
-    collections::{HashMap, HashSet},
-    sync::{Arc, Mutex, PoisonError},
+    collections::HashSet,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
 
@@ -44,12 +45,17 @@ use sqlx::PgPool;
 use tokio::{task::JoinHandle, time::MissedTickBehavior};
 use uuid::Uuid;
 
+pub use self::anywhere::{
+    Launched, PieceStarts, Queued, Spot, System, launched, piece_prompt_fits,
+};
 pub use self::by_hand::{ByHand, run_by_hand};
 pub use self::compose::HUB_PROMPT_MOST;
 pub use self::forge::{Forge, Live, Posted, PushToken, Repository, Unreached, Wanted};
+pub use self::given::{LeadCause, Leads, LeadsFailed, Led};
 use super::{
     Error,
     model::{Bot, Place, Program, Reason, RunReason, TriggerOutcome},
+    pauses,
     runner::channel::Link,
     schedule::{Nodes, WAIT_MOST},
     store::{self, active_run, runs as stored},
@@ -57,12 +63,13 @@ use super::{
 };
 use crate::{
     clock::Clock,
+    engine::extensions::{self, CODE},
     fleet::{
         agent_threads::{Arrivals, MutationPace},
         credentials::Vault,
         events::{Bus, Operator, Trail, TrailEntry},
     },
-    ids::DeviceId,
+    ids::{BotId, DeviceId},
 };
 
 /// How often the hub looks for a trigger that can become a run.
@@ -79,6 +86,8 @@ pub struct Running {
     pub forge: Arc<dyn Forge>,
     /// The facts of the nodes, which the wiring reads from their domains.
     pub nodes: Arc<dyn Nodes>,
+    /// The workstreams that a bot leads, which the wiring reads from their domain.
+    pub leads: Arc<dyn Leads>,
     pub clock: Arc<dyn Clock>,
     /// 16 random bytes from the random source of the OS, for each mark of a fence; `None` when
     /// the source fails, and then no run starts.
@@ -100,12 +109,31 @@ pub struct Round {
 pub struct Starter {
     running: Arc<Running>,
     followed: Arc<Mutex<HashSet<Uuid>>>,
-    installs: Arc<Installs>,
     pace: MutationPace,
 }
 
-/// When the hub last asked the runner to install each program.
-type Installs = Mutex<HashMap<anima_runner_channel::message::Program, DateTime<Utc>>>;
+impl Starter {
+    /// The runs on the hub that this process follows.
+    fn held_runs(&self) -> MutexGuard<'_, HashSet<Uuid>> {
+        self.followed.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// Whether the account that `device` uses for `program` is Limited at `now`; `None` when its limits
+/// cannot be read.
+async fn limited_on(
+    nodes: &dyn Nodes,
+    (device, program): (DeviceId, Program),
+    now: DateTime<Utc>,
+) -> Option<bool> {
+    match nodes.windows(device, program).await {
+        Ok(windows) => Some(choice::limited(&windows, now).is_some()),
+        Err(error) => {
+            tracing::warn!(job = "bot_runs", %error, "the limits of an account were not read");
+            None
+        }
+    }
+}
 
 impl Starter {
     #[must_use]
@@ -115,7 +143,6 @@ impl Starter {
         Self {
             running: Arc::new(running),
             followed: Arc::default(),
-            installs: Arc::default(),
             pace: MutationPace::default(),
         }
     }
@@ -125,15 +152,25 @@ impl Starter {
     /// is taken for an orphan (security read of TH210).
     pub async fn take_sessions(&self) {
         sessions::end_orphans(&self.running).await;
-        let sessions = sessions::HubSessions::new(&self.running, &self.installs);
+        let sessions = sessions::HubSessions::new(&self.running);
         self.running.link.hub_place().serve(Arc::new(sessions));
     }
 
     fn follows(&self, run: Uuid) -> bool {
-        self.followed
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .contains(&run)
+        self.held_runs().contains(&run)
+    }
+
+    /// A round that starts no run while Code is off (EXT-022). The runs that are active are still
+    /// settled, so that each one ends as it would.
+    ///
+    /// # Errors
+    /// As [`Self::round`], and `Switch`.
+    pub async fn round_while_on(&self, now: DateTime<Utc>) -> Result<Round, Error> {
+        if extensions::is_on(&self.running.pool, CODE).await? {
+            self.round(now).await
+        } else {
+            self.settle_all(now).await
+        }
     }
 
     /// One round at `now`.
@@ -141,6 +178,15 @@ impl Starter {
     /// # Errors
     /// `Database`, `Unreadable` or `Audit`: the round stops, and the next round tries again.
     pub async fn round(&self, now: DateTime<Utc>) -> Result<Round, Error> {
+        let mut round = self.settle_all(now).await?;
+        for bot in store::list(&self.running.pool).await? {
+            round.started += usize::from(self.start(&bot, now).await?);
+        }
+        Ok(round)
+    }
+
+    /// Refuses the events that waited too long and settles the runs that ended.
+    async fn settle_all(&self, now: DateTime<Utc>) -> Result<Round, Error> {
         let pool = &self.running.pool;
         reconcile::records(pool, now).await?;
         let mut round = Round::default();
@@ -152,9 +198,6 @@ impl Starter {
                 continue;
             };
             round.ended += usize::from(self.settle(&bot, run, now).await?);
-        }
-        for bot in store::list(pool).await? {
-            round.started += usize::from(self.start(&bot, now).await?);
         }
         Ok(round)
     }
@@ -192,7 +235,7 @@ impl Starter {
         node: Option<DeviceId>,
         now: DateTime<Utc>,
     ) -> Result<bool, Error> {
-        let Some(limited) = self.limited(bot.definition.program, node, now).await? else {
+        let Some(limited) = self.limited(bot, node, now).await? else {
             return Ok(true);
         };
         let change = if limited {
@@ -204,34 +247,29 @@ impl Starter {
         Ok(limited)
     }
 
-    /// Whether the account of `program` on `node` is Limited at `now`. The account is the one of
-    /// the node, or, on the hub (`None`), of the node that the copy of the hub came from; no node reports
+    /// Whether the account that `bot` uses on `node` is Limited at `now`. The account is the one of
+    /// the node, or, on the hub (`None`), of the node that the account of the bot was copied from; no node reports
     /// the limits of a sign-in that the hub made itself, so it is never Limited here. `None`
     /// when the facts cannot be read: the trigger waits for the next round.
     async fn limited(
         &self,
-        program: Program,
+        bot: &Bot,
         node: Option<DeviceId>,
         now: DateTime<Utc>,
     ) -> Result<Option<bool>, Error> {
+        let program = bot.definition.program;
         let device = if node.is_some() {
             node
         } else {
-            let mut tx = self.running.pool.begin().await?;
-            store::sign_ins::current(&mut tx, program)
+            let account = (program, bot.definition.account);
+            store::sign_ins::usable(&self.running.pool, account)
                 .await?
-                .and_then(|(device, _)| device)
+                .and_then(|(_, device)| device)
         };
         let Some(device) = device else {
             return Ok(Some(false));
         };
-        match self.running.nodes.windows(device, program).await {
-            Ok(windows) => Ok(Some(choice::limited(&windows, now).is_some())),
-            Err(error) => {
-                tracing::warn!(job = "bot_runs", %error, "the limits of an account were not read");
-                Ok(None)
-            }
-        }
+        Ok(limited_on(self.running.nodes.as_ref(), (device, program), now).await)
     }
 
     /// Settles the run of `bot` when it ended: a run on the hub that no task follows (the hub
@@ -242,8 +280,7 @@ impl Starter {
         match bot.active_device {
             Some(device) => node::settle(self, bot, (run, device), now).await,
             None if !self.follows(run) => {
-                let pool = &self.running.pool;
-                active_run::release(pool, (bot.id, run), RunReason::NotFollowed, now).await
+                end(&self.running, (bot.id, run), RunReason::NotFollowed, now).await
             }
             None => Ok(false),
         }
@@ -264,6 +301,20 @@ impl Starter {
         tx.commit().await?;
         Ok(references.len())
     }
+}
+
+/// Ends the active run `run` of a bot with `reason` in a transaction of its own ([`pauses::end_run`]).
+/// Returns whether this call ended it.
+async fn end(
+    running: &Running,
+    run: (BotId, Uuid),
+    reason: RunReason,
+    now: DateTime<Utc>,
+) -> Result<bool, Error> {
+    let mut tx = running.pool.begin().await?;
+    let released = pauses::end_run(&mut tx, &running.bus, (run, reason), now).await?;
+    tx.commit().await?;
+    Ok(released)
 }
 
 /// Writes one audit entry of the hub in the transaction of its change.
@@ -290,7 +341,7 @@ pub fn start_runs(starter: Starter, every: Duration) -> JoinHandle<()> {
         loop {
             ticks.tick().await;
             let now = starter.running.clock.now();
-            if let Err(error) = starter.round(now).await {
+            if let Err(error) = starter.round_while_on(now).await {
                 tracing::warn!(job = "bot_runs", %error, "the runs of the bots were not started");
             }
         }

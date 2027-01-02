@@ -4,7 +4,8 @@ import type { Provider } from '$lib/devices/own-cloud/api';
 import type { OwnCloudState } from '$lib/devices/own-cloud/own-cloud.svelte';
 import type { ReadingAccounts } from '$lib/library/accounts/reading.svelte';
 import type { SourcesStore } from '$lib/sources/store.svelte';
-import { agentRows, cloudRows, readingRows, sourceRows } from './list';
+import type { AgentAccounts } from './agents/accounts.svelte';
+import { agentRows, cloudRows, type Integration, readingRows, sourceRows } from './list';
 
 interface Parts {
   readonly bots: BotsState;
@@ -14,6 +15,7 @@ interface Parts {
   readonly reading: ReadingAccounts;
   /** Whether the extension Library is on: the hub gives the reading accounts only then (EXT-002). */
   readonly library: () => boolean;
+  readonly accounts: AgentAccounts;
 }
 
 /** A part of the page that the hub did not give, in words (ITG-013). */
@@ -29,6 +31,7 @@ export class IntegrationsState {
   readonly sources: SourcesStore;
   readonly cloud: OwnCloudState;
   readonly reading: ReadingAccounts;
+  readonly #accounts: AgentAccounts;
   readonly #library: () => boolean;
   providers = $state.raw<readonly Provider[]>([]);
   loading = $state(true);
@@ -40,11 +43,17 @@ export class IntegrationsState {
     this.sources = parts.sources;
     this.cloud = parts.cloud;
     this.reading = parts.reading;
+    this.#accounts = parts.accounts;
     this.#library = parts.library;
   }
 
+  /** The accounts of the agent programs. Undefined until the hub answers for them, and for a hub before them, which holds one sign-in for each program. */
+  get accounts(): AgentAccounts | undefined {
+    return this.#accounts.list === null && this.#accounts.problem === null ? undefined : this.#accounts;
+  }
+
   readonly rows = $derived.by(() => [
-    ...agentRows({ signIns: this.signIns.list, bots: this.bots.list, nodes: this.bots.nodes }),
+    ...agentRows({ signIns: this.signIns.list, accounts: this.accounts === undefined ? undefined : this.accounts.list, bots: this.bots.list, nodes: this.bots.nodes }),
     ...sourceRows(this.sources.sources),
     ...cloudRows({ providers: this.providers, accounts: this.cloud.accounts, servers: this.cloud.servers }),
     ...(this.#library() ? readingRows(this.reading.list) : []),
@@ -53,7 +62,7 @@ export class IntegrationsState {
   readonly unread = $derived.by((): readonly Unread[] => {
     const cloud = this.#providersProblem ?? this.cloud.problem?.message ?? null;
     const parts: readonly (readonly [string, string | null])[] = [
-      ['the coding agents', this.signIns.problem ?? this.bots.problem],
+      ['the coding agents', (this.accounts ?? this.signIns).problem ?? this.bots.problem],
       ['the sources', this.sources.status === 'failed' ? this.sources.loadProblem : null],
       ['the clouds', cloud],
       ['the reading accounts', this.#library() ? this.reading.problem : null],
@@ -61,15 +70,28 @@ export class IntegrationsState {
     return parts.flatMap(([part, message]) => (message === null ? [] : [{ part, message }]));
   });
 
+  /** How many accounts the hub has of an integration; null while it did not say, and for the kinds that count them elsewhere. */
+  accountsOf({ kind, key }: Integration): number | null {
+    if (kind === 'agent') return this.accounts?.list?.filter((account) => account.program === key).length ?? null;
+    if (kind === 'reading') return this.reading.list?.filter((account) => account.provider === key).length ?? null;
+    if (kind === 'source') return this.sources.status === 'ready' ? this.sources.rows.filter((account) => account.sourceKey === key).length : null;
+    return null;
+  }
+
   async load(): Promise<void> {
     this.loading = true;
     const reading = this.#library() ? this.reading.load() : undefined;
-    await Promise.all([this.bots.load(), this.signIns.load(), this.sources.ensureLoaded(), this.cloud.load(), this.#loadProviders(), reading]);
+    await Promise.all([this.bots.load(), this.#loadAgents(), this.sources.ensureLoaded(), this.cloud.load(), this.#loadProviders(), reading]);
     this.loading = false;
   }
 
   stop(): void {
     this.sources.stop();
+    this.#accounts.stop();
+  }
+
+  async #loadAgents(): Promise<void> {
+    if (!(await this.#accounts.load())) await this.signIns.load();
   }
 
   async #loadProviders(): Promise<void> {

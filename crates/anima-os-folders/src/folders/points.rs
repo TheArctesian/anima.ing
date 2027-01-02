@@ -1,15 +1,28 @@
 //! Restore points: read-only copies on the same drive, so they are not a backup.
-use super::{FULL, Folders, Origin, PointOf, Wanted};
+use super::{
+    By, FULL, Folders, Origin, PointOf, Wanted,
+    files::{partial, tree::fresh_name},
+    nested::{self, NESTED},
+};
 use crate::{
     Error, Result,
     record::{Point, PointKind},
     retention,
-    volumes::{Snapshot, Volumes},
+    volumes::{Place, Snapshot, Volumes},
 };
-use std::{fs, path::PathBuf};
+use std::{
+    ffi::OsStr,
+    fs::{self, File},
+    os::{fd::AsFd as _, unix::ffi::OsStrExt as _},
+    path::{Path, PathBuf},
+};
 use uuid::Uuid;
 
 const MAX_MANUAL: usize = 20;
+/// The units that make the points of copies.
+const BACKUP: &str = "anima-backup*.service";
+/// Counted from the first day that saw the point.
+const DAYS_OF_A_COPY: u32 = 7;
 
 impl<V: Volumes> Folders<V> {
     pub fn add_point(&mut self, id: Uuid, kind: PointKind, now: Option<u64>) -> Result<Uuid> {
@@ -17,13 +30,16 @@ impl<V: Volumes> Folders<V> {
         self.require_files(id)?;
         let manual = |point: &&Point| point.kind == PointKind::Manual;
         if kind == PointKind::Manual && folder.points.iter().filter(manual).count() >= MAX_MANUAL {
-            return Err(Error::BadRequest(
+            return Err(Error::TooMany(
                 "The folder has 20 restore points of yours. Remove one first.",
             ));
         }
-        // With a point the folder can ask its whole limit again, whatever it holds now.
-        let more = folder.limit_bytes - folder.promised(self.used(id));
-        self.require_room(more)?;
+        // With a point of a person the folder can ask its whole limit again, whatever it holds
+        // now. A daily point goes when space is low, so it takes no room from other folders.
+        if kind == PointKind::Manual {
+            let more = folder.limit_bytes - folder.promised(self.used(id));
+            self.require_room(more)?;
+        }
         let point = Uuid::now_v7();
         self.make_point(PointOf { folder: id, point }, kind, now)?;
         Ok(point)
@@ -82,10 +98,19 @@ impl<V: Volumes> Folders<V> {
 
     /// Make a new folder from a point. No application or person may open it yet, and the present
     /// files do not change.
-    pub fn restore_point(&mut self, from: PointOf, name: String, now: Option<u64>) -> Result<Uuid> {
+    pub fn restore_point(
+        &mut self,
+        from: PointOf,
+        name: String,
+        by: impl Into<By>,
+    ) -> Result<Uuid> {
+        let by = by.into();
+        if let Some(made) = self.made_before(by) {
+            return made;
+        }
         let (id, point) = (from.folder, from.point);
         let folder = self.record.active(id)?;
-        if folder.point(point)?.kind == PointKind::Temporary {
+        if folder.point(point)?.kind == PointKind::Temporary || self.is_deleted(point) {
             return Err(Error::NotFound);
         }
         let limit = folder.limit_bytes;
@@ -96,7 +121,7 @@ impl<V: Volumes> Folders<V> {
         let wanted = Wanted {
             name,
             limit_bytes: limit,
-            created_at: now,
+            by,
         };
         let new = self.build(wanted, &Origin::Point(&path))?;
         self.change(|record| {
@@ -106,22 +131,50 @@ impl<V: Volumes> Folders<V> {
         Ok(new)
     }
 
+    /// Give a new folder the files of a point. They stay where only root can enter until the copies
+    /// that were not complete are out. After a stop before that the folder has no files, and its
+    /// erase finds the rest there.
+    pub(super) fn copy_point(&self, id: Uuid, point: &Path) -> Result<()> {
+        let apart = self.directory(id).join(NESTED);
+        nested::make_apart(&self.volumes, &apart)?;
+        let name = fresh_name()?;
+        let copy = apart.join(OsStr::from_bytes(name.as_bytes()));
+        self.volumes.snapshot(point, &copy, Snapshot::Writable)?;
+        partial::erase_copies(&self.volumes, &File::open(&copy)?.into())?;
+        let (from, to) = (File::open(&apart)?, File::open(self.directory(id))?);
+        let from = Place {
+            directory: from.as_fd(),
+            name: &name,
+        };
+        let to = Place {
+            directory: to.as_fd(),
+            name: c"data",
+        };
+        self.volumes.move_volume(from, to)
+    }
+
     /// The daily work of one folder: its point of today and the outdated ones, or a day in
     /// Removed.
     pub fn daily(&mut self, id: Uuid, now: u64) -> Result<()> {
         if self.record.folder(id)?.removed.is_some() {
             return self.count_day(id, now);
         }
-        let lost: Vec<_> = retention::lost(&self.record.folder(id)?.points, now).collect();
-        for point in lost {
+        for point in self.lost_copies(id, now)? {
             self.drop_point(id, point)?;
         }
-        if !retention::made_today(&self.record.folder(id)?.points, now) {
-            self.add_point(id, PointKind::Daily, Some(now))?;
+        self.forget_lost_points()?;
+        let folder = self.record.folder(id)?;
+        if self.is_copied(folder, now)? {
+            return Err(Error::Copying);
+        }
+        if !retention::made_today(&folder.points, now) {
+            self.add_daily_point(id, now)?;
         }
         for point in retention::outdated(&self.record.folder(id)?.points) {
             self.drop_point(id, point)?;
         }
+        self.notes.folders.entry(id).or_default().missed = None;
+        self.save_notes();
         Ok(())
     }
 
@@ -136,14 +189,30 @@ impl<V: Volumes> Folders<V> {
             .snapshot(&self.files(id), &path, Snapshot::ReadOnly)
     }
 
-    fn drop_point(&mut self, id: Uuid, point: Uuid) -> Result<()> {
+    pub(super) fn drop_point(&mut self, id: Uuid, point: Uuid) -> Result<()> {
         self.delete_if_there(&self.point_path(id, point))?;
         self.volumes.commit()?;
-        self.change(|record| {
-            let points = &mut record.folder_mut(id)?.points;
-            points.retain(|known| known.id != point);
-            Ok(())
-        })
+        self.forget_points(&[point]);
+        Ok(())
+    }
+
+    /// The points of copies that no copy uses any more. Dates do not count here: a clock that jumps
+    /// would take the point from a copy that reads it.
+    fn lost_copies(&mut self, id: Uuid, now: u64) -> Result<Vec<Uuid>> {
+        let mut copies: Vec<_> = retention::of_copies(&self.record.folder(id)?.points).collect();
+        if copies.is_empty() {
+            return Ok(copies);
+        }
+        for point in &copies {
+            let seen = self.notes.copies.entry(*point).or_default();
+            seen.count(retention::day(now));
+        }
+        self.save_notes();
+        copies.retain(|point| self.notes.copies[point].days > DAYS_OF_A_COPY);
+        if !copies.is_empty() && self.volumes.runs(BACKUP)? {
+            copies.clear();
+        }
+        Ok(copies)
     }
 
     pub(super) fn points_directory(&self, id: Uuid) -> PathBuf {

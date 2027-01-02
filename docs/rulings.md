@@ -10863,6 +10863,146 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
 
+## R-1003 — "Enroll another device" gives a command with a code that works for 10 minutes
+
+Operator, 2026-12-29, in chat, about "Enroll another device" of Devices: "enroll via the CLI, and once you activate it, it does an OTP that
+has a 10-minute TTS, so expires in 10 minutes, and they can directly paste that command over. That will also authenticate the device, so you
+don't need to go through the whole QR code process and everything, or the sign in with whatever SSO."
+
+It decides: the dialog "Enroll another device" has a choice for the command line. It makes one command that holds a one-time code. The code
+ends after 10 minutes. The person pastes the command on the new computer, and nobody signs in or approves there. This changes two points
+of the design of HM-T33 (Section 8.1 of [hosted-mode.md](proposals/hosted-mode.md)): the code is in the line, and it ends after 10 minutes,
+not 15. An invite for the application keeps 15 minutes (LNK-003).
+
+The session selected the form, and the operator can change it: the code goes to the script in the environment (`ANIMA_INSTALL_CODE`), not
+as an argument, because other users of the computer can read arguments (LNK-008); the shell can keep the pasted line in its history, and the
+code in it works once and for 10 minutes; the dialog covers the code until the person selects "Show code".
+
+It does not decide: a code that adds more than one computer, a code of an API key or of an MCP tool (R-360 stays), or a release.
+## R-994 — /persist of an Anima OS server moves to simple quotas
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home, on OD-AOS24 of
+[spare-computer-os.md](proposals/spare-computer-os.md). The question: "May Anima OS servers switch to the lighter way of counting used
+space?" The session had said: the server can no longer show how much space a folder shares with its restore points, the count of an existing
+server starts again at the change, and the change is a task of its own with a VM test on an existing installation. The operator chose:
+"Yes, switch"
+
+It decides OD-AOS24 as A: /persist changes from full Btrfs quotas to simple quotas, and the workspace limits of OS3 move with it. No server
+gets the change before a VM test on an existing installation passes.
+
+It does not decide: a change of a running server, a deployment, or a stable release.
+
+## R-992 — The change to simple quotas waits for the kernel
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. After R-994 the session had found that the
+locked kernel, 6.18, lacks two corrections of simple quotas: one fault can turn the whole drive read-only until a person repairs it, and the
+change cannot be undone in practice. The question: "May I put the counting switch on hold until the standard kernel has both fixes?" The other
+choice was to carry the two corrections ourselves. The operator chose: "Yes, wait"
+
+It decides: OS3-R40 of [spare-computer-os.md](proposals/spare-computer-os.md) starts when the kernel that NixOS gives us holds both
+corrections (`f13342e15dea` and `99aacd195141`). Until then servers keep full quotas. OS3-R39 does not wait for OS3-R40: daily points come on
+with full quotas if a VM test shows that the server stays fast enough.
+
+It does not decide: a kernel of our own, a change of a running server, a deployment, or a stable release.
+
+## R-990 — An Anima OS server makes a restore point of each folder every day
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May servers make a daily restore point of every
+folder, removing the oldest when space is low?" The session had said: 7 daily and 4 weekly points are kept, erased files use space until the
+last point that holds them is gone, and a restore point is on the same drive, so it is not a backup. The operator chose: "Yes, every day"
+
+It decides: OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work. The daily run of OS3-R33 is on by default and
+keeps 7 daily and 4 weekly points of each folder. When space is low, the server removes the oldest point first, by itself.
+
+It does not decide: OD-AOS24, restore points of applications, a deployment, or a stable release.
+
+## R-991 — An Anima OS server may share folders on the home network
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May Anima OS servers share folders on the
+home network, off until you share one?" The operator chose: "Yes, allow it"
+
+It decides: OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work. A server may share the folders of OS3-R33 with
+people on the home network. Sharing is off, with no open port, until the operator shares the first folder.
+
+It does not decide: OD-AOS24, restore points that are made each day by default, a share away from home, a guest with no password, a
+deployment, or a stable release.
+
+## R-998 — Taking access away may end the connections of everybody for a moment
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "Is it all right if everyone's connection drops
+briefly when you take away one person's access?" The session had said: a restart of the sharing service is the surest way to cut a person off,
+and a large copy of another person can stop and need a new start; adding people or folders interrupts nobody. The operator chose: "Yes,
+that's fine"
+
+It decides: when OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) takes access away, the server may restart the sharing
+service, so that no open connection stays.
+
+It does not decide: a limit on wrong passwords, the backup of people, a deployment, or a stable release.
+
+## R-997 — The backup of an Anima OS server holds the people of its shares, with their passwords
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "Should backups include people's names and
+folders, but not their passwords?" The session had recommended yes, and had said of the other choice: everyone can sign in again straight
+away, but the backup then holds keys that open the shares, protected only by the encryption of the backup. The operator chose: "Include
+passwords too"
+
+It decides: the encrypted backup of a server (R-987) also holds the people of OS3-R38 of
+[spare-computer-os.md](proposals/spare-computer-os.md), their folders and the stored keys of their passwords. After a restore onto a
+replacement server they sign in with the same passwords.
+
+It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
+choose on that server, a deployment, or a stable release.
+
+## R-1008 — The test of a start on one of two mirrored drives lands
+
+Operator, 2027-01-01, first-hand in the chat of the session of the server home. The session had asked: "Shall I start on stage 3, beginning
+with a plan and a test for two-drive protection?" The operator wrote: "yes". After the session pushed the test for testing only, the
+operator wrote: "then get it on dev"
+
+It decides: OS3-R41 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work and lands in `dev` after it passed: the VM test
+`twoDrives` and the start rule that only this test uses.
+
+It does not decide: a mirrored system drive in the product (Decision 13 stands), a start on one drive with no person there, a page that
+offers protection, a deployment, or a stable release.
+
+## R-1004 — Daily restore points of Anima OS land
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R39 on the branch
+`os/server-daily`, had said that every local check passed, that GitHub had tested the branch before it was joined with the newest `dev`, that
+the speed was measured on simulated drives only and that a restore point is not a backup, and had asked: "May I merge daily restore points
+into dev?" The operator chose: "Yes, merge it"
+
+It decides: OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md) lands in `dev`, with full quotas (R-992): the daily run, the
+space that the server makes by itself, and what the pages Folders and one folder say about both.
+
+It does not decide: simple quotas (OS3-R40), restore points of applications, a deployment, or a stable release. The tests by hand of
+HT-555 stay open.
+
+## R-996 — Sharing on the home network of Anima OS lands
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R38 on the branch
+`os/server-sharing`, had said that every test on GitHub and every local check passed, that only test computers with Linux had connected and
+that a rule against outgoing connections of the sharing program is not built, and had asked: "May I merge home network sharing into dev?"
+The operator chose: "Yes, merge it"
+
+It decides: OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work and lands in `dev`: people, sharing over SMB 3
+on the chosen home network, the page Sharing, and the people in the encrypted backup.
+
+It does not decide: that daily restore points (OS3-R39) land, sharing away from home, a deployment, or a stable release. The tests by hand
+of HT-550 stay open.
+
+## R-993 — Folders and Bring over of Anima OS land
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R36 and OS3-R37 on the branch
+`os/server-stage-2`, had said that every check passed on the test branch, and had asked: "May I merge Folders and Bring over into dev?"
+The operator wrote: "yes"
+
+It decides: OS3-R36 and OS3-R37 of [spare-computer-os.md](proposals/spare-computer-os.md) are named work and land in `dev`: the page
+Folders with the files of a folder, and Bring over from a drive or from an old server.
+
+It does not decide: that sharing on the home network (OS3-R38) or daily restore points (OS3-R39) land, a deployment, or a stable release.
+The tests by hand of HT-547 stay open.
+
 ## R-988 — The first part of the server home of Anima OS lands
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The session had built OS3-R31 to OS3-R35 on the branch
@@ -10953,3 +11093,291 @@ to start a lead, and the tools are not a wall (WKS-021).
 
 It does not decide: a change of K12, the start of a lead (WK5) and its two new causes (WKS-011), the result of the security read (THR-285), or
 a release.
+
+## R-989 — How a program ended, the pause of a bot that keeps failing, what wakes a lead, and a start on another computer are approved
+
+Operator, 2026-12-30, in chat: "yes, approve all four and start building". The question named four things and the number five for the pause.
+
+It decides, under CON-001:
+
+1. **The end of a program (THR-296).** A computer sends one fixed word with the end of a program: it ended with no error, it ended with an
+   error, something ended it, or a person asked for the end. It never sends the text of an error. A run whose program ended with an error, or
+   that something ended with no request, Failed. It was Not known before. A program that a person ends outside Anima.ing counts as Failed too.
+2. **The pause of a bot (THR-297, THR-298, THR-338, task TH235).** OD-THR163 is A: five runs in a row that Failed or were Lost, the same for
+   each bot, also for the lead of a workstream. The bot shows in "Needs you", one notification is sent, and only the person resumes it. A bot
+   pauses also when its computer was off for seven days. A planned run that the hub did not handle shows as "Missed", with at most one
+   notification for each day.
+3. **What wakes a lead (WKS-011, WKS-012, task WK5).** A piece ends, or stops with nothing to show; a pull request of a piece opens, merges,
+   closes, or its checks finish; the person answers a question, changes the brief or the pieces, or writes to the lead; and its schedule.
+   Events that come together make one run. Nothing runs when nothing changed.
+4. **A start on another computer (WKS-016, task WK5).** The lead says what a piece needs, for example macOS. The hub selects the computer, and
+   only from the computers that are already set up for the project of the piece.
+
+The operator read before the answer that each of the four adds to the contract between the hub, the computers and the application, and that WK5
+has its own security read (THR-285).
+
+It does not decide: a push of the code to GitHub or a merge into `dev`, WK9 to WK11, a change of K12, or a release.
+
+## R-999 — Stop everything in a workstream, with a stop that has no end time
+
+Operator, 2026-12-30, in chat: "yes, approve the stop rule and build Stop everything". Then, after the review of the build: "yes, change the stop rule and end the sub-agents too" (point 4).
+
+It decides, under CON-001:
+
+1. **The stop (K10 Section 6.5 C, WKS-054 to WKS-056).** The hub keeps a stop for a launch until its agent ended. The limit of 10 minutes stays
+   for each other command. A computer that is off gets the stop when it is back. A thread with such a stop gets no new prompt. An older
+   Anima.ing on a computer obeys too.
+2. **`stopWorkstream` (K1, WKS-029, WKS-057)** moves from the proposed text of R-981 to the schema. Only the person calls it, with
+   `anima code stream stop`. No agent and no API key can.
+3. **Limits that the operator read before the answer.** An agent on a computer that the hub cannot reach works until the computer is back. When
+   the person makes the workstream active again, the old agents still stop. The bot of the lead is not paused, because it can lead other
+   workstreams.
+4. **The threads below (WKS-058).** Stop everything also ends each thread that a stopped agent started itself. A computer says in its claim
+   that it can do this (`treeStops`), and the hub then sends the command `stop_tree` in place of the ordinary stop. The stop of one thread does not change. On a computer with an
+   older Anima.ing the threads below continue, and the answer names them.
+
+It does not decide: a push of the code to GitHub or a merge into `dev`, WK10, WK11 or a release. WK9 has its own security read (THR-285).
+
+## R-995 — The application shows the payment card and leads to the page that changes it
+
+Operator, 2026-12-30, in chat: "build it if it isn't already in the app to add in a credit card". The words were relayed to the session that
+built it, not first-hand.
+
+It decides: task HM-T71 of [hosted-mode.md](proposals/hosted-mode.md) can be built (PLN-007). Plan and billing shows the card on file and a
+link to the page of the account where a card is added or changed. The card number is typed only on the page of the payment processor: the
+application, `anima billing` and the MCP tool never take card data.
+
+It does not decide: a different layout of the account panel, the history of charges, or a release.
+
+## R-1006 — Anima connects Cloudflare with one token that can read and change DNS
+
+Operator, 2026-12-31, in chat, to the question "May Anima connect Cloudflare with a read-only token, without independent proof of its limits?":
+"Read and Write please as much perms as possible".
+
+It decides OD-HOST-147, wider than its option A, and under CON-001 the text of K1, K2 and K3 that the connection needs:
+
+1. **One token that can read and change, for all domains.** A person connects a Cloudflare account one time. The link of
+   Anima fills in the permissions to change for each area of a domain that Cloudflare lets a link name. It replaces, for
+   this connection, the words "Scope access to the selected zone" of point 3 of R-815 and the gate of the H115 contract.
+2. **No independent verifier.** The connection does not wait for OD-HOST-117 to OD-HOST-119. Anima says that it cannot
+   see which permissions the token has.
+3. **DNS changes are authorized (point 3 of R-815).** This is the separate authorization for changes to live DNS, for
+   this connection only. OD-HOST-89 does not stop it, because no hostname hold is used.
+
+What the answer did not change, so it stays: a person approves each exact change before Anima writes it (point 3 of
+R-815); the consent at the machine for a public application (R-390, point 2 of R-815); a token is typed only by a
+person and is never in a tool, a log or an answer (MCP-004, LOG-007); and Anima changes only the records that it made.
+
+Three limits that the session set, and that the operator can change: the link does not ask for rights over the
+Cloudflare account itself (billing, members, API tokens), because a stolen token could then make more tokens; Anima
+uses only the DNS permission today; and an approval in the desktop application or the command needs a new code of the second
+factor each time (a browser needs none), because an agent on the same computer can use the sign-in of the command. A person who can open the sealed data of the hub can use the token at Cloudflare for all that it allows, until
+the person revokes it there.
+
+It does not decide: a merge into `dev`, a release, the layout of the Routes page (H353), or a different provider (H356).
+## R-1007 — Several accounts for each agent program on the hub, with API keys and a state
+
+Operator, 2026-12-31, in chat: "Approve option A", relayed to the session that builds it. The operator then answered "i approve" first-hand in
+that session, after its question "Do you approve the contract for several accounts per agent, API keys included?". The question that the first
+answer was for: "Do you approve option A, so the agents session can build several accounts per agent, API keys and account status on the hub?"
+
+It decides OD-THR168 (option A) and, under CON-001, the contract text in
+[agent-accounts-k1.graphql](../contracts/proposed/agent-accounts-k1.graphql) and
+[agent-accounts.md](../contracts/proposed/agent-accounts.md) as they were in commit b21d770f20:
+
+1. **Accounts (THR-341 to THR-350).** The hub can hold several accounts for each agent program: a sign-in of its own, a copy from a computer or
+   an API key. Each has a label, a state that comes from real results, and a test that a person or a write token starts. The tasks TH255 to TH259
+   can be built.
+2. **The rules on logins.** BOT-020 and BOT-079 permit the logins that the person adds, each for the work that the person gives it. BOT-021 and
+   BOT-033 permit an API key that the person gives to the hub. The hub still never moves work from one account to a different one.
+3. **Costs that the operator heard before the answer.** The hub holds more secrets. They are encrypted and not in a backup, so a restore needs new
+   sign-ins. An agent can read the key of its own run, and the form advises a key with a spending limit. After a return to an older hub version these
+   bots stop until a new sign-in.
+
+The operator also said on 2026-12-31, in chat (relayed): "Big thing throughout this entire thing is minimsing friction". So a person with one
+account for a program sees no choice of account.
+
+It does not decide: a merge into `dev`, a release, the use of a real account, or a change of the meaning of the contract text. The separate
+security review (TH259) stays necessary.
+## R-1002 — The devices of a person are in their SSH programs by default
+
+Operator, 2026-12-31, first-hand in the session that records it. They asked if Anima.ing can give its machines to Claude Code
+and other multiplexers, "so we provide value as a machine connection hub even if people don't want" to use the application.
+The session proposed entries in the SSH configuration of the person. The operator: "Going beyond claude code or anything else
+this should be on by default" (spelling corrected). The session gave the limits below and asked if it should write this into the
+plan with that ruling. The answer: "Sure how can we ensure this is as smooth as possible".
+
+It decides the direction of Section 19 of [cli-mcp-plan.md](plans/cli-mcp-plan.md):
+
+1. A sign-in to Anima.ing writes an entry for each device that can open SSH, with no question first. It tells the person one
+   time, and one command turns it off. For these entries this replaces the yes-first rule of REP-025.
+2. The entries are for each program that uses SSH, not for one vendor.
+3. The default does not turn on SSH on a device, and an API key still opens no session (INT-003).
+
+It does not decide: how a program signs in to a device (OD-CMD12), what keeps the list current (OD-CMD13), a requirement of
+Section 19 or a change of a contract (PLN-007, CON-001).
+
+## R-1000 — A new device is ready in four steps, and the join vouches for its host key
+
+Operator, 2026-12-31, first-hand in the session that records it. After they read the first version of Section 19 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md): "that still sounds like a lot of friction". The session drew the steps: 12 today, 8 with
+that version and 4 with a join that does the setup. It named the risk of the host key: if someone changed the device or the
+command before it ran, Anima.ing would trust that device with no question. It asked if it should make the 4-step version the
+plan, "including letting the join command vouch for the device's host key". The answer: "yes make the 4-step version the plan".
+
+It decides the direction:
+
+1. The four steps of the person are: paste one command, approve one time, sign in to the coding tool, select the device. The
+   join does the other work: SSH, the sign-in of the hub, the host key and the coding tools.
+2. The join vouches for the host key of the device that runs it. This is an exception to the rule that a person accepts each
+   host key. A later change of the key still stops the connection and needs a person (SEC-007).
+3. Anima.ing does not copy the sign-in of a coding tool between computers.
+
+It does not decide: how the command gets its one-time code (OD-CMD14; the session found the rule of LNK-008 after the answer),
+OD-CMD12, OD-CMD13, the text of a requirement, a change of a contract (CON-001) or the start of a build (PLN-007).
+
+## R-1001 — The requirements of the SSH bridge are approved, and the work on its speed starts
+
+Operator, 2026-12-31, first-hand in the session that records it. The graphical program of Codex had completed a task on the PC
+through the prototype. The session named the design (connections go through Anima.ing with the sign-in that the person has, and
+not with a separate SSH certificate) and its weakness (the hub can read the session, as it can for `anima ssh`). It asked: "Do
+you approve the Section 19.2 requirements and the through-Anima design, so I can start on the speed work?" The answer:
+"Approve, start speed work".
+
+It decides:
+
+1. CMD-046 to CMD-054, CMD-065 and MCP-062 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 19.2 are approved.
+2. OD-CMD12 is (A): the bridge of Section 19.1.
+3. Task SC1 can start (PLN-007), with the change of K4 and of `startSession` that it needs (CON-001).
+
+It does not decide: Section 19.2.1 with CMD-055 to CMD-064 (the reference of MCP-062 to CMD-062 waits for that), OD-CMD13 to
+OD-CMD15, the security review that must come before SC2 merges (Section 19.4), or a release.
+## R-1005 — A server whose sockets did not read once goes on, and the talk key asks for a stopped model
+
+Operator, 2026-12-31, first-hand in the session that records it. The speech model of a Mac stopped with the cause `listener`, probably
+because one read of the process or socket list did not end in 5 seconds, and the next try waited for hours. The session proposed to
+check again before the daemon ends the server, to try again when the person presses the talk key, and to log the exact reason. The
+operator answered: "Make the fix".
+
+It decides, under CON-001:
+
+1. **K11 Section 9.** A socket table that does not read takes the address of the server back at once, and ends the server only when no
+   read worked for 30 seconds. A listener that is off loopback ends the server at once, as before. The cost: while the table does not
+   read, a listener that is off loopback can live for approximately 30 seconds longer than before.
+2. **Section 3 of [voice-models.md](../contracts/compute/voice-models.md).** The talk key asks the daemon to try a model that stopped
+   with `load_failed` or `memory_busy`. It does not start a model that waits for the person or that the hub stopped.
+
+It does not decide a release.
+
+## R-1009 — Agent programs come from a checked copy of the ACP registry, GitHub Copilot first
+
+Operator, 2027-01-01, in chat, first-hand: "A". The question was: "do you approve the rules for new agent programs, and which program comes
+first?", with the options "A. Copilot first, then OpenCode (my recommendation)" and "B. OpenCode first".
+
+It decides OD-THR169 (option A) of [agent-threads.md](proposals/agent-threads.md):
+
+1. **The rules (THR-351 to THR-356).** The build holds a checked copy of the public ACP registry, and nothing runs straight from the network. A program
+   can be installed only with a driver entry, a dated terms row, a passed security review of its own and a pin.
+2. **The order.** GitHub Copilot is first and OpenCode is second. This changes the start of the order of BOT-043.
+3. **The tasks TH260 to TH262** can be built.
+
+It does not decide: a download of either program (the operator is asked for each one, with its name, source and size), a sign-in with a real account, a
+merge into `dev` or a release.
+
+## R-1012 — GitHub Copilot has no Ask in a repository with hook files
+
+Operator, 2027-01-01, in chat, first-hand: "refuse Ask in repositories with hook files". The question was: "What should Ask mode do for Copilot
+in a repository that has hook files?", with the options A (refuse Ask there, say why and offer Full access; recommended), B (ask one time
+for trust in the hook files) and C (Full access only, in each repository).
+
+It decides OD-THR170 (option A) of [agent-threads.md](proposals/agent-threads.md) and approves THR-357. The reason: Copilot runs the hook files
+of a repository with the first prompt, and a hook can allow a command with no question ([record](research/agent-threads/th261-github-copilot.md)).
+
+It does not decide: a sign-in with a real account, a merge into `dev` or a release.
+
+## R-1013 — Ask of GitHub Copilot starts in a repository that names MCP servers
+
+Operator, 2027-01-01, in chat, first-hand: "A". The session that plans the integrations asked the question and wrote the answer to the session
+that builds the agents. The question was: "Should Copilot's Ask mode work in repositories that list their own tool servers (A), or be refused
+there (B)?", with the strengths and the weaknesses of both.
+
+It decides OD-THR171 (option A) of [agent-threads.md](proposals/agent-threads.md): a file of a repository that names MCP servers does not stop a
+start of GitHub Copilot in Ask. Copilot starts such a server only in a folder that the person trusted in Copilot, and each command and change
+still asks ([record](research/agent-threads/th261-github-copilot.md), Section 4).
+
+The operator knew the weakness: after the trust, a later version of the file can start a different program with no new question.
+
+It does not change THR-357: hook files still refuse Ask. It does not decide a sign-in with a real account, a merge into `dev` or a release.
+## R-1010 — The API text for several cloud servers in one order and for one paste
+
+Operator, 2027-01-01, in chat. The session asked OD-CVM4 of [cloud-machines.md](proposals/cloud-machines.md): "Do you accept the new API
+text, so that this branch can go to dev?" The answer: "yes".
+
+- It accepts the K1 text of CVM-034 and CVM-036 (CON-001): the plan, the order and "Try again" of several servers, and the page, the
+  rights, the command and the one paste that connect an account. The text only adds. `contracts/schema.graphql` holds it, so the two
+  proposed files are deleted.
+- It permits the merge of the tasks CVM-T6 to CVM-T8 into `dev`.
+- It does not decide OD-CVM5 (an approval page of a provider) or OD-CVM6 (the place of "New server"), and it does not decide a release.
+## R-1011 — Homebrew and crates.io each get a switch of their own, apart from the files of the command line
+
+Operator, 2027-01-01, first-hand in the session that records it. The session had checked the release and found that the variable
+`ANIMA_PUBLIC_CLI` starts three jobs together: the files of `anima` alone, which the one-line install of HM-T70 needs, the Homebrew formula,
+whose environment does not exist, and the crate, which cannot be packaged and waits by R-436. The question: "Want me to make the fix in
+step 1 and push it on its own branch for the train to merge into `dev`, leaving `ANIMA_PUBLIC_CLI` off?" Step 1 was: "give Homebrew and
+crates.io their own switches, both off". The operator answered: "Make the fix".
+
+It decides: `ANIMA_PUBLIC_CLI` lets a release publish only the files. The formula also needs `ANIMA_PUBLIC_HOMEBREW`, and the crate also
+needs `ANIMA_PUBLIC_CRATE`. Both new variables stay unset. This amends R-436 in one point: what keeps the crate off is now
+`ANIMA_PUBLIC_CRATE`. The rest of R-436 stays: nothing is published to crates.io now.
+
+It does not decide: to set `ANIMA_PUBLIC_CLI`, a release, the key of the tap, or a date for Homebrew or the crate.
+
+## R-1014 — Code is an extension with a switch
+
+Operator, 2027-01-01, first-hand in the session that built it. The first request was for the website: "I want to remove the
+multiplexer from the main offerings and put it into extensions". The session then asked if Code becomes an extension in the
+application too, on by default for existing users. Before the question it said that a yes is also the new ruling in place of
+the one that gives Code its own navigation item. The answer: "yes, make Code an extension in the app too".
+
+1. Code is an extension (EXT-021 to EXT-023 of [extensions-plan.md](plans/extensions-plan.md), Section 4.22).
+2. This replaces R-287 in one point: the item of the navigation bar shows only while Code is on. Its place and its name stay
+   (R-287, R-350, MOB-010, NAV-001).
+3. A hub that had an operator account before this change keeps Code on. A new hub has it off, as each extension (EXT-001).
+4. K-E7 (`contracts/extensions/registry.md`) gets the entry `code`, and one seeded row in migration 2021 (CON-001).
+
+It does not decide: that a session that runs stops when Code is set off. The session that built it chose that it continues
+(EXT-022). The entry "AI coding sessions" (XP-11, retired) stays in the list.
+## R-1015 — Build the model gateway, with the models of the person, of Anima.ing and of their own clouds
+
+Operator, 2026-12-31, first-hand in a coding session (XP-15 and Section 4.15 of
+[extensions-plan.md](plans/extensions-plan.md); R-705; R-910; OD-OFR4). The operator named the suppliers to ask and wrote:
+"then would like anima inference to be built out such that it can be inference provider for t3 code etc mixing the users
+self hosted or our models or their foundry/bedrock models".
+
+It decides: (a) The model gateway is to be built. One address gives a program the models that the person hosts, the models of
+Anima.ing and the models of the person's own accounts. (b) The hub offers Amazon Bedrock and Microsoft Foundry as an
+upstream for an account and a key that a person brings. This answers the second open point of R-910. The rule of R-910 stays:
+Anima.ing uses neither as a supplier. (c) DeepInfra is a candidate for the models of Anima.ing.
+
+The session chose these, and the operator can change them: the key of an upstream is sealed by the hub without the Secrets
+extension (MGW-018), a program reaches a cloud model through the model address of its computer (MGW-001, MGW-002), and the
+first version does not change one form of API to a different one (MGW-021).
+
+Not decided here: OD-OFR4, the agreements with the suppliers, and what Anima.ing lists in the registry of the Agent Client
+Protocol. The operator wrote in the same session: "I want to get on ACP too of the centralised agent protocol thjng".
+
+## R-NEW-hostedsession — The end of a browser session of a hosted hub: what keeps it open, and the contract that ends it
+
+Operator, 2027-01-01, in the session "Run hubs on two servers: Hetzner and Vultr", which relayed both answers to the session that
+built the fixes of SF-236 and SF-239 ([security-findings.md](security-findings.md)). The session that records it did not hear them first-hand.
+
+1. The rule of use (SF-239, HMD-062). The question: "should only touching the page keep someone signed in? I recommend yes". The
+   answer was "1", the number of this question in a list of two; the asking session read it as yes and said so to the operator. Thus
+   only an act of a person keeps the session open. An open page, or a terminal that a person only looks at, does not.
+2. The contract (SF-236, CON-001). The question: "Approve the change to how a hub and its entrance talk to each other (sign-in
+   session). I recommend yes. It approves the design only, not a release." The answer: "yes to both". The change only adds: the
+   mutation `endHostedBrowserSession` (K1), the column `access.api_tokens.browser_ticket_hash` (K2, migration 0048) and the
+   header `Anima-Attended` (K7). The question did not name the three parts; the session that built them named them to the
+   operator afterwards, with the words to say so if one of them was not meant.
+
+It does not decide: the words of the sign-out page, a push, a merge into `dev`, a release or a change of a server.

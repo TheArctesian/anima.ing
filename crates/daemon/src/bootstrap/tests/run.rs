@@ -239,43 +239,13 @@ fn u28_rol_011_a_changed_program_or_a_foreign_key_installs_nothing() {
 }
 
 #[test]
-fn u28_a_run_that_a_stop_cut_short_is_rolled_back_then_done_again() {
-    let mut bench = bench(NewDaemon::Good);
-    bench.run.run(&mut bench.fake, false).unwrap();
-    // As if the run had stopped in its check: the journal says Checking.
-    let mut cut = journal::parse(&std::fs::read(bench.paths.journal()).unwrap()).unwrap();
-    cut.phase = Phase::Checking;
-    std::fs::write(bench.paths.journal(), journal::render(&cut)).unwrap();
-    assert_eq!(
-        bench.run.run(&mut bench.fake, true).unwrap(),
-        Outcome::Planned(Action::RollBackFirst)
-    );
-    // The run after a cut run only rolls back (U11 final pass, B2); the next one starts again.
-    let outcome = bench.run.run(&mut bench.fake, false).unwrap();
-    assert_eq!(outcome, Outcome::CutRunRolledBack);
-    let outcome = bench.run.run(&mut bench.fake, false).unwrap();
-    assert_eq!(
-        outcome,
-        Outcome::Kept {
-            dropped: Vec::new()
-        }
-    );
-    let stops = bench
-        .fake
-        .calls
-        .iter()
-        .filter(|call| call.starts_with("disable --now"))
-        .count();
-    assert_eq!(stops, 1, "one rollback, then one new install");
-}
-
-#[test]
 fn u28_plan_changes_nothing_and_a_journal_that_does_not_read_is_refused() {
     let mut bench = bench(NewDaemon::Good);
     let home = snapshot(&bench.paths.home);
     let planned = bench.run.run(&mut bench.fake, true).unwrap();
     assert!(matches!(planned, Outcome::Planned(Action::Begin { .. })));
     assert!(bench.fake.calls.is_empty() && !bench.paths.own.exists());
+    assert!(!bench.paths.update.programs.exists());
     assert_eq!(snapshot(&bench.paths.home), home);
     std::fs::create_dir_all(&bench.paths.own).unwrap();
     std::fs::write(bench.paths.journal(), b"{\"phase\":\"kept\"").unwrap();

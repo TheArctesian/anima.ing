@@ -10,7 +10,11 @@ in (import ./tests/nixos/control-build.nix) // {
   storage = import ./packages/storage-package.nix { inherit pkgs workspaceRoot; };
   drives = import ./tests/nixos/drives-vm.nix { inherit pkgs workspaceRoot; };
   folders = import ./tests/nixos/folders-vm.nix { inherit pkgs workspaceRoot; };
+  dailyPoints = import ./tests/nixos/daily-points-vm.nix { inherit pkgs workspaceRoot; };
   backup = import ./tests/nixos/backup-vm.nix { inherit pkgs workspaceRoot; };
+  bringOver = import ./tests/nixos/bring-over-vm.nix { inherit pkgs workspaceRoot; };
+  sharing = import ./tests/nixos/sharing-vm.nix { inherit pkgs workspaceRoot; };
+  twoDrives = import ./tests/nixos/two-drives-vm.nix { inherit pkgs; };
   install = import ./tests/nixos/installer-vm.nix { inherit pkgs workspaceRoot; };
   update = import ./tests/nixos/update-rust-vm.nix { inherit pkgs workspaceRoot; };
   boot = import ./tests/nixos/update-boot-vm.nix { inherit pkgs workspaceRoot; };

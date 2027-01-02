@@ -162,6 +162,14 @@ impl Yard {
             .await
     }
 
+    /// Connects with the text that the provider showed.
+    pub async fn paste(&self, text: &str) -> Value {
+        let input = json!({ "provider": "hetzner", "credentials": [], "pasted": text });
+        self.hub
+            .post(Some(&self.token), CONNECT, json!({ "i": input }))
+            .await
+    }
+
     /// The ID of a connected account.
     pub async fn account(&self) -> String {
         let made = self.connect(&self.token, TOKEN).await;

@@ -122,7 +122,7 @@ async fn h65_cli_and_mcp_follow_the_same_scoped_review_and_job_receipt() {
     assert!(
         hub.seen()
             .iter()
-            .all(|call| call.operation != "ApproveHostingReview")
+            .all(|call| !call.query.contains("approveHostingRequest"))
     );
     assert_install_reads_are_scoped(&hub, 2);
 }

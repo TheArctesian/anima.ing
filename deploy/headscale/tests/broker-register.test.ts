@@ -73,12 +73,14 @@ describe('register: a step cut off after Headscale registered the node (H1)', ()
   it('H1: a node that joined with a pre-auth key meanwhile is not taken for the registered one', async () => {
     const { fake, files } = world();
     expect((await ask(fake, files, { verb: 'router-key', site: 'home' })).reply.ok).toBe(true);
+    fake.waiting.set(AUTH_ID, { name: 'laptop', tags: [] });
     fake.afterStep = (step) => {
       if (step[0] !== 'auth') return;
       fake.join(1, 'router-home');
       throw new Error('killed');
     };
     await ask(fake, files, { verb: 'register', authId: AUTH_ID });
+    expect(fake.nodes.map((node) => node.name)).toContain('router-home');
     expect(fake.ran('nodes', 'delete')).toEqual([]);
   });
 });

@@ -41,9 +41,20 @@ fn schedule(schedule: &Value) -> String {
 }
 
 fn state(bot: &Value) -> String {
-    match &bot["reason"] {
-        Value::String(reason) => format!("{} ({reason})", text(&bot["state"])),
-        _ => text(&bot["state"]),
+    let state = text(&bot["state"]);
+    match (&bot["pauseCause"], &bot["reason"]) {
+        (Value::String(cause), _) => format!("{state} ({})", paused_by_hub(cause)),
+        (_, Value::String(reason)) => format!("{state} ({reason})"),
+        _ => state,
+    }
+}
+
+/// Why the hub paused the bot (THR-297, THR-338). A newer hub can send a new word.
+fn paused_by_hub(cause: &str) -> &str {
+    match cause {
+        "FAILURES" => "by the hub after 5 failures",
+        "COMPUTER_OFF" => "by the hub, the computer was off for 7 days",
+        other => other,
     }
 }
 
@@ -74,6 +85,11 @@ fn askers(askers: &Value) -> String {
     shown.join(", ")
 }
 
+/// The last failure is shown only for a bot that the hub paused after failures.
+fn shown(bot: &Value, key: &str) -> bool {
+    key != "pauseReason" || !bot[key].is_null()
+}
+
 /// The record of one bot. The instructions are shown only by `get`, which selects them.
 pub fn bot<T: Serialize>(bot: &T) -> Table {
     let bot = serde_json::to_value(bot).unwrap_or_default();
@@ -90,13 +106,15 @@ pub fn bot<T: Serialize>(bot: &T) -> Table {
         ("Local model", "localModel"),
         ("Project", "projectId"),
         ("Repository", "repositoryId"),
+        ("Account", "account"),
         ("Events", "events"),
         ("Workers", "workers"),
         ("Active run", "activeRun"),
         ("Skipped while paused", "skippedWhilePaused"),
+        ("Last failure", "pauseReason"),
     ];
     for (label, key) in optional {
-        if let Some(value) = bot.get(key) {
+        if let Some(value) = bot.get(key).filter(|_| shown(&bot, key)) {
             table.pair(label, text(value));
         }
     }

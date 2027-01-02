@@ -47,6 +47,15 @@ fn mutations(id: &Value, piece: &Value, question: Uuid) -> Vec<(&'static str, Va
             json!({ "id": question }),
         ),
         (
+            "mutation($id: ID!, $request: ID!) { \
+             tellWorkstreamLead(workstream: $id, request: $request, text: \"Do it\") { id } }",
+            json!({ "id": id, "request": Uuid::now_v7() }),
+        ),
+        (
+            "mutation($id: ID!) { stopWorkstream(id: $id) { workstream { id } } }",
+            json!({ "id": id }),
+        ),
+        (
             "mutation($id: ID!) { deleteWorkstream(id: $id, confirm: \"First\") }",
             json!({ "id": id }),
         ),

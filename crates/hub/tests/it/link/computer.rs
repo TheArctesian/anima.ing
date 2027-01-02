@@ -7,11 +7,18 @@ use std::sync::{
 };
 
 use anima_hub::fleet::events::process_log;
+use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use super::control::{FakeLink, INVITE, KEY, code, hub_over, ok, written};
-use crate::{hub::Hub, logs::Capture};
+use super::{
+    control::{FakeLink, INVITE, KEY, code, hub_over, ok, refusal, written},
+    hosted::{CLOUD_KEY, hosted_parts},
+};
+use crate::{
+    hub::{Hub, start},
+    logs::Capture,
+};
 
 const COMPUTER: &str = "[fd41:4e49:4d41::7]";
 const CREATE: &str = "mutation($n: String!) { \
@@ -204,19 +211,88 @@ async fn hm_t33_a_second_install_of_a_computer_on_the_link_gets_a_claim_and_keep
     let enrolled = claim(&computer, &second["claim"]).await;
     assert!(enrolled["errors"].is_null(), "{enrolled}");
     assert_eq!(devices(&hub, &token).await.len(), 1);
-    let invites = link
-        .changes()
-        .into_iter()
+    let invites: Vec<Value> = (link.changes().into_iter())
         .filter(|change| change["verb"] == "invites.make")
-        .count();
-    assert_eq!(invites, 1, "one invite only");
+        .collect();
+    let args = json!({ "name": "build-1", "minutes": 10 });
+    assert_eq!(invites, [json!({ "verb": "invites.make", "args": args })]);
+    // A claim with no invite lives as long.
+    let ends = second["expiresAt"]
+        .as_str()
+        .unwrap()
+        .parse::<DateTime<Utc>>();
+    assert_eq!(ends.unwrap(), start() + TimeDelta::minutes(10));
+}
+
+/// The hub can be newer than the link that a person starts beside it.
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn hm_t70_a_link_that_knows_no_shorter_life_still_gives_an_invite_for_the_install(
+    pool: PgPool,
+) {
+    let link = FakeLink::start(|request| match request["verb"].as_str() {
+        Some("invites.make") if request["args"].get("minutes").is_some() => refusal("bad_request"),
+        Some("invites.make") => {
+            ok(&json!({ "invite": INVITE, "expires": start() + TimeDelta::minutes(15) }))
+        }
+        _ => ok(&json!([])),
+    });
+    let (hub, token) = hub_over(&pool, &link).await;
+    let made = install(&hub, &token).await;
+    assert_eq!(made["invite"], INVITE);
+    let ends = made["expiresAt"].as_str().unwrap();
+    assert_eq!(
+        ends.parse::<DateTime<Utc>>().unwrap(),
+        start() + TimeDelta::minutes(10)
+    );
+}
+
+const HOSTED: &str = "mutation($k: String!, $n: String!) { \
+    hostedComputerInstall(cloudKey: $k, name: $n) { invite claim expiresAt } }";
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn hm_t70_a_computer_approved_at_the_cloud_becomes_a_device_and_gets_no_token(pool: PgPool) {
+    let (link, folder) = (computer_link(&[]), tempfile::tempdir().unwrap());
+    let cloud = Hub::serving(&pool, hosted_parts(&pool, &link, &folder));
+    let computer = cloud.from(COMPUTER);
+    let made = cloud
+        .post(None, HOSTED, json!({ "k": CLOUD_KEY, "n": "build-1" }))
+        .await;
+    assert!(made["errors"].is_null(), "{made}");
+    let made = &made["data"]["hostedComputerInstall"];
+    assert_eq!(made["invite"], INVITE);
+    let secret = made["claim"].as_str().unwrap();
+
+    // The claim is of the computer book: neither call that gives a token of the operator takes it.
+    for call in ["claimDeviceToken", "claimCommandLineToken"] {
+        let query = format!("mutation($c: String!) {{ {call}(claim: $c) {{ token }} }}");
+        let refused = computer.post(None, &query, json!({ "c": secret })).await;
+        assert_eq!(code(&refused), "UNAUTHENTICATED", "{call}: {refused}");
+    }
+    let enrolled = claim(&computer, &made["claim"]).await;
+    let enrolment = enrolled["data"]["claimComputerEnrolment"]["code"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{enrolled}"));
+    assert!(enrolment.starts_with("anima_enrol_"), "{enrolment}");
+    let stored = written(&pool).await;
+    for hidden in [INVITE, secret, enrolment, CLOUD_KEY] {
+        assert!(!stored.contains(hidden), "{stored}");
+    }
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn hm_t33_the_install_needs_a_signed_in_operator(pool: PgPool) {
-    let link = computer_link(&[]);
-    let (hub, _) = hub_over(&pool, &link).await;
-    let response = hub.post(None, CREATE, json!({ "n": "build-1" })).await;
-    assert_eq!(code(&response), "UNAUTHENTICATED", "{response}");
+async fn hm_t70_only_the_cloud_key_of_a_hosted_hub_admits_a_computer(pool: PgPool) {
+    let (link, folder) = (computer_link(&[]), tempfile::tempdir().unwrap());
+    let cloud = Hub::serving(&pool, hosted_parts(&pool, &link, &folder));
+    for key in ["", "wrong"] {
+        let refused = cloud
+            .post(None, HOSTED, json!({ "k": key, "n": "build-1" }))
+            .await;
+        assert_eq!(code(&refused), "UNAUTHENTICATED", "{refused}");
+    }
+    let (own, _) = hub_over(&pool, &link).await;
+    let refused = own
+        .post(None, HOSTED, json!({ "k": CLOUD_KEY, "n": "build-1" }))
+        .await;
+    assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
     assert_eq!(link.changes(), Vec::<Value>::new());
 }

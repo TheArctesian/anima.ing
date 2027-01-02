@@ -246,7 +246,10 @@ impl Mutation {
             ctx,
             Change {
                 call: async move {
-                    let request = Request::InvitesMake { name: &name };
+                    let request = Request::InvitesMake {
+                        name: &name,
+                        minutes: None,
+                    };
                     asked.call::<MadeInvite>(request).await
                 },
                 field: Some("name"),

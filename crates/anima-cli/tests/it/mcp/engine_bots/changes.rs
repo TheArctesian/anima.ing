@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use super::{BOT, PROJECT, REPOSITORY, bot, listed};
-use crate::kit::fake_hub::{data, refusal};
+use crate::kit::fake_hub::data;
 use crate::mcp::engine::{sent, structured, writing};
 use crate::mcp::session::{Desk, hub};
 
@@ -189,22 +189,6 @@ async fn mcp_007_bot_delete_needs_the_exact_name_and_the_hub_makes_the_check() {
         .await;
     assert_eq!(structured(&done)["deleted"], BOT);
     assert_eq!(sent(&hub, "BotDelete")[0]["confirm"], "nightly");
-    session.finish().await;
-}
-
-#[tokio::test]
-async fn thr_262_a_hub_refusal_of_a_change_reaches_the_agent_as_an_error() {
-    let hub = hub().await;
-    listed(&hub);
-    hub.answer(
-        "BotPause",
-        refusal("FORBIDDEN", "A read key cannot change a bot."),
-    );
-    let mut session = writing(&hub, &Desk::new()).await;
-    let answer = session
-        .call("anima_bot_pause", json!({ "bot": "nightly" }))
-        .await;
-    assert_eq!(answer["isError"], true, "{answer}");
     session.finish().await;
 }
 

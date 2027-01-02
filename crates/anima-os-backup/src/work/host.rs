@@ -1,6 +1,7 @@
 //! What the copies need from the operating system: drives, mounts, free space and shared folders.
 mod drives;
 mod linux;
+mod people;
 mod shared;
 
 use std::path::Path;
@@ -8,6 +9,7 @@ use std::path::Path;
 use crate::{answer::Access, failure::Failure};
 pub use drives::FoundDrive;
 pub use linux::Linux;
+pub use people::{People, SharingProgram};
 pub(super) use shared::move_contents;
 pub use shared::{FoldersProgram, Point, Shared, SharedFolder};
 

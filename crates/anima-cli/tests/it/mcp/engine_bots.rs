@@ -29,7 +29,7 @@ pub const TOOLS: [&str; 13] = [
 fn bot(state: &str, revision: i64) -> Value {
     json!({
         "id": BOT, "name": "nightly", "handle": "@anima-nightly", "program": "claude_code",
-        "projectId": PROJECT, "repositoryId": REPOSITORY,
+        "projectId": PROJECT, "repositoryId": REPOSITORY, "account": null,
         "place": { "anyDevice": false, "deviceId": null, "folder": null },
         "instructions": "Fix the failing tests.\nOpen a pull request.",
         "schedule": { "time": "03:00", "days": ["MONDAY"], "everyHours": null,
@@ -37,7 +37,7 @@ fn bot(state: &str, revision: i64) -> Value {
         "events": ["MENTION"], "askers": [{ "account": "42", "login": "octocat" }],
         "workers": 2, "workerCaution": 16, "state": state, "reason": null,
         "reasonUntil": null, "nextAt": null, "activeRun": null, "activeWorkers": 0,
-        "skippedWhilePaused": 0, "terms": null, "hubLoadWarning": false,
+        "skippedWhilePaused": 0, "pauseCause": null, "pauseReason": null, "terms": null, "hubLoadWarning": false,
         "revision": revision, "createdAt": "2026-12-08T10:00:00Z",
         "changedAt": "2026-12-08T10:00:00Z",
     })
@@ -47,6 +47,7 @@ fn listed(hub: &FakeHub) {
     hub.answer("BotList", data(json!({ "bots": [bot("WAITING", 3)] })));
 }
 
+mod accounts;
 mod changes;
 mod draft;
 mod import;
@@ -104,6 +105,12 @@ async fn thr_281_no_tool_answers_a_run_changes_who_may_ask_or_touches_a_sign_in(
             "{name} is on the list of exclusions of THR-281"
         );
     }
+    for name in &names {
+        assert!(
+            !name.contains("sign_in") && !name.contains("signin"),
+            "{name} touches a sign-in"
+        );
+    }
     let hub_roots = [
         "setBotAskers",
         "copyAgentSignInToHub",
@@ -111,6 +118,7 @@ async fn thr_281_no_tool_answers_a_run_changes_who_may_ask_or_touches_a_sign_in(
         "removeHubAgentSignIn",
         "hubAgentSignIn",
         "replyHubAgentSignIn",
+        "addHubAgentAccountKey",
     ];
     session.call("anima_bot_list", json!({})).await;
     for seen in hub.seen() {

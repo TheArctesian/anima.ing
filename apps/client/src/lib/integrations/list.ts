@@ -10,6 +10,8 @@ import type { Account, Provider, Server } from '$lib/devices/own-cloud/api';
 import { meaningOf, type ReadingAccount, servicesOf } from '$lib/library/accounts/providers';
 import type { Source } from '$lib/sources/api';
 import { healthWords } from '$lib/sources/health';
+import { type AgentAccount, summary } from './agents/account';
+import type { IconName } from '$lib/icons/icons';
 
 /** `unknown`: the hub did not say it yet, or the read failed. */
 export type Standing = 'connected' | 'attention' | 'off' | 'unknown';
@@ -22,24 +24,41 @@ export interface Integration {
   readonly kind: Kind;
   /** The key that the hub knows it by: a program, a source, a provider or a reading service. */
   readonly key: string;
-  readonly group: string;
+  readonly group: Group;
   readonly name: string;
   readonly mark: BrandMark;
   readonly standing: Standing;
   /** One line of facts. */
   readonly line: string;
+  /** The hub has an account of it, also when that account needs attention. */
+  readonly held?: boolean;
 }
 
 export const PROGRAMS: readonly AgentThreadLaunchProgram[] = ['claude_code', 'codex'];
 export const GROUPS = ['Coding agents', 'Code', 'Clouds', 'Books and films', 'Location', 'Other'] as const;
-type Group = (typeof GROUPS)[number];
+export type Group = (typeof GROUPS)[number];
+export const GROUP_ICONS: Readonly<Record<Group, IconName>> = {
+  'Coding agents': 'carbon:code', Code: 'carbon:branch', Clouds: 'carbon:cloud-upload', 'Books and films': 'carbon:book', Location: 'carbon:location', Other: 'carbon:link',
+};
 
 const SOURCE_GROUPS: Readonly<Record<string, Group>> = { github: 'Code', dawarich: 'Location' };
+/** By the key of the hub. Dawarich keeps its letter: no package has its mark, and its own is under the AGPL (UI-014). */
 const MARKS: Readonly<Record<string, BrandMark>> = {
   claude_code: { icon: 'simple-icons:claude' },
   codex: { icon: 'simple-icons:openai' },
   github: { icon: 'simple-icons:github' },
+  hetzner: { icon: 'simple-icons:hetzner' },
+  digitalocean: { icon: 'simple-icons:digitalocean' },
+  vultr: { icon: 'simple-icons:vultr' },
+  aws: { icon: 'simple-icons:amazonwebservices' },
+  azure: { icon: 'simple-icons:microsoftazure' },
+  google: { icon: 'simple-icons:googlecloud' },
+  ovhcloud: { icon: 'simple-icons:ovh' },
   proxmox: { icon: 'simple-icons:proxmox' },
+  Audible: { icon: 'simple-icons:audible' },
+  Goodreads: { icon: 'simple-icons:goodreads' },
+  Hardcover: { icon: 'upstream:hardcover' },
+  Letterboxd: { icon: 'simple-icons:letterboxd' },
 };
 
 const NOT_READ = 'Not read yet';
@@ -53,13 +72,17 @@ export function botsOnHub(bots: readonly Bot[], program: string): readonly Bot[]
 
 export interface AgentFacts {
   readonly signIns: readonly HubSignIn[] | null;
+  /** The accounts, in the place of the sign-ins; undefined for a hub that is older than them. */
+  readonly accounts?: readonly AgentAccount[] | null | undefined;
   readonly bots: readonly Bot[];
   readonly nodes: ReadonlyMap<string, string>;
 }
 
-function agentState(program: AgentThreadLaunchProgram, { signIns, bots, nodes }: AgentFacts): Pick<Integration, 'standing' | 'line'> {
-  if (signIns === null) return { standing: 'unknown', line: NOT_READ };
-  const copy = signIns.find((each) => each.program === program);
+function agentState(program: AgentThreadLaunchProgram, { signIns, accounts, bots, nodes }: AgentFacts): Pick<Integration, 'standing' | 'line' | 'held'> {
+  const held = accounts?.filter((each) => each.program === program) ?? [];
+  if (held.length > 0) return { standing: held.some((each) => each.state === 'NEEDS_SIGN_IN') ? 'attention' : 'connected', line: summary(held, nodes), held: true };
+  if (accounts === null || (accounts === undefined && signIns === null)) return { standing: 'unknown', line: NOT_READ };
+  const copy = accounts === undefined ? signIns?.find((each) => each.program === program) : undefined;
   if (copy !== undefined) return { standing: 'connected', line: placeOf(copy, nodes) };
   const waiting = botsOnHub(bots, program).length;
   if (waiting === 0) return { standing: 'off', line: 'For bots and sessions on the hub' };
@@ -137,8 +160,14 @@ export function shownRows(rows: readonly Integration[], filter: Filter, query: s
 
 export function fits(row: Integration, filter: Filter): boolean {
   if (filter === 'all') return true;
-  if (row.standing === 'attention') return filter === 'attention' || row.kind !== 'agent';
+  if (row.standing === 'attention') return filter === 'attention' || row.kind !== 'agent' || row.held === true;
   return filter === 'connected' && row.standing === 'connected';
+}
+
+/** What the page shows before the person chooses: the connected ones, then what needs them; the open one is always there. */
+export function firstFilter(rows: readonly Integration[], open: Integration | undefined): Filter {
+  if (open !== undefined && !fits(open, 'connected')) return 'all';
+  return !rows.some((row) => fits(row, 'connected')) && rows.some((row) => fits(row, 'attention')) ? 'attention' : 'connected';
 }
 
 /** The groups that have a row, in the order of the page. */

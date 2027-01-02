@@ -160,6 +160,7 @@
       "access",
       "devices",
       "events",
+      "extensions",
       "checkout",
       "jobs",
       "projects"
@@ -170,6 +171,8 @@
       "credentials",
       "devices",
       "events",
+      "extensions",
+      "notifications",
       "projects",
       "sources"
     ],
@@ -258,6 +261,10 @@
       "notifications"
     ],
     "domains": [
+      "access",
+      "cloud_servers",
+      "credentials",
+      "events",
       "routes"
     ],
     "os_updates": [
@@ -266,6 +273,11 @@
       "devices",
       "events",
       "ssh"
+    ],
+    "model_gateway": [
+      "cloud_servers",
+      "credentials",
+      "events"
     ],
     "machine_checks": [
       "devices"
@@ -396,6 +408,9 @@
       "metrics"
     ],
     "cloud_servers": [
+      "access"
+    ],
+    "model_gateway": [
       "access"
     ]
   }

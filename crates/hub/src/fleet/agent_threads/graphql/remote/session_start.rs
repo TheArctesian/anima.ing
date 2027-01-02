@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 use super::{
     AgentThreadLaunchProgram, AgentThreadLaunchReceipt, Caller, Owner, Pair, Program, Start,
-    on_hub, refusal, refused, remote, shape, uuid, writer,
+    code_is_on, on_hub, refusal, refused, remote, shape, uuid, writer,
 };
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
@@ -45,6 +45,7 @@ impl SessionStartMutation {
         input: AgentSessionStartInput,
     ) -> Result<AgentThreadLaunchReceipt> {
         let (actor, account, caller) = writer(ctx)?;
+        code_is_on(ctx).await?;
         input.check_saved(caller)?;
         input.check_local()?;
         let input = if input.any_device {
@@ -70,6 +71,12 @@ impl SessionStartMutation {
             };
             device
         };
+        if input.account.is_some() {
+            return Err(field(
+                "account",
+                "A session on a computer uses the sign-in of that computer. Leave out the account.",
+            ));
+        }
         if input.persist_workspace == Some(true) {
             return Err(field(
                 "persistWorkspace",
@@ -148,6 +155,8 @@ struct AgentSessionStartInput {
     hub_load: bool,
     #[graphql(default_with = "Some(false)")]
     persist_workspace: Option<bool>,
+    /// An account of the hub (THR-342); null for the default of the program. Not with a computer.
+    account: Option<ID>,
 }
 
 impl AgentSessionStartInput {
@@ -212,6 +221,7 @@ async fn start_on_hub(
         access: access(input.access)?,
         prompt: prompt(input.prompt)?,
         unattended: caller == Caller::Unattended,
+        agent_account: input.account.as_ref().map(uuid).transpose()?,
         saved_repository: (input.persist_workspace == Some(true))
             .then(|| input.project.to_ascii_lowercase()),
     };

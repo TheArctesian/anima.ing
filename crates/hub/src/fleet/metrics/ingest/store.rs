@@ -279,6 +279,18 @@ pub(super) async fn overdue(
     .await
 }
 
+/// Since when the daemon of `device` is marked stale; `None` while it is not (MET-018).
+pub(in crate::fleet::metrics) async fn stale_since(
+    db: &PgPool,
+    device: DeviceId,
+) -> Result<Option<DateTime<Utc>>, sqlx::Error> {
+    let since = sqlx::query_scalar("SELECT stale_at FROM metrics.daemons WHERE device_id = $1")
+        .bind(device)
+        .fetch_optional(db)
+        .await?;
+    Ok(since.flatten())
+}
+
 pub(super) async fn mark_stale(
     conn: &mut PgConnection,
     device: DeviceId,

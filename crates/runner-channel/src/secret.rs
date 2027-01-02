@@ -14,6 +14,8 @@ use zeroize::Zeroizing;
 
 /// The largest plain sign-in: 64 KiB (K12 Section 5.2, K8 Section 14.4).
 pub const SIGN_IN_LARGEST: usize = 64 * 1024;
+/// The largest API key of a vendor (THR-344).
+pub const API_KEY_LARGEST: usize = 4 * 1024;
 /// The largest git token: a GitHub installation token is about 40 characters.
 pub const GIT_TOKEN_LARGEST: usize = 1024;
 /// The largest prompt: 256 KiB (K12 Section 5.4).
@@ -36,6 +38,14 @@ impl SignIn {
     pub fn expose(&self) -> &[u8] {
         &self.0
     }
+}
+
+/// Whether `bytes` are an API key: 1 byte to 4 KiB of printable ASCII, so a key can never add a line or an
+/// end to the place where its program reads it.
+#[must_use]
+pub fn is_api_key(bytes: &[u8]) -> bool {
+    (1..=API_KEY_LARGEST).contains(&bytes.len())
+        && bytes.iter().all(|byte| matches!(byte, b' '..=b'~'))
 }
 
 /// Whether `bytes` are one JSON object, as a login file of an agent program is (K12 Section 8.2,

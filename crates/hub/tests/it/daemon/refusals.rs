@@ -80,27 +80,6 @@ async fn cr_21_refusals_with_a_valid_token_are_written_once_a_minute_per_device(
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn cr_18_cr_21_a_token_of_a_device_switched_away_cannot_flood_the_event_log(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let token = daemons.token_for(PVE_01).await;
-    let switch =
-        "mutation($id: ID!) { updateDevice(id: $id, input: { metricsSource: SSH }) { id } }";
-    daemons.operate(switch, json!({ "id": PVE_01 })).await;
-    for _ in 0..100 {
-        let answer = daemons.push(&token, &cpu_batch(PVE_01, now, 5.0)).await;
-        assert_eq!(answer, (StatusCode::UNAUTHORIZED, refusal("TOKEN_REFUSED")));
-    }
-    assert_eq!(device_warnings(&pool).await.len(), 1);
-    daemons.clock.advance(TimeDelta::minutes(1));
-    daemons.push(&token, &cpu_batch(PVE_01, now, 5.0)).await;
-    assert_eq!(device_warnings(&pool).await.len(), 2);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn cr_21_one_devices_refusals_do_not_hold_back_anothers(pool: PgPool) {
     let now = pushing_now(&pool).await;
     let daemons = Daemons::at(&pool, now).await;

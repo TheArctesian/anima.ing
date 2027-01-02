@@ -25,8 +25,8 @@ use crate::{
     hub::start,
 };
 
-const SUBSCRIBE: &str = "subscription($program: AgentThreadLaunchProgram!) { \
-    hubAgentSignIn(program: $program) { session state url code expiresAt } }";
+const SUBSCRIBE: &str = "subscription($program: AgentThreadLaunchProgram!, $account: ID, \
+    $label: String) { hubAgentSignIn(program: $program, account: $account, label: $label) { session state url code expiresAt } }";
 pub(super) const REPLY: &str = "mutation($session: ID!, $code: String!) { \
     replyHubAgentSignIn(session: $session, code: $code) }";
 
@@ -68,7 +68,7 @@ impl Stage {
         };
         stage
             .says(json!({
-                "type": "ready", "protocol": 2, "runnerVersion": "0.9.3", "catalogue": [],
+                "type": "ready", "protocol": 4, "runnerVersion": "0.9.3", "catalogue": [],
                 "installed": [], "slots": 2, "egress": "restricted", "runs": [],
                 "limits": {"memoryMib": 4096, "processors": 2.0, "hostMemoryMib": 7820,
                     "hostProcessors": 4, "freeDiskMib": 18000},
@@ -102,11 +102,17 @@ impl Stage {
     }
 
     pub(super) async fn subscribe(&self, token: &str, program: &str) -> Socket {
+        self.subscribe_with(token, json!({ "program": program }))
+            .await
+    }
+
+    /// As [`Self::subscribe`], with the variables `program`, `account` and `label`.
+    pub(super) async fn subscribe_with(&self, token: &str, variables: Value) -> Socket {
         let mut socket = open(self.served.addr, &[]).await;
         let payload = json!({ "authorization": format!("Bearer {token}") });
         assert_eq!(init(&mut socket, payload).await, Ok(ack()));
         let subscribe = json!({ "id": "1", "type": "subscribe", "payload": {
-            "query": SUBSCRIBE, "variables": { "program": program } } });
+            "query": SUBSCRIBE, "variables": variables } });
         socket
             .send(Message::text(subscribe.to_string()))
             .await
@@ -116,7 +122,14 @@ impl Stage {
 
     /// A sign-in of `program` that the person of the app opened, and its session.
     pub(super) async fn opened(&mut self, program: &str) -> (Socket, String) {
-        let mut socket = self.subscribe(&self.bots.token.clone(), program).await;
+        self.opened_with(json!({ "program": program })).await
+    }
+
+    /// As [`Self::opened`], with the variables of [`Self::subscribe_with`].
+    pub(super) async fn opened_with(&mut self, variables: Value) -> (Socket, String) {
+        let program = variables["program"].clone();
+        let token = self.bots.token.clone();
+        let mut socket = self.subscribe_with(&token, variables).await;
         let first = step(&mut socket).await;
         assert_eq!(first["state"], "STARTING", "{first}");
         assert_eq!(first["expiresAt"], "2030-05-05T12:10:00+00:00", "{first}");

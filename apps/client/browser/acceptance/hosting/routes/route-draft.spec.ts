@@ -87,9 +87,17 @@ async function openForm(page: Page, hosted: boolean) {
     await page.getByRole('radio', { name: 'UDP stream' }).click();
     await expect(page.getByText(/No application that Anima installed/)).toBeVisible();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await open.click();
   }
   return state;
+}
+
+async function chooseApplication(page: Page): Promise<Locator> {
+  const choice = page.getByRole('combobox', { name: 'Application', exact: true });
+  const line = await choice.locator('option').filter({ hasText: app }).textContent();
+  await choice.selectOption({ label: line ?? '' });
+  return choice;
 }
 
 for (const [width, kind] of [[320, 'UDP stream'], [390, 'Redirect'], [1280, 'TCP stream']] as const) {
@@ -105,9 +113,8 @@ for (const [width, kind] of [[320, 'UDP stream'], [390, 'Redirect'], [1280, 'TCP
       const protocol = udp ? 'openvpn' : 'imaps';
       const selected = page.getByRole('radio', { name: kind, exact: true });
       await selected.click();
-      const target = page.getByRole('radio', { name: new RegExp(app) });
-      await target.check();
-      await capture(page.getByRole('group', { name: 'Application', exact: true }), 'target');
+      const target = await chooseApplication(page);
+      await capture(target, 'target');
       const name = 'mail.example.test';
       await page.getByLabel('Name', { exact: true }).fill(name);
       if (hosted) await page.getByLabel('Redirect to', { exact: true }).fill(destination);
@@ -130,15 +137,16 @@ for (const [width, kind] of [[320, 'UDP stream'], [390, 'Redirect'], [1280, 'TCP
       if (width < 768) await tapSubmit(submit);
       else await submit.press('Enter');
       await expect(submit).toHaveAttribute('aria-busy', 'true');
-      await expect(page.getByRole('button', { name: 'Routes', exact: true })).toBeDisabled();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog', { name: 'Add a route' })).toBeVisible();
       sending.resolve();
       await expect(page.getByText(conflict)).toBeVisible();
       await page.getByRole('button', { name: 'Back to edit' }).click();
       await expect(selected).toBeFocused();
-      await expect(target).toBeChecked();
+      await expect(target.locator('option:checked')).toContainText(app);
       await expect(page.getByLabel('Name', { exact: true })).toHaveValue(name);
       await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Add a route', exact: true })).toBeVisible();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       expect(writes).toEqual([{ input: { deviceId, applicationId, name, access: hosted ? 'PRIVATE' : 'PUBLIC',
         kind: hosted ? 'REDIRECT' : transport, listenPort: hosted ? null : 9993,
         port: hosted ? null : port, protocol: hosted ? null : protocol, redirectTo: hosted ? destination : null } }]);
@@ -148,13 +156,12 @@ for (const [width, kind] of [[320, 'UDP stream'], [390, 'Redirect'], [1280, 'TCP
 
 test('H21: Web route locks the draft until the hub answers and restores editing on refusal', async ({ page, watch }) => {
   const { writes, sending } = await openForm(page, false);
-  const target = page.getByRole('radio', { name: new RegExp(app) });
+  const target = await chooseApplication(page);
   const name = page.getByLabel('Name', { exact: true });
   const submit = page.getByRole('button', { name: 'Add route', exact: true });
   const cancel = page.getByRole('button', { name: 'Cancel', exact: true });
-  const controls = [cancel, page.getByRole('button', { name: 'Routes', exact: true }), target, name,
+  const controls = [cancel, target, name,
     page.getByRole('radio', { name: 'Redirect', exact: true }), page.getByRole('radio', { name: 'Public', exact: true })];
-  await target.check();
   await name.fill('wiki.example.test');
   await submit.press('Enter');
   try {
@@ -169,11 +176,11 @@ test('H21: Web route locks the draft until the hub answers and restores editing 
   }
   await expect(page.getByText(conflict)).toBeVisible();
   for (const control of controls) await expect(control).toBeEnabled();
-  await expect(target).toBeChecked();
+  await expect(target.locator('option:checked')).toContainText(app);
   await expect(name).toHaveValue('wiki.example.test');
   await name.fill('another.example.test');
   await cancel.press('Enter');
-  await expect(page.getByRole('button', { name: 'Add a route', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(writes).toEqual([{ input: { deviceId, applicationId, name: 'wiki.example.test', access: 'PRIVATE',
     kind: 'WEB', listenPort: null, port: 993, protocol: null, redirectTo: null } }]);
   expect(watch.pageErrors).toEqual([]);

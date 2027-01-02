@@ -72,12 +72,20 @@ describe('Hub.request', () => {
     const { hub } = hubAnswering(graphQLAnswer(gateway, 401));
     const result = await hub.request(ME, {});
     expect(result).toEqual({ ok: false, error: { code: 'UNAUTHENTICATED', message: 'This browser is signed out. Sign in again.' } });
+    expect(hub.status.current).toEqual({ connection: 'connected', lastContactAt: CONTACT_AT });
   });
 
   it('HMD-063: a hub that starts behind the gateway is UNAVAILABLE with plain words, never an answer that cannot be read', async () => {
-    const { hub } = hubAnswering(graphQLAnswer({ error: { code: 'hub_not_ready', message: 'x' } }, 503));
-    const result = await hub.request(ME, {});
-    expect(result).toEqual({ ok: false, error: { code: 'UNAVAILABLE', message: 'Your hub is starting. Try again in a few seconds.' } });
+    const answers = [
+      { code: 'hub_not_ready', status: 503, message: 'Your hub is starting. Try again in a few seconds.', connection: 'unreachable' },
+      { code: 'hub_failed', status: 502, message: 'Your hub did not answer. Try again.', connection: 'unreachable' },
+      { code: 'too_many_requests', status: 429, message: 'Too many requests. Wait a minute.', connection: 'connected' },
+    ];
+    for (const { code, status, message, connection } of answers) {
+      const { hub } = hubAnswering(graphQLAnswer({ error: { code, message: 'x' } }, status));
+      expect(await hub.request(ME, {}), code).toEqual({ ok: false, error: { code: 'UNAVAILABLE', message } });
+      expect(hub.status.current.connection, code).toBe(connection);
+    }
   });
 
   it('CQ-045: posts the document and variables to /graphql with the bearer token', async () => {

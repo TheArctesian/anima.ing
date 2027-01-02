@@ -95,7 +95,7 @@
               <button type="button" disabled={blocked || !choice.enabled} onclick={() => { pending = choice; }}>
                 <span>{nodes.get(choice.device) ?? choice.device}</span><strong>{choice.enabled ? 'Copy' : 'Unavailable'}</strong>
               </button>
-              {#if choice.reason}<p>{choice.reason}</p>{/if}
+              {#if choice.reason}<p>{choice.reason} {#if choice.command !== null}<code>{choice.command}</code>{/if}</p>{/if}
             </div>
           {/each}
           <p>After copying, turn sharing off on the source computer with <code>anima-daemon sign-ins deny {program}</code>.</p>

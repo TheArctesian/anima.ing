@@ -2,7 +2,7 @@
 use std::{ffi::OsString, path::Path};
 
 use super::{
-    Repository, Request, clean, done,
+    Repository, Request, Stopped, clean, done,
     report::{self, Entry, Page},
 };
 use crate::{
@@ -106,6 +106,8 @@ impl Repository<'_> {
                 bytes.extend_from_slice(line);
             }
         })?;
+        // restic can end well before it is stopped, and then a part of the file is missing here.
+        fits &= ended.stopped != Some(Stopped::TooMuchOutput);
         done(&ended, Reason::TargetAway)?;
         fits.then_some(bytes).ok_or(NO_FILE)
     }

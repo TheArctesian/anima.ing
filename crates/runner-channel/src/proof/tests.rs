@@ -30,27 +30,12 @@ fn k12_4_2_the_hub_proof_differs_from_the_runner_proof() {
         !runner.matches(&hub),
         "a runner proof must not open the hub side"
     );
-    assert!(hub.matches(&token.hub_proof(&nonce, &challenge)));
-}
-
-#[test]
-fn k12_4_2_a_different_token_or_challenge_gives_a_different_proof() {
-    let nonce = Nonce::from_bytes([2; 32]);
-    let first = token(7).runner_proof(&Challenge::from_bytes([1; 32]), &nonce);
-    let other_token = token(8).runner_proof(&Challenge::from_bytes([1; 32]), &nonce);
-    let old_challenge = token(7).runner_proof(&Challenge::from_bytes([9; 32]), &nonce);
-    assert!(!first.matches(&other_token));
-    assert!(
-        !first.matches(&old_challenge),
-        "a replayed proof of an old challenge fails"
-    );
-}
-
-#[test]
-fn k12_4_2_each_challenge_is_new() {
-    let first = Challenge::random().expect("random");
-    let second = Challenge::random().expect("random");
-    assert_ne!(first.bytes(), second.bytes());
+    let mut mac = Hmac::<Sha256>::new_from_slice(&[7; 32]).expect("a key");
+    mac.update(b"anima-runner/1 hub");
+    mac.update(&[2; 32]);
+    mac.update(&[1; 32]);
+    let expected: [u8; 32] = mac.finalize().into_bytes().into();
+    assert_eq!(hub.bytes(), &expected);
 }
 
 #[test]

@@ -57,7 +57,7 @@
   {#if problem !== null}<p role="alert">{problem.message}</p>{/if}
   <div class="actions">
     <FormButton aria-disabled={busy} onclick={oncancel}>Cancel</FormButton>
-    <FormButton type="submit" tone="primary" {busy}>Save limits</FormButton>
+    <FormButton icon="carbon:checkmark" type="submit" tone="primary" {busy}>Save limits</FormButton>
   </div>
 </form>
 

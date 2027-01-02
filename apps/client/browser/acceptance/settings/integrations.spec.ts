@@ -1,3 +1,4 @@
+import { IPHONE, expectPhoneFrame } from '../../gallery/code-phone/phone-frame';
 import type { Page } from '@playwright/test';
 import { onOperations, openSettings, section } from '../../gallery/steps';
 import { HUB_ORIGIN } from '../../synthetic/access';
@@ -8,7 +9,7 @@ test.use({ signedIn: true });
 
 const AT = '2026-12-20T09:14:00Z';
 const TOKEN = { key: 'token', label: 'API token', secret: true, file: false, required: true, help: 'Make a token with Read & Write.', link: 'https://example.com/', choices: [] };
-const NAMES = { hetzner: 'Hetzner Cloud', digitalocean: 'DigitalOcean', vultr: 'Vultr', aws: 'Amazon Web Services', azure: 'Microsoft Azure', google: 'Google Cloud', ovh: 'OVHcloud', proxmox: 'Proxmox VE' };
+const NAMES = { hetzner: 'Hetzner Cloud', digitalocean: 'DigitalOcean', vultr: 'Vultr', aws: 'Amazon Web Services', azure: 'Microsoft Azure', google: 'Google Cloud', ovhcloud: 'OVHcloud', proxmox: 'Proxmox VE' };
 const named = (key: keyof typeof NAMES) => ({ key, name: NAMES[key], sizedByHand: false });
 const source = (id: string, label: string, more: object = {}) => ({
   id, sourceKey: 'github', label, instanceKey: id, health: 'OK', pausedBy: null, lastSyncAt: AT, lastError: null, syncing: false, runs: [], ...more,
@@ -24,7 +25,7 @@ const ANSWERS: Readonly<Record<string, object>> = {
     { ...cloud, id: 'c2', label: 'Side projects', state: 'FAILING', fault: 'DigitalOcean refused the credentials.', provider: named('digitalocean') },
   ] },
   CloudServers: { cloudServers: [{ ...server, id: 's1', name: 'web-1' }, { ...server, id: 's2', name: 'build-1', idleMinutes: 120 }] },
-  CodeHubSignIns: { hubAgentSignIns: [{ program: 'codex', deviceId: 'd1', copiedAt: AT }] },
+  CodeHubAccounts: { hubAgentAccounts: [{ id: 'h1', program: 'codex', label: 'Account 1', kind: 'COMPUTER_COPY', deviceId: 'd1', isDefault: true, state: 'WORKING', failure: null, lastWorkedAt: AT, lastFailedAt: null, testing: false, addedAt: AT, signedInAt: AT, bots: [] }] },
   CodeSignInSources: { agentSignInSources: [] },
   CodeHubRunner: { hubRunner: { state: 'READY', version: '0.9.0', slots: 2, activeRuns: 0, programs: [], memoryMib: 8192, processors: 4, seenAt: AT, egress: 'RESTRICTED' } },
 };
@@ -36,6 +37,12 @@ async function open(page: Page): Promise<void> {
     await route.fulfill({ json: { data: ANSWERS[name] } });
   });
   await openSettings(page, 'Integrations');
+  await expect(row(page, 'Hetzner Cloud')).toBeVisible();
+}
+
+/** The page starts with what is connected. */
+async function showAll(page: Page): Promise<void> {
+  await page.getByRole('radio', { name: /^All/ }).click();
   await expect(row(page, 'Proxmox VE')).toBeVisible();
 }
 
@@ -55,8 +62,11 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.addInitScript((theme) => { localStorage.setItem('anima.theme', theme); }, scheme);
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
+    await expect(list(page).getByRole('listitem')).toHaveCount(4);
+    await expect(detail(page, 'Codex')).toBeVisible();
+    await picture(page, `wide-connected-${scheme}`);
+    await showAll(page);
     await expect(list(page).getByRole('listitem')).toHaveCount(12);
-    await expect(detail(page, 'Claude Code')).toBeVisible();
     await picture(page, `wide-agent-${scheme}`);
     await row(page, 'Hetzner Cloud').click();
     await expect(detail(page, 'Hetzner Cloud').getByText('build-1', { exact: true })).toBeVisible();
@@ -76,7 +86,7 @@ test('ITG-010: in a phone width the detail takes the place of the list, and Back
   await open(page);
   await page.getByRole('radiogroup', { name: 'Show' }).evaluate((node) => { node.scrollIntoView({ block: 'center' }); });
   await picture(page, 'phone-list');
-  await expect(detail(page, 'Claude Code')).toBeHidden();
+  await expect(detail(page, 'Codex')).toBeHidden();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await row(page, 'DigitalOcean').click();
   await expect(list(page)).toBeHidden();
@@ -105,12 +115,13 @@ test('ITG-011: Devices keeps the servers and leads to the accounts in Settings',
 test('ITG-012: a link opens the detail of its integration', async ({ page }) => {
   await open(page);
   await page.goto(`${HUB_ORIGIN}/settings?integration=agent-codex#settings-integrations`);
-  await expect(detail(page, 'Codex').getByRole('button', { name: 'Copy again' })).toBeVisible();
+  await expect(detail(page, 'Codex').getByText(/^Copied from /)).toBeVisible();
 });
 
 test('ITG-009, ITG-010: a typed key stays when the search or the category of Settings changes', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
+  await showAll(page);
   await page.getByRole('searchbox', { name: 'Search integrations' }).fill('vultr');
   const token = detail(page, 'Vultr').getByLabel('API token');
   await token.fill('fake-token');
@@ -169,15 +180,53 @@ test('ITG-016: the page leads to the places that Anima sends to', async ({ page 
 test('IT-3: a coding agent with no sign-in on the hub offers Sign in first, and the copy from a computer', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
+  await showAll(page);
   await row(page, 'Claude Code').click();
   const agent = detail(page, 'Claude Code');
-  await expect(agent.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
-  await expect(agent.getByText('The hub is not signed in to Claude Code')).toBeVisible();
+  await expect(agent.getByRole('button', { name: 'Sign in with Anthropic', exact: true })).toBeVisible();
+  await expect(agent.getByText('Copy from a computer')).toBeVisible();
   await picture(page, 'phone-agent-sign-in');
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await page.getByRole('button', { name: 'Back' }).click();
   await row(page, 'Codex').click();
-  await expect(detail(page, 'Codex').getByRole('button', { name: 'Sign in again' })).toBeVisible();
-  await expect(detail(page, 'Codex').getByRole('button', { name: 'Remove the copy' })).toBeVisible();
+  await expect(detail(page, 'Codex').getByRole('button', { name: 'Test', exact: true })).toBeVisible();
+  await detail(page, 'Codex').getByRole('button', { name: 'More for this account' }).click();
+  await expect(page.getByText('Sign in again', { exact: true })).toBeVisible();
+  await expect(page.getByText('Copy again', { exact: true })).toBeVisible();
   await picture(page, 'phone-agent-again');
+});
+
+test.describe('Integrations at 320px', () => {
+  test.use({ userAgent: IPHONE, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 320, height: 640 } });
+
+  test('return to the filtered account at double text size', async ({ page, watch }, info) => {
+    await open(page);
+    await page.addStyleTag({ content: ':root { font-size: 200% !important; }' });
+    await page.evaluate(() => document.fonts.ready);
+    await expectPhoneFrame(page);
+    const filter = page.getByRole('radio', { name: /Needs attention/ });
+    await filter.scrollIntoViewIfNeeded();
+    const capture = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await capture('filters');
+    await expect(filter).toBeInViewport({ ratio: 1 });
+    await filter.tap();
+    const account = row(page, 'DigitalOcean');
+    await expect(list(page).getByRole('listitem')).toHaveCount(1);
+    await account.press('Enter');
+    const heading = detail(page, 'DigitalOcean').getByRole('heading', { name: 'DigitalOcean' });
+    await expect(heading).toBeFocused();
+    await capture('account');
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Back', exact: true }).tap();
+    await expect(account).toBeFocused();
+    await capture('return');
+    await expect(account).toBeInViewport({ ratio: 1 });
+    const bar = page.getByRole('navigation', { name: 'Main', exact: true });
+    const bottom = await account.evaluate(element => element.getBoundingClientRect().bottom);
+    expect(bottom).toBeLessThanOrEqual(await bar.evaluate(element => element.getBoundingClientRect().top));
+    await expect(filter).toHaveAttribute('aria-checked', 'true');
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    expect(watch.pageErrors).toEqual([]);
+  });
 });

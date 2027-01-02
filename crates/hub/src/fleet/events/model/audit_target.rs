@@ -2,10 +2,10 @@
 
 use crate::ids::{
     ApiKeyId, ArchiveId, AttachmentId, BotId, BuildJobId, BuilderId, ChannelId, CheckId,
-    CloudAccountId, CloudServerId, DeviceId, IngestTokenId, JobId, KeyOfferId, OperationalKeyId,
-    OperatorId, PlaceId, ProjectGroupId, ProjectId, ProposalId, RecordLinkId, ReleaseId,
-    ReminderRuleId, RepositoryId, SealedRecordId, SessionId, SiteId, SourceAccountId, WindowId,
-    WorkstreamId,
+    CloudAccountId, CloudServerId, DeviceId, DnsAccountId, DnsChangeId, IngestTokenId, JobId,
+    KeyOfferId, OperationalKeyId, OperatorId, PlaceId, ProjectGroupId, ProjectId, ProposalId,
+    RecordLinkId, ReleaseId, ReminderRuleId, RepositoryId, SealedRecordId, SessionId, SiteId,
+    SourceAccountId, UpstreamId, WindowId, WorkstreamId,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -72,8 +72,14 @@ pub enum AuditTarget {
     CloudAccount(CloudAccountId),
     /// A server that Anima made in such an account (CVM-030).
     CloudServer(CloudServerId),
+    /// A person's account at a DNS provider; never its token (HOST-076).
+    DnsAccount(DnsAccountId),
+    /// One exact change of a DNS record that a person approved (HOST-076).
+    DnsChange(DnsChangeId),
     /// A workstream, its pieces and its decisions; the change never holds their text (WKS-001).
     Workstream(WorkstreamId),
+    /// A provider of cloud models; never its key (MGW-005).
+    Upstream(UpstreamId),
 }
 
 impl AuditTarget {
@@ -117,7 +123,10 @@ impl AuditTarget {
             Self::Bot(_) => "bot",
             Self::CloudAccount(_) => "cloud_account",
             Self::CloudServer(_) => "cloud_server",
+            Self::DnsAccount(_) => "dns_account",
+            Self::DnsChange(_) => "dns_change",
             Self::Workstream(_) => "workstream",
+            Self::Upstream(_) => "model_upstream",
         }
     }
 
@@ -160,7 +169,10 @@ impl AuditTarget {
             Self::Bot(id) => id.to_string(),
             Self::CloudAccount(id) => id.to_string(),
             Self::CloudServer(id) => id.to_string(),
+            Self::DnsAccount(id) => id.to_string(),
+            Self::DnsChange(id) => id.to_string(),
             Self::Workstream(id) => id.to_string(),
+            Self::Upstream(id) => id.to_string(),
         }
     }
 }

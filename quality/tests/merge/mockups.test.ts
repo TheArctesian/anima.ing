@@ -6,7 +6,7 @@ import { FIELDS, mockupTable, recordCells, recordText, withMockupTable, type Cel
 import { checkMockups, MOCKUPS } from "../../src/documents/mockups.ts";
 import { layoutChangedSince } from "../../src/documents/screens.ts";
 import { settleGenerated } from "../../src/merge/finish.ts";
-import { newerRecord, recordsFromTable, settleMockups } from "../../src/merge/mockups.ts";
+import { mergedRecord, newerRecord, recordsFromTable, settleMockups } from "../../src/merge/mockups.ts";
 import { conflictsForAHand } from "../../src/merge/rules.ts";
 
 const SCREEN = "apps/client/src/lib/projects";
@@ -48,7 +48,7 @@ function finish(root: string): string | undefined {
   git(root, "add", "-A");
   git(root, "commit", "--quiet", "-m", "merge");
   const index = { path: MOCKUPS, text: readFileSync(join(root, MOCKUPS), "utf8") };
-  return checkMockups([index, record], (screen, at) => layoutChangedSince(root, screen, at))[0]?.signal;
+  return checkMockups([index, record], (screen, compared) => layoutChangedSince(root, screen, compared))[0]?.signal;
 }
 
 function mergeStopped(root: string, branch: string): void {
@@ -124,6 +124,72 @@ describe("PLN-019 the records of the mockups at a merge", () => {
     const base = oldIndex(cells("aaaaaaa"));
     expect([...recordsFromTable(base, base).keys()]).toEqual([]);
     expect([...recordsFromTable(oldIndex(cells("bbbbbbb")), base).keys()]).toEqual([RECORD]);
+  });
+});
+
+/** `dev` and a branch each change a layout file of one screen and write their own comparison. */
+function bothCompared(devFile: string, branchFile: string, devCompares = true): string {
+  const root = repository();
+  const list = Array.from({ length: 30 }, (_, at) => `<p>${at}</p>\n`);
+  const first = commit(root, { [`${SCREEN}/List.svelte`]: list.join(""), [`${SCREEN}/Head.svelte`]: "<h2></h2>\n" }, "screen");
+  const start = recordText(cells(first));
+  commit(root, { [RECORD]: start, [MOCKUPS]: newIndex([{ path: RECORD, text: start }]) }, "record");
+  const change = (path: string, at: number, day: string, compares: boolean): void => {
+    const lines = readFileSync(join(root, SCREEN, path), "utf8").split("\n");
+    lines[at] = `<b>${day}</b>`;
+    const built = commit(root, { [`${SCREEN}/${path}`]: lines.join("\n") }, day);
+    if (compares) commit(root, { [RECORD]: `${start}\n- Compared: \`${built}\` (${day})\n` }, `compared ${day}`);
+  };
+  git(root, "switch", "--quiet", "-c", "ui/branch");
+  change(branchFile, 0, "branch", true);
+  git(root, "switch", "--quiet", "dev");
+  change(devFile, devFile === "List.svelte" ? 29 : 0, "dev", devCompares);
+  mergeStopped(root, "ui/branch");
+  settleMockups(root);
+  return root;
+}
+
+describe("PLN-019 a mockup that both sides of a merge compared", () => {
+  test("two branches that compared their own files of one screen merge, and both comparisons stay", () => {
+    const root = bothCompared("Head.svelte", "List.svelte");
+    const text = readFileSync(join(root, RECORD), "utf8");
+    expect(text).not.toContain("<<<<<<<");
+    expect(text).toContain("(dev)");
+    expect(recordCells(text)?.Compared).toContain("(branch)");
+    expect(finish(root)).toBeUndefined();
+  }, 60_000);
+
+  test("a file that both sides changed was compared by neither, so the merge asks for a comparison", () => {
+    expect(finish(bothCompared("List.svelte", "List.svelte"))).toBe("screen-changed-after-mockup");
+  }, 60_000);
+
+  test("a change of dev that nobody compared still asks for a comparison", () => {
+    expect(finish(bothCompared("Head.svelte", "List.svelte", false))).toBe("screen-changed-after-mockup");
+  }, 60_000);
+
+  test("on one branch an older comparison does not excuse a change after the last one", () => {
+    const root = repository();
+    const first = commit(root, { [`${SCREEN}/List.svelte`]: "<ul></ul>\n" }, "screen");
+    const second = commit(root, { [`${SCREEN}/List.svelte`]: "<ol></ol>\n" }, "screen again");
+    commit(root, { [`${SCREEN}/List.svelte`]: "<ul></ul>\n" }, "back");
+    expect(layoutChangedSince(root, SCREEN, [first, second])).toBe(1);
+    expect(layoutChangedSince(root, SCREEN, ["0123456789", second])).toBe(1);
+    expect(layoutChangedSince(root, SCREEN, [second, "0123456789"])).toBeUndefined();
+  }, 60_000);
+
+  test("sides that also differ in another field are not mixed: the newer record wins whole", () => {
+    const base = recordText(cells("aaaaaaa"));
+    const ours = recordText(cells("bbbbbbb", "Ours."));
+    const theirs = recordText(cells("ccccccc", "Theirs."));
+    expect(mergedRecord(base, ours, theirs, () => false)).toBe(theirs);
+    expect(mergedRecord(base, ours, theirs, () => true)).toBe(ours);
+  });
+
+  test("the indented notes below a comparison stay with it", () => {
+    const base = recordText(cells("aaaaaaa"));
+    const noted = "- Compared: `bbbbbbb` (dev)\n  - Frame 1 fits.\n";
+    const merged = mergedRecord(base, `${base}\n${noted}`, `${base}\n- Compared: \`ccccccc\` (branch)\n`, () => false);
+    expect(merged).toBe(`${base}\n${noted}\n- Compared: \`ccccccc\` (branch)\n`);
   });
 });
 

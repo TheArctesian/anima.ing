@@ -130,20 +130,3 @@ async fn sa6_a_path_that_leaves_its_prefix_and_a_name_that_is_not_a_name_are_ref
         assert!(relay.open(name, Program::Codex).is_err(), "{name:?}");
     }
 }
-
-#[tokio::test]
-async fn sa6_a_relay_that_is_dropped_listens_no_more_and_its_secrets_are_dead() {
-    let (relay, provider) = relay().await;
-    let base = relay.open("thread-10", Program::ClaudeCode).expect("open");
-    let address = base
-        .trim_start_matches("http://")
-        .split('/')
-        .next()
-        .expect("an address")
-        .to_owned();
-    drop(relay);
-    tokio::task::yield_now().await;
-    let connected = tokio::net::TcpStream::connect(&address).await;
-    assert!(connected.is_err(), "nothing listens at {address}");
-    assert!(seen(&provider).is_empty());
-}

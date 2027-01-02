@@ -5,6 +5,8 @@
  * with the VPN roots (VP-7, VP-10) and without the recording roots (R-113).
  */
 export const REFUSED_ROOTS: readonly string[] = [
+  "connectModelUpstream", "disconnectModelUpstream", "setModelUpstreamModels", "modelUpstreamCatalogue",
+  "connectDnsAccount", "disconnectDnsAccount", "approveDnsChange",
   "answerAgentTerms", "connectCloudAccount", "disconnectCloudAccount", "setCloudAccountLimits", "setCloudServerEnd",
   "importCloudServer", "forgetCloudServer",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
@@ -138,6 +140,8 @@ export const REFUSED_ROOTS: readonly string[] = [
   "replyHubAgentSignIn",
   // The copy of a sign-in from a node and the nodes that can give one: a person only (R-770).
   "copyAgentSignInToHub",
+  // A key of a vendor for the runs of the hub: a person only (THR-344).
+  "addHubAgentAccountKey",
   "agentSignInSources",
   // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
   "agentSessionContent",
@@ -146,6 +150,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   // Only the person makes, changes and decides a workstream (WKS-001, WKS-020, WKS-030).
   "makeWorkstream", "changeWorkstream", "setWorkstreamState", "deleteWorkstream", "addWorkstreamPiece",
   "decideWorkstreamPiece", "orderWorkstreamPieces", "linkWorkstreamPiece", "decideWorkstreamQuestion",
+  "tellWorkstreamLead", "stopWorkstream",
 ];
 
 /**
@@ -185,13 +190,25 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "cloudFoundServers",
   "createCloudServer",
   "deleteCloudServer",
+  "cloudServersPlan",
+  "cloudServersOrder",
+  "createCloudServers",
+  "retryCloudServers",
+  "dnsAccounts",
+  "dnsDomains",
+  "dnsRecords",
+  "dnsChanges",
+  "dnsChange",
+  "prepareDnsChange",
 ];
 
 /** The refused roots that are subscriptions. The hub refuses them by name before it looks at the kind of operation. */
 export const SUBSCRIPTION_ROOTS: readonly string[] = ["hubAgentSignIn"];
 
 export const QUERY_ROOTS: readonly string[] = [
-  "cloudAccounts", "cloudAccountOptions", "cloudServers", "cloudFoundServers",
+  "modelUpstreamCatalogue",
+  "cloudAccounts", "cloudAccountOptions", "cloudServers", "cloudFoundServers", "cloudServersPlan", "cloudServersOrder",
+  "dnsAccounts", "dnsDomains", "dnsRecords", "dnsChanges", "dnsChange",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
   "libraryImportLinks", "libraryBooks", "libraryNotes",
   "deviceMap",
