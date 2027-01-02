@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: Approved
-evidence: Version 3.5 (2026-12-25): VC4 has the screens, the key and the indicator for the Mac where the person sits. Version 3.4 (2026-12-25): the archive of `anima_speech` is published, and the hub orders its install (VC9). Version 3.2 (2026-12-25): R-957 approves the source of the speech model, and its files are measured (VC9). Version 3.1 (2026-12-25): R-955 approves the eight screens that the mockup did not draw before, and four choices (VOC-002, VOC-029, VOC-032, VOC-046). Version 3.0 (2026-12-25). R-949 approves the mockup and decides OD-VOC8. Version 2.9 (2026-12-25): The hub can add a speech model to its library and order its download (VC9). Version 2.8 (2026-12-25): the speech of VC9 is built on a Mac: `anima_speech` and its start by the daemon. Its release is not. Version 2.7 (2026-12-25): R-942 makes the microphone a button of its own beside SSH (VOC-046). The first part of VC9 is built. Version 2.6 (2026-12-25): R-951 accepts the contract of VC9 and starts its build (OD-VOC7). Version 2.5 (2026-12-25): R-952 adds VOC-046 to VOC-048 (OD-VOC8 is open). Version 2.4 (2026-12-25): R-944 permits the text of the contract of VC9 (OD-VOC7 is open). Version 2.3 (2026-12-24): R-956 changes OD-VOC4: the models run through the model service of Anima on a computer, and in the application on a phone (VOC-041, VOC-042, VOC-044, VOC-045, task VC9). R-943 removes the minimum probability of 60% (VOC-008). R-946 removes the fixed limits on what a request can do (VOC-011, VOC-016 to VOC-018). R-941 approves VOC-001 to VOC-043 and names two tasks, VC1 and the test of VC8. The other tasks wait for a ruling. R-954 decides OD-VOC1 (row 4.27, tier 3). R-947 decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-945 decides OD-VOC6 (directly between the devices, not through the hub). R-948 decides OD-VOC3 (one helper program can use the microphone). R-950 decided OD-VOC4 first (the models run on the devices of the person). R-953 lowers the bar for a release (VOC-024, VOC-043). A throwaway test of 2026-12-24 gives the measurements of Section 3.
+evidence: Version 3.6 (2027-01-02): R-NEW-voiceextension makes voice control an extension (VOC-049). Version 3.5 (2026-12-25): VC4 has the screens, the key and the indicator for the Mac where the person sits. Version 3.4 (2026-12-25): the archive of `anima_speech` is published, and the hub orders its install (VC9). Version 3.2 (2026-12-25): R-957 approves the source of the speech model, and its files are measured (VC9). Version 3.1 (2026-12-25): R-955 approves the eight screens that the mockup did not draw before, and four choices (VOC-002, VOC-029, VOC-032, VOC-046). Version 3.0 (2026-12-25). R-949 approves the mockup and decides OD-VOC8. Version 2.9 (2026-12-25): The hub can add a speech model to its library and order its download (VC9). Version 2.8 (2026-12-25): the speech of VC9 is built on a Mac: `anima_speech` and its start by the daemon. Its release is not. Version 2.7 (2026-12-25): R-942 makes the microphone a button of its own beside SSH (VOC-046). The first part of VC9 is built. Version 2.6 (2026-12-25): R-951 accepts the contract of VC9 and starts its build (OD-VOC7). Version 2.5 (2026-12-25): R-952 adds VOC-046 to VOC-048 (OD-VOC8 is open). Version 2.4 (2026-12-25): R-944 permits the text of the contract of VC9 (OD-VOC7 is open). Version 2.3 (2026-12-24): R-956 changes OD-VOC4: the models run through the model service of Anima on a computer, and in the application on a phone (VOC-041, VOC-042, VOC-044, VOC-045, task VC9). R-943 removes the minimum probability of 60% (VOC-008). R-946 removes the fixed limits on what a request can do (VOC-011, VOC-016 to VOC-018). R-941 approves VOC-001 to VOC-043 and names two tasks, VC1 and the test of VC8. The other tasks wait for a ruling. R-954 decides OD-VOC1 (row 4.27, tier 3). R-947 decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-945 decides OD-VOC6 (directly between the devices, not through the hub). R-948 decides OD-VOC3 (one helper program can use the microphone). R-950 decided OD-VOC4 first (the models run on the devices of the person). R-953 lowers the bar for a release (VOC-024, VOC-043). A throwaway test of 2026-12-24 gives the measurements of Section 3.
 ---
 
 # Plan: voice control of the computers of a person
@@ -11,13 +11,13 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Voice control: say one short request, and Anima does it on this computer, or on another Mac or Linux machine of the person |
-| Version | 3.5 |
-| Date | 2026-12-25 |
+| Version | 3.6 |
+| Date | 2027-01-02 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Draft, then Approved on 2026-12-24 (R-941) |
 | From | The operator, 2026-12-24. A VNC session is too much for one or two actions. The operator wants to speak, and to have a small local model do the action. An example is to speak on a phone and press a button on a laptop |
 | Serves | Work plan Section 4, row 4.27 (R-954) |
-| Identifiers | VOC-001 to VOC-048, OD-VOC1 to OD-VOC8, tasks VC1 to VC9 |
+| Identifiers | VOC-001 to VOC-049, OD-VOC1 to OD-VOC8, tasks VC1 to VC9 |
 
 This document obeys the writing rules in Section 0 of the design specification.
 
@@ -172,7 +172,9 @@ The test code has these faults. The product must not have them.
 - **VOC-047.** A VNC session and an RDP session must have a microphone button (R-952).
 - **VOC-048.** The first version must confirm a request with text, and must offer "Show screen". It must take and send no snapshot (R-952, VOC-012, VOC-030).
 
-The [approved mockup](../mockup/voice-control/index.html) has the details of these three, and of the other screens of voice control (OD-VOC8, R-949, R-955). Where it is not set up, the button opens the setup.
+- **VOC-049.** Voice control must be an extension of the hub, off at first (R-NEW-voiceextension). EXT-024 and EXT-025 of [extensions-plan.md](extensions-plan.md) say what the switch does. It does not replace the switch of each device (VOC-001).
+
+The [approved mockup](../mockup/voice-control/index.html) has the details of VOC-046 to VOC-048, and of the other screens of voice control (OD-VOC8, R-949, R-955). Where it is not set up, the button opens the setup.
 
 ### 5.8 Proof before release
 

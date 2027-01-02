@@ -41,6 +41,8 @@ export interface VoiceShell {
   /** The daemon keeps this copy of the speech model loaded. */
   readonly speechOn: (copy: string) => Promise<VoiceResult>;
   readonly talk: (talk: boolean, key: TalkKey) => Promise<VoiceResult>;
+  /** Ends the listening when it runs, and keeps the key (EXT-025). Null when that is done. */
+  readonly off: () => Promise<VoiceProblem | null>;
   /** Null when the pane opened. */
   readonly openSettings: (pane: Pane) => Promise<VoiceProblem | null>;
 }
@@ -59,17 +61,21 @@ async function call(command: string, args?: Record<string, unknown>): Promise<Vo
   }
 }
 
+async function told(command: string, args?: Record<string, unknown>): Promise<VoiceProblem | null> {
+  if (!isTauri()) return 'failed';
+  try {
+    await invoke(command, args);
+    return null;
+  } catch (reason) {
+    return problemOf(reason);
+  }
+}
+
 export const desktopVoiceShell: VoiceShell = {
   read: () => call('voice_read'),
   askMicrophone: () => call('voice_microphone_ask'),
   speechOn: (copy) => call('voice_speech_on', { copy }),
   talk: (talk, key) => call('voice_talk', { choice: { talk, key } }),
-  openSettings: async (pane) => {
-    try {
-      await invoke('voice_settings_open', { pane });
-      return null;
-    } catch (reason) {
-      return problemOf(reason);
-    }
-  },
+  off: () => told('voice_off'),
+  openSettings: (pane) => told('voice_settings_open', { pane }),
 };

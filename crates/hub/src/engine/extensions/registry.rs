@@ -6,6 +6,8 @@ const MAP: Key = Key::new("map");
 pub const PROJECTS: Key = Key::new("projects");
 /// The page of the agent sessions, the bots and their runs (EXT-021).
 pub const CODE: Key = Key::new("code");
+/// Speaking to a Mac. Everything of it runs on that Mac (EXT-024).
+const VOICE: Key = Key::new("voice");
 const WRITING: Key = Key::new("writing");
 const SECRETS: Key = Key::new("secrets");
 /// The entry of the engine itself, always on (ENG-002).
@@ -16,7 +18,6 @@ const HISTORY: Key = Key::new("history");
 const HEALTH: Key = Key::new("health");
 const DOCUMENTS: Key = Key::new("documents");
 const REMINDERS: Key = Key::new("reminders");
-const ASSISTANT_SESSIONS: Key = Key::new("assistant_sessions");
 const WARDROBE: Key = Key::new("wardrobe");
 pub const LIBRARY: Key = Key::new("library");
 const MODEL_GATEWAY: Key = Key::new("model_gateway");
@@ -43,7 +44,7 @@ static REGISTRY: [Entry; 16] = [
         name: "Projects",
         data_class: Sensitivity::C,
         needs: &[],
-        works_with: &[CODE, SECRETS, MODEL_GATEWAY, ASSISTANT_SESSIONS, WRITING],
+        works_with: &[CODE, SECRETS, MODEL_GATEWAY, WRITING],
         navigation: Some(Navigation {
             group: NavigationGroup::Infrastructure,
             label: "Projects",
@@ -70,6 +71,19 @@ static REGISTRY: [Entry; 16] = [
         built: true,
         fixed: false,
         setting: "extensions.code",
+    },
+    Entry {
+        key: VOICE,
+        name: "Voice control",
+        // The hub gets no audio and no words (VOC-004, VOC-005).
+        data_class: Sensitivity::C,
+        needs: &[],
+        works_with: &[],
+        navigation: None,
+        migrations: None,
+        built: true,
+        fixed: false,
+        setting: "extensions.voice",
     },
     Entry {
         key: WRITING,
@@ -210,18 +224,6 @@ static REGISTRY: [Entry; 16] = [
         built: false,
         fixed: false,
         setting: "extensions.reminders",
-    },
-    Entry {
-        key: ASSISTANT_SESSIONS,
-        name: "AI coding sessions",
-        data_class: Sensitivity::B,
-        needs: &[],
-        works_with: &[PROJECTS],
-        navigation: None,
-        migrations: Some((3100, 3199)),
-        built: false,
-        fixed: false,
-        setting: "extensions.assistant_sessions",
     },
     Entry {
         key: WARDROBE,

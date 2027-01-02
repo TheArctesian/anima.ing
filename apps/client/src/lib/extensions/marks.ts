@@ -3,6 +3,7 @@ import type { IconName } from '$lib/icons/icons';
 const MARKS: Readonly<Record<string, IconName>> = {
   projects: 'carbon:folder',
   code: 'carbon:terminal',
+  voice: 'carbon:microphone',
   integrations: 'carbon:link',
   map: 'carbon:location',
   writing: 'carbon:document',
@@ -13,7 +14,6 @@ const MARKS: Readonly<Record<string, IconName>> = {
   health: 'carbon:activity',
   documents: 'carbon:certificate',
   reminders: 'carbon:notification',
-  assistant_sessions: 'carbon:terminal',
   wardrobe: 'carbon:tag',
   library: 'carbon:catalog',
   model_gateway: 'carbon:connect',

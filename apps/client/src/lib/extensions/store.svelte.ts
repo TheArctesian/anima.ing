@@ -24,6 +24,11 @@ export class ExtensionsStore {
   /** EXT-023: off only when the hub said so. A hub that did not answer, or that is too old to list Code, hides nothing. */
   readonly codeOn = $derived(this.shown.find((each) => each.key === 'code')?.on ?? (this.status === 'ready' || this.#codeWas));
 
+  /** EXT-025: a hub that did not answer, or that is too old to list it, hides nothing: voice control runs on the Mac. */
+  readonly voiceOn = $derived(this.shown.find((each) => each.key === 'voice')?.on ?? this.status !== 'loading');
+  /** The hub itself said off; a change on its way does not count, because it ends the listening of this Mac. */
+  readonly voiceSetOff = $derived(this.#all.some((each) => each.key === 'voice' && !each.on));
+
   vpnOn = $state(false);
   sessionOnly = $state(false);
 

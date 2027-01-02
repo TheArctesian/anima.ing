@@ -9,7 +9,6 @@ const WILL_DO: Readonly<Record<string, string>> = {
   health: 'It will keep health and fitness data from your devices and reports in one place. It will not diagnose.',
   documents: 'It will keep copies of your important documents and their expiry dates.',
   reminders: 'It will be the page of your reminders: the list and the editor of the rules.',
-  assistant_sessions: 'It will keep a record of your AI coding sessions, by repository.',
   wardrobe: 'It will keep a record of each item of clothing, with a photo and its place.',
   model_gateway: 'It will give each of your computers one address for AI model requests. The keys stay on the hub.',
 };
@@ -18,6 +17,7 @@ const WILL_DO: Readonly<Record<string, string>> = {
 const DOES: Readonly<Record<string, string>> = {
   projects: 'A page of your projects, with their repositories, deployments and builds.',
   code: 'Run coding agents side by side. Running sessions continue when it is off.',
+  voice: 'Experimental. Hold a key and speak to your Mac. Set it up in Settings on each Mac.',
   library: 'Scan books, compare editions and keep track of your shelves and reading notes.',
 };
 

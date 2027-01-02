@@ -115,3 +115,4 @@
 - Compared: `d2fd86514a8976311dfcd0ccc6a981c885f7b8c2` (2027-01-01, TH261), by source. Only the Code tools panel of the tab Settings has one more row of the same form, GitHub Copilot. The Overview of this mockup does not show that panel.
 
 - Compared: `358e3b0246d41df58e1b8d12ed1d7c17dbeb4d07` (2027-01-01, TH262), by source. Only the Code tools panel of the tab Settings has one more row of the same form, OpenCode. The Overview of this mockup does not show that panel.
+- Compared: `e34a9bb8ab3c5197e970ad026fd98efe9b5cd3f4` (2027-01-02, VX-1), by source. The only change of the screens is a condition: the microphone button of a device and the section Voice control of Settings show only while the extension Voice control is on (EXT-025). The Overview did not change.

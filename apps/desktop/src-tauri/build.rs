@@ -115,6 +115,7 @@ const APP_COMMANDS: &[&str] = &[
     "voice_microphone_ask",
     "voice_speech_on",
     "voice_talk",
+    "voice_off",
     "voice_settings_open",
     "web_view_pinning",
     "web_view_open",

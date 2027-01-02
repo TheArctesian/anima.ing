@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('$lib/hub/context', () => ({ useHub: () => mocks.hub }));
 vi.mock('$lib/desktop/token', () => ({ clearAccessToken: mocks.clearAccessToken }));
 vi.mock('$lib/platform/platform', () => ({ capabilities: () => mocks.platform }));
+vi.mock('$lib/extensions/store.svelte', () => ({ useExtensions: () => ({ voiceOn: true }) }));
 vi.mock('$lib/access/navigation', () => ({ goToSignIn: mocks.goToSignIn, loadClientAt: mocks.loadClientAt }));
 // Stand-ins for rows that need the shell's update store (UPD-006).
 vi.mock('$lib/updates/UpdatesRow.svelte', async () => ({ default: (await vi.importActual<{ default: unknown }>('$lib/updates/tests/RowStub.svelte')).default }));
