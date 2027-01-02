@@ -5,7 +5,8 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::time::Duration;
 
 use agent_threads::control::{
-    Action, ListState, OneTime, Outcome, Refusal, RunState, SignInPhase, SignInRow, SignInWith,
+    Action, ListState, OneTime, Outcome, Refusal, Reply, RunState, SignInPhase, SignInRow,
+    SignInWith,
 };
 use agent_threads::drive::{Mode, Program};
 use uuid::Uuid;
@@ -16,7 +17,8 @@ mod vendors;
 use vendors::{COPILOT, OPENCODE, PAGE, program_ended, written};
 
 fn kit(name: &str, program: &str) -> Kit {
-    let mut kit = Kit::unstarted(super::CLAUDE);
+    // The list of models waits for each program, so the other one ends at once.
+    let mut kit = Kit::unstarted("#!/bin/sh\nexit 1\n");
     let home = kit
         .path("")
         .to_string_lossy()
@@ -144,13 +146,17 @@ async fn th263_a_sign_in_to_copilot_lets_the_stopped_prompt_go_in_one_press() {
     touch(&kit, "approved");
     assert_eq!(ends(&mut client).await, SignInPhase::SignedIn);
 
-    let first = client.call(Action::SendAgain { thread: old }).await;
+    client.call(Action::SendAgain { thread: old }).await;
     let second = client.call(Action::SendAgain { thread: old }).await;
-    let again = client.done(first).await;
+    // The refusal comes before the start ends.
+    let twice = client.done(second).await;
+    let again = client.until(|reply| matches!(reply, Reply::Done { .. }));
+    let Reply::Done { result: again, .. } = again.await else {
+        panic!("an answer")
+    };
     let Outcome::Started { thread: new, .. } = again else {
         panic!("{again:?}")
     };
-    let twice = client.done(second).await;
     assert!(
         matches!(twice, Outcome::Refused { .. }),
         "the prompt goes one time: {twice:?}"
