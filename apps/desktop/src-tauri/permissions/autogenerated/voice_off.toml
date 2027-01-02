@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-voice-off"
+description = "Enables the voice_off command without any pre-configured scope."
+commands.allow = ["voice_off"]
+
+[[permission]]
+identifier = "deny-voice-off"
+description = "Denies the voice_off command without any pre-configured scope."
+commands.deny = ["voice_off"]

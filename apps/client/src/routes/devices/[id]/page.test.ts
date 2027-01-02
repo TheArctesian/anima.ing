@@ -11,6 +11,7 @@ vi.mock('$lib/platform/platform', async () => {
   const { DESKTOP_MAC } = await import('$lib/platform/answers.fixture');
   return { capabilities: () => DESKTOP_MAC };
 });
+vi.mock('$lib/extensions/store.svelte', () => ({ useExtensions: () => ({ voiceOn: true }) }));
 function panel(): HTMLElement | null {
   return document.querySelector('[role="tabpanel"]');
 }

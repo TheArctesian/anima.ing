@@ -37,6 +37,7 @@ function world(status: VoiceStatus, copy: ModelCopy | null, refuse?: string): Wo
     askMicrophone: () => answer('ask', { microphone: 'allowed' }),
     speechOn: (id) => answer(`speech ${id}`),
     talk: (talk, key) => answer(`talk ${String(talk)} ${key}`, { talk, key }),
+    off: () => Promise.resolve(null),
     openSettings: () => Promise.resolve(null),
   };
   let here = copy;

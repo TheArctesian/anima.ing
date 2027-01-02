@@ -23,6 +23,16 @@ pub struct Choice {
     pub key: TalkKey,
 }
 
+impl Choice {
+    /// The same key with voice off, or `None` when it is off now.
+    pub fn silenced(self) -> Option<Self> {
+        self.talk.then_some(Self {
+            talk: false,
+            ..self
+        })
+    }
+}
+
 pub fn load(folder: &Path) -> Choice {
     fs::read(folder.join(FILE))
         .ok()

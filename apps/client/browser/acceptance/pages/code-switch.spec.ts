@@ -10,7 +10,7 @@ for (const window of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'ph
 
     test('EXT-023: while Code is off the bar has no Code, and its address opens Extensions', async ({ context, page }) => {
       await installDesktopShell(context, EVERY_STATE);
-      const hub = await installSyntheticHub(context, { fixtures: (loaded) => ({ ...loaded, codeOff: true }) });
+      const hub = await installSyntheticHub(context, { fixtures: (loaded) => ({ ...loaded, extensionsOff: ['code'] }) });
       await hub.signIn();
       await page.goto(`${HUB_ORIGIN}/code`);
       await expect(page).toHaveURL(/\/extensions$/u);

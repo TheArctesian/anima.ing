@@ -38,6 +38,7 @@
   import TypefaceRows from '$lib/typeface/TypefaceRows.svelte';
   import DesktopRows from '$lib/updates/DesktopRows.svelte';
   import MachineUpdatesSection from '$lib/updates/machines/MachineUpdatesSection.svelte';
+  import { useExtensions } from '$lib/extensions/store.svelte';
   import VoiceRows from '$lib/voice/VoiceRows.svelte';
   import VpnSection from '$lib/vpn/VpnSection.svelte';
   import PageHeader from '$lib/page/PageHeader.svelte';
@@ -63,6 +64,7 @@
   // The hub on this computer: its section, and its origin for the Stay awake notice (FRN-006, AWK-005, FRN-008).
   // A hub that Anima.ing hosts has no VPN, so the page has no VPN section for it (R-222).
   let linkDevicesShown = $state(false);
+  const extensions = useExtensions();
   const hub = useHub();
   const hosted = hubIsHosted(hub.address.origin);
   const hubState = localHub ? new LocalHubWatch(desktopLocalHubShell) : null;
@@ -70,7 +72,7 @@
   const desktopRows = updates || commandLine || processLog || builds;
   // The phone layout has the rows of mockup 7 for Account and Hub, and Leave hub at the end.
   const phone = $derived(phoneLayout());
-  const index = $derived(indexOf({ keyStore: phone || keyStore, logs: phone, agentThreads, leave: phone && keyStore, stayAwake, voiceControl, localModels, desktopRows, mcpPermissions, runnerReport, vpn: !hosted, billing: hosted, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
+  const index = $derived(indexOf({ keyStore: phone || keyStore, logs: phone, agentThreads, leave: phone && keyStore, stayAwake, voiceControl: voiceControl && extensions.voiceOn, localModels, desktopRows, mcpPermissions, runnerReport, vpn: !hosted, billing: hosted, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
   // Routes moved to Hosting (HSE-010): an old link to its place in Settings opens it there.
   $effect(() => {
     if (panelPage.active && ['#routes', '#settings-routes'].includes(panelPage.url.hash)) void goto(resolve('/hosting/routes'), { replaceState: true });
@@ -169,7 +171,7 @@
       </SettingsSection>
     </div>
   {/if}
-  {#if voiceControl}
+  {#if voiceControl && extensions.voiceOn}
     <div class="panel" hidden={active !== SECTIONS.voice.id}>
       <SettingsSection {...SECTIONS.voice}>{#if active === SECTIONS.voice.id}<VoiceRows />{/if}</SettingsSection>
     </div>
@@ -181,9 +183,7 @@
   <!-- Desktop only: the shell keeps this computer awake (AWK-004). -->
   {#if stayAwake}
     <div class="panel" hidden={active !== SECTIONS.stayAwake.id}>
-      <SettingsSection {...SECTIONS.stayAwake}>
-        <StayAwakeRows localHub={hubState?.origin ?? null} />
-      </SettingsSection>
+      <SettingsSection {...SECTIONS.stayAwake}><StayAwakeRows localHub={hubState?.origin ?? null} /></SettingsSection>
     </div>
   {/if}
 

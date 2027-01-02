@@ -19,6 +19,7 @@
   import DetailBar from '$lib/page/DetailBar.svelte';
   import type { SessionProtocol } from '$lib/sessions/tabs';
   import { capabilities } from '$lib/platform/platform';
+  import { useExtensions } from '$lib/extensions/store.svelte';
   import VoiceButton from '$lib/voice/VoiceButton.svelte';
   import type { WebInterface } from '$lib/web-interfaces/api';
   import type { SettingsSection } from '../tabs/tabs';
@@ -42,6 +43,8 @@
   }
 
   const { device, checks, onConnect, onOpenWeb, screenSharing, onSettings, tabs }: Props = $props();
+  // Voice control is an extension (EXT-025).
+  const extensions = capabilities().voiceControl ? useExtensions() : null;
   const line = $derived(device === null ? null : headerLine(device));
   const connect = $derived(device === null || line === null ? null : connectActions(line, device.name));
   const reason = $derived(device === null ? null : statusReason(device, checks, statusNow()));
@@ -76,7 +79,7 @@
 
 {#snippet actions()}
   {#if device !== null && line !== null && connect !== null}
-    {#if capabilities().voiceControl}{#key device.id}<VoiceButton deviceId={device.id} />{/key}{/if}
+    {#if extensions?.voiceOn === true}{#key device.id}<VoiceButton deviceId={device.id} />{/key}{/if}
     <!-- One way in (D16): the first protocol that connects, the rest and their set-ups behind the chevron (DEV-022). -->
     <SplitButton
       tone="primary"

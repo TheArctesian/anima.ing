@@ -92,6 +92,10 @@ const NOT_ON_WINDOWS: [(&str, &str); 23] = [
         "voice control hears on a Mac only (VOC-041)",
     ),
     (
+        "voice::commands::voice_off",
+        "voice control hears on a Mac only (VOC-041)",
+    ),
+    (
         "voice::commands::voice_settings_open",
         "voice control hears on a Mac only (VOC-041)",
     ),

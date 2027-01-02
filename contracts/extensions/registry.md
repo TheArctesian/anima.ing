@@ -1,6 +1,6 @@
 # K-E7 — Extension registry and switch (engine)
 
-Status: new (operator, 2026-11-13; ruling number to be assigned). Proposed for the path to Projects; it is not part of the Phase 3 freeze. Change it only through a programme ruling (CON-001). Requirement IDs: EXT-000 to EXT-012, EXT-021 to EXT-023, NAV-* of `docs/plans/extensions-plan.md`. Owner: engine (`crates/hub/src/engine/extensions*`, `$lib/extensions/**`).
+Status: new (operator, 2026-11-13; ruling number to be assigned). Proposed for the path to Projects; it is not part of the Phase 3 freeze. Change it only through a programme ruling (CON-001). Requirement IDs: EXT-000 to EXT-012, EXT-021 to EXT-025, NAV-* of `docs/plans/extensions-plan.md`. Owner: engine (`crates/hub/src/engine/extensions*`, `$lib/extensions/**`).
 
 ## 1. Entry (`crates/hub/src/engine/extensions/registry.rs`, data only)
 
@@ -18,15 +18,16 @@ pub struct Entry {
 }
 ```
 
-## 2. The fifteen entries
+## 2. The sixteen entries
 
-The list is the fifteen extensions that are not retired in Section 1.1 of `docs/plans/extensions-plan.md`, in that order, with `code` directly after `projects`. `integrations` is engine (ENG-002): it is listed with `fixed` true and cannot be switched. `project_design` is not an entry yet; it is added (needs `projects`, migrations 3400–3499) when XP-14 starts. The key `assistant_sessions` (XP-11, retired by R-840) left the list (R-NEW-aisessionsentry). It was never built, so no hub could set it on. Its migrations 3100–3199 stay reserved, and the key is not used again.
+The list is the sixteen extensions that are not retired in Section 1.1 of `docs/plans/extensions-plan.md`, in that order, with `code` and then `voice` directly after `projects`. `integrations` is engine (ENG-002): it is listed with `fixed` true and cannot be switched. `project_design` is not an entry yet; it is added (needs `projects`, migrations 3400–3499) when XP-14 starts. The key `assistant_sessions` (XP-11, retired by R-840) left the list (R-NEW-aisessionsentry). It was never built, so no hub could set it on. Its migrations 3100–3199 stay reserved, and the key is not used again.
 
 | key | name | class | needs | works with | nav (group, route) | migrations | built |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `map` | Map | B | — | health, history, people | Life, /map | 2100–2199 | no |
 | `projects` | Projects | C | — | code, secrets, model_gateway, writing | Infrastructure, /projects | 2200–2299 | **yes** |
 | `code` (R-1014) | Code | B | — | projects | Work, /code | none | **yes** |
+| `voice` (R-NEW-voiceextension) | Voice control | C | — | — | none | none | **yes** |
 | `writing` | Writing | C | — | projects | Work, /writing | 2300–2399 | no |
 | `secrets` | Secrets | B | — | projects | Vault, /secrets | 2400–2499 | no |
 | `integrations` | Integrations | C | — | — | none | 2000–2019 | **yes, fixed** |
@@ -59,6 +60,7 @@ The pure rule is `switching.rs`: `plan(registry, on_now: &HashSet<Key>, key, wan
 - **EXT-006, EXT-007, EXT-010:** `needs` and `works_with` are data. A unit test proves that no needed entry has needs. `worksWith` is display-only in this slice.
 - **When an extension is off:** every Projects root field calls `extensions::require_on(db, PROJECTS)` and fails with CONFLICT "Projects is off. Set it on in Extensions."
 - **EXT-022 (R-1014), when Code is off:** `startAgentThread`, `startAgentSession`, `runBot` and the action `start` of `queueManagedCodeCommand` fail in the same way. No other root field of Code asks for the switch, so a session that runs is still read, prompted and stopped. The loops of the bots read no schedule and no event and start no run; the loop of the runs still settles the runs that are active. A lead of a workstream that runs can start its pieces until its run ends; no new run of a lead starts. When Code is on again, the loops continue as after a time when the hub was down.
+- **EXT-025 (R-NEW-voiceextension), when Voice control is off:** the hub refuses nothing, because it is not in the path of a voice request (VOC-027, VOC-044). The client hides voice control, and the application on a Mac ends the listening of that Mac when it reads that the switch is off.
 - **EXT-008, EXT-009:** not built.
 
 ## 5. K3 face of `engine::extensions`

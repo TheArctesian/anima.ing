@@ -17,6 +17,7 @@ const WILL_DO: Readonly<Record<string, string>> = {
 const DOES: Readonly<Record<string, string>> = {
   projects: 'A page of your projects, with their repositories, deployments and builds.',
   code: 'Run coding agents side by side. Running sessions continue when it is off.',
+  voice: 'Experimental. Hold a key and speak to your Mac. Set it up in Settings on each Mac.',
   library: 'Scan books, compare editions and keep track of your shelves and reading notes.',
 };
 

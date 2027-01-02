@@ -97,11 +97,11 @@ fn status(voice: &Voice, microphone: Result<Permission, VoiceError>) -> Status {
     }
 }
 
-async fn change(
+async fn change<T: Send + 'static>(
     webview: &Webview,
     voice: &State<'_, Voice>,
-    work: impl FnOnce(&Voice) -> Result<Status, VoiceError> + Send + 'static,
-) -> Result<Status, VoiceError> {
+    work: impl FnOnce(&Voice) -> Result<T, VoiceError> + Send + 'static,
+) -> Result<T, VoiceError> {
     crate::web_view::caller(webview.label()).map_err(|_| VoiceError::Caller)?;
     let voice = voice.inner().clone();
     let done = tauri::async_runtime::spawn_blocking(move || work(&voice))
@@ -150,6 +150,19 @@ pub async fn voice_speech_on(
     .await
 }
 
+/// Keeps the choice and takes or gives back the key. Off closes the microphone.
+fn choose(app: &AppHandle, voice: &Voice, choice: Choice) -> Result<(), VoiceError> {
+    let was = voice.choice();
+    saved::save(&voice.0.folder, choice).map_err(|_| VoiceError::Save)?;
+    *held(&voice.0.choice) = choice;
+    keys::renew_and_wait(app, voice);
+    if was.talk && !choice.talk {
+        held(&voice.0.microphone).take();
+        models::turn_off()?;
+    }
+    Ok(())
+}
+
 /// "Talk from this Mac": the switch and the key. Off also lets the daemon unload the models.
 #[tauri::command]
 pub async fn voice_talk(
@@ -159,15 +172,25 @@ pub async fn voice_talk(
     choice: Choice,
 ) -> Result<Status, VoiceError> {
     change(&webview, &voice, move |voice| {
-        let was = voice.choice();
-        saved::save(&voice.0.folder, choice).map_err(|_| VoiceError::Save)?;
-        *held(&voice.0.choice) = choice;
-        keys::renew_and_wait(&app, voice);
-        if was.talk && !choice.talk {
-            held(&voice.0.microphone).take();
-            models::turn_off()?;
-        }
+        choose(&app, voice, choice)?;
         Ok(status(voice, permission(voice, Microphone::permission)))
+    })
+    .await
+}
+
+/// The extension Voice control is off on the hub (EXT-025). The chosen key stays for the next time, and a Mac that does
+/// not listen starts no program for this.
+#[tauri::command]
+pub async fn voice_off(
+    app: AppHandle,
+    webview: Webview,
+    voice: State<'_, Voice>,
+) -> Result<(), VoiceError> {
+    change(&webview, &voice, move |voice| {
+        match voice.choice().silenced() {
+            Some(choice) => choose(&app, voice, choice),
+            None => Ok(()),
+        }
     })
     .await
 }

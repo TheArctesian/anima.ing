@@ -89,6 +89,17 @@ fn the_choice_is_kept_and_a_broken_file_means_off() {
     assert_eq!(saved::load(folder.path()), Choice::default());
 }
 
+#[test]
+fn ext_025_the_extension_set_off_ends_the_listening_and_keeps_the_key() {
+    let listens = Choice {
+        talk: true,
+        key: TalkKey::F5,
+    };
+    let silent = listens.silenced().unwrap();
+    assert_eq!((silent.talk, silent.key), (false, TalkKey::F5));
+    assert_eq!(silent.silenced(), None);
+}
+
 fn bundle(at: &Path, text: &str) {
     for file in FILES {
         fs::create_dir_all(at.join(file).parent().unwrap()).unwrap();

@@ -6,6 +6,8 @@ const MAP: Key = Key::new("map");
 pub const PROJECTS: Key = Key::new("projects");
 /// The page of the agent sessions, the bots and their runs (EXT-021).
 pub const CODE: Key = Key::new("code");
+/// Speaking to a Mac. Everything of it runs on that Mac (EXT-024).
+const VOICE: Key = Key::new("voice");
 const WRITING: Key = Key::new("writing");
 const SECRETS: Key = Key::new("secrets");
 /// The entry of the engine itself, always on (ENG-002).
@@ -20,7 +22,7 @@ const WARDROBE: Key = Key::new("wardrobe");
 pub const LIBRARY: Key = Key::new("library");
 const MODEL_GATEWAY: Key = Key::new("model_gateway");
 
-static REGISTRY: [Entry; 15] = [
+static REGISTRY: [Entry; 16] = [
     Entry {
         key: MAP,
         name: "Personal map",
@@ -69,6 +71,19 @@ static REGISTRY: [Entry; 15] = [
         built: true,
         fixed: false,
         setting: "extensions.code",
+    },
+    Entry {
+        key: VOICE,
+        name: "Voice control",
+        // The hub gets no audio and no words (VOC-004, VOC-005).
+        data_class: Sensitivity::C,
+        needs: &[],
+        works_with: &[],
+        navigation: None,
+        migrations: None,
+        built: true,
+        fixed: false,
+        setting: "extensions.voice",
     },
     Entry {
         key: WRITING,

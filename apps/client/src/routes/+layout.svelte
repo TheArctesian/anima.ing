@@ -10,6 +10,7 @@
   import { provideDesktopBuilder } from '$lib/builds/desktop.svelte';
   import { providePublishing, ReleasePublishing } from '$lib/builds/publishing.svelte';
   import { extensionsApi } from '$lib/extensions/api';
+  import { desktopVoiceShell } from '$lib/desktop/voice/shell';
   import { ExtensionsStore, provideExtensions } from '$lib/extensions/store.svelte';
   import CommandLineSync from '$lib/desktop/command-line/Sync.svelte';
   import { provideCommandLineAdoption } from '$lib/desktop/command-line/adoption.svelte';
@@ -98,6 +99,8 @@
     // Which extensions are on decides the bar's entries and Settings (EXT-002).
     const extensions = new ExtensionsStore(extensionsApi(hub), hub.address.origin);
     provideExtensions(extensions);
+    // A Mac stops listening when the extension is off (EXT-025).
+    if (capabilities().voiceControl) $effect(() => { if (extensions.voiceSetOff) void desktopVoiceShell.off(); });
     $effect(() => {
       if (!showsSignedOutPage(page.url)) void extensions.ensureLoaded();
     });

@@ -172,6 +172,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         #[cfg(target_os = "macos")]
         voice::commands::voice_talk,
         #[cfg(target_os = "macos")]
+        voice::commands::voice_off,
+        #[cfg(target_os = "macos")]
         voice::commands::voice_settings_open,
         web_view::commands::web_view_pinning,
         web_view::commands::web_view_open,
