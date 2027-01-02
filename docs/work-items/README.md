@@ -104,6 +104,7 @@ Rules:
 | [GH-58](device-manager/GH-58.md) | Marketing website with the install links | Work item | Closed 2026-11-13 (see its comments) | — | [design-spec.md](../spec/design-spec.md) Section 3.12 (SITE-001 to SITE-012) | #58 |
 | [GH-60](device-manager/GH-60.md) | Try the anima command line and the MCP server against a real hub and a real client | Checklist | Open. Compared with `main` at `b1e7946c` (2026-11-18): a loopback suite in `crates/anima-cli/tests/it/end_to_end/` covers the sign-in, `anima ssh`, `files` and MCP ask paths (comment of 2026-11-13, `596bac05`). The human checks CLI-1 to CLI-6 are all Open in `docs/need-human-testing.md` | — (register row of the command line plan) | [cli-mcp-plan.md](../plans/cli-mcp-plan.md) Section 3 | #60 |
 | [DMN-1](device-manager/DMN-1.md) | Rename the program `anima-agent` to `anima-daemon` | Work item | Built (2026-11-17, the merge of the branch `rename/anima-daemon`). Not Done: the checks HT-018 and HT-019 wait for the operator | 0 (finish the device manager) | [design-spec.md](../spec/design-spec.md) Section 6.9 and `contracts/daemon-push.md` (K8) | — (R-126) |
+| [DMN-2](device-manager/DMN-2.md) | Security checks of a device: disk encryption, firewall, automatic updates and SSH password sign-in | Work item | In progress (2027-01-02, branch `device/posture-and-lost-computer`) | 0 (finish the device manager) | [design-spec.md](../spec/design-spec.md) and `contracts/daemon-push.md` (K8) | — |
 
 ## Defects
 
