@@ -36,7 +36,7 @@
     <span class="pencil"><Icon name="carbon:edit" size="sm" /></span>
   </div>
   {@render amount()}
-  <p id="{id}-hint" role={problem === undefined ? undefined : 'alert'}>{problem ?? (many ? `${name.trim() || BASE}-1, ${name.trim() || BASE}-2 and so on` : '')}</p>
+  <p id="{id}-hint" role={problem === undefined ? undefined : 'alert'}>{problem ?? (many ? `${name.trim() || BASE}-1, ${name.trim() || BASE}-2…` : '')}</p>
 </div>
 
 <style>

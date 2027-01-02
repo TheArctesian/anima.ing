@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import ActionLink from '$lib/forms/ActionLink.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import HelpTip from '$lib/overlay/helptip/HelpTip.svelte';
   import { useHub } from '$lib/hub/context';
   import { describeAttempt, hubPageAddress, NO_ATTEMPT, NO_BROWSER_ADDRESS, RESTARTED, signInLine, TAB_BLOCKED } from './attempt';
   import { githubConnectApi } from './api';
@@ -63,7 +64,12 @@
   {#if noBrowserAddress}
     <p class="line" role="status">{NO_BROWSER_ADDRESS}</p>
   {:else if view.line !== ''}
-    <p class="line" role="status">{view.line}</p>
+    <div class="next">
+      <p class="line" role="status">{view.line}</p>
+      {#if store.attempt?.phase === 'AT_GITHUB' && canBrowse}
+        <HelpTip label="creating a GitHub App">If the name is taken, choose another and try again. GitHub may ask for your password.</HelpTip>
+      {/if}
+    </div>
   {/if}
   {#if canBrowse && signIn !== '' && (view.start || view.continueInBrowser)}
     <p class="line">{signIn}</p>
@@ -86,7 +92,7 @@
       <FormButton tone="primary" onclick={() => { openOnGithub(url); }}>Install on GitHub</FormButton>
     {/if}
     {#if view.continueInBrowser && canBrowse}
-      <FormButton busy={store.busy} onclick={() => void store.continueInBrowser(opener())}>Continue in browser</FormButton>
+      <FormButton tone="primary" icon="carbon:launch" busy={store.busy} onclick={() => void store.continueInBrowser(opener())}>Continue in browser</FormButton>
     {/if}
     {#if view.appSettingsUrl !== null}
       {@const url = view.appSettingsUrl}
@@ -95,7 +101,7 @@
     {#if view.cancel}
       <FormButton tone="ghost" onclick={() => void store.cancel()}>Cancel</FormButton>
     {/if}
-    <FormButton tone="ghost" icon="simple-icons:github" onclick={onKeyFile}>Use key file</FormButton>
+    <span class="alternate"><FormButton tone="ghost" icon="carbon:password" onclick={onKeyFile}>Use key file</FormButton></span>
   </div>
 </div>
 {/if}
@@ -107,7 +113,29 @@
     gap: var(--space-2);
   }
 
+  .connect:not(:first-child) {
+    margin-block-start: var(--space-3);
+  }
+
+  .line[role='status'] {
+    color: var(--text);
+    font-weight: var(--weight-medium);
+    font-size: inherit;
+  }
+
+  .next {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .alternate {
+    margin-inline-start: auto;
+  }
+
   .actions {
+    align-items: center;
+    margin-block-start: var(--space-2);
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);

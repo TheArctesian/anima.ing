@@ -1,5 +1,5 @@
 import type { AgentAccount } from './account';
-import type { AccountsApi } from './accounts.svelte';
+import type { AccountsApi } from './api';
 
 export const NOW = new Date('2026-12-31T12:00:00Z');
 export const NODES: ReadonlyMap<string, string> = new Map([['d1', 'studio-mac'], ['d2', 'framework']]);
@@ -46,13 +46,10 @@ export function accountsHub(first: readonly AgentAccount[]) {
       reply: () => give(true),
     }),
     test: (id) => { asked.push(['test', id]); return give(put(id, { testing: true })); },
-    key: {
-      programs: ['claude_code', 'codex'],
-      save: (program, key, target) => {
-        asked.push(['key', program, key, target]);
-        const fresh = { state: 'NOT_USED', failure: null } as const;
-        return give(target.account === undefined ? add(anAccount({ ...KEY, ...fresh, id: 'new', program, label: target.label ?? 'Account 1', isDefault: held.length === 0, addedAt: NOW.toISOString() })) : put(target.account, fresh));
-      },
+    saveKey: (program, key, target) => {
+      asked.push(['key', program, key, target]);
+      const fresh = { state: 'NOT_USED', failure: null } as const;
+      return give(target.account === undefined ? add(anAccount({ ...KEY, ...fresh, id: 'new', program, label: target.label ?? 'Account 1', isDefault: held.length === 0, addedAt: NOW.toISOString() })) : put(target.account, fresh));
     },
   };
   return { api, asked, put };

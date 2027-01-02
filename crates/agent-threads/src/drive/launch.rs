@@ -18,6 +18,8 @@ pub enum Program {
     ClaudeCode,
     Codex,
     Grok,
+    Copilot,
+    Opencode,
 }
 
 /// The permission mode of a thread (THR-033: Full access is the default).
@@ -85,15 +87,16 @@ impl TryFrom<String> for Model {
 
 impl Model {
     /// # Errors
-    /// [`DriveError::Refused`] when the name is empty, longer than 64 bytes, starts with `-`
-    /// or holds a byte other than a letter, a digit, `.`, `_`, `-` or `[`, `]` (`[1m]`).
+    /// [`DriveError::Refused`] when the name is empty, longer than 128 bytes, starts with `-`
+    /// or `@` (a model of this computer), or holds a byte other than a letter, a digit, `.`, `_`,
+    /// `-`, `[`, `]` (`[1m]`) or `/`, `:`, `@` (`provider/model:free`).
     pub fn new(name: &str) -> Result<Self, DriveError> {
         let fits = !name.is_empty()
-            && name.len() <= 64
-            && !name.starts_with('-')
+            && name.len() <= 128
+            && !name.starts_with(['-', '@'])
             && name
                 .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"._-[]".contains(&b));
+                .all(|b| b.is_ascii_alphanumeric() || b"._-[]/:@".contains(&b));
         if fits {
             Ok(Self(name.to_owned()))
         } else {

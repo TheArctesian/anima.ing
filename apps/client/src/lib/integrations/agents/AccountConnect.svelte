@@ -26,7 +26,6 @@
   const { accounts, bots, program, begun, opener }: Props = $props();
   let copying = $state(false);
   const name = $derived(programName(program));
-  const key = $derived(accounts.can('key', program) ? accounts.api.key : null);
   // The person types no name: the first account has nothing beside it, and Rename changes any of them.
   const target = (wanted?: string): Target => {
     const held = accounts.of(program);
@@ -40,16 +39,14 @@
 <div class="connect">
   <p>Your bots and sessions on the hub use this account. Your computers keep their own.</p>
   <OwnSignInFlow {program} {name} {api} {begun} {opener} replaces={false} onSignedIn={read} />
-  {#if key !== null}
-    <details>
-      <PanelSummary label="Use an API key" />
-      <KeyForm {program} vendor={VENDORS[program].name} onsave={async (value) => {
-        const answer = await key.save(program, value, target());
-        if (answer.ok) await read();
-        return answer;
-      }} />
-    </details>
-  {/if}
+  <details>
+    <PanelSummary label="Use an API key" />
+    <KeyForm {program} vendor={VENDORS[program].name} onsave={async (value) => {
+      const answer = await accounts.api.saveKey(program, value, target());
+      if (answer.ok) await read();
+      return answer;
+    }} />
+  </details>
   <details bind:open={copying}>
     <PanelSummary label="Copy from a computer" />
     {#if copying}<SignInSources {bots} {program} {name} copy={(source) => accounts.api.copy(program, source.device, target(source.node))} onCopied={read} />{/if}

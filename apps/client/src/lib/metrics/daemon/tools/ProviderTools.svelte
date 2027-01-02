@@ -5,6 +5,12 @@
 
   const { owns }: { owns: () => Promise<boolean> } = $props();
   const id = $props.id();
+  const TOOLS: Readonly<Record<ProviderPackage['name'], { label: string; vendor: string; terms: string; reviewed: string }>> = {
+    codex: { label: 'Codex', vendor: 'OpenAI', terms: 'https://openai.com/policies/terms-of-use/', reviewed: 'November 29, 2026' },
+    claude: { label: 'Claude Code', vendor: 'Anthropic', terms: 'https://www.anthropic.com/legal/consumer-terms', reviewed: 'November 29, 2026' },
+    copilot: { label: 'GitHub Copilot', vendor: 'GitHub', terms: 'https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features', reviewed: 'January 1, 2027' },
+    opencode: { label: 'OpenCode', vendor: 'OpenCode', terms: 'https://opencode.ai/legal/terms-of-service', reviewed: 'January 1, 2027' },
+  };
   let open = $state(false);
   let rows = $state<ProviderPackage[] | null>(null);
   let busy = $state('');
@@ -30,7 +36,7 @@
   }
 </script>
 
-<Tile label="Code tools" value="Codex, Claude Code" detail="For Code sessions">
+<Tile label="Code tools" value="Codex, Claude Code, Copilot, OpenCode" detail="For Code sessions">
   <FormButton size="sm" aria-expanded={open} aria-controls={id} onclick={() => { open = !open; if (open && !rows) void review(); }}>
     {open ? 'Hide' : 'Review'}
   </FormButton>
@@ -46,16 +52,17 @@
     <p>There are no verified packages for this system yet.</p>
   {/if}
   {#each rows ?? [] as row (row.name)}
-    {@const claude = row.name === 'claude'}
+    {@const tool = TOOLS[row.name]}
     <section>
-      <strong>{claude ? 'Claude Code' : 'Codex'}</strong>
+      <strong>{tool.label}</strong>
       <span>{row.available ? 'Installed' : 'Missing'}{row.approved ? ' · Automatic repair on' : ''}</span>
       {#if !row.available}
         <p>Install {row.version} from npm for your account. Anima checks at startup and every 5 minutes to restore a missing copy.</p>
-        <a href={claude ? 'https://www.anthropic.com/legal/consumer-terms' : 'https://openai.com/policies/terms-of-use/'} target="_blank" rel="noreferrer">{claude ? 'Anthropic' : 'OpenAI'} terms</a>
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the page of the vendor, not a route of this app -->
+        <a href={tool.terms} target="_blank" rel="noreferrer">{tool.vendor} terms</a>
         <details>
           <summary>Installation details</summary>
-          <p>Private user folder. No administrator access, open port or login service. Use your own account on your own computer. Terms reviewed November 29, 2026.</p>
+          <p>Private user folder. No administrator access, open port or login service. Use your own account on your own computer. Terms reviewed {tool.reviewed}.</p>
           <code>{row.source}</code>
           <code>SHA-256 {row.sha256}</code>
         </details>

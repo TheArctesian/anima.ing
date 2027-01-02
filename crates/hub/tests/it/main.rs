@@ -38,6 +38,7 @@ mod login;
 mod logs;
 mod maintenance;
 mod metrics;
+mod model_gateway;
 mod networks;
 mod notifications;
 mod operator;

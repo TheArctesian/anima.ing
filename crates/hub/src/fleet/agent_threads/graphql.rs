@@ -21,9 +21,18 @@ use super::{
 };
 use crate::{
     api_errors::{FieldError, internal, invalid, pool, schema_dependency},
+    engine::extensions::{self, CODE},
     fleet::access::{Authenticated, person_only},
     paging::PageEnd,
 };
+
+/// Refuses the start of a session while Code is off (EXT-022). Only a start asks: a session that runs
+/// is still read, prompted and stopped.
+pub(super) async fn code_is_on(ctx: &Context<'_>) -> Result<()> {
+    extensions::require_on(pool(ctx)?, CODE)
+        .await
+        .map_err(extensions::Error::into_graphql)
+}
 
 #[derive(SimpleObject)]
 struct AgentThreadSummary {

@@ -6,7 +6,7 @@ export interface AgentPlace {
   readonly program: AgentTermsProgram;
 }
 
-const PROGRAMS: readonly AgentTermsProgram[] = ['claude_code', 'codex', 'grok'];
+const PROGRAMS: readonly AgentTermsProgram[] = ['claude_code', 'codex', 'grok', 'copilot', 'opencode'];
 
 /** The program when Anima.ing holds a terms row of it. */
 export function termsProgram(word: string): AgentTermsProgram | null {

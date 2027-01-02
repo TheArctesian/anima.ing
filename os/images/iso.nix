@@ -41,9 +41,6 @@ in {
     isoImage.configurationName = "(Safe graphics)";
     boot.kernelParams = lib.mkAfter [ "nomodeset" "plymouth.enable=0" "systemd.show_status=true" "console=tty0" ];
   };
-  # The media start on each GPU, so they keep nouveau and the firmware of the NVIDIA profile, and not
-  # NVIDIA's driver, which turns nouveau off.
-  services.xserver.videoDrivers = lib.mkForce [ "modesetting" "fbdev" ];
   isoImage.grubTheme = pkgs.runCommand "anima-grub-theme" {} ''
     mkdir -p $out
     cp ${../branding/grub-theme.txt} $out/theme.txt

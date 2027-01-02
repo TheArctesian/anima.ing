@@ -10,6 +10,8 @@ const fn file_name(program: Program) -> &'static str {
         Program::ClaudeCode => "claude",
         Program::Codex => "codex",
         Program::Grok => "grok",
+        Program::Copilot => "copilot",
+        Program::Opencode => "opencode",
     }
 }
 
@@ -27,10 +29,13 @@ const USUAL: [&str; 9] = [
     "/run/current-system/sw/bin",
 ];
 
-/// Where an application keeps its own copy of a program, after the [`USUAL`] folders.
+/// Where an application or an installer keeps its own copy of a program, after the [`USUAL`]
+/// folders.
 const fn in_applications(program: Program) -> &'static [&'static str] {
     match program {
-        Program::ClaudeCode | Program::Grok => &[],
+        Program::ClaudeCode | Program::Grok | Program::Copilot => &[],
+        // The folder of the install script of OpenCode.
+        Program::Opencode => &["~/.opencode/bin"],
         Program::Codex => &[
             "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
             "/Applications/Codex.app/Contents/Resources",

@@ -47,11 +47,17 @@
 /// Connecting a DNS account takes its token, disconnecting it forgets the token, and approving a
 /// change of a record is the decision of a person: login, browser or command-line token only. The
 /// reads and the proposals are open to a key with the permission `DNS` (HOST-076).
+/// Connecting a model provider takes its key and lets prompts go there; its catalogue is read with
+/// that key: login, browser or command-line token only (MGW-018, MGW-022).
 /// Confirming the terms of an agent, or withdrawing it, is the answer of a person: login,
 /// browser or command-line token only (THR-233, MCP-005).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 184] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 188] = [
+    "connectModelUpstream",
+    "disconnectModelUpstream",
+    "setModelUpstreamModels",
+    "modelUpstreamCatalogue",
     "connectDnsAccount",
     "disconnectDnsAccount",
     "approveDnsChange",

@@ -61,7 +61,12 @@ impl AcpAgent {
         Some(Request {
             id,
             kind,
-            tool: visible(&self.tool(&tool["title"])),
+            // A title can be the words of the model, so the name of the tool comes first.
+            tool: visible(&self.tool(if tool["name"].is_string() {
+                &tool["name"]
+            } else {
+                &tool["title"]
+            })),
             subject: held(&said.join("\n"), MAX_OUTPUT),
             diff,
             input: json!({"options":offered}),

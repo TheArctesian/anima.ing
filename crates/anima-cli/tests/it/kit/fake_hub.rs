@@ -76,6 +76,13 @@ impl FakeHub {
         self
     }
 
+    /// Each answer is the operation, its one field and the value of the field.
+    pub fn answer_fields<const N: usize>(&self, answers: [(&str, &str, Value); N]) {
+        for (operation, field, value) in answers {
+            self.answer(operation, data(serde_json::json!({ field: value })));
+        }
+    }
+
     /// Answer a read of this device even when several machines are queried together.
     pub fn answer_device(&self, operation: &str, id: &str, body: Value) {
         self.script

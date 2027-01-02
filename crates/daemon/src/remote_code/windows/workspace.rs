@@ -33,7 +33,7 @@ pub(super) fn program(home: &Home, tool: Program) -> Option<PathBuf> {
     let name = match tool {
         Program::Codex => "codex",
         Program::ClaudeCode => "claude",
-        Program::Grok => return None,
+        Program::Grok | Program::Copilot | Program::Opencode => return None,
     };
     installed(name).or_else(|| crate::provider_install::provider(home, name))
 }

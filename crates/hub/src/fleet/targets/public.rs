@@ -32,7 +32,9 @@ fn public_v6(ip: Ipv6Addr) -> bool {
     let first = ip.segments()[0];
     let unique_local = first & 0xfe00 == 0xfc00;
     let link_local = first & 0xffc0 == 0xfe80;
+    // An address of 6to4 holds an IPv4 address, which can be private.
+    let six_to_four = first == 0x2002;
     let documentation = first == 0x2001 && ip.segments()[1] == 0x0db8;
     let global_unicast = first & 0xe000 == 0x2000;
-    global_unicast && !(unique_local || link_local || documentation)
+    global_unicast && !(unique_local || link_local || six_to_four || documentation)
 }

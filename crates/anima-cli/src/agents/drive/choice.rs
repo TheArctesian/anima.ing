@@ -7,6 +7,8 @@ pub enum ProgramName {
     ClaudeCode,
     Codex,
     Grok,
+    Copilot,
+    Opencode,
 }
 
 impl ProgramName {
@@ -16,6 +18,8 @@ impl ProgramName {
             Self::ClaudeCode => Program::ClaudeCode,
             Self::Codex => Program::Codex,
             Self::Grok => Program::Grok,
+            Self::Copilot => Program::Copilot,
+            Self::Opencode => Program::Opencode,
         }
     }
 }

@@ -34,6 +34,7 @@ use uuid::Uuid;
 use self::definition::Refusal;
 use self::model::{Bot, Definition, Place, Run, RunResult, Terms, Trigger, TriggerOutcome};
 use crate::{
+    engine::extensions,
     fleet::{
         agent_threads::remote::{self, Pair},
         credentials, devices,
@@ -89,6 +90,9 @@ pub enum Error {
     Sealing(#[source] credentials::Error),
     #[error("a notification could not be queued")]
     Notice(#[source] crate::fleet::notifications::Error),
+    /// Code is off, or its switch could not be read.
+    #[error("the switch of Code: {0}")]
+    Switch(#[from] extensions::Error),
     #[error("database error")]
     Database(#[from] sqlx::Error),
 }

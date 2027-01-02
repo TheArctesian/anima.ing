@@ -16,6 +16,7 @@ pub(crate) fn missing(home: &Home) -> Vec<String> {
     if !settings.threads {
         return Vec::new();
     }
+    // A phone starts no thread of GitHub Copilot yet, so only the computer itself installs it.
     [("codex", Program::Codex), ("claude", Program::ClaudeCode)]
         .into_iter()
         .filter(|(name, program)| {

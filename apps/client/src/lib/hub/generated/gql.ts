@@ -346,6 +346,7 @@ type Documents = {
     "mutation CodeHubAccountRemove($id: ID!) { removeHubAgentAccount(id: $id) }": typeof types.CodeHubAccountRemoveDocument,
     "mutation CodeHubAccountTest($id: ID!) { testHubAgentAccount(id: $id) { id } }": typeof types.CodeHubAccountTestDocument,
     "\n  mutation CodeHubAccountCopy($program: AgentThreadLaunchProgram!, $device: ID!, $account: ID, $label: String) {\n    copyAgentSignInToHub(program: $program, device: $device, account: $account, label: $label) { copiedAt }\n  }\n": typeof types.CodeHubAccountCopyDocument,
+    "\n  mutation CodeHubAccountKey($program: String!, $key: String!, $account: ID, $label: String) {\n    addHubAgentAccountKey(program: $program, key: $key, account: $account, label: $label) { id }\n  }\n": typeof types.CodeHubAccountKeyDocument,
     "\n  subscription CodeHubAccountSignIn($program: AgentThreadLaunchProgram!, $account: ID, $label: String) {\n    hubAgentSignIn(program: $program, account: $account, label: $label) { session state url code expiresAt }\n  }\n": typeof types.CodeHubAccountSignInDocument,
     "mutation CodeHubAccountSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }": typeof types.CodeHubAccountSignInReplyDocument,
     "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": typeof types.LibraryListDocument,
@@ -887,6 +888,7 @@ const documents: Documents = {
     "mutation CodeHubAccountRemove($id: ID!) { removeHubAgentAccount(id: $id) }": types.CodeHubAccountRemoveDocument,
     "mutation CodeHubAccountTest($id: ID!) { testHubAgentAccount(id: $id) { id } }": types.CodeHubAccountTestDocument,
     "\n  mutation CodeHubAccountCopy($program: AgentThreadLaunchProgram!, $device: ID!, $account: ID, $label: String) {\n    copyAgentSignInToHub(program: $program, device: $device, account: $account, label: $label) { copiedAt }\n  }\n": types.CodeHubAccountCopyDocument,
+    "\n  mutation CodeHubAccountKey($program: String!, $key: String!, $account: ID, $label: String) {\n    addHubAgentAccountKey(program: $program, key: $key, account: $account, label: $label) { id }\n  }\n": types.CodeHubAccountKeyDocument,
     "\n  subscription CodeHubAccountSignIn($program: AgentThreadLaunchProgram!, $account: ID, $label: String) {\n    hubAgentSignIn(program: $program, account: $account, label: $label) { session state url code expiresAt }\n  }\n": types.CodeHubAccountSignInDocument,
     "mutation CodeHubAccountSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }": types.CodeHubAccountSignInReplyDocument,
     "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": types.LibraryListDocument,
@@ -2438,6 +2440,10 @@ export function graphql(source: "mutation CodeHubAccountTest($id: ID!) { testHub
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CodeHubAccountCopy($program: AgentThreadLaunchProgram!, $device: ID!, $account: ID, $label: String) {\n    copyAgentSignInToHub(program: $program, device: $device, account: $account, label: $label) { copiedAt }\n  }\n"): (typeof documents)["\n  mutation CodeHubAccountCopy($program: AgentThreadLaunchProgram!, $device: ID!, $account: ID, $label: String) {\n    copyAgentSignInToHub(program: $program, device: $device, account: $account, label: $label) { copiedAt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeHubAccountKey($program: String!, $key: String!, $account: ID, $label: String) {\n    addHubAgentAccountKey(program: $program, key: $key, account: $account, label: $label) { id }\n  }\n"): (typeof documents)["\n  mutation CodeHubAccountKey($program: String!, $key: String!, $account: ID, $label: String) {\n    addHubAgentAccountKey(program: $program, key: $key, account: $account, label: $label) { id }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

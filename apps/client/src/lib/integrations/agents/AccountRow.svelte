@@ -34,7 +34,7 @@
   const name = $derived(programName(program));
   const vendor = $derived(VENDORS[program].name);
   const several = $derived(others.length > 0);
-  const actions = $derived(actionsOf(account, (action) => accounts.can(action, program)));
+  const actions = $derived(actionsOf(account));
   const spoken = (action: Action): string => (several ? `${ACTION_WORDS[action]}: ${account.label}` : ACTION_WORDS[action]);
   const from = $derived(bots.nodes.get(account.deviceId ?? '') ?? 'the computer');
   const note = $derived(accounts.notes[account.id]);
@@ -89,9 +89,8 @@
   {#if doing === 'sign-in'}
     <OwnSignInFlow {program} {name} api={accounts.api.signIn({ account: account.id })} begun={visit} {opener} replaces onSignedIn={async () => { await then(Promise.resolve({ ok: true, value: null })); }} />
     <div><FormButton size="sm" tone="ghost" onclick={leave}>Close</FormButton></div>
-  {:else if doing === 'key' && accounts.api.key !== null}
-    {@const key = accounts.api.key}
-    <KeyForm {program} {vendor} oncancel={leave} onsave={(value) => then(key.save(program, value, { account: account.id }))} />
+  {:else if doing === 'key'}
+    <KeyForm {program} {vendor} oncancel={leave} onsave={(value) => then(accounts.api.saveKey(program, value, { account: account.id }))} />
   {:else if doing === 'rename'}
     <RenameForm {account} {others} oncancel={leave} onsave={(label) => then(accounts.api.rename(account.id, label))} />
   {/if}
@@ -108,7 +107,7 @@
 <ConfirmModal
   open={doing === 'default'}
   title={`Make ${account.label} the default`}
-  body="Each bot and session with no account of its own uses it from its next run. A run that is on now keeps its account."
+  body={`Each bot and session with no account of its own uses it from its next run. A run that is on now keeps its account.${account.kind === 'API_KEY' ? ` ${vendor} bills each request.` : ''}`}
   confirmLabel="Make default"
   onCancel={close}
   onConfirm={() => then(accounts.api.setDefault(account.id))}
