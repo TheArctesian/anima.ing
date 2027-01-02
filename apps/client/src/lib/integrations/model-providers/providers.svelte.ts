@@ -1,13 +1,7 @@
-import { graphql } from '$lib/hub/generated';
 import type { ConnectModelUpstreamInput } from '$lib/hub/generated/graphql';
 import { field, type Hub, needsNewerHub } from '$lib/hub/hub';
+import { Catalogue, Connect, Disconnect, Offer, Providers } from './api';
 import { belongsTo, type ModelProvider, knownProvider } from './known';
-
-const Providers = graphql(`query ModelProviders { modelUpstreams { name kind place models connectedAt } }`);
-const Catalogue = graphql(`query ModelProviderCatalogue($name: String!, $search: String!) { modelUpstreamCatalogue(name: $name, search: $search) }`);
-const Connect = graphql(`mutation ModelProviderConnect($input: ConnectModelUpstreamInput!) { connectModelUpstream(input: $input) { name } }`);
-const Offer = graphql(`mutation ModelProviderOffer($name: String!, $models: [String!]!) { setModelUpstreamModels(name: $name, models: $models) { name } }`);
-const Disconnect = graphql(`mutation ModelProviderDisconnect($name: String!) { disconnectModelUpstream(name: $name) }`);
 
 /**
  * The providers of cloud models that the person connected (MGW-016 to MGW-022). It holds names, never a key. Each change
