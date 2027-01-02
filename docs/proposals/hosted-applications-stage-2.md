@@ -1177,7 +1177,11 @@ after the review of a separate reviewer of the same day (SF-454 to SF-453 of
    machine says that the port changed, and he turns it on again. A request on the socket of the
    applications program never changes an entry. "Manage applications" off, or a removal of the
    application, makes each of its entries void.
-2. **Only the container of the application (R-801, B on every kind of engine).** An entry
+2. **Only the container of the application (R-801, B on every kind of engine).** Amended by
+   R-1017: the hub reaches the application through a forwarder that proves the container, and
+   not through a port of the machine. This changed K10. The text is
+   [K10 Section 6.4.16](../../contracts/work-route.md). The text of this
+   point below is the earlier design. An entry
    names a port, but the link must reach only the container of that application, never a different
    program that takes the same port while the container is stopped (SF-454). On every kind of engine,
    the link dials `127.0.0.1:<port>` only after a check that the listener belongs to the engine and to
