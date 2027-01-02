@@ -8,6 +8,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::drive::{AccountFacts, Capabilities, ModelChoice, Program};
 
+mod sign_in;
+pub use sign_in::{
+    LONGEST_SIGN_IN, OneTime, SignInPhase, SignInRow, SignInWith, code_ok, copilot_page,
+    device_page, key_ok, page_ok,
+};
+
 /// The account of one program of this computer, as its newest report said it (THR-132). It is
 /// kept in the memory of the runner only: it is not saved, logged or sent to the hub (THR-051).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -165,6 +171,9 @@ pub struct ProgramState {
     /// What the program can do in Code (THR-214); a runner of before this record names nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub can: Option<Capabilities>,
+    /// The program said that nobody is signed in to it on this computer (TH263).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub signed_out: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -8,8 +8,8 @@ use uuid::Uuid;
 use crate::files::FoundPath;
 
 use super::{
-    AccountRow, Limits, Listing, ModelRow, ProfileRow, ProgramState, Project, Refusal, ThreadRow,
-    Update, terminal,
+    AccountRow, Limits, Listing, ModelRow, ProfileRow, ProgramState, Project, Refusal, SignInRow,
+    ThreadRow, Update, terminal,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -46,6 +46,11 @@ pub enum Outcome {
     },
     Accounts {
         accounts: Vec<AccountRow>,
+    },
+    /// The newest sign-in since the runner started; absent when there was none (THR-358).
+    SignIn {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sign_in: Option<SignInRow>,
     },
     /// The usual folder and the named profiles of each program (R-784).
     Profiles {

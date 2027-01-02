@@ -320,5 +320,6 @@ fn for_launch(parameters: &crate::remote_code::wire::LaunchParameters, mode: Mod
         // The sessions that the hub can name are those of the usual folders (K8 Section 4):
         // a resumed one runs there; a new one runs with the default profile (R-784).
         profile: parameters.session.as_ref().map(|_| USUAL.to_owned()),
+        again: None,
     }
 }

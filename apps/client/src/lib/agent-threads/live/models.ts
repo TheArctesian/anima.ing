@@ -24,6 +24,8 @@ interface ProgramModelStatus {
   readonly state: ModelListState;
   readonly since?: number;
   readonly reason?: string;
+  /** The program said that nobody is signed in to it on this computer. */
+  readonly signedOut?: true;
 }
 
 export type ModelStatuses = Partial<Readonly<Record<Program, ProgramModelStatus>>>;
@@ -76,7 +78,7 @@ export function modelStatusesFrom(value: unknown): ModelStatuses | undefined {
   const statuses: Partial<Record<Program, ProgramModelStatus>> = {};
   for (const row of value as unknown[]) {
     if (typeof row !== 'object' || row === null) continue;
-    const { program, state, since, reason } = row as Record<string, unknown>;
+    const { program, state, since, reason, signed_out: signedOut } = row as Record<string, unknown>;
     if (typeof program !== 'string' || !PROGRAMS.includes(program)) continue;
     if (typeof state !== 'string' || !LIST_STATES.includes(state)) continue;
     const time = typeof since === 'string' ? Date.parse(since) : NaN;
@@ -84,6 +86,7 @@ export function modelStatusesFrom(value: unknown): ModelStatuses | undefined {
       state: state as ModelListState,
       ...(Number.isFinite(time) ? { since: time } : {}),
       ...(typeof reason === 'string' && reason.trim() !== '' ? { reason } : {}),
+      ...(signedOut === true ? { signedOut: true } : {}),
     };
   }
   return statuses;

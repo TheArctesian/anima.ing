@@ -148,6 +148,10 @@ pub struct Runner {
     /// only.
     said: accounts::Said,
     model_asks: models::Asks,
+    /// The newest sign-in of the person to a program (THR-358).
+    signing: Option<login::signing::Signing>,
+    /// The threads that send the prompt of a stopped thread again, until they have it.
+    again: BTreeMap<Uuid, start::Again>,
     /// The asks of the accounts that no thread reported (DEF-019).
     account_asks: accounts::Asks,
     /// The account profiles of the programs (R-784): in the record of the runner.
@@ -229,6 +233,8 @@ pub async fn run(
         walked: calls::Walked::default(),
         said: accounts::Said::default(),
         model_asks: models::Asks::default(),
+        signing: None,
+        again: BTreeMap::new(),
         account_asks: accounts::Asks::default(),
         profiles: accounts::Profiles::kept(saved.profiles),
         project_creations: projects::Creations::default(),
@@ -251,6 +257,7 @@ impl Runner {
     fn own_step(&mut self, id: Uuid, step: Step, last_write: Option<u64>) {
         let program = self.threads.get(&id).map(|thread| thread.row.program);
         match (step, program) {
+            (Step::SignedOut, Some(program)) => self.nobody_signed_in(program),
             (Step::Log(what), _) => self.note(Kind::Stop, Some(id), what),
             (Step::Change(change), _) => self.publish(id, change),
             (Step::Queued(queued), _) => self.queued_went(id, queued, last_write),
@@ -260,7 +267,7 @@ impl Runner {
             }
             // A fact of a thread that is gone has no program to keep it for; a command is never
             // here, as `apply` sends it to the holder.
-            (Step::Account(_) | Step::Models(_), None)
+            (Step::Account(_) | Step::Models(_) | Step::SignedOut, None)
             | (
                 Step::Write(_)
                 | Step::SaveQueueDispatch(_)

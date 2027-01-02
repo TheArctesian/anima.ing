@@ -109,6 +109,7 @@ impl Runner {
             attachments: Vec::new(),
             worktree: matches!(place, Place::Worktree).then_some(NewWorktree { base: None }),
             profile: None,
+            again: None,
         })
     }
 

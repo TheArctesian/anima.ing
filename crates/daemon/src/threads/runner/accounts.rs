@@ -85,6 +85,14 @@ impl Models {
         self.rows.clone()
     }
 
+    pub fn knows(&self, program: Program) -> bool {
+        self.rows.iter().any(|row| row.program == program)
+    }
+
+    pub fn forget(&mut self, program: Program) {
+        self.rows.retain(|row| row.program != program);
+    }
+
     /// Whether `program` may take what a start or a change names. The efforts every program has
     /// always taken pass as before, and so does the standard speed; `none`, `minimal`, `ultra`
     /// and each other speed pass only for a named model whose program listed them (TH110,

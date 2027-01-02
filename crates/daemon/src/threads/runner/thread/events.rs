@@ -30,6 +30,10 @@ impl Thread {
             steps.extend(std::mem::take(&mut acp.writes).into_iter().map(Step::Write));
             if acp.failed {
                 steps.push(Step::EndProgram);
+                if acp.signed_out {
+                    self.row.signed_out = true;
+                    steps.push(Step::SignedOut);
+                }
                 self.end_failed();
             }
         }

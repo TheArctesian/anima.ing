@@ -2,15 +2,36 @@
 //! code, and the request of a person that comes before each of them.
 
 use agent_threads::control::{Change, ProgramEnd};
+use agent_threads::drive::Prompt;
 
 use super::{Driver, Step, Thread};
 
 impl Thread {
-    /// The copy of the program that this thread runs, for the words of an end with no sign-in.
-    pub fn starts_from(&mut self, copy: &std::path::Path) {
-        if let Driver::Acp(acp) = &mut self.driver {
-            acp.starts_from(copy);
+    /// The first prompt, when it did not go because nobody is signed in to the program.
+    #[must_use]
+    pub fn unsent(&self) -> Option<Prompt> {
+        match &self.driver {
+            Driver::Acp(acp) => acp.unsent().cloned(),
+            Driver::Claude(_) | Driver::Codex(_) => None,
         }
+    }
+
+    /// The end of a program that the runner ended because nobody is signed in to it: its signal
+    /// says nothing to the person.
+    pub(super) fn nobody_signed_in(&self) -> Option<String> {
+        match &self.driver {
+            Driver::Acp(acp) => acp.nobody_signed_in(),
+            Driver::Claude(_) | Driver::Codex(_) => None,
+        }
+    }
+
+    /// A different thread has the first prompt now: it never goes two times.
+    pub fn sent_elsewhere(&mut self) -> Step {
+        if let Driver::Acp(acp) = &mut self.driver {
+            acp.sent_elsewhere();
+        }
+        self.row.signed_out = false;
+        self.row_change()
     }
 
     /// The thread was not running when the runner started: its holder ended (THR-049).

@@ -11365,3 +11365,29 @@ first version does not change one form of API to a different one (MGW-021).
 
 Not decided here: OD-OFR4, the agreements with the suppliers, and what Anima.ing lists in the registry of the Agent Client
 Protocol. The operator wrote in the same session: "I want to get on ACP too of the centralised agent protocol thjng".
+
+## R-NEW-agentsignin — Sign in to GitHub Copilot and OpenCode from the app, with a Copilot plan or a provider key in OpenCode
+
+Operator, 2027-01-02, in chat with the session that leads the integrations. That session asked the questions and sent the answers to the
+session that builds the agents, which then read both answers in the record of that chat.
+
+- "yes, build Sign in for Copilot and OpenCode". It approves task TH263 and THR-358 of [agent-threads.md](proposals/agent-threads.md).
+- "yes, build them and leave ChatGPT out". The question was: "Should the agents session build these screens with the Copilot plan and API
+  key choices, and leave ChatGPT out?" The operator had seen pictures of the
+  [mockup](mockup/agent-sign-in/index.html) for a desktop and for a phone.
+
+It decides, only for the computer that the app runs on:
+
+1. **The Copilot plan of the person in OpenCode is permitted.** GitHub says that a person can sign in to OpenCode with a paid Copilot plan (Pro,
+   Pro+, Business or Enterprise) and that no more licence is necessary
+   ([changelog of GitHub of 2026-01-16](https://blog.github.com/changelog/2026-01-16-github-copilot-now-supports-opencode/), read on 2027-01-02). This changes
+   BOT-067 and BOT-078 of [bots.md](proposals/bots.md) for this one pair.
+2. **An API key for Anthropic, Google Gemini or OpenRouter in OpenCode is permitted.** The person types it in the app. Anima gives it to OpenCode one
+   time and keeps no copy. This changes BOT-066 and BOT-078, and it changes OD-BOT23 (R-781) for OpenCode.
+3. **ChatGPT in OpenCode is not offered.** No page that was found speaks of an app that starts OpenCode for the person. It can be added later if OpenAI
+   makes that clear.
+
+Anthropic and Google have a key only: no login of a subscription of theirs (BOT-021, BOT-032, BOT-036). The free hosted models of OpenCode stay off.
+
+It does not decide: a sign-in with a real account, the same sign-in on the hub, from a phone or for a bot, a new version of a program, a merge into
+`dev` or a release.

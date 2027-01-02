@@ -83,6 +83,8 @@ pub struct Thread {
     pub row: ThreadRow,
     pub(super) shared_provider: bool,
     pub(super) delegated: Option<uuid::Uuid>,
+    /// The copy of the program that the person named at the start. In memory only.
+    pub(super) named_copy: Option<std::path::PathBuf>,
     /// The newest mark of the person on this thread (TH61). A prompt gets a later time.
     pub(super) marked: Option<chrono::DateTime<chrono::Utc>>,
     pub(super) preview_root: Option<super::calls::PreviewRoot>,
@@ -135,6 +137,7 @@ impl Thread {
             row,
             shared_provider: false,
             delegated: None,
+            named_copy: None,
             marked: None,
             preview_root: None,
             viewed: Vec::new(),
@@ -304,7 +307,7 @@ impl Thread {
             Some(error) if code != Some(0) => format!("{why} It said: {error}"),
             _ => why,
         };
-        self.row.ended = Some(why);
+        self.row.ended = Some(self.nobody_signed_in().unwrap_or(why));
         self.row.end = ending::ended_as(self.row.end, (code, signal));
         self.row.state = RunState::Stopped;
         self.recover_prepared_queue();

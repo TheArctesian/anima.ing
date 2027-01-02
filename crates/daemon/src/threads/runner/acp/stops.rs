@@ -1,30 +1,21 @@
 //! Why the runner ends a session of an ACP program, in words for the person.
 
-use std::path::Path;
-
 use agent_threads::drive::acp::Setup;
+use agent_threads::drive::{DriveEvent, Prompt};
 use serde_json::Value;
 
 use super::Acp;
 
 impl Acp {
-    /// The person can have a different copy first in the terminal, or none, so the words name this one.
-    pub fn starts_from(&mut self, copy: &Path) {
-        self.named = crate::units::root_shell::quoted(&copy.to_string_lossy());
-    }
-
     /// Why the thread cannot go on after this line: nobody is signed in, or the permissions of the
     /// session are not those of the thread any more.
-    pub(super) fn stopped(&self, value: &Value) -> Option<String> {
+    pub(super) fn stopped(&mut self, value: &Value) -> Option<String> {
         let update = &value["params"]["update"];
         if value["id"].as_str() == Some(self.agent.setup_id(Setup::Session).as_str())
             && (self.agent.signed_out)(&value["error"])
         {
-            let login = self.agent.signs_in?;
-            return Some(format!(
-                "{} is not signed in on this computer. Run `{} {login}` in a terminal there, then start a new thread.",
-                self.agent.name, self.named
-            ));
+            self.signed_out = true;
+            return self.nobody_signed_in();
         }
         // The settings are in an update of the program and in its answer to each change.
         let options = update
@@ -38,5 +29,27 @@ impl Acp {
             "{} did not keep the permissions of this thread, so Anima stopped it.",
             self.agent.name
         )
+    }
+
+    /// Why the program ended, when nobody is signed in to it.
+    pub fn nobody_signed_in(&self) -> Option<String> {
+        (self.signed_out).then(|| format!("{} is not signed in on this computer.", self.agent.name))
+    }
+
+    /// The first prompt, when it did not go because nobody is signed in.
+    pub fn unsent(&self) -> Option<&Prompt> {
+        self.first.as_ref().filter(|_| self.signed_out)
+    }
+
+    pub fn sent_elsewhere(&mut self) {
+        self.first = None;
+    }
+
+    pub(super) fn fails(&mut self, text: String) -> Vec<DriveEvent> {
+        self.failed = true;
+        if !self.signed_out {
+            self.first = None;
+        }
+        vec![DriveEvent::Notice { text }]
     }
 }

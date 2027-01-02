@@ -63,7 +63,12 @@ export async function writeNow(text: string): Promise<boolean> {
  * from a page that lost the focus to a new tab, and the person would stand at the vendor with no code.
  */
 export function beginVisit(program: AgentThreadLaunchProgram, opener: () => LinkOpening = linkOpening): Visit {
-  const copy = VENDORS[program].givesCode ? laterCopy() : null;
+  return visitWith(VENDORS[program].givesCode, opener);
+}
+
+/** The same visit for a sign-in that is not one of the hub: `givesCode` when Anima shows a code for the page. */
+export function visitWith(givesCode: boolean, opener: () => LinkOpening = linkOpening): Visit {
+  const copy = givesCode ? laterCopy() : null;
   const early = copy === null ? opener() : null;
   return {
     wait: () => early?.close(),

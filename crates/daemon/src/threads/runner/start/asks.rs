@@ -25,6 +25,14 @@ impl Asks {
         self.making.contains_key(&thread)
     }
 
+    /// Whether a start that waits has the prompt of the stopped `thread`.
+    pub(in crate::threads::runner) fn sends_again(&self, thread: Uuid) -> bool {
+        let waiting = self.open.values().chain(self.making.values());
+        waiting
+            .filter_map(|asking| asking.new.again.as_ref())
+            .any(|again| again.thread == thread)
+    }
+
     /// Calls off each start that a thread of `ends` asked for. It keeps its place until its answer
     /// comes, because other starts can wait for the same copy.
     pub(in crate::threads::runner) fn call_off(&mut self, ends: impl Fn(Uuid) -> bool) {

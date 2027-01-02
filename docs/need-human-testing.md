@@ -418,6 +418,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 | HT-563 | GitHub Copilot with your own sign-in (TH261) | A Mac with an Apple processor, and a GitHub account with Copilot | Open |
 | HT-566 | OpenCode with your own provider (TH262) | A Mac with an Apple processor, and an account or a key of a provider that OpenCode can use | Open |
+| HT-NEW-agentsignin | Sign in to GitHub Copilot and OpenCode from the app (TH263) | A Mac with an Apple processor, GitHub Copilot and OpenCode installed, a GitHub account with Copilot, and an OpenCode account | Open |
 | HT-558 | A real refusal and a real test of an account of the hub (TH256) | A hub with a runner, an account of Claude Code or Codex that you can end at the vendor, and one notification channel | Open |
 | HT-562 | Two real accounts of one coding agent on the page Integrations (IT-10) | A hub of this work with a runner, and two accounts of Claude Code or of Codex | Open |
 
@@ -15744,8 +15745,8 @@ a plan, the effort of a model, a limit that is used up, and the look of the scre
 
 1. In the settings of this Mac in the app, open "Code tools" and press Review. Expected: a row "GitHub Copilot" with version 1.0.129. If you
    have no copy, press "Install and repair". Expected: "Installed" within a few minutes (174 MB).
-2. Start a new thread with GitHub Copilot in a folder of your own. Expected, with no sign-in: the thread ends and says which command to run.
-3. Run that command in a terminal and sign in at GitHub. Start the thread again in Ask with "Make a file named hello.txt".
+2. Start a new thread with GitHub Copilot in a folder of your own. Expected, with no sign-in: the thread stops and shows "Sign in with GitHub".
+3. Press it and approve at GitHub (HT-NEW-agentsignin has the details). Start a thread in Ask with "Make a file named hello.txt".
    Expected: a question before the file is made. Deny it. Expected: no file.
 4. Send the same prompt again and allow it. Expected: the file is there.
 5. Open the list of models of a new thread. Expected: the models of your plan. Choose one and start. Expected: the thread names it.
@@ -15765,8 +15766,8 @@ a provider, the effort of a model, a limit that is used up, and the look of the 
 
 1. In the settings of this Mac in the app, open "Code tools" and press Review. Expected: a row "OpenCode" with version 2.7.0. If you have
    no copy, press "Install and repair". Expected: "Installed" within a few minutes (115 MB).
-2. Start a new thread with OpenCode in a folder of your own. Expected, with no sign-in: the thread ends and says which command to run.
-3. Run that command in a terminal and choose your provider. Start the thread again in Ask with "Make a file named hello.txt".
+2. Start a new thread with OpenCode in a folder of your own. Expected, with no sign-in: the thread stops and shows the kinds of sign-in.
+3. Choose one and sign in (HT-NEW-agentsignin has the details). Start a thread in Ask with "Make a file named hello.txt".
    Expected: a question before the file is made. Deny it. Expected: no file, and the turn ends.
 4. Send the same prompt again and allow it. Expected: the file is there, and the thread shows the tool one time.
 5. Open the list of models of a new thread. Expected: the models of your provider, and no free model of OpenCode. Choose one and start.
@@ -15776,6 +15777,41 @@ a provider, the effort of a model, a limit that is used up, and the look of the 
 7. In a folder that has a link to a file outside it, ask in Ask for a change of that link. Expected: the first line of the question names
    the real file. Deny it.
 8. If you have a different version of OpenCode, start it in Ask. Expected: a refusal that names your version and Full access.
+
+Result: Open.
+
+## HT-NEW-agentsignin — Sign in to GitHub Copilot and OpenCode from the app (TH263)
+
+Status: Open. Related: TH263 and THR-358 of [agent-threads.md](proposals/agent-threads.md), and the
+[record](research/agent-threads/th263-sign-in.md).
+
+Built on the branch `int-agents-signin`: the app signs you in to both programs on this Mac. The tests used made programs and a made
+server of the vendor. They did not prove: a page of GitHub or OpenCode with a real account, where each program keeps the login, a question of
+the Keychain, and a company server of GitHub. The prompts below use a little of your plans.
+
+1. In a terminal, start `copilot` and give it `/logout`, then run `opencode auth logout`, so that nobody is signed in. Keep the name of each
+   account that you remove. Start a new thread with GitHub Copilot with "Say hello". Expected: the thread stops and shows "Sign in with GitHub". No command
+   to copy.
+2. Press the button. Expected: one tab opens at github.com and names GitHub Copilot. Approve it. Expected: the app says "Signed in to
+   GitHub Copilot." within a minute. If macOS asks for the Keychain, write down which program asks.
+3. Press "Send the prompt again". Expected: the thread goes on with "Say hello", and the stopped one is not in the list.
+4. Start a new thread with OpenCode. Expected: it stops and shows the kinds of sign-in. Choose "GitHub Copilot". Expected: a code with a copy
+   button, and the page of GitHub for a code. Enter the code and approve. Expected: "Signed in to OpenCode."
+5. Open Settings > Integrations > OpenCode and press "Add another sign-in". Choose "OpenCode account" and approve it. Expected: a page whose
+   address starts with `https://opencode.ai/`, then signed in. If the app says that it did not complete and no page opened, write that down.
+   Start a thread and open the list of models. Expected: the models of both, and no free model of OpenCode.
+6. Press "Sign in again" for GitHub Copilot, then "Cancel sign-in". Expected: "Sign-in cancelled." Start a thread. Expected: the sign-in
+   of step 2 still works.
+7. Press "Sign in again" and refuse at GitHub. Expected: the app says that GitHub did not approve it.
+8. Press "Sign in again" and do nothing for 10 minutes. Expected: the app says that the sign-in ended after 10 minutes.
+9. Settings > Integrations > OpenCode > "Add another sign-in" > "A key of another provider". Choose the provider, paste a key of your own and
+   press "Save in OpenCode". Expected: the field is empty and the app says "OpenCode keeps the key. Anima has no copy." Start a thread with a
+   model of that provider. Expected: an answer. The provider bills it.
+10. Press "Add another sign-in" > "A key of another provider" again, type a few letters, then press "Back" and open it again. Expected: an empty
+    field.
+11. Run `grep -rl "login/oauth/authorize" ~/Library/Logs`. Expected: no file. For the key, run this, paste the key when it waits and press Return:
+    `read -rs K; printf %s "$K" | grep -rlF -f /dev/stdin ~/Library/Logs ~/Library/Application\ Support/{anima-daemon,ing.anima.*}; unset K`.
+    Expected: no file. This puts the key in no command line and not in the history of the terminal.
 
 Result: Open.
 

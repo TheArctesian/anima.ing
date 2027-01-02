@@ -23,6 +23,8 @@ export interface Scenario {
   readonly modelsSaid?: string;
   /** The folders in each folder, as the call `folders` answers (TH113); a folder left out is refused. */
   readonly disk?: Readonly<Record<string, readonly string[]>>;
+  /** The whole answer of a call, by its name. */
+  readonly answers?: Readonly<Record<string, unknown>>;
   readonly files?: readonly { readonly path: string; readonly folder: boolean }[];
 }
 
@@ -98,7 +100,7 @@ function seedRunner(made: Scenario): void {
   Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', {
     unregisterListener: (event: string, id: number) => listeners.get(event) === id && listeners.delete(event),
   });
-  const gallery: Gallery = { world, listeners, runner: (action) => answers[String(action['call'])]?.(action) ?? { outcome: 'ok' } };
+  const gallery: Gallery = { world, listeners, runner: (action) => world.answers?.[String(action['call'])] ?? answers[String(action['call'])]?.(action) ?? { outcome: 'ok' } };
   Reflect.set(window, '__gallery', gallery);
 }
 

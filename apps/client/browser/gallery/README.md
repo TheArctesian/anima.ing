@@ -160,3 +160,8 @@ The local history check uses the same built Code page. It loads a runner page ab
 ```sh
 GALLERY_CODE_HISTORY=1 bunx playwright test --config browser/gallery/gallery.config.ts earlier-turns.gallery.ts
 ```
+
+## The sign-in of GitHub Copilot and OpenCode
+
+`GALLERY_SIGN_IN=1 bun run --cwd apps/client gallery --grep sign-in-` photographs the sign-in on this computer (THR-358) in a thread and in
+Integrations, with made answers, at 1280 and 390 wide in both themes. The pictures go to `apps/client/gallery-shots/sign-in/`.

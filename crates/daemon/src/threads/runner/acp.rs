@@ -38,8 +38,8 @@ pub struct Acp {
     first: Option<Prompt>,
     pub writes: Vec<String>,
     pub failed: bool,
-    /// The program as a terminal names it, for the words about a sign-in.
-    named: String,
+    /// Nobody is signed in to the program: the first prompt did not go and stays here.
+    pub signed_out: bool,
 }
 
 impl Acp {
@@ -51,7 +51,7 @@ impl Acp {
             first: None,
             writes: Vec::new(),
             failed: false,
-            named: agent.name.to_owned(),
+            signed_out: false,
         }
     }
 
@@ -113,7 +113,8 @@ impl Acp {
                 return self.failure();
             }
         }
-        if let Some(stopped) = value.as_ref().and_then(|value| self.stopped(value)) {
+        let stopped = value.as_ref().and_then(|value| self.stopped(value));
+        if let Some(stopped) = stopped {
             return self.fails(stopped);
         }
         let was_starting = self.saved.turn.is_none();
@@ -326,11 +327,5 @@ impl Acp {
         self.fails(format!(
             "{name} did not complete the expected session exchange. The thread stopped; check the selected model, effort and {name} sign-in."
         ))
-    }
-
-    fn fails(&mut self, text: String) -> Vec<DriveEvent> {
-        self.failed = true;
-        self.first = None;
-        vec![DriveEvent::Notice { text }]
     }
 }

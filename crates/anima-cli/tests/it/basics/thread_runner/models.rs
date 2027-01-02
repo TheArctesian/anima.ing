@@ -14,6 +14,7 @@ const GENERIC: &str =
 
 fn provider(program: Program, state: ListState) -> ProgramState {
     ProgramState {
+        signed_out: false,
         program,
         state,
         since: None,
@@ -100,6 +101,7 @@ async fn thr_214_models_says_what_each_program_can_do_and_never_calls_it_proved(
     let outcome = Outcome::Models {
         models: vec![],
         programs: vec![ProgramState {
+            signed_out: false,
             can: Some(Program::Grok.capabilities()),
             ..provider(Program::Grok, ListState::Missing)
         }],

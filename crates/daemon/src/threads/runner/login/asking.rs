@@ -37,9 +37,7 @@ impl Fault {
             Self::TooMuch => "The program wrote too much before it answered.",
             Self::Slow => "The program did not answer within two minutes.",
             Self::NoModels => "The program provided no models.",
-            Self::NotSignedIn => {
-                "The program is not signed in on this computer. Sign in with it in a terminal, then try again."
-            }
+            Self::NotSignedIn => "The program is not signed in on this computer.",
         }
     }
 }
@@ -106,17 +104,11 @@ pub async fn ask<T>(
         .spawn()
         .map_err(|_| Fault::NotStarted)?;
     crate::threads::priority::lift_async(&mut child).await;
-    let group = child
-        .id()
-        .and_then(|pid| i32::try_from(pid).ok())
-        .and_then(rustix::process::Pid::from_raw);
+    let group = super::group::Group::of(&child);
     let answer = tokio::time::timeout(ASK_WAIT, talk(&mut child, &first, heard))
         .await
         .unwrap_or(Err(Fault::Slow));
-    if let Some(group) = group {
-        // A group that already ended is what this wants: the error is not a fault.
-        let _ = rustix::process::kill_process_group(group, rustix::process::Signal::KILL);
-    }
+    drop(group);
     let _ = child.wait().await;
     answer
 }

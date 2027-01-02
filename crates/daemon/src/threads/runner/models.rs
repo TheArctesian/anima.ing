@@ -168,6 +168,7 @@ impl Runner {
                     since,
                     reason,
                     can: Some(program.capabilities()),
+                    signed_out: state == ListState::Failed && asks.nobody_in(program),
                 }
             })
             .collect();
@@ -176,6 +177,21 @@ impl Runner {
 }
 
 impl Asks {
+    /// A start of `program` found that nobody is signed in.
+    pub(super) fn signed_out(&mut self, program: Program) {
+        self.failed.retain(|(failed, _, _)| *failed != program);
+        self.failed
+            .push((program, Instant::now(), Fault::NotSignedIn));
+        self.noted(program);
+    }
+
+    /// Whether `program` last said that nobody is signed in.
+    pub(super) fn nobody_in(&self, program: Program) -> bool {
+        self.failed
+            .iter()
+            .any(|(failed, _, fault)| *failed == program && *fault == Fault::NotSignedIn)
+    }
+
     /// Now is the time of the newest ask of `program`, or of its failure.
     fn noted(&mut self, program: Program) {
         self.since.retain(|(of, _)| *of != program);
@@ -200,7 +216,7 @@ pub(super) fn environment(
 }
 
 /// Asks for a usable model catalogue. An empty answer can be requested again after the cooldown.
-async fn ask(program: Program, path: PathBuf, env: Vec<(String, String)>) -> Listed {
+pub(super) async fn ask(program: Program, path: PathBuf, env: Vec<(String, String)>) -> Listed {
     let first = match program.protocol() {
         Protocol::StreamJson => ClaudeInput::initialize("models"),
         Protocol::AppServer => CodexInput::initialize(1),

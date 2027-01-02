@@ -1,11 +1,12 @@
 import type { BotsState } from '$lib/code/bots/bots.svelte';
 import type { HubSignIns } from '$lib/code/bots/runner/sign-ins.svelte';
+import type { LocalAgents } from '$lib/code/sign-in/local-agents.svelte';
 import type { Provider } from '$lib/devices/own-cloud/api';
 import type { OwnCloudState } from '$lib/devices/own-cloud/own-cloud.svelte';
 import type { ReadingAccounts } from '$lib/library/accounts/reading.svelte';
 import type { SourcesStore } from '$lib/sources/store.svelte';
 import type { AgentAccounts } from './agents/accounts.svelte';
-import { agentRows, cloudRows, type Integration, readingRows, sourceRows } from './list';
+import { agentRows, cloudRows, type Integration, localRows, readingRows, sourceRows } from './list';
 
 interface Parts {
   readonly bots: BotsState;
@@ -16,6 +17,8 @@ interface Parts {
   /** Whether the extension Library is on: the hub gives the reading accounts only then (EXT-002). */
   readonly library: () => boolean;
   readonly accounts: AgentAccounts;
+  /** The programs of this computer; null outside the desktop app. */
+  readonly local: LocalAgents | null;
 }
 
 /** A part of the page that the hub did not give, in words (ITG-013). */
@@ -31,6 +34,7 @@ export class IntegrationsState {
   readonly sources: SourcesStore;
   readonly cloud: OwnCloudState;
   readonly reading: ReadingAccounts;
+  readonly local: LocalAgents | null;
   readonly #accounts: AgentAccounts;
   readonly #library: () => boolean;
   providers = $state.raw<readonly Provider[]>([]);
@@ -43,6 +47,7 @@ export class IntegrationsState {
     this.sources = parts.sources;
     this.cloud = parts.cloud;
     this.reading = parts.reading;
+    this.local = parts.local;
     this.#accounts = parts.accounts;
     this.#library = parts.library;
   }
@@ -54,6 +59,7 @@ export class IntegrationsState {
 
   readonly rows = $derived.by(() => [
     ...agentRows({ signIns: this.signIns.list, accounts: this.accounts === undefined ? undefined : this.accounts.list, bots: this.bots.list, nodes: this.bots.nodes }),
+    ...(this.local === null ? [] : localRows(this.local.standings)),
     ...sourceRows(this.sources.sources),
     ...cloudRows({ providers: this.providers, accounts: this.cloud.accounts, servers: this.cloud.servers }),
     ...(this.#library() ? readingRows(this.reading.list) : []),
@@ -80,6 +86,7 @@ export class IntegrationsState {
 
   async load(): Promise<void> {
     this.loading = true;
+    void this.local?.load();
     const reading = this.#library() ? this.reading.load() : undefined;
     await Promise.all([this.bots.load(), this.#loadAgents(), this.sources.ensureLoaded(), this.cloud.load(), this.#loadProviders(), reading]);
     this.loading = false;
@@ -88,6 +95,7 @@ export class IntegrationsState {
   stop(): void {
     this.sources.stop();
     this.#accounts.stop();
+    this.local?.stop();
   }
 
   async #loadAgents(): Promise<void> {

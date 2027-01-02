@@ -18,6 +18,8 @@ pub mod report;
 pub mod runner;
 pub(crate) mod session_changes;
 pub mod sessions;
+#[cfg(unix)]
+pub mod sign_in;
 pub mod terms;
 pub mod threads;
 pub mod usage;
@@ -129,6 +131,13 @@ pub enum AgentCommand {
     /// said. They stay on this computer.
     #[cfg(unix)]
     Accounts,
+    /// Sign in to GitHub Copilot or OpenCode on this computer, with the program's own sign-in.
+    #[cfg(unix)]
+    SignIn(sign_in::SignInArgs),
+    /// Send the prompt of a thread again that stopped because nobody was signed in to its
+    /// program. A new thread takes its place.
+    #[cfg(unix)]
+    SendAgain(drive::ThreadIdArgs),
     /// Pin a thread of this computer: it is listed first. `--off` takes the pin away.
     #[cfg(unix)]
     Pin(listing::SwitchArgs),
@@ -235,6 +244,18 @@ impl AgentCommand {
             Self::Watch(args) => drive::watch(args, invocation).await,
             Self::RaiseLimit => drive::raise_limit(invocation).await,
             Self::Tree { command } => command.run(invocation).await,
+            other => other.run_account(invocation).await,
+        }
+    }
+
+    /// Runs a command of the sign-ins of the agent programs of this computer.
+    #[cfg(unix)]
+    async fn run_account(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
+            Self::SignIn(args) => args.run(invocation).await,
+            Self::SendAgain(args) => sign_in::send_again(args, invocation).await,
+            Self::Accounts => accounts::accounts(invocation).await,
+            Self::Profiles(args) => accounts::profiles(args, invocation).await,
             other => other.run_read(invocation).await,
         }
     }
@@ -244,9 +265,7 @@ impl AgentCommand {
     async fn run_read(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
             Self::Running => drive::running(invocation).await,
-            Self::Accounts => accounts::accounts(invocation).await,
             Self::Models => accounts::models(invocation).await,
-            Self::Profiles(args) => accounts::profiles(args, invocation).await,
             Self::Files(args) => files::files(args, invocation).await,
             Self::Commands(args) => files::commands(args, invocation).await,
             Self::Folders(args) => files::folders(args, invocation).await,

@@ -16,18 +16,16 @@ use super::chosen_folder;
 use crate::threads::wire;
 use agent_threads::control::Refusal;
 
-pub(super) fn thread_for_start(
-    new: &NewThread,
-    copy: &Path,
-    row: ThreadRow,
-    codex: Option<Codex>,
-) -> Thread {
+mod again;
+pub(in crate::threads::runner) use again::Again;
+
+pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Codex>) -> Thread {
     let codex = codex.map(|codex| match &new.side_chat {
         Some(side) => codex.for_side_chat(side.source.clone()),
         None => codex,
     });
     let mut thread = Thread::new(row, new.effort, codex);
-    thread.starts_from(copy);
+    thread.named_copy.clone_from(&new.program_path);
     if new.managed_id.is_none()
         && new.side_chat.is_none()
         && new.provider_address.is_none()
@@ -70,6 +68,8 @@ pub(in crate::threads::runner) struct NewThread {
     pub worktree: Option<NewWorktree>,
     /// The handle of the account profile; the default of the program when `None` (R-784).
     pub profile: Option<String>,
+    /// The stopped thread whose prompt this one sends (THR-358).
+    pub again: Option<Again>,
 }
 
 /// The place of a new thread in a tree of threads (THR-066, THR-069).
@@ -219,6 +219,7 @@ impl NewThread {
                     attachments,
                     worktree: worktree.then_some(NewWorktree { base }),
                     profile,
+                    again: None,
                 })
             }
             _ => None,
@@ -243,8 +244,7 @@ impl Runner {
         let model = model.map_err(|_| Refusal::BadValue)?;
         let launch = new.launch(id, path, model.clone());
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
-        let named = new.profile.as_deref();
-        let profile = self.profiles.chosen(new.program, named)?.cloned();
+        let profile = (self.profiles.chosen(new.program, new.profile.as_deref())?).cloned();
         // The folder of the profile, by the variable of the program only (R-784).
         let env = profiles::bound(
             self.start_environment(id, path, new.program)?,
@@ -277,6 +277,7 @@ impl Runner {
             prompted: None,
             turn_ended: None,
             ended: None,
+            signed_out: false,
             end: None,
             open: Vec::new(),
             queued: Vec::new(),

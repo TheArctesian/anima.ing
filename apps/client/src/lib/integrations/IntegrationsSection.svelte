@@ -1,9 +1,11 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { resolve } from '$app/paths';
+  import { threadsStore } from '$lib/agent-threads/watch.svelte';
   import { botsApi } from '$lib/code/bots/api';
   import { BotsState } from '$lib/code/bots/bots.svelte';
   import { HubSignIns } from '$lib/code/bots/runner/sign-ins.svelte';
+  import { LocalAgents } from '$lib/code/sign-in/local-agents.svelte';
   import { cloudApi } from '$lib/devices/own-cloud/api';
   import { OwnCloudState } from '$lib/devices/own-cloud/own-cloud.svelte';
   import { useExtensions } from '$lib/extensions/store.svelte';
@@ -50,7 +52,9 @@
   const integrations = untrack(() => {
     const bots = new BotsState(botsApi(hub));
     const cloud = new OwnCloudState(cloudApi(hub));
-    return new IntegrationsState({ bots, signIns: new HubSignIns(bots), accounts: new AgentAccounts(accountsApi(hub)), sources: new SourcesStore(sourcesApi(hub)), cloud, reading: new ReadingAccounts(hub), library: () => library });
+    const { live } = threadsStore();
+    const local = live === null ? null : new LocalAgents((action) => live.call(action));
+    return new IntegrationsState({ bots, local, signIns: new HubSignIns(bots), accounts: new AgentAccounts(accountsApi(hub)), sources: new SourcesStore(sourcesApi(hub)), cloud, reading: new ReadingAccounts(hub), library: () => library });
   });
   /** Null until the person chooses one: then the page shows what is connected first. */
   let picked = $state<Filter | null>(null);
@@ -66,7 +70,7 @@
   const rows = $derived(integrations.rows);
   const filter = $derived(picked ?? firstFilter(rows, rows.find((row) => row.id === chosen)));
   const shown = $derived(shownRows(rows, filter, query));
-  const empty = $derived(!integrations.loading && chosen === null && rows.length > 0 && rows.every((row) => row.standing === 'off'));
+  const empty = $derived(!integrations.loading && chosen === null && rows.length > 0 && rows.every((row) => row.standing === 'off' || (row.kind === 'local' && row.standing === 'unknown')));
   const more = $derived(filter === 'connected' && query.trim() === '' ? rows.filter((row) => row.standing === 'off') : []);
   const none = $derived(integrations.loading ? 'Reading your integrations…' : query.trim() !== '' && filter !== 'all' && shownRows(rows, 'all', query).length > 0 ? 'Not here. Choose All to see it.' : query.trim() !== '' ? 'No integration has this name.' : filter === 'attention' ? 'Nothing needs you.' : 'Nothing is connected yet.');
   const open = $derived(rows.find((row) => row.id === chosen) ?? shown[0] ?? rows[0]);
@@ -111,7 +115,7 @@
 
   /** Inside the click: what starts at once must start here. A hub with no accounts holds one sign-in of an agent, so a second click shows it. */
   function pick(row: Integration): void {
-    if (programOf(row) !== undefined && row.standing === 'connected' && integrations.accounts === undefined) {
+    if (row.kind === 'local' || (programOf(row) !== undefined && row.standing === 'connected' && integrations.accounts === undefined)) {
       adding = null;
       choose(row.id);
     } else {

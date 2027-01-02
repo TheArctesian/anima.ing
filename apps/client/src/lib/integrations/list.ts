@@ -2,6 +2,7 @@
  * The rows of Settings > Integrations (ITG-001): one for each agent program, source, cloud provider and reading
  * service that the hub knows, connected or not. Pure: a new source or provider of the hub gets its row with no change here.
  */
+import type { SignInProgram } from '$lib/agent-threads/live/wire/sign-in';
 import { programName } from '$lib/agent-threads/thread';
 import type { BrandMark } from '$lib/brands/mark';
 import type { AgentThreadLaunchProgram, Bot, HubSignIn } from '$lib/code/bots/api';
@@ -9,13 +10,15 @@ import { placeOf } from '$lib/code/bots/runner/runner';
 import type { Account, Provider, Server } from '$lib/devices/own-cloud/api';
 import { meaningOf, type ReadingAccount, servicesOf } from '$lib/library/accounts/providers';
 import type { Source } from '$lib/sources/api';
+import { LOCAL_PROGRAMS, type LocalStanding } from '$lib/code/sign-in/local-agents.svelte';
 import { healthWords } from '$lib/sources/health';
 import { type AgentAccount, summary } from './agents/account';
 import type { IconName } from '$lib/icons/icons';
 
 /** `unknown`: the hub did not say it yet, or the read failed. */
 export type Standing = 'connected' | 'attention' | 'off' | 'unknown';
-export type Kind = 'agent' | 'source' | 'cloud' | 'reading';
+/** `local`: an agent program that signs in on the computer of the desktop app, not on the hub (THR-358). */
+export type Kind = 'agent' | 'local' | 'source' | 'cloud' | 'reading';
 export type Filter = 'all' | 'connected' | 'attention';
 
 export interface Integration {
@@ -46,6 +49,8 @@ const SOURCE_GROUPS: Readonly<Record<string, Group>> = { github: 'Code', dawaric
 const MARKS: Readonly<Record<string, BrandMark>> = {
   claude_code: { icon: 'simple-icons:claude' },
   codex: { icon: 'simple-icons:openai' },
+  copilot: { code: 'copilot' },
+  opencode: { code: 'opencode' },
   github: { icon: 'simple-icons:github' },
   hetzner: { icon: 'simple-icons:hetzner' },
   digitalocean: { icon: 'simple-icons:digitalocean' },
@@ -93,6 +98,20 @@ export function agentRows(facts: AgentFacts): readonly Integration[] {
   return PROGRAMS.map((key) => {
     const name = programName(key);
     return { id: `agent-${key}`, kind: 'agent', key, group: 'Coding agents', name, mark: markOf(key, name), ...agentState(key, facts) };
+  });
+}
+
+export const LOCAL_WORDS: Readonly<Record<LocalStanding, string>> = {
+  signed_in: 'Signed in', signed_out: 'Not signed in', missing: 'Not installed', asking: 'Asking', unknown: 'Not known',
+};
+
+/** Not signed in is a choice of the person, so it never needs attention. */
+export function localRows(standings: Readonly<Record<SignInProgram, LocalStanding>>): readonly Integration[] {
+  return LOCAL_PROGRAMS.map((key) => {
+    const name = programName(key);
+    const stands = standings[key];
+    const standing = stands === 'signed_in' ? 'connected' : stands === 'signed_out' || stands === 'missing' ? 'off' : 'unknown';
+    return { id: `agent-${key}`, kind: 'local', key, group: 'Coding agents', name, mark: markOf(key, name), standing, line: `${LOCAL_WORDS[stands]} on this computer` };
   });
 }
 

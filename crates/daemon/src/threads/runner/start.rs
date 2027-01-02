@@ -26,7 +26,7 @@ pub(super) use side_chat::SideChatStart;
 mod worktree;
 pub(super) use crate::threads::notice::chosen_folder;
 use new_thread::thread_for_start;
-pub(super) use new_thread::{NewThread, NewWorktree, TreeStart};
+pub(super) use new_thread::{Again, NewThread, NewWorktree, TreeStart};
 pub(super) use worktree::WorktreeMade;
 
 impl Runner {
@@ -247,7 +247,7 @@ impl Runner {
         notice.extend(super::silence::chosen(new.program, &path, named, &copies));
         self.rights_copy(id, path.clone());
         let codex = self.codex_for_start(&row, &new, &path);
-        let mut thread = thread_for_start(&new, &path, row, codex);
+        let mut thread = thread_for_start(&new, row, codex);
         self.silence.started(id, new.program, path);
         thread.shared_provider = shares_sign_in(&new, &action);
         self.threads.insert(id, thread);
@@ -271,14 +271,14 @@ impl Runner {
             return Err(Refusal::Holder);
         };
         let files = self.adopt_draft(&new, id);
-        let prompt = new.prompt;
+        self.again.extend(new.again.map(|again| (id, again)));
         self.waits.insert(
             command,
             self.link.origin(),
             Waits::Start {
                 thread: id,
                 back,
-                prompt,
+                prompt: new.prompt,
                 files,
             },
         );

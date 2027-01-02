@@ -34,6 +34,8 @@ export function wayOf(row: Integration, providers: readonly Provider[]): string 
   switch (row.kind) {
     case 'agent':
       return 'Sign in';
+    case 'local':
+      return 'Sign in on this computer';
     case 'cloud':
       return cloudWay(providers.find((each) => each.key === row.key));
     case 'reading': {

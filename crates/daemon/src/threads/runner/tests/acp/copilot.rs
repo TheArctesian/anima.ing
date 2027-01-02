@@ -87,11 +87,18 @@ fn th261_a_thread_in_ask_stops_when_copilot_leaves_ask() {
 }
 
 #[test]
-fn th261_no_sign_in_says_what_to_run() {
+fn th263_no_sign_in_keeps_the_prompt_for_the_person() {
     let mut thread = opened(Mode::Ask);
-    thread.starts_from(std::path::Path::new("/Users/a/My tools/copilot"));
     let steps = hears(&mut thread, SIGNED_OUT);
-    assert!(says(&steps, "`'/Users/a/My tools/copilot' login`"));
+    assert!(says(
+        &steps,
+        "GitHub Copilot is not signed in on this computer."
+    ));
+    assert!(steps.contains(&Step::SignedOut) && thread.row.signed_out);
+    assert_eq!(
+        thread.unsent().map(|prompt| prompt.text),
+        Some("hello".to_owned())
+    );
     assert_eq!(writes(&steps), Vec::<Value>::new());
 }
 

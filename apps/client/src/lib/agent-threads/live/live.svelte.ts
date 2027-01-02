@@ -186,6 +186,19 @@ export class LiveThreads {
     return result;
   }
 
+  /** Sends the prompt of a thread that stopped with no sign-in. Gives the new thread, which takes the place of the old one. */
+  async sendAgain(thread: string): Promise<{ readonly ok: true; readonly thread: string } | { readonly ok: false; readonly words: string }> {
+    const result = await this.call({ call: 'send_again', thread });
+    if (!result.ok) return result;
+    if (result.outcome.outcome !== 'started') return { ok: false, words: 'The thread runner did not start the thread.' };
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a copy set whole as the new state
+    const next = new Map(this.threads);
+    next.delete(thread);
+    this.threads = next;
+    void this.readListings();
+    return { ok: true, thread: result.outcome.thread };
+  }
+
   /** The `@` list of the composer (TH108): the files of the folder of a thread that match `query`, the best first. */
   async files(thread: string, query: string, most: number): Promise<{ readonly ok: true; readonly paths: readonly FoundFile[]; readonly more: boolean } | { readonly ok: false; readonly words: string }> {
     const result = await this.call({ call: 'files', thread, query, most });

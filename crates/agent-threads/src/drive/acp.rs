@@ -85,8 +85,6 @@ pub struct AcpAgent {
     lead: Option<&'static str>,
     /// Whether this error of `session/new` says that nobody is signed in.
     pub signed_out: fn(&Value) -> bool,
-    /// The arguments with which the program signs a person in, when a record names them.
-    pub signs_in: Option<&'static str>,
     /// The `configId` of the model and of the effort on `session/set_config_option`.
     model_option: &'static str,
     effort_option: &'static str,

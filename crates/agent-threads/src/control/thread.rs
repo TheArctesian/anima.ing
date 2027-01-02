@@ -115,6 +115,10 @@ pub struct ThreadRow {
     pub turn_ended: Option<chrono::DateTime<chrono::Utc>>,
     /// Why the thread stopped, in words for the person.
     pub ended: Option<String>,
+    /// The thread stopped because nobody is signed in to its program, before its first prompt went
+    /// (THR-358).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub signed_out: bool,
     /// How the program ended; absent while it runs with no request to end it, in older records, and
     /// when the runner does not know.
     #[serde(default, skip_serializing_if = "Option::is_none")]

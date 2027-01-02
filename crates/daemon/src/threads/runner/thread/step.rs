@@ -18,6 +18,8 @@ pub enum Step {
     EndChildren,
     /// End the program: it cannot go on (Codex did not start its thread).
     EndProgram,
+    /// Nobody is signed in to the program.
+    SignedOut,
     /// A line of the log of the runner, of the kind "stop", for a stop that the runner made.
     Log(&'static str),
     /// An update for the clients.
@@ -53,6 +55,7 @@ impl Step {
             Self::EndChildren => Action::EndChildren { thread },
             Self::EndProgram => Action::Stop { thread },
             Self::Log(_)
+            | Self::SignedOut
             | Self::Change(_)
             | Self::Account(_)
             | Self::Models(_)

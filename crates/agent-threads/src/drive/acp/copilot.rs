@@ -31,7 +31,6 @@ pub static COPILOT: AcpAgent = AcpAgent {
     asks_in: None,
     lead: Some("Message:"),
     signed_out: asks_for_sign_in,
-    signs_in: Some("login"),
     model_option: "model",
     effort_option: "reasoning_effort",
     models,

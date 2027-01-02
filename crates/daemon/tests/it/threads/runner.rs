@@ -23,6 +23,7 @@ mod managed;
 mod opencode;
 mod profiles;
 mod relay;
+mod sign_in;
 mod usage;
 
 pub(super) use made::CLAUDE;

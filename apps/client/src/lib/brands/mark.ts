@@ -1,11 +1,12 @@
+import type { CodeIconName } from '$lib/code/icons/icons';
 import type { IconName } from '$lib/icons/icons';
 
 /**
  * The mark of a program in Hosting (HSE-020): its brand mark, else the first letter of its name. A `simple-icons:<slug>`
  * id selects the brand; the mark is drawn in its own colours (UI-014). The Library of the models draws the mark of a
- * publisher by the same rule (task L1-20 of compute-plan.md).
+ * publisher by the same rule (task L1-20 of compute-plan.md). `code` is a mark that Code draws for an agent program.
  */
-export type BrandMark = { readonly icon: IconName } | { readonly letter: string };
+export type BrandMark = { readonly icon: IconName } | { readonly letter: string } | { readonly code: CodeIconName };
 
 /**
  * The programs that have a Simple Icons slug, by their name in lower case with no space, dash or dot. A program with

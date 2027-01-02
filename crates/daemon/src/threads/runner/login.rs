@@ -8,8 +8,10 @@ use agent_threads::drive::Program;
 
 pub(super) mod asking;
 mod copies;
+mod group;
 mod managed;
 pub mod sign_in;
+pub(super) mod signing;
 
 pub use copies::{chosen_copy, copies, executable, find, trusted, with_folder_of};
 

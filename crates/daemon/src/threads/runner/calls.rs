@@ -18,6 +18,7 @@ mod commands;
 mod files;
 pub(super) use files::PreviewRoot;
 mod folders;
+mod limits;
 mod permissions;
 mod queue;
 mod terminal;
@@ -26,6 +27,7 @@ mod reads;
 mod refusal_lines;
 pub(super) mod send;
 mod set;
+mod sign_in;
 mod transcript;
 mod workflows;
 pub(super) use commands::FolderSkills;
@@ -141,15 +143,6 @@ impl Runner {
         back.answer(answer);
     }
 
-    /// The soft limits one step up, kept across a restart (THR-114).
-    fn raise_limit(&mut self) -> Outcome {
-        self.limits = self.limits.raised();
-        self.save();
-        Outcome::Limits {
-            limits: self.limits,
-        }
-    }
-
     /// A call whose answer waits for the holder (a start, a prompt, an answer or a stop) or for
     /// a task of the Git engine.
     async fn held_call(
@@ -167,6 +160,10 @@ impl Runner {
                 };
                 self.send(send, back, sender).await
             }
+            signs @ (Action::SignIn { .. }
+            | Action::SignInState
+            | Action::CancelSignIn
+            | Action::SendAgain { .. }) => self.sign_in_call(signs, back).await,
             Action::SendQueued { thread, queued } => self.send_queued(thread, queued, back).await,
             Action::Answer {
                 thread,

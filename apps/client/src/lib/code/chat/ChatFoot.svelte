@@ -13,6 +13,8 @@
   import type { LiveThread } from '$lib/agent-threads/live/timeline';
   import { folderName, programName } from '$lib/agent-threads/thread';
   import AskCard from '$lib/agent-threads/view/AskCard.svelte';
+  import { signsIn } from '$lib/agent-threads/live/wire/sign-in';
+  import SignedOutStop from '../sign-in/SignedOutStop.svelte';
   import Composer from '../composer/Composer.svelte';
   import type { DraftContext } from '../composer/context/context';
   import { replyChartContext } from '../composer/context/reply-context';
@@ -182,6 +184,9 @@
     {@const stats = codeStats(thread.row.usage, local?.facts(thread.row.model))}
     {#if stats}<p class="side">{stats}</p>{/if}
   {/if}
+  {#if live !== null && thread?.row.signedOut && signsIn(thread.row.program)}
+    {#key id}<SignedOutStop {live} thread={id} program={thread.row.program} onopen={(next) => links?.open(next)} />{/key}
+  {:else}
   <Composer bind:this={composer}
     row={thread?.row ?? null}
     {sources}
@@ -198,6 +203,7 @@
     models={program === undefined ? undefined : lists[program]}
     onFiles={(query, most) => live?.files(id, query, most) ?? Promise.resolve(NO_RUNNER)}
   />
+  {/if}
 </div></div>
 
 <style>

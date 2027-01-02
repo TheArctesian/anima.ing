@@ -1,12 +1,13 @@
 //! The answer of the holder to the start of a program: the first prompt goes to it, with the
 //! files of its draft (TH111).
 
-use agent_threads::control::{Outcome, Refusal, RunState};
+use agent_threads::control::{ListingChange, Outcome, Refusal, RunState};
 use uuid::Uuid;
 
 use super::super::Runner;
 use super::super::log::Kind;
 use super::super::socket::Caller;
+use super::super::thread::Thread;
 use super::refused;
 use crate::threads::wire::Outcome as HolderOutcome;
 
@@ -19,9 +20,19 @@ impl Runner {
             .is_none_or(|thread| thread.row.state == RunState::Stopped)
         {
             self.attached.give_back(id);
+            self.again.remove(&id);
             return refused(Refusal::NotRunning);
         }
-        let prompt = self.first_prompt(id, prompt, files);
+        let again = self.again.remove(&id);
+        let mut moved = true;
+        let prompt = match &again {
+            Some(again) => {
+                let mut prompt = again.prompt.clone();
+                moved = self.attached.hand_over((again.thread, id), &mut prompt);
+                prompt
+            }
+            None => self.first_prompt(id, prompt, files),
+        };
         let Some(thread) = self.threads.get_mut(&id) else {
             return refused(Refusal::Holder);
         };
@@ -50,8 +61,26 @@ impl Runner {
             files
         };
         self.first_files_went(id, taken, went);
+        if let Some(again) = again {
+            self.sent_again(again.thread, moved).await;
+        }
         self.save();
         Outcome::Started { thread: id, folder }
+    }
+
+    /// The prompt of the stopped `old` is in a new thread. The old row goes with its files, so it
+    /// stays when a file could not move; then it has no prompt to send any more.
+    async fn sent_again(&mut self, old: Uuid, moved: bool) {
+        let Some(row) = self.threads.get_mut(&old).map(Thread::sent_elsewhere) else {
+            return;
+        };
+        if moved {
+            // A refusal leaves the row, which the clients get below.
+            let _ = self.change_listing(old, &ListingChange::Remove);
+        }
+        if self.threads.contains_key(&old) {
+            let _ = self.apply(old, vec![row]).await;
+        }
     }
 
     pub(super) async fn start_done(
@@ -64,6 +93,7 @@ impl Runner {
         if matches!(outcome, HolderOutcome::Refused { .. }) {
             self.revoke_thread_mcp(id);
             self.threads.remove(&id);
+            self.again.remove(&id);
             self.attached.give_back(id);
             // The launcher lets go of the seat of the thread at once.
             self.rights_now();

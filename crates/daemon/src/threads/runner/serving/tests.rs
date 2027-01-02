@@ -177,6 +177,8 @@ pub(in crate::threads::runner) fn fixture(dir: &Path, link: link::HolderLink) ->
         sign_in_told: BTreeMap::new(),
         said: accounts::Said::default(),
         model_asks: models::Asks::default(),
+        signing: None,
+        again: BTreeMap::new(),
         account_asks: accounts::Asks::default(),
         profiles: accounts::Profiles::default(),
         project_creations: projects::Creations::default(),
@@ -189,4 +191,24 @@ pub(in crate::threads::runner) fn fixture(dir: &Path, link: link::HolderLink) ->
         remote: super::super::remote_code::Remote::default(),
         git,
     }
+}
+
+#[tokio::test]
+async fn th263_a_start_that_the_holder_lost_does_not_keep_the_prompt_from_going_again() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = link::folder(&temp.path().join("d"));
+    std::fs::create_dir_all(&dir).unwrap();
+    let address = dir.join(holder::SOCKET);
+    let listener = UnixListener::bind(&address).unwrap();
+    std::fs::set_permissions(&address, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let link = link::HolderLink::connect(&dir).await.unwrap();
+    let (_peer, _) = listener.accept().await.unwrap();
+    let mut runner = fixture(&dir, link);
+    let (old, lost) = (uuid::Uuid::from_u128(1), uuid::Uuid::from_u128(2));
+    let again = start::Again {
+        thread: old,
+        prompt: agent_threads::drive::Prompt::plain("the first words"),
+    };
+    runner.again.insert(lost, again);
+    assert!(!runner.goes_again(old), "the lost start has no thread");
 }

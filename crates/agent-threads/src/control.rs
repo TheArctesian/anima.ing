@@ -27,8 +27,9 @@ pub use limits::{Guidance, Limits, OVER_LIMIT};
 pub use listing::{BadChange, BadTitle, Listing, ListingChange, MAX_TITLE};
 pub use outcome::Outcome;
 pub use programs::{
-    AccountRow, BadProfile, ListState, MAX_DESCRIPTION, MAX_FOLDER, MAX_HANDLE, MAX_PROFILES,
-    ModelRow, ProfileRow, ProgramState, USUAL, handle_ok,
+    AccountRow, BadProfile, LONGEST_SIGN_IN, ListState, MAX_DESCRIPTION, MAX_FOLDER, MAX_HANDLE,
+    MAX_PROFILES, ModelRow, OneTime, ProfileRow, ProgramState, SignInPhase, SignInRow, SignInWith,
+    USUAL, code_ok, copilot_page, device_page, handle_ok, key_ok, page_ok,
 };
 pub use project::{BadProject, MAX_PROJECTS, Project, ProjectChange, changed as project_changed};
 pub use queue::{LastTurn, MOST_QUEUED, MOST_QUEUED_BYTES, Queued};
@@ -173,6 +174,25 @@ pub enum Action {
     ChangeListing {
         thread: Uuid,
         change: ListingChange,
+    },
+    /// The person signs a program of this computer in, in the flow of its vendor (THR-358). With
+    /// `again`, also when it is signed in.
+    SignIn {
+        program: Program,
+        with: SignInWith,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        again: bool,
+        /// Only for a sign-in that [`SignInWith::needs_key`]; the program keeps it, the runner not.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        key: Option<OneTime>,
+    },
+    /// How the newest sign-in stands.
+    SignInState,
+    CancelSignIn,
+    /// The first prompt of a thread that stopped because nobody was signed in goes again, in a new
+    /// thread that takes the place of `thread` (THR-358).
+    SendAgain {
+        thread: Uuid,
     },
     /// The newest list of models that each program named (TH104).
     Models,

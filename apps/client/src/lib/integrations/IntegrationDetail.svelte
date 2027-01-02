@@ -13,14 +13,16 @@
   import SourceAccounts from '$lib/sources/SourceAccounts.svelte';
   import ExitKeyPart from '$lib/vpn/exit-key/ExitKeyPart.svelte';
   import { usageDialog } from '$lib/agent-usage/modal/dialog.svelte';
+  import { LOCAL_PROGRAMS } from '$lib/code/sign-in/local-agents.svelte';
   import AccountsPart from './agents/AccountsPart.svelte';
+  import OnThisComputer from './local/OnThisComputer.svelte';
   import ConnectStep from './add/ConnectStep.svelte';
   import { programOf } from './add/ways';
   import { onArrival } from './detail/arrival.svelte';
   import { alsoFor, exitKeyFor } from './detail/exit-key';
   import NextAction from './detail/NextAction.svelte';
   import type { IntegrationsState } from './integrations.svelte';
-  import { botsOnHub, type Integration } from './list';
+  import { botsOnHub, type Integration, LOCAL_WORDS } from './list';
   import StandingMark from './StandingMark.svelte';
 
   interface Props {
@@ -46,6 +48,7 @@
   const exitKey = $derived(exitKeyFor(row.id, hub));
   const also = $derived(alsoFor(exitKey));
   const program = $derived(programOf(row));
+  const local = $derived(row.kind === 'local' ? LOCAL_PROGRAMS.find((each) => each === row.key) : undefined);
   /** The clouds have this button beside their servers. */
   const addable = $derived(row.kind !== 'cloud' && (integrations.accountsOf(row) ?? 0) > 0);
   const provider = $derived(row.kind === 'cloud' ? integrations.providers.find((each) => each.key === row.key) : undefined);
@@ -61,12 +64,14 @@
     <BrandMark mark={row.mark} />
     <div class="who">
       <h3 id="{id}-name" tabindex="-1">{row.name}</h3>
-      <StandingMark standing={row.standing} />
+      {#if local !== undefined && integrations.local !== null}<p>{LOCAL_WORDS[integrations.local.standings[local]]}</p>{:else}<StandingMark standing={row.standing} />{/if}
     </div>
     {#if addable}<FormButton icon="carbon:add" onclick={onadd}>Add account</FormButton>{/if}
   </header>
   {#if fresh}<NextAction {row} {keyed} />{/if}
-  {#if program !== undefined}
+  {#if local !== undefined && integrations.local !== null}
+    <div class="part"><OnThisComputer local={integrations.local} program={local} {opener} /></div>
+  {:else if program !== undefined}
     {#if integrations.accounts !== undefined}
       <div class="part"><AccountsPart accounts={integrations.accounts} bots={integrations.bots} {program} {now} {opener} /></div>
     {:else}

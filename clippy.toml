@@ -5,4 +5,4 @@ cognitive-complexity-threshold = 15
 # so 5 allows 4 nested blocks (e.g. four `if`s) inside a body and rejects the fifth.
 excessive-nesting-threshold = 5
 # Names of products that are not code, so documentation writes them without backticks.
-doc-valid-idents = ["OwnTracks", ".."]
+doc-valid-idents = ["OpenCode", "OpenRouter", "OwnTracks", ".."]

@@ -291,3 +291,25 @@ fn th111_an_image_whose_side_is_too_large_goes_by_its_path_to_codex_too() {
     let taken = store.take(thread, &[id], Program::Codex).expect("the file");
     assert_eq!(taken[0].kind, Attached::File, "20001 pixels wide");
 }
+
+#[test]
+fn th263_the_files_of_an_unsent_prompt_go_with_it_to_the_new_thread() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut store = Attachments::at(folder.path());
+    let (old, new) = (Uuid::now_v7(), Uuid::now_v7());
+    let text = attached(&mut store, old, "notes.txt", b"the words of the file");
+    let mut prompt = agent_threads::drive::Prompt::plain("read it");
+    prompt.attachments = store
+        .take(old, &[text], Program::Copilot)
+        .expect("the file");
+    store.settle(&[text]);
+
+    assert!(store.hand_over((old, new), &mut prompt));
+    store.forget(old);
+    let path = &prompt.attachments[0].path;
+    assert!(path.starts_with(folder.path().join("attachments").join(new.to_string())));
+    assert_eq!(
+        std::fs::read(path).expect("its bytes"),
+        b"the words of the file"
+    );
+}

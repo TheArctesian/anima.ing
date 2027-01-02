@@ -28,7 +28,6 @@ pub static OPENCODE: AcpAgent = AcpAgent {
     asks_in: Some(&["2.7.0"]),
     lead: Some("Message:"),
     signed_out: |error| asks_for_sign_in(error) || error["data"]["errorName"] == "CatalogNotReady",
-    signs_in: Some("auth login"),
     model_option: "model",
     effort_option: "effort",
     models,

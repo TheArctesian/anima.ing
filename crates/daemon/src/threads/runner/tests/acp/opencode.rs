@@ -99,12 +99,15 @@ fn th262_a_different_agent_stops_the_thread_with_no_prompt() {
 }
 
 #[test]
-fn th262_no_sign_in_says_what_to_run() {
+fn th263_no_sign_in_keeps_the_prompt_for_the_person() {
     let mut thread = begun(Mode::Ask);
-    thread.starts_from(std::path::Path::new("/opt/opencode"));
     hears(&mut thread, INITIALIZED);
     let steps = hears(&mut thread, NO_MODEL);
-    assert!(says(&steps, "`'/opt/opencode' auth login`"));
+    assert!(says(&steps, "OpenCode is not signed in on this computer."));
+    assert_eq!(
+        thread.unsent().map(|prompt| prompt.text),
+        Some("/hello".to_owned())
+    );
 }
 
 #[test]

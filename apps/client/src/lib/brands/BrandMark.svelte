@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import type { BrandMark } from './mark';
 
@@ -10,7 +11,7 @@
   const { mark, size = 'md' }: { mark: BrandMark; size?: 'sm' | 'md' } = $props();
 </script>
 
-<span class="tile {size}" class:brand={'icon' in mark} aria-hidden="true">{#if 'icon' in mark}<Icon name={mark.icon} size={size} />{:else}{mark.letter}{/if}</span>
+<span class="tile {size}" class:brand={!('letter' in mark)} aria-hidden="true">{#if 'icon' in mark}<Icon name={mark.icon} size={size} />{:else if 'code' in mark}<CodeIcon name={mark.code} {size} />{:else}{mark.letter}{/if}</span>
 
 <style>
   .tile {

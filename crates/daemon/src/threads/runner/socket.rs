@@ -22,6 +22,7 @@ use agent_threads::control::{Call, MAX_FRAME, Reply, SOCKET};
 use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::mpsc;
+use zeroize::Zeroize as _;
 
 use crate::threads::tree::identity::Process;
 
@@ -179,14 +180,7 @@ async fn serve(
     let Some(agent) = peer_authority(&stream, authority, &dir).await else {
         return;
     };
-    let git_peer = if matches!(authority, Authority::Local) {
-        stream
-            .peer_cred()
-            .ok()
-            .and_then(|peer| Process::peer(&stream, peer.pid()))
-    } else {
-        None
-    };
+    let git_peer = git_peer(&stream, authority);
     let (reading, writing) = stream.into_split();
     let (frames, queue) = mpsc::channel::<String>(CLIENT_QUEUE);
     let queued_bytes = Arc::new(AtomicUsize::new(0));
@@ -217,7 +211,10 @@ async fn serve(
             Ok(_) if !line.ends_with(b"\n") => break,
             Ok(_) => {}
         }
-        let Ok(call) = serde_json::from_slice::<Call>(line.trim_ascii_end()) else {
+        let call = serde_json::from_slice::<Call>(line.trim_ascii_end());
+        // A call can hold an API key (THR-358).
+        line.zeroize();
+        let Ok(call) = call else {
             break;
         };
         let incoming = Incoming {
@@ -235,6 +232,12 @@ async fn serve(
     drop(client);
     // The runner may still hold the way back of a watch; the writer ends when it lets go.
     let _ = writer.await;
+}
+
+/// The process of a local client, for the calls of the Git engine.
+fn git_peer(stream: &UnixStream, authority: Authority) -> Option<Process> {
+    let peer = matches!(authority, Authority::Local).then(|| stream.peer_cred().ok())??;
+    Process::peer(stream, peer.pid())
 }
 
 async fn peer_authority(stream: &UnixStream, authority: Authority, dir: &Path) -> Option<bool> {

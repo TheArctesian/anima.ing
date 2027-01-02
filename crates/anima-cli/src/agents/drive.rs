@@ -64,7 +64,7 @@ pub struct StartArgs {
 
 #[derive(Debug, clap::Args)]
 pub struct ThreadIdArgs {
-    thread: Uuid,
+    pub(super) thread: Uuid,
 }
 
 #[derive(Debug, clap::Args)]
@@ -148,7 +148,7 @@ impl StartArgs {
     }
 }
 
-fn one(text: &str) -> Table {
+pub(super) fn one(text: &str) -> Table {
     let mut table = Table::new(vec!["THREAD"]);
     table.row(vec![Cell::new(text)]);
     table
@@ -256,6 +256,10 @@ pub async fn running(invocation: &Invocation) -> Result<(), Failure> {
     for row in threads.iter().filter(|row| row.started > day_ago) {
         if let (RunState::Stopped, Some(ended)) = (row.state, &row.ended) {
             invocation.output.message(&format!("{}: {ended}", row.id));
+            if let Some(hint) = super::sign_in::hint(row.program, row.id).filter(|_| row.signed_out)
+            {
+                invocation.output.message(&hint);
+            }
         }
     }
     if let Some(holder) = holder {

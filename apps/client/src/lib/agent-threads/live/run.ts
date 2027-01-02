@@ -17,12 +17,15 @@ import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/com
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
 import { executionFrom, type ExecutionAction, type ExecutionOutcome } from './wire/execution';
+import { limitsFrom, type LimitsOutcome } from './wire/limits';
 import { profilesFrom, type ProfilesAction, type ProfilesOutcome } from './wire/profiles';
+import { signInFrom, type SignInAction, type SignInOutcome } from './wire/sign-in';
 import type { StartAction } from './wire/start';
 
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
 
 export type { Answer } from '../requests/answer';
+export type { Limits } from './wire/limits';
 
 export type RunState = 'starting' | 'working' | 'needs_you' | 'idle' | 'stopped' | 'unknown';
 export type Mode = 'full_access' | 'accept_edits' | 'ask' | 'plan';
@@ -55,6 +58,8 @@ export interface RunRow {
   readonly prompted?: Date;
   /** Why the program ended, when it did. */
   readonly ended: string | null;
+  /** The program ended because nobody is signed in to it, before the first prompt went (THR-358). */
+  readonly signedOut?: true;
   /** The runner's IDs of the requests that wait for an answer. */
   readonly open: readonly string[];
   /** The prompts that wait for the turn to end, oldest first (TH109). */
@@ -110,12 +115,6 @@ export interface Update {
   readonly change: Change;
 }
 
-export interface Limits {
-  readonly depth: number;
-  readonly children: number;
-  readonly running: number;
-}
-
 export type Outcome =
   | WorkspaceFileOutcome
   | TerminalOutcome
@@ -127,11 +126,12 @@ export type Outcome =
   | ExecutionOutcome
   | CommandsOutcome
   | ProfilesOutcome
+  | SignInOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
   /** `holder`: words while the holder of the programs is older than the daemon (TH98). */
   | { readonly outcome: 'threads'; readonly threads: readonly RunRow[]; readonly holder?: string }
-  | { readonly outcome: 'limits'; readonly limits: Limits }
+  | LimitsOutcome
   | { readonly outcome: 'stopped'; readonly allEnded: boolean }
   | { readonly outcome: 'listings'; readonly listings: readonly Listing[] }
   /** A folder's notice (THR-046), the files of a thread's folder (TH108), or the folders in a folder (TH113). */
@@ -157,6 +157,7 @@ export type Action =
   | WorkspaceReviewAction
   | VersionAction
   | ProfilesAction
+  | SignInAction
   | { readonly call: 'list' }
   | { readonly call: 'side_chat'; readonly parent: string; readonly source_turn: string }
   | StartAction
@@ -223,7 +224,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
   const lineage = lineageFrom(value.lineage, id);
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...promptedOf(value), ...treeOf(value, id), ...rowCapabilities(value, lineage === null) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), ...(value.signed_out === true ? { signedOut: true as const } : {}), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...promptedOf(value), ...treeOf(value, id), ...rowCapabilities(value, lineage === null) };
 }
 
 function questionFrom(value: unknown): Question | null {
@@ -291,11 +292,6 @@ function threadsFrom(value: unknown, holder: unknown): Outcome | null {
   return words === null ? { outcome: 'threads', threads: rows as RunRow[] } : { outcome: 'threads', threads: rows as RunRow[], holder: words };
 }
 
-function limitsFrom(limits: unknown): Outcome | null {
-  if (!isRecord(limits) || typeof limits.depth !== 'number' || typeof limits.children !== 'number' || typeof limits.running !== 'number') return null;
-  return { outcome: 'limits', limits: { depth: limits.depth, children: limits.children, running: limits.running } };
-}
-
 function collectionOutcomeFrom(value: Fields): Outcome | null {
   switch (value.outcome) {
     case 'commands':
@@ -315,6 +311,8 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
       return terminalFrom(value.terminal);
     case 'profiles':
       return profilesFrom(value.profiles);
+    case 'sign_in':
+      return signInFrom(value.sign_in);
     default:
       return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? gitFrom(value);
   }

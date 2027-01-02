@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use agent_threads::control::Refusal;
 use agent_threads::control::attach::{self, ImageKind};
-use agent_threads::drive::{Attached, Attachment, Program};
+use agent_threads::drive::{Attached, Attachment, Program, Prompt};
 use base64::Engine as _;
 use uuid::Uuid;
 
@@ -74,6 +74,32 @@ impl Attachments {
             })
             .collect();
         Ok(taken)
+    }
+
+    /// The files of the unsent prompt of `from` go to the folder of `to`, which sends it. False
+    /// when a file could not move: it stays in the folder of `from`, where its path leads.
+    pub fn hand_over(&self, (from, to): (Uuid, Uuid), prompt: &mut Prompt) -> bool {
+        let (from, to) = (
+            self.folder.join(from.to_string()),
+            self.folder.join(to.to_string()),
+        );
+        let mut all = true;
+        for file in &mut prompt.attachments {
+            let Ok(below) = file.path.strip_prefix(&from) else {
+                continue;
+            };
+            let Some(id) = below.components().next() else {
+                continue;
+            };
+            let moved = make_private(&to)
+                .and_then(|()| std::fs::rename(from.join(id), to.join(id)))
+                .is_ok();
+            if moved {
+                file.path = to.join(below);
+            }
+            all &= moved;
+        }
+        all
     }
 
     /// The line of the prompt went: its files stay where the program reads them.

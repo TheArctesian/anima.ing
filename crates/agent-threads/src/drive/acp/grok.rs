@@ -19,7 +19,6 @@ pub static GROK: AcpAgent = AcpAgent {
     asks_in: None,
     lead: None,
     signed_out: asks_for_sign_in,
-    signs_in: None,
     model_option: "model",
     effort_option: "reasoning_effort",
     models,

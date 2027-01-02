@@ -128,6 +128,7 @@ fn side_chat(parent: &Thread, turn: String) -> Result<NewThread, Refusal> {
                 .clone()
                 .unwrap_or_else(|| USUAL.to_owned()),
         ),
+        again: None,
     })
 }
 

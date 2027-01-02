@@ -7,6 +7,7 @@ use agent_threads::control::{self, Action, Call, Outcome, Refusal, Reply};
 use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader, Lines};
 use tokio::net::UnixStream;
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
+use zeroize::Zeroizing;
 
 use crate::failure::{Failure, Hint};
 
@@ -79,9 +80,13 @@ impl RunnerLink {
             id: self.next,
             action,
         };
-        let mut text = serde_json::to_string(&call).map_err(|error| Failure::Write {
-            reason: error.to_string(),
-        })?;
+        // A call can hold an API key (THR-358).
+        let mut text =
+            Zeroizing::new(
+                serde_json::to_string(&call).map_err(|error| Failure::Write {
+                    reason: error.to_string(),
+                })?,
+            );
         text.push('\n');
         self.write
             .write_all(text.as_bytes())
