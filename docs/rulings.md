@@ -11365,3 +11365,13 @@ first version does not change one form of API to a different one (MGW-021).
 
 Not decided here: OD-OFR4, the agreements with the suppliers, and what Anima.ing lists in the registry of the Agent Client
 Protocol. The operator wrote in the same session: "I want to get on ACP too of the centralised agent protocol thjng".
+
+## R-NEW-aisessionsentry — The entry "AI coding sessions" leaves the page Extensions
+
+Operator, 2027-01-02, first-hand in the session that built R-1014. The session said that the page still lists "AI coding
+sessions – Coming soon", a retired idea that now sits beside Code, and that it would remove it. The answer: "remove the AI
+coding sessions entry too".
+
+1. K-E7 (`contracts/extensions/registry.md`) loses the entry `assistant_sessions` and its link to Projects (CON-001). This changes
+   the last sentence of R-1014.
+2. Nothing else changes. Code owns the history of sessions (R-840). Agent usage continues. The migrations 3100–3199 stay reserved.

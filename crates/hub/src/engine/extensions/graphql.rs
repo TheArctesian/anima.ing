@@ -92,7 +92,7 @@ pub struct Query;
 
 #[Object(name = "ExtensionsQuery")]
 impl Query {
-    /// All sixteen, in the order of the registry.
+    /// All fifteen, in the order of the registry.
     #[graphql(guard = "Authenticated")]
     async fn extensions(&self, ctx: &Context<'_>) -> Result<Vec<ExtensionView>> {
         let db = pool(ctx)?;

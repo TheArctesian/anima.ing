@@ -16,12 +16,11 @@ const HISTORY: Key = Key::new("history");
 const HEALTH: Key = Key::new("health");
 const DOCUMENTS: Key = Key::new("documents");
 const REMINDERS: Key = Key::new("reminders");
-const ASSISTANT_SESSIONS: Key = Key::new("assistant_sessions");
 const WARDROBE: Key = Key::new("wardrobe");
 pub const LIBRARY: Key = Key::new("library");
 const MODEL_GATEWAY: Key = Key::new("model_gateway");
 
-static REGISTRY: [Entry; 16] = [
+static REGISTRY: [Entry; 15] = [
     Entry {
         key: MAP,
         name: "Personal map",
@@ -43,7 +42,7 @@ static REGISTRY: [Entry; 16] = [
         name: "Projects",
         data_class: Sensitivity::C,
         needs: &[],
-        works_with: &[CODE, SECRETS, MODEL_GATEWAY, ASSISTANT_SESSIONS, WRITING],
+        works_with: &[CODE, SECRETS, MODEL_GATEWAY, WRITING],
         navigation: Some(Navigation {
             group: NavigationGroup::Infrastructure,
             label: "Projects",
@@ -210,18 +209,6 @@ static REGISTRY: [Entry; 16] = [
         built: false,
         fixed: false,
         setting: "extensions.reminders",
-    },
-    Entry {
-        key: ASSISTANT_SESSIONS,
-        name: "AI coding sessions",
-        data_class: Sensitivity::B,
-        needs: &[],
-        works_with: &[PROJECTS],
-        navigation: None,
-        migrations: Some((3100, 3199)),
-        built: false,
-        fixed: false,
-        setting: "extensions.assistant_sessions",
     },
     Entry {
         key: WARDROBE,
