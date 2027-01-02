@@ -2,9 +2,9 @@
 
 | Item | Value |
 | --- | --- |
-| Document | The review that CON-001 asks for: the findings on [h205-application-channel.md](../../../contracts/proposed/h205-application-channel.md) and [h205-k1.graphql](../../../contracts/proposed/h205-k1.graphql), and the answer to each. It adds no requirement (PLN-010). |
-| Version | 2 |
-| Date | 2027-01-01 |
+| Document | The review that CON-001 asks for: the findings on the text that is now in K10 Section 6.4.16, K3 and HMD-048 ([where it is](h205-contract-text.md)) and on [h205-k1.graphql](../../../contracts/proposed/h205-k1.graphql), and the answer to each. It adds no requirement (PLN-010). |
+| Version | 3 |
+| Date | 2027-01-02 |
 | Reviewer | A separate agent that did not write the text and had no part in its design. It read the files, changed nothing and ran nothing. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
@@ -41,7 +41,7 @@ larger limit of a claim before a daemon sends the member.
 ## 2. The second read (version 2 of the text)
 
 Verdict: ready after the corrections F25 and F26. "No High finding is open." The reviewer found each of the first 27 points closed, apart
-from parts of F7, F12 and F23, which F25 to F27 name. Version 3 has an answer to each new finding. The reviewer did not read version 3.
+from parts of F7, F12 and F23, which F25 to F27 name. Version 3 has an answer to each new finding. The third read has them.
 
 | No. | Severity | Finding | Answer in version 3 |
 | --- | --- | --- | --- |
@@ -55,3 +55,29 @@ from parts of F7, F12 and F23, which F25 to F27 name. Version 3 has an answer to
 | F32 | Low | The daemon cannot know the limit of an older hub | It leaves the member out for one hour after a refusal |
 | F33 | Low | A slow engine could end each good stream | A limit of 15 seconds |
 | F34 | Low | An ordinary start of an application could show a failed proof for 30 seconds | The time ends early |
+
+## 3. The third read (version 4 of the text, with the switch of OD-HOST-149 B)
+
+Verdict: ready after the corrections F35 to F38. "No High finding is open. I found no way for the hub to turn the switch on, and no new way
+for a byte to reach a container that the program did not verify." "No correction changes the meaning that the operator approved." F25 to
+F34 are closed. Version 5 has the answers.
+
+| No. | Severity | Finding | Answer in version 5 |
+| --- | --- | --- | --- |
+| F35 | Medium | Off did not close the paths when the applications program hangs | The command then empties the folder and ends each process of `anima-channel` itself, and says "off" only after a check |
+| F36 | Medium | An application of an earlier hub could count as one of the new hub | The time of the final form against `setOnAt`; a way back keeps the installer; a failed apply puts the earlier file back |
+| F37 | Medium | The update could not know if the question was answered | The running program tells the accepted user |
+| F38 | Medium | The ruling said more than its quotes | The list that the coordinating session sent is quoted |
+| F39 | Low | An older program refuses a settings file with a member that it does not know | The switch has a file of its own, valid only for the `setOnAt` of its answer |
+| F40 to F43 | Low | Two wrong reasons; the words of the question; who is asked; other documents | Corrected |
+
+## 4. The confirmation (version 5 of the text)
+
+Verdict: ready after F44 and two sentences on `hub-may-open.json`. "High open: no. Meaning that the operator approved changed: no." "I do
+not need to read the text again for them." F35 to F42 are closed. The text in the contracts has these three changes:
+
+| No. | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| F44 | Medium | A failed apply or a way back of a new hub could make an application of an earlier hub count as its own, when the application has no `deployment.json` | The program decides it one time, before the final form changes, and keeps the result |
+| — | Low | An old answer could be valid again when two setups have the same second | The setup and "Manage applications" off delete the file |
+| — | Low | Two writers at the same time could lose "off" | A lock from the read to the write |

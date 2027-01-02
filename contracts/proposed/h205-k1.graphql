@@ -1,10 +1,10 @@
 # K1 text for the identity of an application behind a route (task H205 of
-# docs/plans/hosted-applications-plan.md; R-835 and the ruling on OD-HOST-87). PROPOSED: not contract until
-# the operator accepts it (CON-001). The hub does not serve it. Task H207 moves it into schema.graphql with the
+# docs/plans/hosted-applications-plan.md; R-835 and the ruling on OD-HOST-87). ACCEPTED by the operator
+# (CON-001; the ruling on OD-HOST-88). The hub does not serve it yet. Task H207 moves it into schema.graphql with the
 # code of the hub, the anima command and the MCP tool, and deletes this file.
 #
 # It composes with contracts/schema.graphql. SDL cannot give the place of a value in an enum that it extends:
-# LISTENER_IDENTITY comes after APPLICATION_RECORD and before CERTIFICATE (OD-HOST-88 a, proposed: A).
+# LISTENER_IDENTITY comes after APPLICATION_RECORD and before CERTIFICATE (OD-HOST-88 a: A).
 #
 # No new root field: `anima route list`, `anima route show`, anima_route_list and anima_route_get show the
 # new value and the new field. HostingRouteRequest, HostingRouteRemovalTarget and HostingRouteCheckReceipt show the value
@@ -17,7 +17,7 @@ extend enum ApplicationRouteWait {
 
 "Why a machine gives no proof for an application (K10 Section 6.4.16). The machine says it; the hub shows it."
 enum ApplicationListenerReason {
-  "The administrator of the machine has not let the hub open this application."
+  "The administrator of the machine has not let the hub open the applications that it installed there."
   OFF
   "The Hosting of this machine is not paired with the hub through the Anima link."
   NOT_ON_LINK
@@ -25,8 +25,16 @@ enum ApplicationListenerReason {
   USER_ENGINE
   "The application does not run."
   NOT_RUNNING
-  "The application does not publish the port of the route, or the administrator opened a different port."
+  "The application does not publish the port of the route, or the administrator named a different port."
   PORT_NOT_PUBLISHED
+  "The application publishes more than one TCP port, and the administrator of the machine has not named one for the hub."
+  PORT_NOT_NAMED
+  "Anima never opens this port."
+  PORT_REFUSED
+  "This hub did not install the application on the machine, or installed it before the Hosting of the machine was set up again (the next update corrects this), or the application is not there now."
+  NOT_FROM_HUB
+  "The machine has more than 64 applications from the hub, and this one has no place."
+  TOO_MANY
   "The container does not run the image of the last install or update."
   IMAGE_CHANGED
   "The container has more rights than an application from the hub can have."

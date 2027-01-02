@@ -252,7 +252,7 @@ are private to `events`.
 | `containers` (work, new; R-149, operator, 2026-11-18; HOST-001, HOST-010) | `devices` (`Device`, `get`, `Error` only), `ssh` (`link`, `FixedCommand`, `HexDigits`, `CommandOutput`, `LinkError` only), `credentials` (`Vault` only) |
 | `catalogue` (work, new; R-299, R-300; HOST-047; task H38) | — (no domain; the crate `catalogue` and the leaf `ids` only) |
 | `catalogue` (R-786, adds; AOS-051) | — (no domain); the crate `anima-os-hardware` (`Profile` only) |
-| `routes` (work, new; R-302, R-299; HOST-046; task H21) | `devices` (`get`, `Device`, `Error` only), `events` (the trail types), `credentials` (`Vault`, `Secret`, `Sealed`, `Error` only); the leaves `targets` (`resolve_checked`, `connect`, `on_link`, `AddressPolicy`) and `config`; the crate `anima-route-proxy` (`wire` only) |
+| `routes` (work, new; R-302, R-299; HOST-046; task H21) | `devices` (`get`, `Device`, `Error` only), `events` (the trail types), `credentials` (`Vault`, `Secret`, `Sealed`, `Error` only); the leaves `targets` (`resolve_checked`, `connect`, `on_link`, `AddressPolicy`) and `config`; the crate `anima-route-proxy` (`wire` only). From task H207 (R-NEW-channeltext): `application_stream` in place of `connect`, only for `door.rs` |
 | `routes` (adds; accepted by R-925 (H330 a); HOST-075) | `access` (`Identity::browser_session`, `browser_session_expiry`, `browser_cookie_session`, `PublicOrigin` only): the tickets, the grants and the route sessions of `door.rs` and of `GET /routes/sign-in/go`. `access` does not import `routes`; the foreign keys of K2 1066 end the route sessions of a deleted browser token |
 | `domains` (adds, part `domains::dns`; HOST-076; tasks H354 and H357; K2 1240) | `access` (`Authenticated`, `Identity::is_person_in_browser`, `operator_only`, `new_totp` and `Recheck` only, and only in `domains/dns/graphql.rs`: the import gate reads `<domain>/graphql.rs` alone as the graphql module), `cloud_servers` (`providers`: `Call`, `Caller`, `Answer`, `Method`, `Unreachable` only, the one HTTPS caller of provider APIs), `credentials` (`Vault`, `Secret`, `store_source_secret`, `load_source_secret`, `clear_source_secret` only), `events` (the trail types). It reads domains and records at the provider for each question and keeps no copy. One exact change waits for a person, is written one time, and its result is kept |
 | `metrics` (R-135, adds) | `agent_usage` (`record` only, in the push transaction) |
@@ -1092,6 +1092,36 @@ pub async fn served(db: &PgPool, vault: &Vault, now: DateTime<Utc>) -> Result<Ve
 pub async fn target_of(db: &PgPool, application: ApplicationId, now: DateTime<Utc>) -> Result<(DeviceId, SocketAddr), Error>;
 pub async fn count(db: &PgPool, name: &str, traffic: Traffic, now: DateTime<Utc>) -> Result<(), Error>;
 ```
+
+### routes: the identity of the application (accepted by R-NEW-channeltext, H205)
+
+Task H207 builds this part. K1 is [h205-k1.graphql](proposed/h205-k1.graphql). In `targets`, `application_stream` takes the place of `connect`. It makes the request `application` of K10 Section 6.4.16. Only `door.rs` calls it (SF-459). No API key, no MCP tool and no check can make the request.
+
+**The identity of the application (K10 Section 6.4.16).** `Route::waits` gives, in this order: the proof of the name, the
+consent of the machine (public only), the record of the application, the identity of the listener, the certificate. Each `web`, `tcp_stream` and `udp_stream` route waits for the identity unless the newest claim of the
+device says `ready` for the application and for the port of the route. A `udp_stream` route always waits, with
+`NO_PROOF_FOR_UDP`, and the hub refuses a new one until a proof for UDP exists. This changes HOST-050 and OD-HOST-48, which
+permit UDP to a machine that the hub reaches by its address. A redirect does not wait for it.
+
+The door reaches an application only with `application_stream`. It closes the stream with no byte when `<port>` is not the
+port of the route. A device whose address is not on the link waits with the reason `NOT_ON_LINK`; the door never connects to
+its port (R-835).
+
+The reason is the code of the claim in capital letters. `NOT_FROM_HUB`: also when `channels` does not name the application and `complete` is `true`.
+`TOO_MANY`: the same with `complete` `false`.
+`PORT_NOT_PUBLISHED`: also `ready` with a different port. `NOT_REPORTED`: no member, no claim in 2 minutes, or an unknown code.
+`PROOF_FAILED`: the next paragraph. `routes` keeps this state, and `jobs` gives it to `routes` after the commit of the claim,
+as it does for `graphicsProcessors`.
+
+After `unproven`, `refused`, `timeout` or `bad_request`, the door opens no new stream to that application for 30 seconds, and
+its routes show the reason `PROOF_FAILED`. The table of the route proxy keeps their names in this time, because a name that
+leaves the table ends its streams. Streams that are open stay, because each had its own proof. In this time the
+door answers `unavailable`. The 30 seconds end early when a later claim said `waiting` and then `ready`.
+
+While a stream is open, the door reads its routes again with one read each second. When a route waits for a reason other than
+`PROOF_FAILED`, or is removed, the door closes both sides of each of its streams within 5 seconds.
+
+The limit of 16 streams of routes for each device stays. It keeps room for the sessions on the same link.
 
 ### routes: the sign-in in front of a route (accepted by R-925 (H330 a))
 

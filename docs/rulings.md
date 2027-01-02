@@ -8356,6 +8356,8 @@ It decides:
 It does not decide: the favicon of a site (task PL5), which needs its own security review.
 ## R-796 — Only the administrator turns on the port of an application at a machine (OD-HOST-29)
 
+Amended by R-NEW-channeltext (2027-01-01): one switch for each machine, for the applications that the hub installed there, in place of one answer for each application (items 1 and 2).
+
 Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-29 of [hosted-applications-plan.md](plans/hosted-applications-plan.md): who can turn on the
 port of an application at a machine, so that a hosted hub reaches it through the link (HOST-045, R-250). The operator
 approved the recommendations of the open rows ("I approve everything that's here"), so the choice is A.
@@ -8556,6 +8558,8 @@ It does not decide: the approval of HOST-045 (it stays "Not approved" until the 
 
 ## R-802 — A public route to an application that trusts local addresses needs a mark and a test (OD-NEW-h35localtrust)
 
+Amended by R-NEW-channeltext (2027-01-01): for the application channel (K10 Section 6.4.16), the test of item 3 uses the own address of the container.
+
 Operator, 2026-12-10, first-hand in the coordinating session. The question was OD-NEW-h35localtrust of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (SF-455): many applications ask for no sign-in from a local or private address (the family of Sonarr, Radarr and Prowlarr of LinuxServer.io), and through the link each request of the hub, and through a public route each visitor from the internet, comes from such an address. The operator answered on a card: A.
 
 It decides:
@@ -8568,6 +8572,8 @@ It decides:
 It does not decide: the form of the mark in the data of an entry; that is for the task of the catalogue (H36) and the route (H21), which build from this ruling.
 
 ## R-803 — The operator confirms the overnight decisions of R-324 and of the review of the catalogue (OD-HOST-38, 41, 42, 46 to 58)
+
+Amended by R-NEW-channeltext (2027-01-01): item 6 (OD-HOST-48): a UDP route has no proof of its application, so the hub refuses a new one.
 
 Operator, 2026-12-10, first-hand in the coordinating session. The question was whether to confirm each row of [hosted-applications-plan.md](plans/hosted-applications-plan.md) whose text said "Made overnight on this recommendation, not yet confirmed by the operator" (R-324 and the review of the catalogue, SF-253 to SF-255). The operator answered on a card: "Confirm all as written". Each row keeps its recommendation exactly as it is written there, and its text now says "Confirmed (R-803, operator, 2026-12-10)".
 
@@ -11330,7 +11336,47 @@ It decides:
 3. **R-801 is amended.** For this path, the link does not dial `127.0.0.1:<port>` after a check of the listener (its item 1), and the path
    changes contract K10 (its item 3). Its item 2 stays as a rule of the test: a different program that takes the port never gets a byte. No
    path of a route uses a port check alone.
-4. R-796, R-802, R-828 and R-835 do not change.
+4. R-796, R-802, R-828 and R-835 do not change. (R-NEW-channeltext amended R-796 and R-802 later the same day.)
 
 It does not decide: the text of the contracts (task H205, CON-001), which the operator gets before code is built; OD-HOST-88; the approval of
 HOST-045; a merge, a deploy, a change of live DNS or the use of a real account.
+
+## R-NEW-channeltext — The contract text of the application channel is approved, with one switch for each machine (H205, OD-HOST-88, OD-HOST-148, OD-HOST-149)
+
+Operator, 2027-01-01, in chat, first-hand in the coordinating session "Integration icons and registry", which sent the question and the
+answer to the session that records it. The coordinating session gave the operator the plan of the text of task H205: the helper; the proof
+before anything is sent, and again after each restart or update; its administrator rights at the start, which it then drops; and that it
+does not protect against a person with administrator or Docker rights on the machine. It gave one change to the draft:
+
+"I recommend one switch per machine instead, which Hosting setup asks for once. The cost is that whoever controls your hub can open every
+app the hub installed there, but they can already install and replace those apps."
+
+It asked: "Do you approve this plan with one switch per machine, so the text can go to `dev` and building can start?" The operator
+answered: "i approve it".
+
+The coordinating session also sent this list of points to which the operator agreed with a yes: "root-start containers allowed (OD-HOST-148
+A), new UDP routes refused, the page says when an app could not be proven (OD-HOST-88 a), the R-802 sign-in test on the container's own
+address, up to 65 seconds to close a silently dead connection with no data passing." Items 4, 5, 7, 8 and 9 below are from this list.
+
+It decides:
+
+1. **The contract text** of task H205 is accepted (CON-001): contract K10 Section 6.4.16 and the sentences that go with it, the request
+   `application` of the link (HMD-048, HM-T12), K3 and K1.
+2. **OD-HOST-149 is B, from the start.** One switch for each machine, "The hub may open applications". The Hosting setup asks it one time.
+   It covers only the applications that the hub installed on that machine. An application that publishes more than one TCP port still needs
+   the port named at the machine.
+3. **R-796 is amended** in its items 1 and 2: the administrator answers one time for each machine and not one time for each application. The
+   rest stays: only the administrator sets it at the machine, and the hub, the daemon, and a program of the user of the daemon
+   with no password cannot.
+4. **OD-HOST-148 is A.** An application whose container starts as root can have a name.
+5. **OD-HOST-88 a is A.** The page says when an application could not be proven (`LISTENER_IDENTITY`, with a reason).
+6. **OD-HOST-88 b is A** (the answer word `unproven`). The coordinating session did not name this word separately. It had said before that
+   the matching error word follows the recommended answer.
+7. **UDP.** The hub refuses a new route of the kind `udp_stream`, and one that exists waits. This amends OD-HOST-48 (R-803) and HOST-050
+   until a proof for UDP exists.
+8. **R-802 is amended** in its item 3: for this path, the machine test uses the own address of the container in place of the gateway address.
+9. A connection that is lost with no sign can take up to 65 seconds to close. No data passes in that time.
+10. The branch of this text can go to `dev` by the merge train, and the build of tasks H206, H207 and H208 can start.
+
+It does not decide: the merge of the code of H206, H207 or H208, which the operator is asked about before; a deploy, a change of live DNS, or
+the use of a real account or a real machine.
