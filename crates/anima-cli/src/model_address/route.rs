@@ -29,7 +29,7 @@ fn requested_model(body: &serde_json::Map<String, Value>) -> Result<String, Refu
         .ok_or(Refusal::MODEL_UNKNOWN)
 }
 
-fn requested_node(headers: &hyper::HeaderMap) -> Result<Option<&str>, Refusal> {
+pub(super) fn requested_node(headers: &hyper::HeaderMap) -> Result<Option<&str>, Refusal> {
     headers
         .get("anima-node")
         .map(|value| value.to_str())
@@ -153,7 +153,7 @@ fn add_header(headers: &mut hyper::HeaderMap, name: &'static str, value: &str) {
     }
 }
 
-fn requested(headers: &hyper::HeaderMap) -> Result<Option<Uuid>, Refusal> {
+pub(super) fn requested(headers: &hyper::HeaderMap) -> Result<Option<Uuid>, Refusal> {
     let mut values = headers.get_all("anima-request").iter();
     let Some(value) = values.next() else {
         return Ok(None);
@@ -169,7 +169,7 @@ fn requested(headers: &hyper::HeaderMap) -> Result<Option<Uuid>, Refusal> {
         .ok_or(Refusal::REQUEST)
 }
 
-fn seconds(headers: &hyper::HeaderMap) -> Result<u16, Refusal> {
+pub(super) fn seconds(headers: &hyper::HeaderMap) -> Result<u16, Refusal> {
     let mut values = headers.get_all("anima-wait").iter();
     let Some(value) = values.next() else {
         return Ok(120);

@@ -3,8 +3,17 @@
 
 pub mod connection;
 pub mod graphql;
+mod guard;
 mod key;
+mod meter;
+pub mod provider;
 pub mod reading;
+mod receipt;
+mod refusal;
+mod relay;
+mod request;
+mod room;
+pub mod routes;
 mod store;
 pub mod upstream;
 
@@ -21,7 +30,6 @@ use crate::{
     },
 };
 use connection::{Connecting, Connection, Error};
-use reading::Fault;
 
 /// Who asked, and from where.
 type Who = (Operator, ClientAddr);
@@ -41,15 +49,11 @@ impl ModelGateway {
         Trail::new(&self.bus, who.clone(), self.clock.now())
     }
 
-    /// Asks the provider for its models with the key, then stores the key sealed. A provider
-    /// with no list is connected without that check.
+    /// Asks the provider with the key, then stores the key sealed.
     async fn connect(&self, asked: Connecting<'_>, who: &Who) -> Result<Connection, Error> {
         connection::check(&asked)?;
         let key = Secret::new(asked.key.trim().as_bytes().to_vec());
-        match reading::models(&*self.caller, &asked.upstream, &key).await {
-            Ok(_) | Err(Fault::NoList) => {}
-            Err(fault) => return Err(fault.into()),
-        }
+        reading::check(&*self.caller, &asked.upstream, &key).await?;
         let trail = self.trail(who);
         let now = trail.now;
         let mut tx = self.db.begin().await?;

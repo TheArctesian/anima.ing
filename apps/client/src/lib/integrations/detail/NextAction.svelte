@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import type { Integration } from '../list';
+  import { offeredWords } from '../model-providers/known';
 
   /** `keyed`: the newest account of an agent is a key. */
   const { row, keyed = false }: { row: Integration; keyed?: boolean } = $props();
@@ -13,6 +14,7 @@
   const next = $derived.by((): Next => {
     if (row.kind === 'agent') return { title: keyed ? 'The hub has the key' : `The hub is signed in to ${row.name}`, actions: [['Start a session', '/code?new'], ['Make a bot', '/code?bot=new']] };
     if (row.id === 'source-github') return { title: 'GitHub is connected. The first sync runs now', actions: [['Open projects', '/projects']] };
+    if (row.kind === 'model') return { title: row.line === offeredWords(0) ? `${row.name} is connected. Now choose its models` : `${row.name} is ready`, actions: [] };
     if (row.kind === 'reading') return { title: `${row.name} is connected`, actions: row.standing === 'attention' ? [] : [['Open Library', '/library']] };
     return { title: `${row.name} is connected`, actions: [] };
   });

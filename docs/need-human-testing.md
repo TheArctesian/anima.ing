@@ -15943,7 +15943,7 @@ Status: Open. Tasks MG-T1 and MG-T4 of [extensions-plan.md](plans/extensions-pla
 
 Built on the branch `compute/model-gateway`: the hub keeps the key of a model provider and lists its models
 (`crates/hub/src/fleet/model_gateway/`, `crates/anima-cli/src/model_gateway/`). The tests used a provider with sample answers. They did not prove that a
-real provider takes the key, nor the addresses of Amazon Bedrock. No prompt is sent yet: that is task MG-T2.
+real provider takes the key, nor the addresses of Amazon Bedrock. Prompts are in HT-NEW-gateway-prompt.
 
 Use a hub of this work and a key that you can delete after the test.
 
@@ -15951,8 +15951,46 @@ Use a hub of this work and a key that you can delete after the test.
    that names your hub. Answer y, and paste the key. Expect "Connected", and the key not on the screen.
 2. Run `anima gateway models test`. Expect names that you know from the page of the provider.
 3. Run `anima gateway offer test` with one of these names, then `anima gateway list`. Expect 1 model.
-4. Run `anima gateway connect wrong --anthropic` with a wrong key. Expect "The provider refused the key." and no new row in the list.
+4. Run `anima gateway connect wrong --anthropic` with a wrong key. Expect "The provider refused the key." and no new row in the list. Do the same
+   with `--url https://openrouter.ai/api/v1`.
 5. If you have an account at Amazon Bedrock, connect it with `--bedrock` and its region. Expect its models in `anima gateway models`.
 6. Run `anima gateway disconnect test`. Expect an empty list. Delete the key at the provider.
+
+Result: Open.
+
+## HT-NEW-gateway-prompt — Send a prompt to a cloud model through the model address (MG-T2, MG-T3)
+
+Status: Open. Tasks MG-T2 and MG-T3 of [extensions-plan.md](plans/extensions-plan.md) (MGW-001 to MGW-007, MGW-012, MGW-021).
+
+Built on the branch `compute/model-gateway-routes`: a program sends a request for `<upstream>/<model>` to `http://127.0.0.1:7342`, and the hub
+sends it to the provider with your key. The tests used a provider with sample answers. OpenCode 1.19.6, Codex 0.179.0, Pi 1.0.0 and Claude Code 2.1.345 answered
+with the shown settings and a stand-in for the model address. Nothing proved that a real provider takes the request, and T3 Code was not tried.
+
+Use a hub and an `anima` of this work, the model address of this computer, and a provider with one offered model (HT-565-upstreams, steps 1 to 3).
+
+1. Ask `/v1/models` at the model address with the model key. Expect your own models and `test/<model>`.
+2. Send a question to `/v1/chat/completions` with `"stream": true` and the model `test/<model>`. Expect the answer word by word, not in one piece.
+3. Ask for a long answer and stop the request in the middle. Expect on the page of the provider that the count of output tokens stops early.
+4. Do what `anima gateway setup opencode`, `codex`, `pi` and `claude-code` show, for the programs that you have. Claude Code needs a provider with the
+   Messages API, and Codex one with the Responses API. Give each program a task that reads a file. Expect that it reads the file and answers.
+5. Do the steps of `anima gateway setup t3-code`. Expect an answer in T3 Code, and the same names on its buttons as in the steps.
+6. Ask a model that thinks for more than one minute before it answers, with no stream. Expect its answer and no 503.
+
+Result: Open.
+
+## HT-NEW-gateway-integration — Connect OpenRouter in Settings > Integrations (IT-11)
+
+Status: Open. Task IT-11 of [extensions-plan.md](plans/extensions-plan.md) (ITG-017, MGW-020, MGW-022).
+
+Built on the branch `compute/model-gateway-integrations`: the group Models of the page Integrations (`apps/client/src/lib/integrations/model-providers/`).
+The tests used sample answers of the hub. OpenRouter refused a key that does not exist at the address of the check. No real key was tried.
+
+Use a hub and an application of this work, and a key of OpenRouter with a small credit limit.
+
+1. Open Settings > Integrations, then Add > Models > OpenRouter. Paste a wrong key. Expect "The provider refused the key." and no row.
+2. Press "Get a key". Expect the page of OpenRouter for keys. Paste the real key. Expect its models, and the key not on the page.
+3. Search for a model, select it and save. Expect its name as `openrouter/<model>` and the command for the coding programs.
+4. Run the command, and ask the model a question in that program. Expect an answer.
+5. Press Disconnect. Expect a question first, then the form for a key. Delete the key at OpenRouter.
 
 Result: Open.

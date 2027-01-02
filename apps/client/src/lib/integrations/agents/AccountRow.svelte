@@ -8,7 +8,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import SplitButton from '$lib/forms/split/SplitButton.svelte';
-  import type { HubResult } from '$lib/hub/hub';
+  import { afterSuccess, type HubResult } from '$lib/hub/hub';
   import type { LinkOpening } from '$lib/sources/connect/browser';
   import { type Action, ACTION_WORDS, actionsOf, type AgentAccount, holdWords, removalWords, stateWords } from './account';
   import type { AgentAccounts } from './accounts.svelte';
@@ -57,15 +57,11 @@
     doing = action;
   }
 
-  async function then<T>(change: Promise<HubResult<T>>): Promise<HubResult<T>> {
-    const answer = await change;
-    if (answer.ok) {
-      if (doing === 'key' || doing === 'rename' || doing === 'sign-in') leave();
-      else close();
-      await Promise.all([accounts.load(), bots.load()]);
-    }
-    return answer;
-  }
+  const then = <T>(change: Promise<HubResult<T>>) => afterSuccess(change, async () => {
+    if (doing === 'key' || doing === 'rename' || doing === 'sign-in') leave();
+    else close();
+    await Promise.all([accounts.load(), bots.load()]);
+  });
 </script>
 
 <li>

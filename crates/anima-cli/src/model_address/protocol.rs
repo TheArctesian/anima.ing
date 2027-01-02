@@ -4,7 +4,8 @@ use bytes::{Buf as _, Bytes, BytesMut};
 use serde_json::{Value, json};
 use thiserror::Error;
 
-const MAX_EVENT_LINE: usize = 1 << 20;
+/// The last event of the Responses API holds the whole answer.
+const MAX_EVENT_LINE: usize = 8 << 20;
 pub(super) const MAX_JSON_REPLY: usize = 64 << 20;
 
 #[derive(Debug, Error)]
@@ -63,7 +64,13 @@ pub(super) fn rewrite_request(
     openai: bool,
 ) -> bool {
     body.insert("model".to_owned(), json!(copy));
-    if !openai || body.get("stream").and_then(Value::as_bool) != Some(true) {
+    openai && ask_for_usage(body)
+}
+
+/// Asks for the counts at the end of a stream of chat completions. `true` when the caller did not
+/// ask for them, so the event with them must not reach it.
+pub(super) fn ask_for_usage(body: &mut serde_json::Map<String, Value>) -> bool {
+    if body.get("stream").and_then(Value::as_bool) != Some(true) {
         return false;
     }
     let options = body.entry("stream_options").or_insert_with(|| json!({}));

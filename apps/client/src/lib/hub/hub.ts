@@ -62,6 +62,19 @@ export interface Hub {
   close(): Promise<void>;
 }
 
+/** Asks the hub for `document` and gives back its field `name`, typed as codegen wrote it (API-008). */
+export async function field<R, V extends Variables, K extends keyof R>(hub: Pick<Hub, 'request'>, document: TypedDocumentNode<R, V>, name: K, variables: V): Promise<HubResult<R[K]>> {
+  const result = await hub.request(document, variables);
+  return result.ok ? { ok: true, value: result.value[name] } : result;
+}
+
+/** Gives back the answer of `change`. When the hub took the change, `next` runs first. */
+export async function afterSuccess<T>(change: Promise<HubResult<T>>, next: () => Promise<void> | void): Promise<HubResult<T>> {
+  const answer = await change;
+  if (answer.ok) await next();
+  return answer;
+}
+
 export interface HubOptions {
   readonly address: HubAddress;
   readonly token: TokenProvider;

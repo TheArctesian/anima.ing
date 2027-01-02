@@ -4,7 +4,7 @@ import type {
   AgentThreadLaunchProgram, BotImportInput, BotInput, CodeBotFieldsFragment, CodeFixedBotFieldsFragment, CodeBotImportPreviewQuery, CodeBotTriggerFieldsFragment, CodeBotChoicesQuery, CodeHubRunnerQuery,
   CodeHubSignInsQuery, CodeHubSignInSubscription, CodeSignInSourcesQuery,
 } from '$lib/hub/generated/graphql';
-import type { Hub, HubResult, Sink } from '$lib/hub/hub';
+import { field, type Hub, type HubResult, type Sink } from '$lib/hub/hub';
 
 // The bots of Code (THR-261 to THR-284; K1 of R-768): the one GraphQL client of the domain `bots` in the client.
 
@@ -169,10 +169,6 @@ export type BotImportPreview = CodeBotImportPreviewQuery['botImportPreview'];
 export type BotImportDraft = BotImportPreview['drafts'][number];
 export type { AgentThreadLaunchProgram, BotImportInput, BotInput };
 
-function pick<T, K extends keyof T>(result: HubResult<T>, key: K): HubResult<T[K]> {
-  return result.ok ? { ok: true, value: result.value[key] } : result;
-}
-
 // Before TH221, null deviceId meant the hub. Only apply this conversion to the older selection.
 function fixedBot(bot: CodeFixedBotFieldsFragment): Bot {
   return {
@@ -261,51 +257,51 @@ export function botsApi(hub: Pick<Hub, 'request'>) {
       const result = await hub.request(Triggers, { bot });
       return result.ok ? { ok: true as const, value: result.value.botTriggers.nodes } : result;
     },
-    runner: async () => pick(await hub.request(Runner, {}), 'hubRunner'),
+    runner: () => field(hub, Runner, 'hubRunner', {}),
     /** Person only: the hub refuses an API key and a command-line token (R-771). */
-    signIns: async () => pick(await hub.request(SignIns, {}), 'hubAgentSignIns'),
+    signIns: () => field(hub, SignIns, 'hubAgentSignIns', {}),
     /** Reads the bots of another app (THR-292): the hub gives drafts and makes nothing. The file text goes only to the hub. */
-    importPreview: async (input: BotImportInput) => pick(await hub.request(ImportPreview, { input }), 'botImportPreview'),
+    importPreview: (input: BotImportInput) => field(hub, ImportPreview, 'botImportPreview', { input }),
     /** One bot as an Anima bot file (anima.bot/1): never a sign-in, the askers, the place or the repository. */
-    exportFile: async (id: string) => pick(await hub.request(Export, { id }), 'botExport'),
+    exportFile: (id: string) => field(hub, Export, 'botExport', { id }),
     make: async (input: BotInput) => {
-      if (!fixed()) return pick(await hub.request(selection(Make), { input }), 'makeBot');
+      if (!fixed()) return field(hub, selection(Make), 'makeBot', { input });
       if (input.anyDevice === true) return unsupported;
-      return fixedAnswer(pick(await hub.request(FixedMake, { input: fixedInput(input) }), 'makeBot'));
+      return fixedAnswer(await field(hub, FixedMake, 'makeBot', { input: fixedInput(input) }));
     },
     change: async (id: string, revision: number, input: BotInput) => {
-      if (!fixed()) return pick(await hub.request(selection(Change), { id, revision, input }), 'changeBot');
+      if (!fixed()) return field(hub, selection(Change), 'changeBot', { id, revision, input });
       if (input.anyDevice === true) return unsupported;
-      return fixedAnswer(pick(await hub.request(FixedChange, { id, revision, input: fixedInput(input) }), 'changeBot'));
+      return fixedAnswer(await field(hub, FixedChange, 'changeBot', { id, revision, input: fixedInput(input) }));
     },
     confirm: async (id: string, revision: number, hubLoad: boolean) => {
-      if (!fixed()) return pick(await hub.request(selection(Confirm), { id, revision, hubLoad }), 'confirmBotTerms');
-      return fixedAnswer(pick(await hub.request(FixedConfirm, { id, revision, hubLoad }), 'confirmBotTerms'));
+      if (!fixed()) return field(hub, selection(Confirm), 'confirmBotTerms', { id, revision, hubLoad });
+      return fixedAnswer(await field(hub, FixedConfirm, 'confirmBotTerms', { id, revision, hubLoad }));
     },
     pause: async (id: string) => {
-      if (!fixed()) return pick(await hub.request(selection(Pause), { id }), 'pauseBot');
-      return fixedAnswer(pick(await hub.request(FixedPause, { id }), 'pauseBot'));
+      if (!fixed()) return field(hub, selection(Pause), 'pauseBot', { id });
+      return fixedAnswer(await field(hub, FixedPause, 'pauseBot', { id }));
     },
     resume: async (id: string) => {
-      if (!fixed()) return pick(await hub.request(selection(Resume), { id }), 'resumeBot');
-      return fixedAnswer(pick(await hub.request(FixedResume, { id }), 'resumeBot'));
+      if (!fixed()) return field(hub, selection(Resume), 'resumeBot', { id });
+      return fixedAnswer(await field(hub, FixedResume, 'resumeBot', { id }));
     },
     stop: async (id: string) => {
-      if (!fixed()) return pick(await hub.request(selection(Stop), { id }), 'stopBot');
-      return fixedAnswer(pick(await hub.request(FixedStop, { id }), 'stopBot'));
+      if (!fixed()) return field(hub, selection(Stop), 'stopBot', { id });
+      return fixedAnswer(await field(hub, FixedStop, 'stopBot', { id }));
     },
-    remove: async (id: string, confirm: string) => pick(await hub.request(Delete, { id, confirm }), 'deleteBot'),
+    remove: (id: string, confirm: string) => field(hub, Delete, 'deleteBot', { id, confirm }),
     /** Person only, in the app (THR-268, R-771): numeric GitHub account IDs as digits. */
     askers: async (id: string, revision: number, accounts: readonly string[]) => {
-      if (!fixed()) return pick(await hub.request(selection(Askers), { id, revision, accounts: [...accounts] }), 'setBotAskers');
-      return fixedAnswer(pick(await hub.request(FixedAskers, { id, revision, accounts: [...accounts] }), 'setBotAskers'));
+      if (!fixed()) return field(hub, selection(Askers), 'setBotAskers', { id, revision, accounts: [...accounts] });
+      return fixedAnswer(await field(hub, FixedAskers, 'setBotAskers', { id, revision, accounts: [...accounts] }));
     },
     /** Person only: the nodes that report this program, and whether the hub can copy its sign-in (K8 Section 14.2). */
-    sources: async (program: AgentThreadLaunchProgram) => pick(await hub.request(Sources, { program }), 'agentSignInSources'),
+    sources: (program: AgentThreadLaunchProgram) => field(hub, Sources, 'agentSignInSources', { program }),
     /** Person only: the hub asks the node and keeps a sealed copy; it waits at most 20 seconds (K8 Section 14, R-770). */
-    copySignIn: async (program: AgentThreadLaunchProgram, device: string) => pick(await hub.request(CopySignIn, { program, device }), 'copyAgentSignInToHub'),
+    copySignIn: (program: AgentThreadLaunchProgram, device: string) => field(hub, CopySignIn, 'copyAgentSignInToHub', { program, device }),
     /** Person only, in the app (R-771). */
-    removeSignIn: async (program: AgentThreadLaunchProgram) => pick(await hub.request(RemoveSignIn, { program }), 'removeHubAgentSignIn'),
+    removeSignIn: (program: AgentThreadLaunchProgram) => field(hub, RemoveSignIn, 'removeHubAgentSignIn', { program }),
   };
 }
 
@@ -315,7 +311,7 @@ export function hubSignInApi(hub: Pick<Hub, 'request' | 'subscribe'>) {
     /** Never tried again by itself: a second try is a new sign-in, which the person starts. */
     start: (program: AgentThreadLaunchProgram, sink: Sink<HubSignInStep>) =>
       hub.subscribe(SignIn, { program }, { next: (step) => sink.next(step.hubAgentSignIn), error: sink.error, complete: sink.complete }, { retry: false }),
-    reply: async (session: string, code: string) => pick(await hub.request(SignInReply, { session, code }), 'replyHubAgentSignIn'),
+    reply: (session: string, code: string) => field(hub, SignInReply, 'replyHubAgentSignIn', { session, code }),
   };
 }
 

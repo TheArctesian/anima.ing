@@ -1,9 +1,10 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { ANDROID, expectPhoneFrame, IPHONE } from '../../../gallery/code-phone/phone-frame';
-import { onOperations, openSettings, section } from '../../../gallery/steps';
+import { section } from '../../../gallery/steps';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import type { SyntheticHub } from '../../../synthetic/synthetic-hub';
 import { expect, test } from '../../../test-hub';
+import { type Answers, expectNoSideScroll, openIntegrations, picture, tile, WIDTHS } from './steps';
 
 // IT-9: from the open page with nothing connected to a working connection, with the clicks that a person makes.
 test.use({ signedIn: true, reducedMotion: 'reduce' });
@@ -15,7 +16,6 @@ const GITHUB = `${HUB_ORIGIN}/connect/github`;
 const ATTEMPT = { id: 'g1', phase: 'AT_GITHUB', startedBy: 'USER', expiresAt: '2030-01-01T00:00:00Z', pageUrl: GITHUB, appSlug: null, ownerLogin: null, installUrl: null, appSettingsUrl: null, failure: null, message: null, account: null };
 const TOKEN = { key: 'token', label: 'API token', secret: true, file: false, required: true, help: 'Make a token with Read & Write.', link: 'https://example.com/', choices: [] };
 const HETZNER = { key: 'hetzner', name: 'Hetzner Cloud', sizedByHand: false };
-const WIDTHS = [{ width: 1440, height: 900 }, { width: 390, height: 844 }] as const;
 
 const heldAccount = (program: string, more: object = {}) => ({
   id: `${program}-1`, program, label: 'Account 1', kind: 'HUB_SIGN_IN', deviceId: null, isDefault: true, state: 'NOT_USED', failure: null, lastWorkedAt: null, lastFailedAt: null,
@@ -32,7 +32,7 @@ interface Held {
 
 async function openEmpty(page: Page, context: BrowserContext): Promise<Held> {
   const held: Held = { accounts: [], clouds: [], replies: [], attempt: null, attemptReads: 0 };
-  const answers: Record<string, () => object> = {
+  const answers: Answers = {
     Sources: () => ({ sources: [{ key: 'github', name: 'GitHub', accounts: [] }, { key: 'dawarich', name: 'Dawarich', accounts: [] }] }),
     CloudProviders: () => ({ cloudProviders: [{ key: 'hetzner', name: 'Hetzner Cloud', fields: [TOKEN] }] }),
     CloudAccounts: () => ({ cloudAccounts: held.clouds }),
@@ -59,24 +59,18 @@ async function openEmpty(page: Page, context: BrowserContext): Promise<Held> {
     Object.defineProperty(navigator, 'clipboard', { value: clipboard });
     document.addEventListener('click', (event) => { if (event.isTrusted) seen.clicks += 1; }, true);
   });
-  await onOperations(page, Object.keys(answers), async (route) => {
-    const { query, variables } = route.request().postDataJSON() as { query: string; variables: unknown };
-    const name = /^\s*(?:query|mutation)\s+(\w+)/.exec(query)?.[1] ?? '';
+  await openIntegrations(page, answers, (name, variables) => {
     if (name === 'StartGithubConnect') held.attempt = ATTEMPT;
     if (name === 'GithubConnect') held.attemptReads += 1;
     if (name === 'CodeHubAccountSignInReply') held.replies.push(variables);
     if (name === 'ConnectCloudAccount') held.clouds = [{ id: 'c1', label: 'Hetzner Cloud', state: 'CONNECTED', fault: null, currency: 'EUR', monthlyLimit: null, mostServers: null, monthlyCost: 0, unpricedServers: 0, provider: HETZNER }];
-    await route.fulfill({ json: { data: answers[name]?.() } });
   });
-  await openSettings(page, 'Integrations');
   await expect(page.getByRole('heading', { name: 'Connect the services that you use' })).toBeVisible();
   await page.evaluate(() => { (window as unknown as { seen: { clicks: number } }).seen.clicks = 0; });
   return held;
 }
 
 const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: { clicks: number; copied: string[] } }).seen);
-const tile = (page: Page, name: string) => section(page, 'Integrations').getByRole('button', { name });
-const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 /** The value of a paste, with no use of the clipboard of the computer. It goes where the focus is. */
 const paste = (page: Page, value: string) => page.evaluate((text) => {
@@ -88,11 +82,6 @@ const paste = (page: Page, value: string) => page.evaluate((text) => {
 
 const push = (hub: SyntheticHub, state: string, at: { url?: string; code?: string } = {}) =>
   hub.push('CodeHubAccountSignIn', { hubAgentSignIn: { session: 's1', state, url: at.url ?? null, code: at.code ?? null, expiresAt: null } });
-
-async function picture(page: Page, name: string): Promise<void> {
-  const folder = process.env['INTEGRATIONS_SHOTS'];
-  if (folder !== undefined) await page.screenshot({ path: `${folder}/${name}.png`, animations: 'disabled' });
-}
 
 for (const size of WIDTHS) {
   test.describe(`at ${String(size.width)} px`, () => {
@@ -117,7 +106,7 @@ for (const size of WIDTHS) {
       await expect(page.getByRole('link', { name: 'Start a session' })).toBeFocused();
       expect((await seen(page)).clicks).toBe(1);
       await picture(page, `connected-claude-${String(size.width)}`);
-      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      await expectNoSideScroll(page);
     });
 
     test('IT-9: Codex takes one click, and its code is on the clipboard before its page opens', async ({ page, context, hub }) => {
@@ -196,7 +185,7 @@ for (const size of WIDTHS) {
 
     test('ITG-009: Add searches each kind, and Back returns to the choice', async ({ page, context }) => {
       await openEmpty(page, context);
-      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      await expectNoSideScroll(page);
       await picture(page, `first-use-${String(size.width)}`);
       await section(page, 'Integrations').getByRole('button', { name: 'Add', exact: true }).click();
       const dialog = page.getByRole('dialog');
@@ -218,11 +207,11 @@ for (const size of WIDTHS) {
         expect(name.y).toBeGreaterThan(key.y + key.height);
         expect(key.width).toBeCloseTo(address.width);
       }
-      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      await expectNoSideScroll(page);
       await picture(page, `connect-dawarich-${String(size.width)}`);
       await dialog.getByRole('button', { name: 'All integrations' }).click();
       await expect(page.getByRole('dialog', { name: 'Add an integration' })).toBeVisible();
-      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      await expectNoSideScroll(page);
     });
   });
 }
@@ -296,7 +285,7 @@ for (const [phone, userAgent, width, height, theme] of [
         await expect(copy).toBeInViewport({ ratio: 1 });
         await expect(status).toBeInViewport({ ratio: 1 });
         await expect(group.locator('code')).toHaveText(CODE);
-        expect(await sideways(page)).toBeLessThanOrEqual(0);
+        await expectNoSideScroll(page);
         await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
       };
       await copy.tap();

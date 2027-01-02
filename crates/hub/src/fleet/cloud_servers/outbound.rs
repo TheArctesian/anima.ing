@@ -8,6 +8,7 @@ mod pin;
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
+use bytes::Bytes;
 use chrono::{DateTime, Utc};
 use reqwest::{Client, ClientBuilder, Url, header::HeaderValue, redirect::Policy};
 
@@ -34,6 +35,11 @@ impl Outbound {
     }
 
     async fn exchange(&self, call: Call) -> Option<Answer> {
+        read(self.request(call).await?).await
+    }
+
+    /// The start of the answer, with a body that the caller reads. It has no time limit.
+    pub(in crate::fleet) async fn request(&self, call: Call) -> Option<reqwest::Response> {
         let url = Url::parse(&call.url).ok()?;
         if url.scheme() != "https" {
             return None;
@@ -60,10 +66,10 @@ impl Outbound {
             value.set_sensitive(true);
             request = request.header(*name, value);
         }
-        if let Some(body) = &call.body {
-            request = request.body(body.to_vec());
+        if let Some(body) = call.body {
+            request = request.body(Bytes::from_owner(body));
         }
-        read(request.send().await.ok()?).await
+        request.send().await.ok()
     }
 }
 

@@ -14,6 +14,7 @@
   /** A group of one or two tiles stands with the next one, so that no row is almost empty. */
   const PARTS: readonly { readonly title: string; readonly groups: readonly Group[] }[] = [
     { title: 'Coding agents and code', groups: ['Coding agents', 'Code'] },
+    { title: 'Models', groups: ['Models'] },
     { title: 'Clouds', groups: ['Clouds'] },
     { title: 'Books, films and location', groups: ['Books and films', 'Location', 'Other'] },
   ];

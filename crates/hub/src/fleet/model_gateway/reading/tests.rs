@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 
-use super::{Fault, models};
+use super::{Fault, check, models};
 use crate::fleet::{
     cloud_servers::providers::{Answer, Call, Caller, Unreachable},
     credentials::Secret,
@@ -101,4 +101,40 @@ async fn foundry_is_not_asked_for_a_list() {
     let foundry = Upstream::foundry("my-team").unwrap();
     assert_eq!(models(&caller, &foundry, &key()).await, Err(Fault::NoList));
     assert_eq!(caller.came.into_inner().unwrap(), Vec::<Came>::new());
+}
+
+#[tokio::test]
+async fn openrouter_lists_its_models_to_anyone_so_it_is_asked_about_the_key() {
+    struct OpenRouter(u16);
+
+    #[async_trait]
+    impl Caller for OpenRouter {
+        async fn send(&self, call: Call) -> Result<Answer, Unreachable> {
+            let signed = ("authorization", "Bearer a-test-key");
+            assert!((call.headers.iter()).any(|(name, value)| (*name, value.as_str()) == signed));
+            let (status, body) = match call.url.as_str() {
+                "https://openrouter.ai/api/v1/key" => (self.0, "{}"),
+                "https://openrouter.ai/api/v1/models" => (200, r#"{"data":[{"id":"a/b"}]}"#),
+                other => panic!("{other}"),
+            };
+            let body = body.as_bytes().to_vec();
+            Ok(Answer { status, body })
+        }
+
+        fn now(&self) -> DateTime<Utc> {
+            Utc::now()
+        }
+    }
+    let upstream = Upstream::openai_compatible("https://openrouter.ai/api/v1").unwrap();
+    for (status, found) in [
+        (200, Ok(())),
+        (401, Err(Fault::Key)),
+        (404, Ok(())),
+        (500, Err(Fault::Unavailable)),
+    ] {
+        let checked = check(&OpenRouter(status), &upstream, &key()).await;
+        assert_eq!(checked, found, "{status}");
+    }
+    let elsewhere = Upstream::openai_compatible("https://openrouter.ai.example.com/api/v1");
+    assert_eq!(elsewhere.unwrap().key_check(), None);
 }

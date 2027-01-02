@@ -2,6 +2,7 @@
 
 pub mod agent;
 pub mod chat;
+mod cloud;
 mod command;
 mod documents;
 mod hub;
@@ -13,6 +14,8 @@ mod protocol;
 mod route;
 mod upstream;
 mod usage;
+
+pub(crate) use documents::{ModelAddressModels, model_address_models};
 
 pub use command::{AddressCommand, speech_folder};
 pub use inventory::speech::NotReady;

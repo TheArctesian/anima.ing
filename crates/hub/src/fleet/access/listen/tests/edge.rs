@@ -219,6 +219,7 @@ fn net_002_sec_001_the_hub_serves_with_the_reviewed_limits() {
         header_time,
         body_time,
         answer_time,
+        model_times,
         write_stall,
     } = SERVED;
     assert_eq!(
@@ -229,6 +230,9 @@ fn net_002_sec_001_the_hub_serves_with_the_reviewed_limits() {
     assert_eq!(header_time, Duration::from_secs(10));
     assert_eq!(body_time, Duration::from_secs(30));
     assert_eq!(answer_time, Duration::from_mins(1));
+    // The upload, and two tries of 10 minutes each, with the limits of the gateway inside them.
+    let model_wanted = (Duration::from_secs(70), Duration::from_mins(22));
+    assert_eq!(model_times, model_wanted);
     assert_eq!(write_stall, Duration::from_secs(30));
 }
 

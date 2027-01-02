@@ -5,6 +5,7 @@ import type { Provider } from '$lib/devices/own-cloud/api';
 import { routesOf } from '$lib/library/accounts/providers';
 import { linkOpening, type LinkOpening } from '$lib/sources/connect/browser';
 import { type Integration, PROGRAMS } from '../list';
+import { knownProvider } from '../model-providers/known';
 
 /** What the click on a tile started already. */
 export interface Begun {
@@ -34,6 +35,8 @@ export function wayOf(row: Integration, providers: readonly Provider[]): string 
   switch (row.kind) {
     case 'agent':
       return 'Sign in';
+    case 'model':
+      return typeof knownProvider(row.key)?.place === 'string' ? 'Paste a key' : 'Paste 2 values';
     case 'cloud':
       return cloudWay(providers.find((each) => each.key === row.key));
     case 'reading': {

@@ -5,7 +5,8 @@ import type { OwnCloudState } from '$lib/devices/own-cloud/own-cloud.svelte';
 import type { ReadingAccounts } from '$lib/library/accounts/reading.svelte';
 import type { SourcesStore } from '$lib/sources/store.svelte';
 import type { AgentAccounts } from './agents/accounts.svelte';
-import { agentRows, cloudRows, type Integration, readingRows, sourceRows } from './list';
+import { agentRows, cloudRows, type Integration, modelRows, readingRows, sourceRows } from './list';
+import type { ModelProviders } from './model-providers/providers.svelte';
 
 interface Parts {
   readonly bots: BotsState;
@@ -16,6 +17,7 @@ interface Parts {
   /** Whether the extension Library is on: the hub gives the reading accounts only then (EXT-002). */
   readonly library: () => boolean;
   readonly accounts: AgentAccounts;
+  readonly models: ModelProviders;
 }
 
 /** A part of the page that the hub did not give, in words (ITG-013). */
@@ -31,6 +33,7 @@ export class IntegrationsState {
   readonly sources: SourcesStore;
   readonly cloud: OwnCloudState;
   readonly reading: ReadingAccounts;
+  readonly models: ModelProviders;
   readonly #accounts: AgentAccounts;
   readonly #library: () => boolean;
   providers = $state.raw<readonly Provider[]>([]);
@@ -43,6 +46,7 @@ export class IntegrationsState {
     this.sources = parts.sources;
     this.cloud = parts.cloud;
     this.reading = parts.reading;
+    this.models = parts.models;
     this.#accounts = parts.accounts;
     this.#library = parts.library;
   }
@@ -54,6 +58,7 @@ export class IntegrationsState {
 
   readonly rows = $derived.by(() => [
     ...agentRows({ signIns: this.signIns.list, accounts: this.accounts === undefined ? undefined : this.accounts.list, bots: this.bots.list, nodes: this.bots.nodes }),
+    ...(this.models.served ? modelRows(this.models.list) : []),
     ...sourceRows(this.sources.sources),
     ...cloudRows({ providers: this.providers, accounts: this.cloud.accounts, servers: this.cloud.servers }),
     ...(this.#library() ? readingRows(this.reading.list) : []),
@@ -63,6 +68,7 @@ export class IntegrationsState {
     const cloud = this.#providersProblem ?? this.cloud.problem?.message ?? null;
     const parts: readonly (readonly [string, string | null])[] = [
       ['the coding agents', (this.accounts ?? this.signIns).problem ?? this.bots.problem],
+      ['the model providers', this.models.problem],
       ['the sources', this.sources.status === 'failed' ? this.sources.loadProblem : null],
       ['the clouds', cloud],
       ['the reading accounts', this.#library() ? this.reading.problem : null],
@@ -73,6 +79,7 @@ export class IntegrationsState {
   /** How many accounts the hub has of an integration; null while it did not say, and for the kinds that count them elsewhere. */
   accountsOf({ kind, key }: Integration): number | null {
     if (kind === 'agent') return this.accounts?.list?.filter((account) => account.program === key).length ?? null;
+    if (kind === 'model') return this.models.list === null ? null : this.models.of(key).length;
     if (kind === 'reading') return this.reading.list?.filter((account) => account.provider === key).length ?? null;
     if (kind === 'source') return this.sources.status === 'ready' ? this.sources.rows.filter((account) => account.sourceKey === key).length : null;
     return null;
@@ -81,7 +88,7 @@ export class IntegrationsState {
   async load(): Promise<void> {
     this.loading = true;
     const reading = this.#library() ? this.reading.load() : undefined;
-    await Promise.all([this.bots.load(), this.#loadAgents(), this.sources.ensureLoaded(), this.cloud.load(), this.#loadProviders(), reading]);
+    await Promise.all([this.bots.load(), this.#loadAgents(), this.models.load(), this.sources.ensureLoaded(), this.cloud.load(), this.#loadProviders(), reading]);
     this.loading = false;
   }
 

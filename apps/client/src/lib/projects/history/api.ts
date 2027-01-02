@@ -1,5 +1,6 @@
 import { graphql } from '$lib/hub/generated';
-import { asked, field, paged, type Asker, type PageAsk } from '../forge/request';
+import { field } from '$lib/hub/hub';
+import { asked, paged, type Asker, type PageAsk } from '../forge/request';
 
 // The fragment is only read by codegen, which inlines it into the document that spreads it (API-008).
 void graphql(`

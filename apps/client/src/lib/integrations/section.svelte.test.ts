@@ -28,7 +28,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   CloudProviders: { cloudProviders: [HETZNER, VULTR] },
   CloudAccounts: { cloudAccounts: [WORK] },
   CloudServers: { cloudServers: [] },
-  CodeHubAccounts: { hubAgentAccounts: [] },
+  CodeHubAccounts: { hubAgentAccounts: [] }, ModelProviders: OLDER,
   CodeSignInSources: { agentSignInSources: [] },
   ConnectDawarich: { connectDawarich: account('d', 'Home', { sourceKey: 'dawarich' }) },
 };

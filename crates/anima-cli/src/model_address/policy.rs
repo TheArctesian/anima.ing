@@ -16,7 +16,9 @@ pub(super) enum Endpoint {
 
 impl Endpoint {
     pub fn from_request(method: &Method, uri: &Uri) -> Result<Self, Refusal> {
-        if uri.query().is_some() || uri.authority().is_some() {
+        // Claude Code adds this query. The feature itself is in the header `anthropic-beta`.
+        let beta = uri.path() == "/v1/messages" && uri.query() == Some("beta=true");
+        if (uri.query().is_some() && !beta) || uri.authority().is_some() {
             return Err(Refusal::UNKNOWN);
         }
         match (method, uri.path()) {
@@ -30,6 +32,7 @@ impl Endpoint {
             (&Method::GET, "/v1/models") => Ok(Self::Models),
             (&Method::POST, "/v1/chat/completions") => Ok(Self::Chat),
             (&Method::POST, "/v1/messages") => Ok(Self::Messages),
+            (&Method::POST, "/v1/responses") => Ok(Self::Responses),
             (&Method::GET, path) if path.starts_with("/v1/models/") => Ok(Self::Model),
             _ => Err(Refusal::UNKNOWN),
         }
@@ -182,6 +185,11 @@ impl Refusal {
         StatusCode::BAD_GATEWAY,
         "hub_unreachable",
         "The hub does not answer.",
+    );
+    pub const HUB_OLD: Self = Self::new(
+        StatusCode::NOT_IMPLEMENTED,
+        "hub_old",
+        "This hub cannot send requests to cloud models. Update the hub.",
     );
 
     const fn new(status: StatusCode, code: &'static str, message: &'static str) -> Self {

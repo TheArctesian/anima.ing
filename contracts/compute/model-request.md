@@ -170,10 +170,11 @@ This file holds no secret, no token, no key and no example value of a secret.
 | `/v1/models` | GET | Always (Section 5). |
 | `/v1/models/<name>` | GET | Always: the one entry of `<name>`, or `model_unknown`. |
 | `/v1/chat/completions` | POST | Always. |
-| `/v1/messages` | POST | Only to a server whose runtime supports the Anthropic Messages API; else `endpoint_unsupported`. |
+| `/v1/messages` | POST | For a cloud model (Section 14a); else `endpoint_unsupported`. The query `beta=true` is permitted. |
+| `/v1/responses` | POST | For a cloud model (Section 14a); else `endpoint_unsupported`. |
 | `/anima/v1/requests/<id>` | GET, DELETE | The status and the cancellation of a request (Section 12). |
 
-`/v1/completions`, `/v1/embeddings` and `/v1/responses` are added, each with a change of this table, when a model
+`/v1/completions` and `/v1/embeddings` are added, each with a change of this table, when a model
 that needs it is validated (RTR-010). The Ollama paths of RTR-040 are task L1-18; until then they get
 `endpoint_unknown`. Each other path gets `endpoint_unknown`.
 
@@ -555,6 +556,67 @@ gives what a caller sees.
 | MR-P5 | Can a process of the same user read the server key? | Yes: it can read the server list and the environment of the runtime (K11 Section 2.1, SF-365). The server key and the model key are limits against other users of the computer and against web pages, not against a program of the same user |
 | MR-P6 | A model address on Windows | Not in this version: K11 runs no model server on Windows. With task L1-13 the model address on Windows sends requests to other nodes; it then needs the owner check of Section 2 for Windows (`GetExtendedTcpTable`, and `SO_EXCLUSIVEADDRUSE` on the bind) |
 | MR-P7 | A Unix socket in the folder of the run time of the user, beside the port, for the callers that support one | A later version: the folder of the user proves the caller with no check of the port |
+
+## 14a. The gateway routes of the hub for cloud models (R-705, R-NEW-modelgateway, task MG-T2)
+
+These routes are the one exception to R-131. They carry a request for a cloud model only, and never for a model of the operator. Only the
+credential of a model address opens them (Section 3): a login, a cookie, an API key and the model key do not.
+
+| Route | Use |
+| --- | --- |
+| `GET /gateway/v1/models` | The models that the operator offers. Each entry has `id` (`<upstream>/<model>`), `object`, `created` (the time of the connection), `owned_by` and `forms`, the forms of API that it takes: `chat_completions`, `responses`, `messages`. |
+| `POST /gateway/v1/chat/completions`, `/gateway/v1/responses`, `/gateway/v1/messages` | One request. The hub changes only the member `model`. Each other member goes to the provider byte for byte. |
+
+- **To the provider** go the body, `Content-Type`, the key of the upstream and, for `messages`, `anthropic-version` and `anthropic-beta`. No other
+  header of the caller goes there (MGW-003).
+- **To the caller** go the status, the body, the media type and `Retry-After`. Only `application/json` and `text/event-stream` pass. Each part of a stream
+  goes on when it arrives (MGW-006). When the caller closes the connection, the hub closes the connection to the provider.
+- **Limits.** 32 MiB for one body, 128 MiB for all bodies that wait and 64 MiB of them from one computer, 128 members in a body, 64 requests at one time and 16 of them from one computer,
+  60 seconds for the upload, 600 seconds of silence of the provider and one hour for one answer.
+- **Members that the hub refuses.** `models` (a list of other models, which the operator did not offer) and `background` (work that goes on when the
+  caller stops). The hub does not look into other members, so a tool of the provider that names a model of its own passes.
+- **No second try.** The hub sends a request one time. The exception is Bedrock: it has each model below one of two paths, so the hub asks at
+  the second path when the first one answers 404.
+
+The refusals have the form of Section 9. An error of the provider in JSON passes as it is, unless it is a 401, is larger
+than 1 MiB or holds the key. A good answer that holds the key breaks off before the key (MGW-005). The hub does not find a key that a good answer
+writes with JSON escapes. The hub asks for no compressed answer and passes none.
+
+| Code | HTTP | Sentence |
+| --- | --- | --- |
+| `key_wrong` | 401 | The credential of this computer is missing or wrong. |
+| `queue_full` | 429 | Too many requests for cloud models run at this hub. |
+| `too_large` | 413 | The request is larger than the hub takes. |
+| `body_timeout` | 408 | The body of the request did not arrive in time. |
+| `body_invalid` | 400 | The body of the request must be a JSON object with a model. |
+| `member_refused` | 400 | The gateway takes no list of other models and no background request. |
+| `model_unknown` | 404 | No connected provider offers a model of this name. |
+| `endpoint_unsupported` | 400 | The provider of this model does not support this API. |
+| `provider_key` | 502 | The provider refused the key that the hub holds. Connect the provider again. |
+| `provider_unreachable` | 502 | The provider cannot be reached. |
+| `provider_failed` | 502 | The provider did not answer as expected. |
+| `hub_failed` | 500 | The hub could not send the request. |
+
+**The model address (MGW-007, task MG-T3).** A name with a `/` is a cloud model: no model or alias of the library can have one. The model address
+sends its request to the route of the same form, and never to a node. It never sends a request for a model of the library to a provider.
+
+- The list and `/v1/models/<name>` have the cloud models beside those of the library. A hub with no gateway gives none.
+- `Anima-Node` with a cloud model gets `no_validated_copy`, because the caller asked for a computer.
+- The answer has the name that the caller used. For a stream of chat completions, the model address asks for the counts and hides them from a caller
+  that did not ask.
+- Each member of the request stays as the caller wrote it, except `stream_options`. An answer that is not a stream has at most 16 MiB.
+- `Anima-Request` gives the status and the cancellation of Section 12. The answer has no `Anima-Copy`, `Anima-Node` or `Anima-Choice`.
+- The local agents of the daemon (Code and Chat with a local model) do not take this path.
+- `hub_old` (501): "This hub cannot send requests to cloud models. Update the hub."
+
+**The record of use.** The hub writes the record of Section 10 itself, one for each request that got a place (a request with `queue_full` at its start gets none), when the request ends. A stop of the hub can lose the records of the
+requests that still run. It has
+`upstream`, the name of the provider (empty when the request ends before the hub knows the model), and no copy, no node and no choice. `cacheReadTokens` and
+`cacheWriteTokens` are the parts of `inputTokens` that the provider read from its cache and wrote to it, and `null` when it gave none (MGW-014). `outcome` is `done`, `failed`, `cancelled` or the code of a refusal. The hub
+reads the token counts from the answer that passes and keeps no other part of it. The model address reports no record for such a request.
+
+**What the person who controls the hub can do here.** This path is different from Section 15: that person can read each request and each answer,
+and so can the provider. That is why the operator agrees for each upstream (MGW-022).
 
 ## 15. What a person or a program can do with this contract
 

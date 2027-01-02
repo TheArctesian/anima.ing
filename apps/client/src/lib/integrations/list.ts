@@ -1,5 +1,5 @@
 /**
- * The rows of Settings > Integrations (ITG-001): one for each agent program, source, cloud provider and reading
+ * The rows of Settings > Integrations (ITG-001): one for each agent program, model provider, source, cloud provider and reading
  * service that the hub knows, connected or not. Pure: a new source or provider of the hub gets its row with no change here.
  */
 import { programName } from '$lib/agent-threads/thread';
@@ -11,11 +11,12 @@ import { meaningOf, type ReadingAccount, servicesOf } from '$lib/library/account
 import type { Source } from '$lib/sources/api';
 import { healthWords } from '$lib/sources/health';
 import { type AgentAccount, summary } from './agents/account';
+import { belongsTo, factsOf, type ModelProvider, KNOWN_PROVIDERS } from './model-providers/known';
 import type { IconName } from '$lib/icons/icons';
 
 /** `unknown`: the hub did not say it yet, or the read failed. */
 export type Standing = 'connected' | 'attention' | 'off' | 'unknown';
-export type Kind = 'agent' | 'source' | 'cloud' | 'reading';
+export type Kind = 'agent' | 'model' | 'source' | 'cloud' | 'reading';
 export type Filter = 'all' | 'connected' | 'attention';
 
 export interface Integration {
@@ -35,10 +36,10 @@ export interface Integration {
 }
 
 export const PROGRAMS: readonly AgentThreadLaunchProgram[] = ['claude_code', 'codex'];
-export const GROUPS = ['Coding agents', 'Code', 'Clouds', 'Books and films', 'Location', 'Other'] as const;
+export const GROUPS = ['Coding agents', 'Models', 'Code', 'Clouds', 'Books and films', 'Location', 'Other'] as const;
 export type Group = (typeof GROUPS)[number];
 export const GROUP_ICONS: Readonly<Record<Group, IconName>> = {
-  'Coding agents': 'carbon:code', Code: 'carbon:branch', Clouds: 'carbon:cloud-upload', 'Books and films': 'carbon:book', Location: 'carbon:location', Other: 'carbon:link',
+  'Coding agents': 'carbon:code', Models: 'carbon:chip', Code: 'carbon:branch', Clouds: 'carbon:cloud-upload', 'Books and films': 'carbon:book', Location: 'carbon:location', Other: 'carbon:link',
 };
 
 const SOURCE_GROUPS: Readonly<Record<string, Group>> = { github: 'Code', dawarich: 'Location' };
@@ -46,6 +47,8 @@ const SOURCE_GROUPS: Readonly<Record<string, Group>> = { github: 'Code', dawaric
 const MARKS: Readonly<Record<string, BrandMark>> = {
   claude_code: { icon: 'simple-icons:claude' },
   codex: { icon: 'simple-icons:openai' },
+  bedrock: { icon: 'simple-icons:amazonwebservices' },
+  foundry: { icon: 'simple-icons:microsoftazure' },
   github: { icon: 'simple-icons:github' },
   hetzner: { icon: 'simple-icons:hetzner' },
   digitalocean: { icon: 'simple-icons:digitalocean' },
@@ -93,6 +96,16 @@ export function agentRows(facts: AgentFacts): readonly Integration[] {
   return PROGRAMS.map((key) => {
     const name = programName(key);
     return { id: `agent-${key}`, kind: 'agent', key, group: 'Coding agents', name, mark: markOf(key, name), ...agentState(key, facts) };
+  });
+}
+
+/** The providers of cloud models (ITG-017). `providers` is null while the hub did not give them. */
+export function modelRows(providers: readonly ModelProvider[] | null): readonly Integration[] {
+  return KNOWN_PROVIDERS.map((service) => {
+    const mine = providers?.filter((each) => belongsTo(service, each)) ?? [];
+    const state: Pick<Integration, 'standing' | 'line'> =
+      providers === null ? { standing: 'unknown', line: NOT_READ } : mine.length === 0 ? { standing: 'off', line: 'For your coding programs' } : { standing: 'connected', line: factsOf(mine) };
+    return { id: `model-${service.key}`, kind: 'model', key: service.key, group: 'Models', name: service.name, mark: markOf(service.key, service.name), ...state };
   });
 }
 

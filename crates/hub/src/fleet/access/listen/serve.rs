@@ -56,6 +56,9 @@ pub(super) struct Limits {
     pub body_time: Duration,
     /// A route that has not answered within this gets 503 in its place.
     pub answer_time: Duration,
+    /// The two times above for a request to a cloud model: a prompt can hold images, and a model
+    /// can think for minutes before it answers (MGW-006).
+    pub model_times: (Duration, Duration),
     /// A write that makes no progress for this closes the connection.
     pub write_stall: Duration,
 }
@@ -69,11 +72,26 @@ pub(super) const SERVED: Limits = Limits {
     header_time: Duration::from_secs(10),
     body_time: Duration::from_secs(30),
     answer_time: Duration::from_mins(1),
+    model_times: (Duration::from_secs(70), Duration::from_mins(22)),
     write_stall: Duration::from_secs(30),
 };
 
+impl Limits {
+    /// The body time and the answer time of a request to `path`.
+    fn times(&self, path: &str) -> (Duration, Duration) {
+        if path.starts_with(MODEL_ROUTES) {
+            self.model_times
+        } else {
+            (self.body_time, self.answer_time)
+        }
+    }
+}
+
 /// After an accept error other than a reset connection (for example too many open files).
 const ACCEPT_PAUSE: Duration = Duration::from_secs(1);
+
+/// The start of every route that carries a request for a cloud model (MGW-001).
+const MODEL_ROUTES: &str = "/gateway/v1/";
 
 /// What every connection is served with.
 pub(super) struct Serving {
@@ -214,8 +232,9 @@ impl Serving {
         let idle = idle_limit(limits.header_time);
         let service = service_fn(move |mut request: hyper::Request<Incoming>| {
             request.extensions_mut().insert(ConnectInfo(peer));
-            let request = request.map(|body| timed_body(body, limits.body_time));
-            let answer = tokio::time::timeout(limits.answer_time, router.clone().oneshot(request));
+            let (body_time, answer_time) = limits.times(request.uri().path());
+            let request = request.map(|body| timed_body(body, body_time));
+            let answer = tokio::time::timeout(answer_time, router.clone().oneshot(request));
             let idle = idle.clone();
             async move {
                 let Ok(mut answer) = answer.await.unwrap_or_else(|_| Ok(late()));

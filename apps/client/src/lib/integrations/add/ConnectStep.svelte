@@ -9,6 +9,8 @@
   import { onArrival } from '../detail/arrival.svelte';
   import type { IntegrationsState } from '../integrations.svelte';
   import type { Integration } from '../list';
+  import ConnectModels from '../model-providers/ConnectModels.svelte';
+  import { knownProvider } from '../model-providers/known';
   import { type Begun, programOf } from './ways';
 
   interface Props {
@@ -24,6 +26,7 @@
   const { integrations, row, begun, also, opener, onconnected }: Props = $props();
   const program = $derived(programOf(row));
   const provider = $derived(row.kind === 'cloud' ? integrations.providers.find((each) => each.key === row.key) : undefined);
+  const service = $derived(row.kind === 'model' ? knownProvider(row.key) : undefined);
   let told = false;
   let made: string | undefined;
 
@@ -44,6 +47,8 @@
   <AgentSignIn bots={integrations.bots} signIns={integrations.signIns} {program} begun={begun.visit} {opener} onsigned={tell} />
 {:else if provider !== undefined}
   <ConnectAccount api={integrations.cloud.api} {provider} {also} replaces={null} ondone={(account) => { made = account; void integrations.cloud.load().then(tell); }} />
+{:else if service !== undefined}
+  <ConnectModels providers={integrations.models} {service} />
 {:else if row.kind === 'reading'}
   <ConnectReading reading={integrations.reading} service={row.key} />
 {:else}

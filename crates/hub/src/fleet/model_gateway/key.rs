@@ -4,9 +4,12 @@
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
-use super::upstream::Upstream;
-use crate::fleet::credentials::Secret;
+use super::upstream::{KeyHeader, Upstream};
+use crate::fleet::{cloud_servers::providers::Call, credentials::Secret};
 
+/// The version of the API that a request to Anthropic names when the program names none.
+pub(super) const ANTHROPIC_VERSION: &str = "2023-06-01";
+const BEARER: &str = "Bearer ";
 const VERSION: u8 = 1;
 const MAX_KEY: usize = 4096;
 
@@ -68,6 +71,20 @@ pub(super) fn from_secret(secret: &Secret, upstream: &Upstream) -> Option<Secret
     let given_for = (opened.kind.as_str(), opened.place.as_str());
     (opened.v == VERSION && given_for == upstream.stored())
         .then(|| Secret::new(opened.key.as_bytes().to_vec()))
+}
+
+/// The call with the key in the header that the provider reads.
+pub(super) fn signed(call: Call, header: KeyHeader, key: &str) -> Call {
+    match header {
+        KeyHeader::Bearer => {
+            // Room for the whole value, so that no reallocation leaves a copy of the key.
+            let mut bearer = String::with_capacity(BEARER.len() + key.len());
+            bearer.push_str(BEARER);
+            bearer.push_str(key);
+            call.header("authorization", bearer)
+        }
+        KeyHeader::XApiKey => call.header("x-api-key", key),
+    }
 }
 
 #[cfg(test)]

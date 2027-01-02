@@ -112,3 +112,34 @@ async fn mgw_016_an_agent_lists_the_providers_and_has_no_tool_to_connect_one() {
     assert_eq!(first["models"], json!(["org/big-coder"]), "{listed}");
     session.finish().await;
 }
+
+#[tokio::test]
+async fn mgw_015_setup_shows_settings_that_name_the_key_and_never_hold_it() {
+    let hub = FakeHub::start().await;
+    hub.answer_fields([
+        ("GatewayUpstreams", "modelUpstreams", json!([upstream()])),
+        (
+            "ModelAddressModels",
+            "modelAddressModels",
+            json!([{ "id": "qwen", "created": 1, "anima": {
+                "alias": null, "capabilities": ["chat"], "contextLength": 4096, "variants": [] } }]),
+        ),
+    ]);
+    let operator = hub.operator(TOKEN);
+    for (program, wanted) in [
+        ("opencode", r#""baseURL": "http://127.0.0.1:7342/v1""#),
+        ("pi", r#""contextWindow": 4096"#),
+        ("codex", r#"model = "example/org/big-coder""#),
+        ("claude-code", "ANTHROPIC_MODEL=example/org/big-coder"),
+        ("t3-code", "anima/qwen"),
+    ] {
+        let run = operator.run(&format!("gateway setup {program}")).await;
+        run.succeeds();
+        assert!(run.stdout.contains(wanted), "{program}: {}", run.stdout);
+        assert!(run.stdout.contains("anima model key show"), "{program}");
+    }
+    let refused = operator.run("gateway setup codex --model qwen").await;
+    assert_eq!(refused.code, 2, "{}", refused.stderr);
+    // The command never asks the hub for the key itself.
+    assert!(!hub.operations().contains(&"RevealModelKey".to_owned()));
+}

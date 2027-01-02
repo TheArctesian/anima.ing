@@ -370,7 +370,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (531)
+## 4. Checks that only the operator can do (533)
 
 | Check | What |
 | --- | --- |
@@ -870,6 +870,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-562 | Two real accounts of one coding agent on the page Integrations (IT-10) |
 | HT-564 | Code as an extension on a hub in use and on a new hub (CX-1) |
 | HT-565-upstreams | Connect a real model provider with `anima gateway` (MG-T1) |
+| HT-NEW-gateway-prompt | Send a prompt to a cloud model through the model address (MG-T2, MG-T3) |
+| HT-NEW-gateway-integration | Connect OpenRouter in Settings > Integrations (IT-11) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
