@@ -1,9 +1,10 @@
 <script lang="ts">
-  import FormButton from '$lib/forms/FormButton.svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import Input from '$lib/forms/input/Input.svelte';
+  import { Sending } from '$lib/forms/sending.svelte';
+  import SubmitBar from '$lib/forms/SubmitBar.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import type { HubResult } from '$lib/hub/hub';
+  import { afterSuccess, type HubResult } from '$lib/hub/hub';
   import type { DawarichInput, SourceAccount } from '../api';
   import { labelFor } from './label';
 
@@ -18,23 +19,18 @@
   let label = $state('');
   let baseUrl = $state('');
   let apiKey = $state('');
-  let busy = $state(false);
-  let failure = $state('');
+  const sending = new Sending();
   const complete = $derived(baseUrl.trim() !== '' && apiKey.trim() !== '');
 
-  async function connect(event: SubmitEvent): Promise<void> {
+  function connect(event: SubmitEvent): void {
     event.preventDefault();
-    if (busy || !complete) return;
+    if (sending.busy || !complete) return;
     const input = { label: labelFor({ label, baseUrl }, accounts), baseUrl: baseUrl.trim().replace(/\/+$/, ''), apiKey: apiKey.trim() };
-    busy = true;
-    failure = '';
     apiKey = '';
-    const answer = await onConnect(input);
-    busy = false;
-    if (answer.ok) {
+    void sending.run(() => afterSuccess(onConnect(input), () => {
       label = '';
       baseUrl = '';
-    } else failure = answer.error.message;
+    }));
   }
 </script>
 
@@ -51,11 +47,10 @@
       {#snippet children(link)}<Input {...link} maxlength={64} placeholder="Dawarich" bind:value={label} />{/snippet}
     </Field>
   </div>
-  {#if failure !== ''}<p role="alert">{failure}</p>{/if}
-  <div class="submit">
+  {#if sending.failure !== ''}<p role="alert">{sending.failure}</p>{/if}
+  <SubmitBar busy={sending.busy} {complete} action="Connect">
     <span><Icon name="carbon:locked" size="sm" />Your key is encrypted and never shown again.</span>
-    <FormButton type="submit" tone="primary" {busy} aria-disabled={!complete}>Connect</FormButton>
-  </div>
+  </SubmitBar>
 </form>
 
 <style>
@@ -79,16 +74,7 @@
     }
   }
 
-  .submit {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding-block-start: var(--space-3);
-    border-block-start: var(--border-thin) solid var(--border-subtle);
-  }
-
-  .submit span {
+  span {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-2);

@@ -1,9 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import ActionLink from '$lib/forms/ActionLink.svelte';
-  import FormButton from '$lib/forms/FormButton.svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import Input from '$lib/forms/input/Input.svelte';
+  import { Sending } from '$lib/forms/sending.svelte';
+  import SubmitBar from '$lib/forms/SubmitBar.svelte';
+  import { afterSuccess } from '$lib/hub/hub';
   import type { ModelProviders } from './providers.svelte';
   import { type KnownProvider, nameFor } from './known';
 
@@ -12,23 +14,18 @@
   let typed = $state('');
   // Only in memory, and gone when the hub has it (LOG-007).
   let key = $state('');
-  let busy = $state(false);
-  let failure = $state('');
+  const sending = new Sending();
   const place = $derived(typeof service.place === 'string' ? service.place : typed.trim());
   const complete = $derived(key.trim() !== '' && (asks === undefined || place !== ''));
 
-  async function connect(event: SubmitEvent): Promise<void> {
+  function connect(event: SubmitEvent): void {
     event.preventDefault();
-    if (busy || !complete) return;
-    busy = true;
-    failure = '';
+    if (!complete) return;
     const name = nameFor(service, place, providers.list?.map((each) => each.name) ?? []);
-    const answer = await providers.api.connect({ name, kind: service.kind, place, key: key.trim(), agreed: true });
-    if (answer.ok) {
+    void sending.run(() => afterSuccess(providers.connect({ name, kind: service.kind, place, key: key.trim(), agreed: true }), async () => {
       key = '';
       await providers.load();
-    } else failure = answer.error.message;
-    busy = false;
+    }));
   }
 </script>
 
@@ -43,12 +40,11 @@
   <Field fill label="API key" constraint="Encrypted on your hub and never shown again.">
     {#snippet children(link)}<Input {...link} type="password" autocomplete="off" autocapitalize="off" spellcheck="false" bind:value={key} />{/snippet}
   </Field>
-  {#if failure !== ''}<p class="failure" role="alert">{failure}</p>{/if}
+  {#if sending.failure !== ''}<p class="failure" role="alert">{sending.failure}</p>{/if}
   <!-- The button is the agreement (MGW-022), so the words stand beside it. -->
-  <div class="submit">
+  <SubmitBar busy={sending.busy} {complete} action="Agree and connect" wrap>
     <p>Prompts for these models go through your hub to {service.key === 'other' ? 'this provider' : service.name}, which bills you.</p>
-    <FormButton type="submit" tone="primary" {busy} aria-disabled={!complete}>Agree and connect</FormButton>
-  </div>
+  </SubmitBar>
 </form>
 
 <style>
@@ -56,16 +52,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
-  }
-
-  .submit {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding-block-start: var(--space-3);
-    border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
   p {

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { onOperations, openSettings } from '../../../gallery/steps';
 import type { SyntheticHub } from '../../../synthetic/synthetic-hub';
 import { expect, test } from '../../../test-hub';
+import { type Answers, expectNoSideScroll, openIntegrations, picture, WIDTHS } from './steps';
 
 // IT-10: several accounts of one coding agent, against the operations of the hub (TH255 to TH257).
 test.use({ signedIn: true, reducedMotion: 'reduce' });
@@ -20,7 +20,7 @@ interface Asked { readonly name: string; readonly variables: Readonly<Record<str
 async function openCodex(page: Page, first: readonly Account[]) {
   const held = { accounts: [...first], asked: [] as Asked[] };
   const put = (id: unknown, more: object) => { held.accounts = held.accounts.map((each) => (each.id === id ? { ...each, ...more } : each)); };
-  const answers: Record<string, (variables: Asked['variables']) => object> = {
+  const answers: Answers = {
     CodeHubAccounts: () => ({ hubAgentAccounts: held.accounts }),
     CodeHubAccountRename: ({ id, label }) => { put(id, { label }); return { renameHubAgentAccount: { id } }; },
     CodeHubAccountDefault: ({ id }) => { held.accounts = held.accounts.map((each) => ({ ...each, isDefault: each.id === id })); return { setDefaultHubAgentAccount: { id } }; },
@@ -31,14 +31,8 @@ async function openCodex(page: Page, first: readonly Account[]) {
     },
     CodeHubAccountTest: ({ id }) => { put(id, { testing: true }); return { testHubAgentAccount: { id } }; },
   };
-  await onOperations(page, Object.keys(answers), async (route) => {
-    const { query, variables } = route.request().postDataJSON() as { query: string; variables: Asked['variables'] };
-    const name = /^\s*(?:query|mutation)\s+(\w+)/.exec(query)?.[1] ?? '';
-    if (name !== 'CodeHubAccounts') held.asked.push({ name, variables });
-    await route.fulfill({ json: { data: answers[name]?.(variables) } });
-  });
   await page.context().route(`${new URL(OPENAI).origin}/**`, (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Vendor</h1>' }));
-  await openSettings(page, 'Integrations');
+  await openIntegrations(page, answers, (name, variables) => { if (name !== 'CodeHubAccounts') held.asked.push({ name, variables }); });
   await page.locator('.list').getByRole('button', { name: 'Codex' }).click();
   await expect(detail(page).getByText('Test uses a little of the account.')).toBeVisible();
   return { held, put };
@@ -46,20 +40,14 @@ async function openCodex(page: Page, first: readonly Account[]) {
 
 const detail = (page: Page) => page.getByRole('region', { name: 'Codex', exact: true });
 const line = (page: Page, label: string) => detail(page).getByRole('listitem').filter({ hasText: label });
-const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const push = (hub: SyntheticHub, state: string) =>
   hub.push('CodeHubAccountSignIn', { hubAgentSignIn: { session: 's1', state, url: state === 'CHALLENGE' ? OPENAI : null, code: state === 'CHALLENGE' ? 'AB12-CD34E' : null, expiresAt: AT } });
-
-async function picture(page: Page, name: string): Promise<void> {
-  const folder = process.env['INTEGRATIONS_SHOTS'];
-  if (folder !== undefined) await page.screenshot({ path: `${folder}/${name}.png`, animations: 'disabled' });
-}
 
 const A_KEY = `sk-proj-${'x'.repeat(30)}`;
 const WORK = account('h1', 'Work', { isDefault: true, bots: ['docs', 'triage'] });
 const REFUSED = account('h2', 'Personal', { state: 'NEEDS_SIGN_IN', failure: 'REFUSED', lastFailedAt: AT });
 
-for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+for (const size of WIDTHS) {
   test.describe(`at ${String(size.width)} px`, () => {
     test.use({ viewport: size });
 
@@ -69,7 +57,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
       await expect(line(page, 'Personal')).toContainText('OpenAI refused it');
       await expect(line(page, 'Personal').getByRole('button', { name: 'Sign in again: Personal' })).toBeVisible();
       await picture(page, `accounts-${String(size.width)}`);
-      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      await expectNoSideScroll(page);
       await line(page, 'Work').getByRole('button', { name: 'Test: Work' }).click();
       await expect(line(page, 'Work')).toContainText('Testing now');
       put('h1', { testing: false, state: 'NEEDS_SIGN_IN', failure: 'REFUSED', lastFailedAt: AT });
@@ -100,7 +88,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
       await expect(dialog.getByText('OpenAI bills each request.')).toBeVisible();
       await dialog.getByLabel('API key').fill(A_KEY);
       await picture(page, `accounts-key-${String(size.width)}`);
-      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      await expectNoSideScroll(page);
       await dialog.getByRole('button', { name: 'Save the key' }).click();
       await expect(dialog).toBeHidden();
       await expect(line(page, 'Account 2')).toContainText('API key');

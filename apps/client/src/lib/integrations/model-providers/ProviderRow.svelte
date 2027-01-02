@@ -1,7 +1,7 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
-  import type { HubResult } from '$lib/hub/hub';
+  import { afterSuccess, type HubResult } from '$lib/hub/hub';
   import ModelChoice from './ModelChoice.svelte';
   import type { ModelProviders } from './providers.svelte';
   import { type ModelProvider, offeredWords, placeWords } from './known';
@@ -11,15 +11,11 @@
   let leaving = $state(false);
   const none = $derived(provider.models.length === 0);
 
-  async function then<T>(change: Promise<HubResult<T>>): Promise<HubResult<T>> {
-    const answer = await change;
-    if (answer.ok) {
-      choosing = false;
-      leaving = false;
-      await providers.load();
-    }
-    return answer;
-  }
+  const then = <T>(change: Promise<HubResult<T>>) => afterSuccess(change, async () => {
+    choosing = false;
+    leaving = false;
+    await providers.load();
+  });
 </script>
 
 <li>
@@ -32,7 +28,7 @@
     <FormButton size="sm" tone="ghost" aria-label="Disconnect {provider.name}" onclick={() => { leaving = true; }}>Disconnect</FormButton>
   </div>
   {#if choosing || none}
-    <ModelChoice api={providers.api} {provider} onsave={(models) => then(providers.api.offer(provider.name, models))} oncancel={none ? undefined : () => { choosing = false; }} />
+    <ModelChoice {providers} {provider} onsave={(models) => then(providers.offer(provider.name, models))} oncancel={none ? undefined : () => { choosing = false; }} />
   {:else}
     <ul>{#each provider.models as model (model)}<li><code>{provider.name}/{model}</code></li>{/each}</ul>
   {/if}
@@ -44,7 +40,7 @@
   body="Your programs lose these models. The key works until you delete it at the provider."
   confirmLabel="Disconnect"
   onCancel={() => { leaving = false; }}
-  onConfirm={() => then(providers.api.disconnect(provider.name))}
+  onConfirm={() => then(providers.disconnect(provider.name))}
 />
 
 <style>

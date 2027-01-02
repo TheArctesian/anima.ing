@@ -3,11 +3,11 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import type { HubResult } from '$lib/hub/hub';
-  import type { ModelsApi } from './api';
   import type { ModelProvider } from './known';
+  import type { ModelProviders } from './providers.svelte';
 
   interface Props {
-    api: ModelsApi;
+    providers: ModelProviders;
     provider: ModelProvider;
     onsave: (models: readonly string[]) => Promise<HubResult<unknown>>;
     oncancel?: (() => void) | undefined;
@@ -15,7 +15,7 @@
     wait?: number;
   }
 
-  const { api, provider, onsave, oncancel, wait = 350 }: Props = $props();
+  const { providers, provider, onsave, oncancel, wait = 350 }: Props = $props();
   const uid = $props.id();
   let query = $state('');
   let found = $state.raw<readonly string[] | null>(null);
@@ -32,7 +32,7 @@
     const search = words;
     let current = true;
     const timer = setTimeout(async () => {
-      const answer = await api.catalogue(provider.name, search);
+      const answer = await providers.catalogue(provider.name, search);
       if (!current) return;
       found = answer.ok ? answer.value : [];
       note = answer.ok ? '' : answer.error.message;

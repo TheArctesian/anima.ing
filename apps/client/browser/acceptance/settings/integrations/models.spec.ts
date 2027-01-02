@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
-import { onOperations, openSettings, section } from '../../../gallery/steps';
+import { section } from '../../../gallery/steps';
 import { expect, test } from '../../../test-hub';
+import { expectNoSideScroll, openIntegrations, picture, tile, WIDTHS } from './steps';
 
 // ITG-017: from the open page with nothing connected to the models of a provider in the programs of the person.
 test.use({ signedIn: true, reducedMotion: 'reduce' });
@@ -10,8 +11,8 @@ const MODELS = ['anthropic/claude-sonnet', 'cognitivecomputations/dolphin-mistra
 
 async function open(page: Page) {
   const held = { providers: [] as Provider[] };
-  const answers: Record<string, (variables: Readonly<Record<string, unknown>>) => object> = {
-    Sources: () => ({ sources: [] }), CloudProviders: () => ({ cloudProviders: [] }), CloudAccounts: () => ({ cloudAccounts: [] }), CloudServers: () => ({ cloudServers: [] }), CodeHubAccounts: () => ({ hubAgentAccounts: [] }),
+  await openIntegrations(page, {
+    Sources: { sources: [] }, CloudProviders: { cloudProviders: [] }, CloudAccounts: { cloudAccounts: [] }, CloudServers: { cloudServers: [] }, CodeHubAccounts: { hubAgentAccounts: [] },
     ModelProviders: () => ({ modelUpstreams: held.providers }),
     ModelProviderCatalogue: ({ search }) => ({ modelUpstreamCatalogue: MODELS.filter((model) => model.includes(String(search))) }),
     ModelProviderConnect: ({ input }) => {
@@ -23,29 +24,16 @@ async function open(page: Page) {
       held.providers = held.providers.map((each) => (each.name === name ? { ...each, models: models as string[] } : each));
       return { setModelUpstreamModels: { name } };
     },
-  };
-  await onOperations(page, Object.keys(answers), async (route) => {
-    const { query, variables } = route.request().postDataJSON() as { query: string; variables: Readonly<Record<string, unknown>> };
-    const name = /^\s*(?:query|mutation)\s+(\w+)/.exec(query)?.[1] ?? '';
-    await route.fulfill({ json: { data: answers[name]?.(variables) } });
   });
-  await openSettings(page, 'Integrations');
 }
 
-const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-async function picture(page: Page, name: string): Promise<void> {
-  const folder = process.env['INTEGRATIONS_SHOTS'];
-  if (folder !== undefined) await page.screenshot({ path: `${folder}/${name}.png`, animations: 'disabled' });
-}
-
-for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+for (const size of WIDTHS) {
   test.describe(`at ${String(size.width)} px`, () => {
     test.use({ viewport: size });
 
     test('ITG-017: OpenRouter takes one key, then the person chooses its models', async ({ page }) => {
       await open(page);
-      const first = section(page, 'Integrations').getByRole('button', { name: 'OpenRouter' });
+      const first = tile(page, 'OpenRouter');
       await first.scrollIntoViewIfNeeded();
       await picture(page, `models-first-${String(size.width)}`);
       await first.click();
@@ -56,18 +44,18 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
       await dialog.getByRole('button', { name: 'Agree and connect' }).click();
       await expect(dialog).toBeHidden();
       await expect(page.getByText('OpenRouter is connected. Now choose its models')).toBeVisible();
-      const detail = page.getByRole('region', { name: 'OpenRouter', exact: true });
+      const detail = section(page, 'OpenRouter');
       await detail.getByRole('searchbox').fill('qwen');
       await expect(detail.getByText('openai/gpt-mini')).toBeHidden();
       await detail.getByLabel('qwen/qwen-coder').check();
       await picture(page, `models-choose-${String(size.width)}`);
-      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      await expectNoSideScroll(page);
       await detail.getByRole('button', { name: 'Save 1 model' }).click();
       await expect(detail.getByText('openrouter/qwen/qwen-coder')).toBeVisible();
       await expect(page.getByText('OpenRouter is ready')).toBeVisible();
       await expect(detail.getByText('anima gateway setup opencode')).toBeVisible();
       await picture(page, `models-done-${String(size.width)}`);
-      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      await expectNoSideScroll(page);
     });
   });
 }

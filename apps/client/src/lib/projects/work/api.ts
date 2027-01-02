@@ -1,8 +1,8 @@
 import { graphql } from '$lib/hub/generated';
 import type { IssueCloseReason } from '$lib/hub/generated/graphql';
-import { asked, field, pageOf, paged, type Asker, type PageAsk } from '../forge/request';
+import { asked, pageOf, paged, type Asker, type PageAsk } from '../forge/request';
 import type { MergeMethod, OpenOrClosed, PullRequest, PullRequestPage, WorkflowRun } from '../forge/types';
-import type { HubResult } from '$lib/hub/hub';
+import { field, type HubResult } from '$lib/hub/hub';
 
 // The fragments are only read by codegen, which inlines them into the documents that spread them (API-008).
 void graphql(`

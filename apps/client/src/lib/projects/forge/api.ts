@@ -1,10 +1,10 @@
 import { changeBuilders, readBuilders } from '$lib/settings/builders/api';
 import { graphql } from '$lib/hub/generated';
-import type { HubResult } from '$lib/hub/hub';
+import { field, type HubResult } from '$lib/hub/hub';
 import { codeApi } from '../code/api';
 import { historyApi } from '../history/api';
 import { workApi } from '../work/api';
-import { field, type Asker } from './request';
+import type { Asker } from './request';
 import type { RepositoryAccess } from './types';
 
 // Only codegen reads these fragments and inlines them where they are spread (API-008).

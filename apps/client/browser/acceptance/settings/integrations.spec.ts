@@ -1,9 +1,10 @@
 import { IPHONE, expectPhoneFrame } from '../../gallery/code-phone/phone-frame';
 import type { Page } from '@playwright/test';
-import { onOperations, openSettings, section } from '../../gallery/steps';
+import { onOperations, section } from '../../gallery/steps';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { expect, test } from '../../test-hub';
+import { type Answers, expectNoSideScroll, openIntegrations, picture } from './integrations/steps';
 
 test.use({ signedIn: true });
 
@@ -17,7 +18,7 @@ const source = (id: string, label: string, more: object = {}) => ({
 const cloud = { state: 'CONNECTED', fault: null, currency: 'EUR', monthlyLimit: 40, mostServers: null, monthlyCost: 18.4, unpricedServers: 0 };
 const server = { providerId: '1', imported: false, location: 'fsn1', type: 'cx33', state: 'JOINED', fault: null, takesInstall: false, deleteAt: null, idleMinutes: null, endFault: null, device: { id: 'd1' }, account: { id: 'c1', label: 'Studio', provider: { name: NAMES.hetzner } } };
 
-const ANSWERS: Readonly<Record<string, object>> = {
+const ANSWERS: Answers = {
   Sources: { sources: [{ key: 'github', name: 'GitHub', accounts: [source('g1', 'example-studio'), source('g2', 'example-labs', { health: 'PAUSED', pausedBy: 'OPERATOR' })] }, { key: 'dawarich', name: 'Dawarich', accounts: [] }] },
   CloudProviders: { cloudProviders: Object.entries(NAMES).map(([key, name]) => ({ key, name, fields: [TOKEN] })) },
   CloudAccounts: { cloudAccounts: [
@@ -31,12 +32,7 @@ const ANSWERS: Readonly<Record<string, object>> = {
 };
 
 async function open(page: Page): Promise<void> {
-  await onOperations(page, Object.keys(ANSWERS), async (route) => {
-    const { query } = route.request().postDataJSON() as { query: string };
-    const name = /^\s*query\s+(\w+)/.exec(query)?.[1] ?? '';
-    await route.fulfill({ json: { data: ANSWERS[name] } });
-  });
-  await openSettings(page, 'Integrations');
+  await openIntegrations(page, ANSWERS);
   await expect(row(page, 'Hetzner Cloud')).toBeVisible();
 }
 
@@ -49,12 +45,6 @@ async function showAll(page: Page): Promise<void> {
 const list = (page: Page) => section(page, 'Integrations').locator('.list');
 const row = (page: Page, name: string) => list(page).getByRole('button', { name });
 const detail = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
-const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-async function picture(page: Page, name: string): Promise<void> {
-  const folder = process.env['INTEGRATIONS_SHOTS'];
-  if (folder !== undefined) await page.screenshot({ path: `${folder}/${name}.png`, animations: 'disabled' });
-}
 
 for (const scheme of ['dark', 'light'] as const) {
   test(`ITG-001, ITG-010: beside the list, each row opens its detail (${scheme})`, async ({ page }) => {
@@ -77,7 +67,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await picture(page, `wide-github-${scheme}`);
     await page.getByRole('radio', { name: /Needs attention/ }).click();
     await expect(list(page).getByRole('listitem')).toHaveCount(1);
-    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await expectNoSideScroll(page);
   });
 }
 
@@ -87,13 +77,13 @@ test('ITG-010: in a phone width the detail takes the place of the list, and Back
   await page.getByRole('radiogroup', { name: 'Show' }).evaluate((node) => { node.scrollIntoView({ block: 'center' }); });
   await picture(page, 'phone-list');
   await expect(detail(page, 'Codex')).toBeHidden();
-  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await expectNoSideScroll(page);
   await row(page, 'DigitalOcean').click();
   await expect(list(page)).toBeHidden();
   await expect(detail(page, 'DigitalOcean').getByRole('heading', { name: 'DigitalOcean' })).toBeFocused();
   await expect(detail(page, 'DigitalOcean').getByText('DigitalOcean refused the credentials.')).toBeVisible();
   await picture(page, 'phone-detail');
-  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await expectNoSideScroll(page);
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(row(page, 'DigitalOcean')).toBeFocused();
 });
@@ -186,7 +176,7 @@ test('IT-3: a coding agent with no sign-in on the hub offers Sign in first, and 
   await expect(agent.getByRole('button', { name: 'Sign in with Anthropic', exact: true })).toBeVisible();
   await expect(agent.getByText('Copy from a computer')).toBeVisible();
   await picture(page, 'phone-agent-sign-in');
-  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await expectNoSideScroll(page);
   await page.getByRole('button', { name: 'Back' }).click();
   await row(page, 'Codex').click();
   await expect(detail(page, 'Codex').getByRole('button', { name: 'Test', exact: true })).toBeVisible();
@@ -207,7 +197,7 @@ test.describe('Integrations at 320px', () => {
     const filter = page.getByRole('radio', { name: /Needs attention/ });
     await filter.scrollIntoViewIfNeeded();
     const capture = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
-    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await expectNoSideScroll(page);
     await capture('filters');
     await expect(filter).toBeInViewport({ ratio: 1 });
     await filter.tap();
@@ -226,7 +216,7 @@ test.describe('Integrations at 320px', () => {
     const bottom = await account.evaluate(element => element.getBoundingClientRect().bottom);
     expect(bottom).toBeLessThanOrEqual(await bar.evaluate(element => element.getBoundingClientRect().top));
     await expect(filter).toHaveAttribute('aria-checked', 'true');
-    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await expectNoSideScroll(page);
     expect(watch.pageErrors).toEqual([]);
   });
 });

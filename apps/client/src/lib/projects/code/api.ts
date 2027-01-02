@@ -1,5 +1,6 @@
 import { graphql } from '$lib/hub/generated';
-import { field, type Asker } from '../forge/request';
+import { field } from '$lib/hub/hub';
+import type { Asker } from '../forge/request';
 
 const CODE_DIRECTORY = graphql(`
   query ForgeCodeDirectory($repository: ID!, $ref: String, $path: String, $fresh: Boolean) {
