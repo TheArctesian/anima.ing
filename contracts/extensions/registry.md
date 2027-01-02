@@ -18,14 +18,14 @@ pub struct Entry {
 }
 ```
 
-## 2. The sixteen entries
+## 2. The fifteen entries
 
-The list is the sixteen extensions of Section 1.1 of `docs/plans/extensions-plan.md`, in that order, with `code` directly after `projects`. `integrations` is engine (ENG-002): it is listed with `fixed` true and cannot be switched. `project_design` is not an entry yet; it is added (needs `projects`, migrations 3400–3499) when XP-14 starts.
+The list is the fifteen extensions that are not retired in Section 1.1 of `docs/plans/extensions-plan.md`, in that order, with `code` directly after `projects`. `integrations` is engine (ENG-002): it is listed with `fixed` true and cannot be switched. `project_design` is not an entry yet; it is added (needs `projects`, migrations 3400–3499) when XP-14 starts. The key `assistant_sessions` (XP-11, retired by R-840) left the list (R-1021). It was never built, so no hub could set it on. Its migrations 3100–3199 stay reserved, and the key is not used again.
 
 | key | name | class | needs | works with | nav (group, route) | migrations | built |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `map` | Map | B | — | health, history, people | Life, /map | 2100–2199 | no |
-| `projects` | Projects | C | — | code, secrets, model_gateway, assistant_sessions, writing | Infrastructure, /projects | 2200–2299 | **yes** |
+| `projects` | Projects | C | — | code, secrets, model_gateway, writing | Infrastructure, /projects | 2200–2299 | **yes** |
 | `code` (R-1014) | Code | B | — | projects | Work, /code | none | **yes** |
 | `writing` | Writing | C | — | projects | Work, /writing | 2300–2399 | no |
 | `secrets` | Secrets | B | — | projects | Vault, /secrets | 2400–2499 | no |
@@ -36,7 +36,6 @@ The list is the sixteen extensions of Section 1.1 of `docs/plans/extensions-plan
 | `health` | Health | B | — | map | Life, /health | 2800–2899 | no |
 | `documents` | Documents | A | — | — | Vault, /documents | 2900–2999 | no |
 | `reminders` | Reminders | C | — | — | Bottom, /reminders | none | no |
-| `assistant_sessions` | AI coding sessions | B | — | projects | none (the plan gives no nav group) | 3100–3199 | no |
 | `wardrobe` | Wardrobe | C | — | money | Belongings, /wardrobe | 3200–3299 | no |
 | `library` | Library | C | — | people | Belongings, /library | 3300–3399 | no |
 | `model_gateway` | Model gateway | C | secrets | projects | Infrastructure, /model-gateway | 3500–3599 | no |
