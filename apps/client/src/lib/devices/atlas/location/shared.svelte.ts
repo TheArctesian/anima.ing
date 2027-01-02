@@ -134,7 +134,7 @@ export class SharedMap {
       if (!(age >= -60_000 && age < 300_000)) return [];
       const fix = placement(nameOf(deviceId).slice(0, 80), latitude, longitude);
       const approximate = source === 'cloud' || source === 'network' || accuracy > 1000;
-      return fix ? [[deviceId, { ...fix, approximate }] as const] : [];
+      return fix ? [[deviceId, { ...fix, accuracy, approximate }] as const] : [];
     }));
   }
 }

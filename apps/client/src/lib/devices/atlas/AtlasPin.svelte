@@ -28,7 +28,7 @@
   const single = $derived(kinds.length === 1 ? kinds[0] : undefined);
   const announced = $derived([`${label}, ${pin.ids.length} ${pin.ids.length === 1 ? 'device' : 'devices'}`,
     ...kinds.map((kind) => categories[kind].label), ...(hub ? ['Hub'] : []),
-    ...(pin.approximate ? ['Approximate location'] : []), ...counts.map((part) => part.label), ...(current ? ['includes this computer'] : [])].join(', '));
+    ...(pin.approximate ? ['Approximate location'] : pin.probable ? ['Probable location'] : []), ...counts.map((part) => part.label), ...(current ? ['includes this computer'] : [])].join(', '));
 </script>
 
 <div class="atlas-anchor" {@attach attach}>
@@ -42,6 +42,6 @@
     {#if hub}<span class="hub">Hub</span>{:else if single}
       <span class={single}><Icon name={categories[single].icon} size="sm" /></span>
     {/if}
-    <span>{pin.approximate ? '≈ ' : ''}{label}</span>
+    <span>{pin.approximate || pin.probable ? '≈ ' : ''}{label}</span>
   </button>
 </div>

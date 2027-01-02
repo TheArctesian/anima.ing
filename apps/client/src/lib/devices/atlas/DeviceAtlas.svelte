@@ -21,7 +21,7 @@
   import Locations from './location/Locations.svelte';
   import { clustersFor, groupsFor } from './location/groups';
   import { categories } from './location/category';
-  import { placement, type MapPin, type Placement } from './placements';
+  import { placement, settlePins, type MapPin, type Placement } from './placements';
   import { districtAt } from './projection';
   import './atlas.css';
 
@@ -45,7 +45,7 @@
   let tileError = $state(false);
   const reports = $derived(shared.reports((id) => byId.get(id)?.name ?? 'Reported position'));
   const measured = $derived(Object.fromEntries(Object.entries(reports).filter(([, point]) => !point.approximate)));
-  const places = $derived({ ...reports, ...sites.inherited(devices), ...measured, ...overrides });
+  const places = $derived({ ...reports, ...sites.inherited(devices), ...measured, ...settlePins(overrides, reports) });
   const selectedSite = $derived(devices.find((device) => device.id === deviceId)?.site);
   $effect(() => { globe?.worldwide(streets.on); });
   $effect(() => { globe?.face(facing(clustersFor(groups, MIN_ZOOM))); });
@@ -235,7 +235,7 @@
           {@const entry = shared.entries.find((row) => row.deviceId === deviceId)}
           <p>Reported by this device · {entry?.source ?? 'system'} ·
             {#if reports[deviceId]?.approximate}Approximate region{:else}±{Math.ceil(entry?.accuracy ?? 0)} m{/if} · {entry?.observedAt}
-            {#if overrides[deviceId]} · Using shared pin{:else if places[deviceId] !== reports[deviceId]} · Using site{/if}</p>
+            {#if places[deviceId] !== reports[deviceId]} · Using {overrides[deviceId] ? 'shared pin' : 'site'}{:else if overrides[deviceId]} · Away from its shared pin{/if}</p>
         {/if}
         {#if selectedSite}
           {#key selectedSite.id}<SiteAssignment {sites} site={selectedSite} />{/key}

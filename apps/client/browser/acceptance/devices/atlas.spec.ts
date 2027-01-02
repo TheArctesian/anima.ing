@@ -84,6 +84,31 @@ test('D18-ATLAS: a shared device position survives reload and can be removed', a
   await expect(page.getByText(/^0 of \d+ mapped$/)).toBeVisible();
 });
 
+test('D18-ATLAS-PINS: a pin holds only while the report of its device agrees', async ({ page, hub }) => {
+  await page.setViewportSize({ width: 1440, height: 950 });
+  hub.position(DEVICE_IDS.macMini, 37.87, -122.27);
+  await openDevices(page);
+  const edit = page.getByRole('button', { name: 'Set location', exact: true });
+  await edit.click();
+  await page.getByLabel('Device', { exact: true }).selectOption(DEVICE_IDS.macMini);
+  await page.getByLabel('Location name').fill('Berkeley library');
+  await page.getByLabel('Latitude').fill('37.87');
+  await page.getByLabel('Longitude').fill('-122.27');
+  await page.getByRole('button', { name: 'Save to hub' }).click();
+  const pinned = page.getByRole('button', { name: /^Berkeley library, 1 device/ });
+  await expect(pinned).toHaveCount(1);
+
+  hub.position(DEVICE_IDS.macMini, 46.85, 9.53);
+  await page.reload();
+  await expect(page.getByText(/^1 of \d+ mapped$/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^mac-mini, 1 device/ })).toHaveCount(1);
+  await expect(pinned).toHaveCount(0);
+  await edit.click();
+  await page.getByLabel('Device', { exact: true }).selectOption(DEVICE_IDS.macMini);
+  await expect(page.getByText(/Away from its shared pin/)).toBeVisible();
+  await expect(page.getByLabel('Location name')).toHaveValue('Berkeley library');
+});
+
 test('D18-ATLAS-GROUPS: colocated machines group automatically and can be separated or restored', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 950 });
   await openDevices(page);

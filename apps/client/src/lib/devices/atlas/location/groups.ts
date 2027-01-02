@@ -1,18 +1,10 @@
-import type { MapPin, Placement, Placements } from '../placements';
+import { metres, type MapPin, type Placement, type Placements } from '../placements';
 import { districtAt } from '../projection';
 
 // Missing = automatic. An empty name keeps that device separate.
 export type Rules = ReadonlyMap<string, string>;
 export interface Cluster extends MapPin {
   readonly groups: readonly MapPin[];
-}
-
-const radians = Math.PI / 180;
-function metres(a: Placement, b: Placement): number {
-  const dLat = Math.sin((a.latitude - b.latitude) * radians / 2);
-  const dLon = Math.sin((a.longitude - b.longitude) * radians / 2);
-  const h = dLat ** 2 + Math.cos(a.latitude * radians) * Math.cos(b.latitude * radians) * dLon ** 2;
-  return 12_742_000 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 function centre(points: readonly Placement[], first: Placement): Placement {
@@ -24,6 +16,7 @@ function centre(points: readonly Placement[], first: Placement): Placement {
   }
   return {
     ...(points.some((p) => p.approximate) ? { approximate: true } : {}),
+    ...(points.some((p) => p.probable) ? { probable: true } : {}),
     name: first.name, latitude: latitude / points.length,
     longitude: (first.longitude + longitude / points.length + 540) % 360 - 180,
   };
