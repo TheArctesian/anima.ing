@@ -56,10 +56,12 @@ mod tests {
         let laptop = [
             PciDevice {
                 vendor: 0x8086,
+                device: 0,
                 class: 0x03_0000,
             },
             PciDevice {
                 vendor: 0x10de,
+                device: 0,
                 class: 0x03_0200,
             },
         ];
@@ -72,6 +74,7 @@ mod tests {
     fn refuses_a_set_that_the_media_do_not_hold() {
         let nvidia = [PciDevice {
             vendor: 0x10de,
+            device: 0,
             class: 0x03_0000,
         }];
         assert!(pick(&catalogue(), detect(&nvidia)).is_err());

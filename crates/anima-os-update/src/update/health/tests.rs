@@ -1,4 +1,4 @@
-use super::{DAEMON, proves_health, retry, units};
+use super::{DAEMON, proves_desktop, proves_health, retry, units};
 use crate::Error;
 use std::{cell::Cell, time::Duration};
 
@@ -25,6 +25,17 @@ fn wifi_hardware_is_not_a_health_condition_and_the_daemon_counts_only_when_enrol
     assert!(!units(true).contains(&"wpa_supplicant"));
     assert!(!units(false).contains(&DAEMON));
     assert!(units(true).contains(&DAEMON));
+}
+
+#[test]
+fn only_a_desktop_that_runs_in_this_start_proves_the_screen() {
+    let record = r#"{"DISPLAY":":0","pid":42,"bootId":"this","attachment":1}"#;
+    assert!(proves_desktop(record, "this", |pid| pid == 42));
+    assert!(!proves_desktop(record, "this", |_| false));
+    assert!(!proves_desktop(record, "earlier", |_| true));
+    for missing in ["", "{}", r#"{"bootId":"this"}"#] {
+        assert!(!proves_desktop(missing, "this", |_| true), "{missing}");
+    }
 }
 
 #[tokio::test]

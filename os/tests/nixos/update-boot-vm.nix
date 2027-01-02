@@ -30,6 +30,15 @@ let
         }; };
       }) [ "NetworkManager" "wpa_supplicant" "display-manager" ]) // {
         anima-local-health.enable = lib.mkForce false;
+        # The record of the viewer on the physical screen; it names a process that runs.
+        anima-fixture-screen = {
+          wantedBy = [ "multi-user.target" ];
+          before = [ "anima-update-health.service" ];
+          serviceConfig = { Type = "oneshot"; RemainAfterExit = true; RuntimeDirectory = "anima-console"; };
+          script = ''
+            printf '{"pid":1,"bootId":"%s"}' "$(</proc/sys/kernel/random/boot_id)" >/run/anima-console/physical.json
+          '';
+        };
         anima-ready = {
           wantedBy = [ "multi-user.target" ];
           after = [ "anima-root-lock.service" "anima-update-health.service" "docker.service" ];

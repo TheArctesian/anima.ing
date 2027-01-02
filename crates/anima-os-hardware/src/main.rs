@@ -1,6 +1,6 @@
 //! `anima-os-hardware`: the hardware check of the installer and of each start (AOS-050).
 
-use anima_os_hardware::{ProfileSet, compare, detect, pci};
+use anima_os_hardware::{ProfileSet, compare, detect, display, pci};
 use clap::{Parser, Subcommand};
 use std::{path::PathBuf, process::ExitCode};
 
@@ -26,6 +26,16 @@ enum Operation {
         #[arg(long, default_value = INSTALLED)]
         installed: PathBuf,
     },
+    /// Print the kernel driver that the NVIDIA GPUs need; nothing without such a GPU.
+    NvidiaModule,
+    /// Print the X configuration that draws the desktop in this attempt of the start.
+    Xorg {
+        #[arg(long, default_value_t = 1)]
+        attempt: usize,
+        /// The sysfs folder of the graphics cards.
+        #[arg(long, default_value = display::CARDS)]
+        cards: PathBuf,
+    },
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -34,6 +44,8 @@ enum Error {
     Pci(#[from] pci::Error),
     #[error("The installed set of hardware profiles could not be read: {0}")]
     Installed(std::io::Error),
+    #[error("The graphics cards could not be read: {0}")]
+    Cards(std::io::Error),
     #[error(transparent)]
     UnknownSet(#[from] anima_os_hardware::profiles::UnknownSet),
 }
@@ -52,11 +64,19 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(arguments: &Arguments) -> Result<serde_json::Value, Error> {
-    let found = detect(&pci::read(&arguments.devices)?);
+fn run(arguments: &Arguments) -> Result<String, Error> {
+    let devices = || pci::read(&arguments.devices);
     match &arguments.command {
-        Operation::Detect => Ok(found.json()),
+        Operation::Detect => Ok(detect(&devices()?).json().to_string()),
+        Operation::NvidiaModule => Ok(display::nvidia_module(&devices()?)
+            .unwrap_or_default()
+            .to_owned()),
+        Operation::Xorg { attempt, cards } => {
+            let cards = display::cards(cards).map_err(Error::Cards)?;
+            Ok(display::configuration(&cards, *attempt))
+        }
         Operation::Check { installed } => {
+            let found = detect(&devices()?);
             let installed = installed_set(installed)?;
             let warnings = compare(&installed, &found);
             for warning in &warnings {
@@ -69,7 +89,8 @@ fn run(arguments: &Arguments) -> Result<serde_json::Value, Error> {
                     "id": warning.id(),
                     "reason": warning.reason(),
                 })).collect::<Vec<_>>(),
-            }))
+            })
+            .to_string())
         }
     }
 }

@@ -5,7 +5,11 @@ const VGA: u32 = 0x03_0000;
 const THREE_D: u32 = 0x03_0200;
 
 fn display(vendor: u16, class: u32) -> PciDevice {
-    PciDevice { vendor, class }
+    PciDevice {
+        vendor,
+        device: 0,
+        class,
+    }
 }
 
 fn set(name: &str) -> ProfileSet {

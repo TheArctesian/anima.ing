@@ -60,7 +60,8 @@ def run(fixture, output):
         results.append({'case': 'explicit-rollback-reboots-previous-preserves-data', 'result': 'Passed'})
         update_fixture.serve(machine)
         machine.command(prefix + "download | jq -e '.ok and .value.phase == \"staged\"'", timeout=600)
-        machine.command("sed -i '/^options /s/$/ systemd.mask=display-manager.service/' /boot/loader/entries/anima-candidate+2.conf; sync")
+        # The display manager stays active here, as it does while X fails; only the desktop is missing.
+        machine.command("sed -i '/^options /s/$/ systemd.mask=anima-fixture-screen.service/' /boot/loader/entries/anima-candidate+2.conf; sync")
         machine.send('anima-os-update activate')
         ready(machine, 'A', FALLBACK)
         machine.command('test "$(readlink -f /run/current-system)" = ' + previous)

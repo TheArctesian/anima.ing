@@ -4,7 +4,7 @@ let
   # Written by os/release/prepare-runtime.sh for a signed release only (OS3-R20).
   releaseVersion = ../payload/RELEASE-VERSION;
 in {
-  imports = [ ../modules/location ../modules/exit-router.nix ../modules/branding.nix ../modules/hardware.nix ../modules/hardware-check.nix ../modules/fonts.nix ../modules/minimal.nix ../modules/start-drives.nix ../modules/storage.nix ../modules/drives.nix ../modules/folders.nix ../modules/backup.nix ../modules/bring-over.nix ../modules/sharing.nix ../modules/console.nix ../modules/display.nix ../modules/updates.nix ../modules/naming.nix ../modules/time-zone.nix ../modules/control.nix ../modules/remote.nix ../modules/password-lockout.nix ../modules/containers.nix ../modules/terminal.nix ../modules/resources.nix ../modules/execution.nix ../modules/builds.nix ];
+  imports = [ ../modules/location ../modules/exit-router.nix ../modules/branding.nix ../modules/hardware.nix ../modules/hardware-check.nix ../modules/fonts.nix ../modules/minimal.nix ../modules/start-drives.nix ../modules/storage.nix ../modules/drives.nix ../modules/folders.nix ../modules/backup.nix ../modules/bring-over.nix ../modules/sharing.nix ../modules/console.nix ../modules/display.nix ../modules/display-choice.nix ../modules/updates.nix ../modules/naming.nix ../modules/time-zone.nix ../modules/control.nix ../modules/remote.nix ../modules/password-lockout.nix ../modules/containers.nix ../modules/terminal.nix ../modules/resources.nix ../modules/execution.nix ../modules/builds.nix ];
   services.anima-os-control = {
     enable = true;
     publishConsoleSnapshot = true;

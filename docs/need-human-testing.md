@@ -15957,3 +15957,26 @@ Use a hub of this work and a key that you can delete after the test.
 6. Run `anima gateway disconnect test`. Expect an empty list. Delete the key at the provider.
 
 Result: Open.
+
+## HT-NEW-displaychoice — The desktop of Anima OS starts on each kind of graphics card (AOS-050)
+
+Status: Open. AOS-050.
+
+Built on the branch `os/display-choice`: each start of Anima OS chooses the GPU and the driver of the desktop
+(`os/modules/display-choice.nix`), tries again without acceleration, and then shows a text page with the commands for it.
+The tests used made-up lists of cards and VMs. No test had a real NVIDIA GPU, and no VM has two GPUs. Use installation media
+of this work, and as many of these computers as you can get:
+
+- A: a desktop with an NVIDIA GPU of GTX 16, RTX 20 or newer, and a processor without graphics.
+- B: a desktop with such a GPU and a processor with graphics, with the monitor on the NVIDIA GPU.
+- C: a laptop with such a GPU and a processor with graphics.
+- D: a desktop with an NVIDIA GPU of GTX 10 or older.
+
+1. On each computer, start the media, choose **(Safe graphics)** and install. Start the installed system. Expect the page
+   "Local session locked" in two minutes or less.
+2. Sign in, open Terminal and run `grep Driver /run/anima-display/choice`. Expect `nvidia` on A and B, and `modesetting` on C and D.
+3. On A and B, run `nvidia-smi`. Expect the name of the GPU.
+4. On B, turn the computer off, move the cable of the monitor to the mainboard and start it. Expect the same page on that output.
+5. On A, turn the monitor off, restart the computer, and turn the monitor on after two minutes. Write here if the page shows.
+
+Result: Open.

@@ -29,6 +29,16 @@ fn proves_health(unit: &str, state: &str) -> bool {
     }
 }
 
+/// The viewer on the physical screen writes this record after it connects to the X server.
+const SCREEN: &str = "/run/anima-console/physical.json";
+
+/// The desktop runs in this start. The display manager is `active` before its X server works, and
+/// again at each attempt, so its state alone does not prove a desktop.
+fn proves_desktop(record: &str, boot: &str, runs: impl Fn(u64) -> bool) -> bool {
+    serde_json::from_str::<Value>(record)
+        .is_ok_and(|record| record["bootId"] == boot && record["pid"].as_u64().is_some_and(runs))
+}
+
 /// The gate tries the local checks again each 30 s for up to 10 minutes (AOS-026); only a failure
 /// at the end of that window counts as a failed start.
 const INTERVAL: Duration = Duration::from_secs(30);
@@ -173,6 +183,15 @@ async fn local_checks() -> Result<()> {
                 "A required system service is not running on the new system.",
             ));
         }
+    }
+    let boot = anima_os_maintenance::recovery::boot_id()?.to_string();
+    let record = std::fs::read_to_string(SCREEN).unwrap_or_default();
+    if !proves_desktop(&record, &boot, |pid| {
+        Path::new("/proc").join(pid.to_string()).exists()
+    }) {
+        return Err(Error::Refused(
+            "The desktop did not start on the new system.",
+        ));
     }
     if Path::new(HOSTING).exists() {
         let host = format!("unix://{}", anima_os_maintenance::hosting::SYSTEM_SOCKET);

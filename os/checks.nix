@@ -8,6 +8,7 @@ in (import ./tests/nixos/control-build.nix) // {
   execution = import ./packages/execution-package.nix { inherit pkgs workspaceRoot; };
   maintenance = import ./packages/maintenance-package.nix { inherit pkgs workspaceRoot; };
   storage = import ./packages/storage-package.nix { inherit pkgs workspaceRoot; };
+  display = import ./tests/nixos/display-vm.nix { inherit pkgs workspaceRoot; };
   drives = import ./tests/nixos/drives-vm.nix { inherit pkgs workspaceRoot; };
   folders = import ./tests/nixos/folders-vm.nix { inherit pkgs workspaceRoot; };
   dailyPoints = import ./tests/nixos/daily-points-vm.nix { inherit pkgs workspaceRoot; };

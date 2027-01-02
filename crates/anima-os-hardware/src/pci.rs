@@ -5,10 +5,11 @@ use std::{io, path::Path};
 /// The sysfs folder that holds one folder for each PCI device.
 pub const DEVICES: &str = "/sys/bus/pci/devices";
 
-/// One PCI device: its vendor and its 24-bit class code.
+/// One PCI device: its vendor, its identifier and its 24-bit class code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PciDevice {
     pub vendor: u16,
+    pub device: u16,
     pub class: u32,
 }
 
@@ -44,19 +45,26 @@ pub fn read(root: &Path) -> Result<Vec<PciDevice>, Error> {
         let device = folder
             .file_name()
             .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
-        let vendor = hexadecimal(&folder.join("vendor"))?
-            .and_then(|value| u16::try_from(value).ok())
-            .ok_or_else(|| Error::Invalid {
-                device: device.clone(),
-                field: "vendor",
-            })?;
+        let short = |field: &'static str| {
+            hexadecimal(&folder.join(field))?
+                .and_then(|value| u16::try_from(value).ok())
+                .ok_or_else(|| Error::Invalid {
+                    device: device.clone(),
+                    field,
+                })
+        };
+        let (vendor, identifier) = (short("vendor")?, short("device")?);
         let class = hexadecimal(&folder.join("class"))?
             .filter(|value| *value <= 0xff_ffff)
-            .ok_or(Error::Invalid {
-                device,
+            .ok_or_else(|| Error::Invalid {
+                device: device.clone(),
                 field: "class",
             })?;
-        devices.push(PciDevice { vendor, class });
+        devices.push(PciDevice {
+            vendor,
+            device: identifier,
+            class,
+        });
     }
     Ok(devices)
 }
@@ -79,6 +87,7 @@ mod tests {
         let folder = root.join(name);
         fs::create_dir(&folder).unwrap();
         fs::write(folder.join("vendor"), vendor).unwrap();
+        fs::write(folder.join("device"), "0x744c\n").unwrap();
         fs::write(folder.join("class"), class).unwrap();
     }
 
@@ -91,6 +100,7 @@ mod tests {
             devices,
             [PciDevice {
                 vendor: 0x1002,
+                device: 0x744c,
                 class: 0x03_0000
             }]
         );
