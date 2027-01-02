@@ -349,11 +349,6 @@ type Documents = {
     "\n  mutation CodeHubAccountKey($program: String!, $key: String!, $account: ID, $label: String) {\n    addHubAgentAccountKey(program: $program, key: $key, account: $account, label: $label) { id }\n  }\n": typeof types.CodeHubAccountKeyDocument,
     "\n  subscription CodeHubAccountSignIn($program: AgentThreadLaunchProgram!, $account: ID, $label: String) {\n    hubAgentSignIn(program: $program, account: $account, label: $label) { session state url code expiresAt }\n  }\n": typeof types.CodeHubAccountSignInDocument,
     "mutation CodeHubAccountSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }": typeof types.CodeHubAccountSignInReplyDocument,
-    "query ModelProviders { modelUpstreams { name kind place models connectedAt } }": typeof types.ModelProvidersDocument,
-    "query ModelProviderCatalogue($name: String!, $search: String!) { modelUpstreamCatalogue(name: $name, search: $search) }": typeof types.ModelProviderCatalogueDocument,
-    "mutation ModelProviderConnect($input: ConnectModelUpstreamInput!) { connectModelUpstream(input: $input) { name } }": typeof types.ModelProviderConnectDocument,
-    "mutation ModelProviderOffer($name: String!, $models: [String!]!) { setModelUpstreamModels(name: $name, models: $models) { name } }": typeof types.ModelProviderOfferDocument,
-    "mutation ModelProviderDisconnect($name: String!) { disconnectModelUpstream(name: $name) }": typeof types.ModelProviderDisconnectDocument,
     "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": typeof types.LibraryListDocument,
     "\n  query LibraryLookup($isbn: String!) {\n    libraryLookup(isbn: $isbn) {\n      isbn\n      title\n      author\n      editionYear\n      pages\n      coverJpeg\n    }\n  }\n": typeof types.LibraryLookupDocument,
     "\n  mutation LibrarySave($input: LibraryBookInput!, $proposalId: String, $tracker: LibraryImportInput) {\n    saveLibraryBook(input: $input, proposalId: $proposalId, tracker: $tracker) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": typeof types.LibrarySaveDocument,
@@ -896,11 +891,6 @@ const documents: Documents = {
     "\n  mutation CodeHubAccountKey($program: String!, $key: String!, $account: ID, $label: String) {\n    addHubAgentAccountKey(program: $program, key: $key, account: $account, label: $label) { id }\n  }\n": types.CodeHubAccountKeyDocument,
     "\n  subscription CodeHubAccountSignIn($program: AgentThreadLaunchProgram!, $account: ID, $label: String) {\n    hubAgentSignIn(program: $program, account: $account, label: $label) { session state url code expiresAt }\n  }\n": types.CodeHubAccountSignInDocument,
     "mutation CodeHubAccountSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }": types.CodeHubAccountSignInReplyDocument,
-    "query ModelProviders { modelUpstreams { name kind place models connectedAt } }": types.ModelProvidersDocument,
-    "query ModelProviderCatalogue($name: String!, $search: String!) { modelUpstreamCatalogue(name: $name, search: $search) }": types.ModelProviderCatalogueDocument,
-    "mutation ModelProviderConnect($input: ConnectModelUpstreamInput!) { connectModelUpstream(input: $input) { name } }": types.ModelProviderConnectDocument,
-    "mutation ModelProviderOffer($name: String!, $models: [String!]!) { setModelUpstreamModels(name: $name, models: $models) { name } }": types.ModelProviderOfferDocument,
-    "mutation ModelProviderDisconnect($name: String!) { disconnectModelUpstream(name: $name) }": types.ModelProviderDisconnectDocument,
     "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": types.LibraryListDocument,
     "\n  query LibraryLookup($isbn: String!) {\n    libraryLookup(isbn: $isbn) {\n      isbn\n      title\n      author\n      editionYear\n      pages\n      coverJpeg\n    }\n  }\n": types.LibraryLookupDocument,
     "\n  mutation LibrarySave($input: LibraryBookInput!, $proposalId: String, $tracker: LibraryImportInput) {\n    saveLibraryBook(input: $input, proposalId: $proposalId, tracker: $tracker) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": types.LibrarySaveDocument,
@@ -2462,26 +2452,6 @@ export function graphql(source: "\n  subscription CodeHubAccountSignIn($program:
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "mutation CodeHubAccountSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }"): (typeof documents)["mutation CodeHubAccountSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "query ModelProviders { modelUpstreams { name kind place models connectedAt } }"): (typeof documents)["query ModelProviders { modelUpstreams { name kind place models connectedAt } }"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "query ModelProviderCatalogue($name: String!, $search: String!) { modelUpstreamCatalogue(name: $name, search: $search) }"): (typeof documents)["query ModelProviderCatalogue($name: String!, $search: String!) { modelUpstreamCatalogue(name: $name, search: $search) }"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "mutation ModelProviderConnect($input: ConnectModelUpstreamInput!) { connectModelUpstream(input: $input) { name } }"): (typeof documents)["mutation ModelProviderConnect($input: ConnectModelUpstreamInput!) { connectModelUpstream(input: $input) { name } }"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "mutation ModelProviderOffer($name: String!, $models: [String!]!) { setModelUpstreamModels(name: $name, models: $models) { name } }"): (typeof documents)["mutation ModelProviderOffer($name: String!, $models: [String!]!) { setModelUpstreamModels(name: $name, models: $models) { name } }"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "mutation ModelProviderDisconnect($name: String!) { disconnectModelUpstream(name: $name) }"): (typeof documents)["mutation ModelProviderDisconnect($name: String!) { disconnectModelUpstream(name: $name) }"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
