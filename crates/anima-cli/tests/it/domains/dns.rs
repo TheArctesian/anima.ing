@@ -41,7 +41,7 @@ fn answers(hub: &FakeHub) {
     let provider = json!({ "key": "cloudflare", "name": "Cloudflare",
                            "tokenLink": "https://dash.cloudflare.com/profile/api-tokens" });
     let record = json!({ "id": "record-1", "madeByAnima": true, "content": content() });
-    for (operation, field, answer) in [
+    hub.answer_fields([
         ("DnsProviders", "dnsProviders", json!([provider])),
         ("DnsAccounts", "dnsAccounts", json!([account()])),
         ("DnsDomains", "dnsDomains", json!([domain()])),
@@ -51,9 +51,7 @@ fn answers(hub: &FakeHub) {
         ("DnsChanges", "dnsChanges", json!([change("WAITING")])),
         ("DnsChange", "dnsChange", change("WAITING")),
         ("DnsChangeApprove", "approveDnsChange", change("DONE")),
-    ] {
-        hub.answer(operation, data(json!({ field: answer })));
-    }
+    ]);
 }
 
 #[tokio::test]

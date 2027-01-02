@@ -35,7 +35,7 @@ use super::{
     runner::{Silent, bots_with, token, version},
     schedule::{Facts, INSTRUCTIONS, READY, at, confirm, hourly, ticking, triggers},
 };
-use crate::hub::{confirm_agent_terms, start, test_vault};
+use crate::hub::{confirm_agent_terms, set_code, start, test_vault};
 
 mod account_health;
 mod accounts;
@@ -47,6 +47,7 @@ mod refusals;
 mod replies;
 mod secrecy;
 mod sessions;
+mod switched_off;
 
 const SIGN_IN: &str = "harness";
 const STATE: &str = "query($id: ID!) { bot(id: $id) { activeRun } }";
@@ -70,6 +71,7 @@ impl Scene {
 
     /// A scene whose nodes and accounts are `nodes`.
     async fn with_nodes(pool: &PgPool, nodes: Arc<dyn Nodes>) -> Self {
+        set_code(pool, true).await;
         confirm_agent_terms(pool).await;
         let link = Link::new(Need::PLACEHOLDER);
         let bots = bots_with(pool, link.clone()).await;

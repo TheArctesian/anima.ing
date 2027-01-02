@@ -6,6 +6,13 @@ use agent_threads::drive::{DriveEvent, Model, ProgramRequestId, Prompt, TurnOutc
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::start::hook_files;
+
+mod late;
+mod links;
+mod stops;
+use late::Late;
+
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct Saved {
     pub session: Option<String>,
@@ -13,8 +20,14 @@ pub struct Saved {
     pub last: u64,
     pub ready: bool,
     pub setup: Option<String>,
+    /// The program confirmed the mode as an option of its session, so each later answer about its
+    /// options must still hold it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub steady: bool,
     #[serde(default)]
     pub text: String,
+    #[serde(default, skip_serializing_if = "Late::is_empty")]
+    pub late: Late,
 }
 
 #[derive(Debug)]
@@ -25,6 +38,8 @@ pub struct Acp {
     first: Option<Prompt>,
     pub writes: Vec<String>,
     pub failed: bool,
+    /// The program as a terminal names it, for the words about a sign-in.
+    named: String,
 }
 
 impl Acp {
@@ -36,6 +51,7 @@ impl Acp {
             first: None,
             writes: Vec::new(),
             failed: false,
+            named: agent.name.to_owned(),
         }
     }
 
@@ -79,9 +95,10 @@ impl Acp {
     }
 
     pub fn read(&mut self, line: &[u8]) -> Vec<DriveEvent> {
-        if let Some(value) = (line.len() <= agent_threads::drive::MAX_LINE)
+        let value = (line.len() <= agent_threads::drive::MAX_LINE)
             .then(|| serde_json::from_slice::<Value>(line).ok())
-            .flatten()
+            .flatten();
+        if let Some(value) = &value
             && matches!(
                 value["method"].as_str(),
                 Some("session/update" | "session/request_permission")
@@ -96,9 +113,12 @@ impl Acp {
                 return self.failure();
             }
         }
+        if let Some(stopped) = value.as_ref().and_then(|value| self.stopped(value)) {
+            return self.fails(stopped);
+        }
         let was_starting = self.saved.turn.is_none();
         let mut events = Vec::new();
-        for event in self.agent.read(line) {
+        for event in self.events(line, value.as_ref()) {
             match event {
                 DriveEvent::Reply {
                     id: ProgramRequestId::Text(id),
@@ -132,9 +152,21 @@ impl Acp {
         events
     }
 
+    /// The events of a line: a request names the real files behind its links, and a tool call is held
+    /// until its input came.
+    fn events(&mut self, line: &[u8], value: Option<&Value>) -> Vec<DriveEvent> {
+        let mut events = self.agent.read(line);
+        links::named(&mut events, value, &self.row.folder);
+        if !self.agent.late_input {
+            return events;
+        }
+        self.saved.late.shown(events)
+    }
+
     fn reply(&mut self, id: &str, ok: bool, result: &Value) -> Vec<DriveEvent> {
         if self.saved.turn.as_deref() == Some(id) {
             self.saved.turn = None;
+            self.saved.late.clear();
             let outcome = match (ok, result["stopReason"].as_str()) {
                 (true, Some("end_turn")) => TurnOutcome::Completed,
                 (true, Some("cancelled")) => TurnOutcome::Interrupted,
@@ -163,6 +195,19 @@ impl Acp {
         match setup {
             Setup::Initialize => self.initialized(result),
             Setup::Session => self.session(result),
+            Setup::Mode => {
+                if !self.agent.keeps(&result["configOptions"], self.row.mode) {
+                    return self.fails(self.mode_lost());
+                }
+                self.saved.steady = true;
+                self.model();
+                Vec::new()
+            }
+            Setup::Model | Setup::Effort
+                if !self.agent.keeps(&result["configOptions"], self.row.mode) =>
+            {
+                self.fails(self.mode_lost())
+            }
             Setup::Model => {
                 self.effort();
                 Vec::new()
@@ -183,6 +228,12 @@ impl Acp {
         if result["protocolVersion"] != 1 {
             return self.failure();
         }
+        // The program that runs, which an update can have put in the place of the copy that the start
+        // asked. It has read no folder yet.
+        let version = result["agentInfo"]["version"].as_str();
+        if let Some(said) = self.agent.not_measured(self.row.mode, version) {
+            return self.fails(said);
+        }
         let folder = self.row.folder.to_string_lossy();
         let Ok(line) = self.agent.new_session(&folder, self.row.mode) else {
             return self.failure();
@@ -199,6 +250,11 @@ impl Acp {
         else {
             return self.failure();
         };
+        // The program read its hooks when it opened the session, so a file that came after the check
+        // of the start is here now, and no prompt went yet (THR-357).
+        if let Some(said) = hook_files::refusal(self.agent, self.row.mode, &self.row.folder) {
+            return self.fails(said);
+        }
         self.saved.session = Some(id.to_owned());
         let event = DriveEvent::Session {
             id: id.to_owned(),
@@ -210,12 +266,26 @@ impl Acp {
             }),
             mode: None,
         };
+        if let Some(line) = self.agent.set_mode(id, self.row.mode) {
+            self.writes.push(line);
+            self.asks(Setup::Mode);
+        } else {
+            self.model();
+        }
+        let models = self
+            .agent
+            .models_in_session
+            .then(|| self.agent.models(result))
+            .flatten();
+        std::iter::once(event).chain(models).collect()
+    }
+
+    fn model(&mut self) {
         if let Some(model) = self.row.model.clone() {
             self.sets(Setup::Model, Setting::Model(&model));
         } else {
             self.effort();
         }
-        vec![event]
     }
 
     fn effort(&mut self) {
@@ -252,13 +322,15 @@ impl Acp {
     }
 
     fn failure(&mut self) -> Vec<DriveEvent> {
+        let name = self.agent.name;
+        self.fails(format!(
+            "{name} did not complete the expected session exchange. The thread stopped; check the selected model, effort and {name} sign-in."
+        ))
+    }
+
+    fn fails(&mut self, text: String) -> Vec<DriveEvent> {
         self.failed = true;
         self.first = None;
-        let name = self.agent.name;
-        vec![DriveEvent::Notice {
-            text: format!(
-                "{name} did not complete the expected session exchange. The thread stopped; check the selected model, effort and {name} sign-in."
-            ),
-        }]
+        vec![DriveEvent::Notice { text }]
     }
 }

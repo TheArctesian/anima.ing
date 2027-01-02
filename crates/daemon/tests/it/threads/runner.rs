@@ -15,10 +15,12 @@ use tokio::net::UnixStream;
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 
 mod commands;
+mod copilot;
 mod grok;
 mod lifecycle;
 mod made;
 mod managed;
+mod opencode;
 mod profiles;
 mod relay;
 mod usage;

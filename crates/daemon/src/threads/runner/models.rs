@@ -9,13 +9,14 @@ use std::time::{Duration, Instant};
 use agent_threads::control::{ListState, Outcome, ProgramState};
 use agent_threads::drive::acp::{AcpAgent, Setup};
 use agent_threads::drive::{
-    ClaudeInput, CodexInput, DriveEvent, ModelChoice, Program, Protocol, claude_models,
+    ClaudeInput, CodexInput, DriveEvent, Mode, ModelChoice, Program, Protocol, claude_models,
     codex_models,
 };
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use super::socket::Caller;
+use super::start::acp_mode;
 use super::{Runner, login};
 
 use super::login::asking;
@@ -182,19 +183,20 @@ impl Asks {
     }
 }
 
-/// The environment of a start of the program, as a thread gets it (THR-040).
+/// The environment of a start of the program that does no work, as a thread in Ask gets it
+/// (THR-040).
 pub(super) fn environment(
     program: Program,
     env: Vec<(String, String)>,
     path: &std::path::Path,
 ) -> Vec<(String, String)> {
-    let mut env = login::with_folder_of(env, path);
+    let mut env = login::taken(program, login::with_folder_of(env, path));
     if program == Program::ClaudeCode {
         env.extend(
             login::CLAUDE_VARIABLES.map(|(name, value)| (name.to_owned(), value.to_owned())),
         );
     }
-    env
+    acp_mode::with_variables((program, Mode::Ask), None, env)
 }
 
 /// Asks for a usable model catalogue. An empty answer can be requested again after the cooldown.
@@ -209,9 +211,7 @@ async fn ask(program: Program, path: PathBuf, env: Vec<(String, String)>) -> Lis
         match (program.protocol(), list_in(program, value)) {
             (_, Some(models)) if !models.is_empty() => Heard::Done(Ok(models)),
             (_, Some(_)) => Heard::Done(Err(Fault::NoModels)),
-            (Protocol::Acp(agent), None) if initialized(agent, value) => {
-                Heard::Done(Err(Fault::NoModels))
-            }
+            (Protocol::Acp(agent), None) => in_session(agent, value),
             (Protocol::AppServer, None) if asking::initialized(value) => {
                 Heard::Write(vec![CodexInput::initialized(), CodexInput::model_list(2)])
             }
@@ -221,11 +221,26 @@ async fn ask(program: Program, path: PathBuf, env: Vec<(String, String)>) -> Lis
     .await?
 }
 
-/// Whether `value` is the answer of an ACP program to `initialize`.
-fn initialized(agent: &AcpAgent, value: &Value) -> bool {
-    value["id"]
-        .as_str()
-        .is_some_and(|id| agent.setup(id) == Some(Setup::Initialize))
+/// What to do with an answer of an ACP program that holds no list. A program that names its models
+/// for a session is asked for one, in Ask and with no prompt, so that it does nothing.
+fn in_session(agent: &AcpAgent, value: &Value) -> Heard<Listed> {
+    match answered(agent, value) {
+        Some(Setup::Initialize) if agent.models_in_session => agent
+            .new_session("/", Mode::Ask)
+            .map_or(Heard::Done(Err(Fault::NoModels)), |line| {
+                Heard::Write(vec![line])
+            }),
+        Some(Setup::Session) if (agent.signed_out)(&value["error"]) => {
+            Heard::Done(Err(Fault::NotSignedIn))
+        }
+        Some(Setup::Initialize | Setup::Session) => Heard::Done(Err(Fault::NoModels)),
+        _ => Heard::Nothing,
+    }
+}
+
+/// The request of the start that `value` answers.
+fn answered(agent: &AcpAgent, value: &Value) -> Option<Setup> {
+    agent.setup(value["id"].as_str()?)
 }
 
 /// The list in one line of the program, when the line is the answer that holds it.
@@ -238,7 +253,7 @@ fn list_in(program: Program, value: &Value) -> Option<Vec<ModelChoice>> {
             claude_models(&value["response"]["response"])
         }
         Protocol::AppServer if value["id"] == 2 => codex_models(&value["result"]),
-        Protocol::Acp(agent) if initialized(agent, value) => agent.models(&value["result"]),
+        Protocol::Acp(agent) if answered(agent, value).is_some() => agent.models(&value["result"]),
         _ => None,
     };
     match event {

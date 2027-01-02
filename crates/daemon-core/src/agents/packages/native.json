@@ -202,5 +202,27 @@
         "a140ac0ec5346e6aa59e13bdb09f001237632bafcede54c13b885e08efcecf64"
       ]
     ]
+  },
+  "copilot-darwin-arm64": {
+    "source": "https://registry.npmjs.org/@github/copilot-darwin-arm64/-/copilot-darwin-arm64-1.0.129.tgz",
+    "sha256": "46fadf38f617932319e431219628286cef58d66be912ce45e7bc7e0becbc7b16",
+    "version": "1.0.129",
+    "files": [
+      [
+        "package/copilot",
+        "cb3ed7c1687351480be40134599f4802a7b3823e1a9e594747ce7a383a269b06"
+      ]
+    ]
+  },
+  "opencode-darwin-arm64": {
+    "source": "https://registry.npmjs.org/@opencode/cli-darwin-arm64/-/cli-darwin-arm64-2.7.0.tgz",
+    "sha256": "8e834078822004306286595f14e91d288e8ccf1142244a105fe5fdc641b483e2",
+    "version": "2.7.0",
+    "files": [
+      [
+        "package/bin/opencode",
+        "78c50eaf4820dfbd04fb4124aef1102abc80e794a6534ee14fec4a29e1f0c830"
+      ]
+    ]
   }
 }

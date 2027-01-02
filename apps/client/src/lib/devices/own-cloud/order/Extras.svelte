@@ -21,7 +21,7 @@
 </script>
 
 <div class="extras">
-  <FormButton reflow icon="carbon:timer" aria-expanded={open === 'end'} aria-label="Automatic delete: {ending.words}" onclick={turn('end')}>{ending === KEEP ? 'Keep it' : ending.words}</FormButton>
+  <FormButton reflow icon="carbon:timer" aria-expanded={open === 'end'} aria-label="Automatic delete: {ending.words}" onclick={turn('end')}>{ending === KEEP ? 'Automatic delete: Never' : ending.words}</FormButton>
   {#if sshKeys.length > 0}<FormButton reflow icon="carbon:password" aria-expanded={open === 'key'} aria-label="SSH key: {keyName}" onclick={turn('key')}>{keyName}</FormButton>{/if}
 </div>
 {#if open === 'end' || ending !== KEEP}<EndingField bind:ending />{/if}

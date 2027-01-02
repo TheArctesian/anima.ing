@@ -13,7 +13,9 @@ use super::{Runner, Waits, login};
 const ASK_AGAIN: std::time::Duration = std::time::Duration::from_secs(60);
 use crate::threads::wire;
 
+pub(super) mod acp_mode;
 mod asks;
+pub(super) mod hook_files;
 mod new_thread;
 pub(super) mod private_tmp;
 mod scratch;
@@ -58,6 +60,7 @@ impl Runner {
                 // One ask for each copy at a time: a later start waits for the same answer.
                 let asked = self.asks.open.values().any(|open| open.path == asking.path);
                 let env = login::with_folder_of(self.env.clone(), &asking.path);
+                let env = login::taken(asking.new.program, env);
                 let (path, copies) = (asking.path.clone(), asking.copies.clone());
                 let ask = async move {
                     let load = super::silence::load().await;
@@ -244,8 +247,8 @@ impl Runner {
         notice.extend(super::silence::chosen(new.program, &path, named, &copies));
         self.rights_copy(id, path.clone());
         let codex = self.codex_for_start(&row, &new, &path);
+        let mut thread = thread_for_start(&new, &path, row, codex);
         self.silence.started(id, new.program, path);
-        let mut thread = thread_for_start(&new, row, codex);
         thread.shared_provider = shares_sign_in(&new, &action);
         self.threads.insert(id, thread);
         self.tree_start_kept(id, &new.tree);

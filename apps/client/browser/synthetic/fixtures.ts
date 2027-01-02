@@ -23,6 +23,8 @@ export interface Fixtures {
   readonly apiKeys: Row[];
   /** The extensions on besides the fixed one (EXT-001). */
   readonly extensionsOn?: readonly string[];
+  /** Code is on unless a screen sets it off (EXT-021). */
+  readonly codeOff?: boolean;
 }
 
 function readPhase(name: string): Row | undefined {

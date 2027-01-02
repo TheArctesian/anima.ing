@@ -191,7 +191,7 @@ describe('limits and automatic delete (CVM-031, CVM-032)', () => {
     const target = await open(api);
     await press(target, 'New server');
     expect(target.textContent).not.toContain('without asking again');
-    await press(target, 'Keep it');
+    await press(target, 'Automatic delete: Never');
     pick(target, 'after-24');
     expect(target.textContent).toContain('without asking again');
     fill(target, 'Name', 'web-1');
