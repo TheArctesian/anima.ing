@@ -4,7 +4,7 @@
  * their own (THR-268). Pure: the triggers, the clock and the zone come in; the groups come out.
  */
 import type { Bot, BotTrigger } from './api';
-import { dayClock, failureWords, KIND_WORDS, OUTCOME_WORDS, pauseWords, placeName, reasonWords, startsOn, STATE_WORDS } from './words';
+import { dayClock, failureWords, KIND_WORDS, LOST_TITLE, OUTCOME_WORDS, pauseWords, placeName, reasonWords, startsOn, STATE_WORDS } from './words';
 
 /** Five rows show in a group, then "Show <n> more" (THR-277). */
 export const GROUP_ROWS = 5;
@@ -40,6 +40,8 @@ export interface HomeFacts {
   readonly now: Date;
   readonly zone: string;
   readonly nodes: ReadonlyMap<string, string>;
+  /** The account of the bot was removed from the hub, which the hub says only as a missing sign-in. */
+  readonly lost?: boolean;
 }
 
 function triggerLine(trigger: BotTrigger, bot: Bot, facts: HomeFacts): HomeLine {
@@ -55,7 +57,7 @@ function needs(bot: Bot, facts: HomeFacts): HomeLine[] {
   const place = placeName(bot, facts.nodes);
   const lines: HomeLine[] = [];
   if (bot.terms === null) lines.push({ id: 'terms', title: 'Confirm the terms before the first run', detail: `${bot.program === 'codex' ? 'Codex' : 'Claude Code'} on ${place}`, thread: null });
-  if (bot.state === 'BROKEN' && bot.reason !== null) lines.push({ id: 'broken', title: reasonWords(bot.reason, place, null, facts.zone), detail: `Broken · ${place}`, thread: null });
+  if (bot.state === 'BROKEN' && bot.reason !== null) lines.push({ id: 'broken', title: facts.lost === true ? LOST_TITLE : reasonWords(bot.reason, place, null, facts.zone), detail: `Broken · ${place}`, thread: null });
   const paused = pauseWords(bot);
   if (paused !== null) lines.push({ id: 'paused', title: paused, detail: `${bot.pauseReason ? `Last reason: ${failureWords(bot.pauseReason)}` : 'Resume it when the computer is back'} · ${place}`, thread: null });
   return lines;
@@ -77,7 +79,7 @@ export function homeOf(bot: Bot, triggers: readonly BotTrigger[], facts: HomeFac
   const running = triggers.filter((trigger) => trigger.outcome === 'STARTED' && trigger.thread !== null && trigger.thread === bot.activeRun);
   const inProgress = running.length > 0 || bot.activeRun === null ? running.map(line)
     : [{ id: bot.activeRun, title: 'The active run', detail: `${place} · ${String(bot.activeWorkers)} workers`, thread: bot.activeRun }];
-  const reason = bot.reason === null ? null : reasonWords(bot.reason, place, bot.reasonUntil === null ? null : new Date(bot.reasonUntil), facts.zone);
+  const reason = bot.reason === null ? null : facts.lost === true ? LOST_TITLE : reasonWords(bot.reason, place, bot.reasonUntil === null ? null : new Date(bot.reasonUntil), facts.zone);
   return {
     state: reason === null ? STATE_WORDS[bot.state] : `${STATE_WORDS[bot.state]} · ${reason}`,
     next: bot.nextAt === null ? null : `Next run ${dayClock(new Date(bot.nextAt), facts.now, facts.zone)} on ${place}`,

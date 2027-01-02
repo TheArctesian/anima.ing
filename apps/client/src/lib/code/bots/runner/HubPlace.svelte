@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { type Snippet, untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { programName } from '$lib/agent-threads/thread';
   import { usePage } from '$lib/page/workspace/context';
@@ -12,9 +12,11 @@
   interface Props {
     bots: BotsState;
     program: AgentThreadLaunchProgram;
+    /** The account of the bot, when the hub holds accounts of the program. It takes the place of the one sign-in. */
+    account?: Snippet | undefined;
   }
 
-  const { bots, program }: Props = $props();
+  const { bots, program, account }: Props = $props();
   const page = usePage();
   // The bots of the page are fixed for its life.
   const signIns = untrack(() => new HubSignIns(bots));
@@ -30,7 +32,12 @@
 <!-- The place "the hub" of a bot: its runner, and if the hub has the sign-in of its program (THR-264, ITG-012). -->
 <section class="place" aria-label="The hub as the place of this bot">
   <div class="fact"><RunnerFact {bots} {program} /></div>
-  {#if signIns.list !== null}
+  {#if account !== undefined}
+    <div class="fact">
+      {@render account()}
+      <a href={resolve(`/settings?integration=agent-${program}#settings-integrations`)}>Manage in Settings</a>
+    </div>
+  {:else if signIns.list !== null}
     <div class="fact" class:off={signIn === undefined}>
       {#if signIn === undefined}
         <strong>The hub is not signed in to {name}</strong>

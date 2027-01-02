@@ -7,6 +7,8 @@ import { aBot, aTrigger, NOW } from '../../bots/bots.fixture';
 import { BotsState } from '../../bots/bots.svelte';
 import BotsHost from './tests/BotsHost.svelte';
 
+const mocks = vi.hoisted(() => ({ hub: { request: () => Promise.resolve({ ok: false, error: { code: 'unserved', message: '' } }) } }));
+vi.mock('$lib/hub/context', () => ({ useHub: () => mocks.hub }));
 vi.mock('motion', async (original) => (await import('../../screen.fixture')).fakeMotion(original));
 
 const showScreen = useScreen();

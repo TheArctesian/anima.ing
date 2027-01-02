@@ -15,6 +15,10 @@ export class BotChoicesRead {
 
   readonly projects = $derived(this.choices?.projects.edges.map(({ node }) => node) ?? []);
 
+  /** The names of the devices, by their ID. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read-only: each read derives a new map
+  readonly nodes: ReadonlyMap<string, string> = $derived(new Map(this.choices?.devices.edges.map(({ node }) => [node.id, node.name]) ?? []));
+
   async load(): Promise<void> {
     this.problem = null;
     const [result, runner] = await Promise.all([this.api.choices(), this.api.runner()]);

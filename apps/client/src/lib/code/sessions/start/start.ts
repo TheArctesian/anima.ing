@@ -4,6 +4,7 @@
  * (`agentThreadStartTargets`) and, on the hub or any device, from the repositories of the projects of the hub; the input
  * keeps one launch ID for each retry of the same start (K10 Section 6.5 B). Pure: the launch ID comes in as a parameter.
  */
+import type { Wanted } from '../../accounts/choice';
 import { ANY_DEVICE, THE_HUB, type NodeFolder } from '../../pickers/places';
 import type { AgentSessionStartInput, StartTarget } from '../api';
 
@@ -23,6 +24,8 @@ export interface StartDraft {
   program: StartTarget['program'];
   project: string;
   folder: string;
+  /** The account of the hub, or `null` for the default of the program (THR-342). Left out: the hub holds none, or does not say it. */
+  account?: Wanted;
   prompt: string;
   /** The person accepted {@link HUB_LOAD_COPY}; read only on the hub and on any device. */
   hubLoad: boolean;
@@ -66,8 +69,9 @@ export function startInput(draft: StartDraft, launch: string): StartRead {
   const words = missing(draft);
   if (words !== null) return { ok: false, words };
   const common = { launch, program: draft.program, project: draft.project, prompt: draft.prompt };
-  if (draft.device === ANY) return { ok: true, input: { ...common, device: null, anyDevice: true, hubLoad: true } };
-  return { ok: true, input: draft.device === HUB ? { ...common, device: null, hubLoad: true } : { ...common, device: draft.device, folder: draft.folder, hubLoad: false } };
+  const onHub = { ...common, device: null, hubLoad: true, ...(draft.account !== undefined && { account: draft.account }) };
+  if (draft.device === ANY) return { ok: true, input: { ...onHub, anyDevice: true } };
+  return { ok: true, input: draft.device === HUB ? onHub : { ...common, device: draft.device, folder: draft.folder, hubLoad: false } };
 }
 
 /** The words after the hub answered a start: where it starts, or why it did not. */

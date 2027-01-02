@@ -18,7 +18,7 @@
   import type { Mode } from '$lib/agent-threads/live/run';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { Connection } from '$lib/hub/hub';
-  import type { RemoteCodeApi, StartTarget } from '../api';
+  import type { HubStart, RemoteCodeApi, StartTarget } from '../api';
   import type { RecoveryScope } from './recovery';
   import { followReceipt, watchRemote } from './receipt.svelte';
   import { confirmedThread, launchAcknowledgement, launchMessage, launchWaiting, remoteError } from './status';
@@ -83,7 +83,7 @@
   const runtimeKey = $derived(selected ? 'remote-model:' + targetKey(selected) : '');
   const localModel = $derived(runtimeKey ? scope.draft(runtimeKey) : '');
   const parents = $derived(locations(targets, selected));
-  let hubTarget = $state<{ project: string; program: StartTarget['program']; persistWorkspace?: true } | null>(null);
+  let hubTarget = $state.raw<HubStart | null>(null);
   const suggestions = $derived(node
     ? (projects[node.device] ?? []).filter((item) => item.program === node?.program && (item.source ?? '') === sharedSource).map((item) => item.name)
     : childNames(targets, selected));
@@ -203,6 +203,7 @@
     }
     if (hubTarget) {
       const input = { ...hubTarget, device: null, hubLoad: true, access: 'ask', prompt };
+      delete input.accountName;
       void launch.start((id) => api.startHub({ ...input, launch: id }));
       return;
     }

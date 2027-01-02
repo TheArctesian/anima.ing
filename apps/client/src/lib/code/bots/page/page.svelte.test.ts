@@ -5,6 +5,9 @@ import { useScreen } from '../../screen.fixture';
 import type { Bot, BotsApi } from '../api';
 import { aBot, NOW } from '../bots.fixture';
 import { BotsState } from '../bots.svelte';
+import { fakeHub } from '$lib/devices/hub.fixture';
+import { anAccount } from '$lib/integrations/agents/accounts.fixture';
+import { BotAccount } from '../../accounts/bot.svelte';
 import BotPage from './BotPage.svelte';
 
 vi.mock('motion', async (original) => (await import('../../screen.fixture')).fakeMotion(original));
@@ -15,10 +18,12 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
 });
 
-function show(bot: Bot, api: Partial<BotsApi> = {}): BotsState {
+function show(bot: Bot, api: Partial<BotsApi> = {}, held: readonly object[] = []): BotsState {
   const bots = new BotsState({ bots: () => Promise.resolve({ ok: true, value: { bots: [bot], nodes: new Map() } }), ...api } as BotsApi, () => NOW, 'UTC');
   bots.list = [bot];
-  showScreen(BotPage, { bots, bot });
+  const account = new BotAccount(fakeHub({ CodeHubAccounts: { hubAgentAccounts: held } }).hub, bots, () => bot);
+  void account.menu.load();
+  showScreen(BotPage, { bots, bot, account });
   return bots;
 }
 
@@ -72,4 +77,38 @@ it('THR-268: "Who may ask" sends the new list by numeric ID with the revision th
   type(field, '2002');
   field.form?.requestSubmit();
   await vi.waitFor(() => expect(askers).toHaveBeenCalledWith('bot-1', 3, ['1001', '2002']));
+});
+
+const ON_HUB = { place: { anyDevice: false, deviceId: null, folder: null } };
+const WORK = anAccount({ program: 'claude_code', label: 'Work' });
+const PERSONAL = anAccount({ id: 'a2', program: 'claude_code', label: 'Personal', isDefault: false });
+const HUB_READS: Partial<BotsApi> = {
+  runner: () => Promise.resolve({ ok: false, error: { code: 'unreachable', message: '' } }),
+  signIns: () => Promise.resolve({ ok: true, value: [] }),
+};
+
+it('THR-342: a bot whose account was removed says so, and one press gives it the default account', async () => {
+  const change = vi.fn<BotsApi['change']>(() => Promise.resolve({ ok: true, value: aBot(ON_HUB) }));
+  show(aBot({ ...ON_HUB, hubAccount: 'gone', state: 'BROKEN', reason: 'HUB_SIGN_IN_MISSING' }), { ...HUB_READS, change }, [WORK, PERSONAL]);
+  await vi.waitFor(() => expect(document.body.textContent).toContain('The account of this bot was removed'));
+  expect(document.body.textContent).toContain('This bot has no account');
+  button('Use Work').click();
+  await vi.waitFor(() => expect(change).toHaveBeenCalledOnce());
+  expect(change.mock.calls[0]?.[2]).toMatchObject({ account: null, name: 'triage', place: null, schedule: { time: '09:00' } });
+});
+
+it('THR-342: the page of a bot names its account when there is a choice, and its menu changes it', async () => {
+  const change = vi.fn<BotsApi['change']>(() => Promise.resolve({ ok: true, value: aBot(ON_HUB) }));
+  show(aBot(ON_HUB), { ...HUB_READS, change }, [WORK, PERSONAL]);
+  await vi.waitFor(() => expect(document.body.textContent).toContain('The hub runs it with Work'));
+  document.querySelector<HTMLButtonElement>('button[aria-label="Account: Work"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+  flushSync();
+  [...document.querySelectorAll<HTMLButtonElement>('[role="option"]')].find((each) => each.textContent.includes('Personal'))?.click();
+  await vi.waitFor(() => expect(change).toHaveBeenCalledWith('bot-1', 3, expect.objectContaining({ account: 'a2' })));
+});
+
+it('THR-342: with one account the page of a bot shows no menu of accounts', async () => {
+  show(aBot(ON_HUB), HUB_READS, [WORK]);
+  await vi.waitFor(() => expect(document.body.textContent).toContain('The hub runs it with your Claude Code account'));
+  expect(document.querySelector('button[aria-label^="Account"]')).toBeNull();
 });

@@ -420,6 +420,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-566 | OpenCode with your own provider (TH262) | A Mac with an Apple processor, and an account or a key of a provider that OpenCode can use | Open |
 | HT-558 | A real refusal and a real test of an account of the hub (TH256) | A hub with a runner, an account of Claude Code or Codex that you can end at the vendor, and one notification channel | Open |
 | HT-562 | Two real accounts of one coding agent on the page Integrations (IT-10) | A hub of this work with a runner, and two accounts of Claude Code or of Codex | Open |
+| HT-NEW-accountmenu | The menu of accounts of a bot and a session in Code (IT-12) | A hub of this work with a runner, and two accounts of Claude Code or of Codex | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -15921,6 +15922,30 @@ Use a hub of this work with a runner, and two accounts at one vendor. A test use
    "Add account", then "Use an API key", and paste the key. Expect that it saves by itself, and a row with "API key" and "Not used yet". Select Test.
    Expect "Working". If the paste does not save by itself, write the first 10 characters of the key here, never the rest, and select "Save the key".
 8. Delete that key at the vendor, wait one minute, and select Test. Expect that the vendor refused it, and the main button "Change the key".
+
+## HT-NEW-accountmenu — The menu of accounts of a bot and a session in Code (IT-12)
+
+Status: Open. Task IT-12 of [extensions-plan.md](plans/extensions-plan.md), THR-342 to THR-348 of [agent-threads.md](proposals/agent-threads.md).
+Related: HT-562 (two accounts on the page Integrations). Do it first: it makes the two accounts.
+
+Built on the branch `design/agent-account-menu` (`apps/client/src/lib/code/accounts/`). The tests used a hub with sample answers. They did not prove
+that a real run uses the account that the menu names, nor a repair at a real vendor from the menu.
+
+Use a hub with a runner and two accounts of one agent, here "Work" (the default) and "Personal". The runs use a little of each account.
+
+1. Open Code, then New bot, and choose the agent with two accounts on the hub. Expect the chip "Work". Choose an agent with one account. Expect no chip
+   for an account.
+2. Choose "Personal", fill in the rest and select Create. Expect that the page of the bot says "The hub runs it with Personal". Confirm the terms and
+   start a run. Expect the use on the page of the vendor for the second account, not for the first one.
+3. Make a second bot and leave the account as it is. In Settings, Integrations, make "Personal" the default. Expect that the page of the second bot says
+   "The hub runs it with Personal" and "The default account", with no change by you.
+4. Start a new session on any device and choose the account that is not the default. Expect the line that it runs on the hub. Send a prompt. Expect an
+   answer, and the use on that account.
+5. In Settings, Integrations, remove the account that the first bot names. Open the bot. Expect "The account of this bot was removed" and one main button
+   with the name of the other account. Select it, then confirm the terms. Expect that the bot is active again.
+6. Sign one account out at the vendor and wait until the hub says so. Open New bot, write a name, open the menu and select "Sign in again". Sign in. Expect
+   that the account is chosen and that the name is still there.
+7. On a phone, do steps 2 and 4. Expect that no text or button of the menu is cut, and that each button is easy to press.
 
 ## HT-564 — Code as an extension on a hub in use and on a new hub (CX-1)
 

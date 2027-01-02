@@ -141,6 +141,15 @@ function select<T, K extends keyof T>(result: HubResult<T>, key: K): HubResult<T
   return result.ok ? { ok: true, value: result.value[key] } : result;
 }
 
+/** A start on the hub as the person chose it in the setup; the prompt comes later. */
+export interface HubStart {
+  readonly project: string;
+  readonly program: AgentSessionStartInput['program'];
+  readonly persistWorkspace?: true;
+  /** An account of the hub, or `null` for the default (THR-342), and its name for the screen only. */
+  readonly account?: string | null;
+  readonly accountName?: string;
+}
 export type StartTarget = Omit<MobileRemoteTargetsQuery['agentThreadStartTargets'][number], 'nativeProfile'> & { nativeProfile?: boolean };
 export type ControlOffer = NonNullable<MobileRemoteControlQuery['agentThreadControl']['offer']>;
 export type LaunchReceipt = MobileLaunchReceiptFragment;

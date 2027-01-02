@@ -6,20 +6,26 @@
   import { isMac } from '$lib/platform/mac';
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import Kbd from '../../kit/Kbd.svelte';
-  import ChipPicker from '../../pickers/ChipPicker.svelte';
   import PlacePicker from '../../pickers/PlacePicker.svelte';
   import ProgramPicker from '../../pickers/ProgramPicker.svelte';
   import RepositoryPicker from '../../pickers/RepositoryPicker.svelte';
   import type { BotsState } from '../bots.svelte';
   import { readChosen } from '../import/files';
   import { IMPORT_SOURCES } from '../import/sources';
-  import { TERMS_COPY, WORKER_CAUTION_COPY } from '../words';
+  import { ANY_DEVICE } from '../../pickers/places';
+  import { TERMS_COPY } from '../words';
   import { seeded } from '../draft/draft';
   import { BotChoicesRead } from './choices.svelte';
   import { draftOf, emptyDraft, formPlaces, inputOf, pinned, withImported, type BotDraft, type DraftField } from './form';
   import RemoteModel from '../../mobile/launch/RemoteModel.svelte';
   import RunsWhen from './RunsWhen.svelte';
+  import Workers from './Workers.svelte';
   import { usePage } from '$lib/page/workspace/context';
+  import { useHub } from '$lib/hub/context';
+  import AccountChip from '../../accounts/AccountChip.svelte';
+  import AccountNote from '../../accounts/AccountNote.svelte';
+  import { hasChoice } from '../../accounts/choice';
+  import { AccountMenu } from '../../accounts/menu.svelte';
 
   const panelPage = usePage();
 
@@ -33,6 +39,7 @@
   let editing = $state.raw<Bot | undefined>();
   // svelte-ignore state_referenced_locally
   const read = new BotChoicesRead(bots.api);
+  const menu = new AccountMenu(useHub());
   const mac = isMac(globalThis.navigator?.userAgent ?? '');
   let draft = $state<BotDraft>(emptyDraft('UTC'));
   let errors = $state<Partial<Record<DraftField, string>>>({});
@@ -52,12 +59,14 @@
     errors = {};
     refusal = null;
     void read.load();
+    void menu.load();
   });
 
   const fullName = $derived(read.fullName(draft.projectId, draft.repositoryId));
   const places = $derived(formPlaces(read.choices, read.hubReady, draft.program, fullName));
   const initial = $derived(draft.name.slice(0, 1).toUpperCase());
-  const chipError = $derived(errors.repository ?? errors.place);
+  const chipError = $derived(errors.repository ?? errors.place ?? errors.account);
+  const held = $derived(menu.of(draft.program));
 
   function close(): void {
     bots.editing = null;
@@ -66,7 +75,7 @@
   async function save(event?: SubmitEvent): Promise<void> {
     event?.preventDefault();
     if (busy || (bots.editing !== 'new' && editing === undefined)) return;
-    const checked = inputOf(draft);
+    const checked = inputOf(draft, held);
     if (!checked.ok) {
       errors = checked.errors;
       return;
@@ -116,18 +125,7 @@
       <FormButton tone="ghost" size="sm" onclick={() => template?.click()}><CodeIcon name="file-text" />Template</FormButton>
 {/snippet}
 
-{#snippet workerCount()}
-      <ChipPicker label="More" value="Workers {draft.workers}" plain popup="dialog" width={4.5}>
-        {#snippet panel()}
-          <label class="workers">
-            <span>Workers</span>
-            <input type="number" min="0" data-autofocus bind:value={draft.workers} aria-invalid={errors.workers !== undefined || undefined} />
-          </label>
-          <p class="quiet">The most worker sessions of one run. 0: the run works alone.</p>
-          {#if draft.workers >= (editing?.workerCaution ?? 16)}<p class="caution" role="status">{WORKER_CAUTION_COPY}</p>{/if}
-        {/snippet}
-      </ChipPicker>
-{/snippet}
+{#snippet workerCount()}<Workers bind:count={draft.workers} caution={editing?.workerCaution ?? 16} invalid={errors.workers !== undefined} />{/snippet}
 
 <!-- The sheet of a bot (THR-293; mockup code-bots version 8): the name, what it does, three choices and when it runs; the workers under "More". -->
 <Modal solid headerActions={solid ? fromTemplate : undefined} open={bots.editing !== null} title={editing === undefined ? 'New bot' : `Change ${editing.name}`} onClose={close} preset="md" lowered>
@@ -143,12 +141,14 @@
     <textarea id="{id}-instructions" class="what" aria-label="What it does" rows="4" placeholder={solid ? 'What should this bot do?' : 'What it does at each run. It reads this together with whatever started the run.'} bind:value={draft.instructions} aria-invalid={errors.instructions !== undefined || undefined}></textarea>
     {#if errors.instructions !== undefined}<p class="error" role="alert">{errors.instructions}</p>{/if}
     {#if solid}<div class="run-config"><span>Run settings</span>{@render workerCount()}</div>{/if}
-    <div class="chips" role="group" aria-label="Program, place and repository">
-      <ProgramPicker value={draft.program} onChoose={(program) => ((draft.program = program), (draft.folder = ''))} />
+    <div class="chips" role="group" aria-label="Program, account, place and repository">
+      <ProgramPicker value={draft.program} onChoose={(program) => ((draft.account = program === draft.program ? draft.account : null), (draft.program = program), (draft.folder = ''))} />
+      {#if !pinned(draft.place) && hasChoice(held, draft.account)}<AccountChip {menu} program={draft.program} {held} wanted={draft.account} nodes={read.nodes} row={solid} invalid={errors.account !== undefined} onpick={(wanted) => { draft.account = wanted; }} />{/if}
       <PlacePicker entries={places.entries} value={draft.place} folder={draft.folder} folders={places.folders} noFolder={fullName === undefined ? 'Choose the repository first: a node offers the folders of one repository.' : undefined} invalid={errors.place !== undefined} problem={read.problem} onChoose={(place, folder) => ((draft.place = place), (draft.folder = folder))} />
       <RepositoryPicker projects={read.projects} projectId={draft.projectId} repositoryId={draft.repositoryId} invalid={errors.repository !== undefined} onChoose={(choice) => ((draft.projectId = choice.projectId), (draft.repositoryId = choice.repositoryId), (draft.folder = ''))} />
     </div>
     {#if chipError !== undefined}<p class="error" role="alert">{chipError}</p>{/if}
+    <AccountNote {menu} program={draft.program} {held} wanted={draft.account} nodes={read.nodes} anyDevice={draft.place === ANY_DEVICE} computer={read.nodes.get(draft.place)} />
     {#if pinned(draft.place)}
       {#key draft.place}
         <RemoteModel device={draft.place} model={draft.localModel} disabled={busy} supervised choose={(model) => { draft.localModel = model; }} />
@@ -266,8 +266,7 @@
   }
 
   .quiet,
-  .error,
-  .caution {
+  .error {
     margin: 0;
     font-size: var(--code-text-meta);
     line-height: var(--leading-normal);
@@ -279,10 +278,6 @@
 
   .error {
     color: var(--status-down-text);
-  }
-
-  .caution {
-    color: var(--status-warning-text);
   }
 
   .foot {
@@ -308,29 +303,5 @@
     .keys {
       display: none;
     }
-  }
-
-  .workers {
-    display: flex;
-    gap: var(--space-3);
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--space-2);
-  }
-
-  .workers input {
-    inline-size: calc(var(--space-16) * 1.1);
-    min-block-size: var(--code-control-dense);
-    padding: 0 var(--space-2);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--surface-base);
-    color: var(--text);
-    font: inherit;
-  }
-
-  .workers + .quiet,
-  .workers ~ .caution {
-    padding: 0 var(--space-2) var(--space-2);
   }
 </style>

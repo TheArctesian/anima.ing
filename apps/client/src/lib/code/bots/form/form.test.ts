@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { anAccount } from '$lib/integrations/agents/accounts.fixture';
 import { aBot } from '../bots.fixture';
 import type { BotChoices } from '../api';
 import { draftOf, emptyDraft, formPlaces, inputOf, withImported, type BotDraft } from './form';
@@ -83,4 +84,23 @@ it('keeps a local model on edits and requires a specific node and complete runti
   for (const invalid of ['@ollama/', 'vendor', 'https://example.org']) {
     expect(inputOf({ ...draft, localModel: invalid }).ok).toBe(false);
   }
+});
+
+const WORK = anAccount({ label: 'Work' });
+const PERSONAL = anAccount({ id: 'a2', label: 'Personal', isDefault: false });
+
+it('THR-342: the input names the chosen account of the hub, null for the default, and none for a computer', () => {
+  const account = (change: Partial<BotDraft>, held = [WORK, PERSONAL]) => {
+    const read = inputOf(filled(change), held);
+    return read.ok ? read.input : read.errors;
+  };
+  expect(account({})).toHaveProperty('account', null);
+  expect(account({ account: 'a2', place: 'any' })).toHaveProperty('account', 'a2');
+  expect(account({ account: 'a2', place: 'dev-1', folder: '/w' })).not.toHaveProperty('account');
+  expect(account({}, []), 'an older hub does not know the field').not.toHaveProperty('account');
+  expect(account({ account: 'gone' })).toEqual({ account: 'Choose an account.' });
+});
+
+it('THR-342: the form of a bot keeps the account of the bot', () => {
+  expect(draftOf(aBot({ hubAccount: 'a2' }), 'UTC').account).toBe('a2');
 });

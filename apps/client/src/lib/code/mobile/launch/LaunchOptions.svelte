@@ -5,7 +5,7 @@
   import WorkspaceOptions from '../setup/WorkspaceOptions.svelte';
   import Computers from '../setup/Computers.svelte';
   import TargetPicker from '../setup/TargetPicker.svelte';
-  import type { StartTarget } from '../api';
+  import type { HubStart, StartTarget } from '../api';
   import type { RecoveryScope } from '../remote/recovery';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { Mode } from '$lib/agent-threads/live/run';
@@ -16,7 +16,7 @@
   let { choosing = $bindable(), selected = $bindable(), hubTarget = $bindable(), access = $bindable(), prepareProject,
     setup, onnodes, targets, machines, scope, locked, fetching, failure, loadTargets }: {
     choosing: boolean; selected: StartTarget | null; access: Mode | ''; prepareProject: (target: StartTarget, name: string, instruction: string) => void;
-    hubTarget: { project: string; program: StartTarget['program']; persistWorkspace?: true } | null;
+    hubTarget: HubStart | null;
     setup: boolean; onnodes?: (() => void) | undefined; targets: readonly StartTarget[];
     machines: ReadonlyMap<string, string>; scope: RecoveryScope; locked: boolean;
     fetching: boolean; failure: string; loadTargets: () => Promise<void>;
@@ -26,9 +26,9 @@
     <Modal open={choosing} title={setup ? 'Choose workspace' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid reflow>
       <div class="remote-control code-project setup-fields">
 
-      <WorkspaceOptions onnodes={onnodes ? () => { choosing = false; onnodes?.(); } : undefined} disabled={locked || fetching || scope.files.files.length > 0} choose={(project, program, keep) => {
+      <WorkspaceOptions onnodes={onnodes ? () => { choosing = false; onnodes?.(); } : undefined} disabled={locked || fetching || scope.files.files.length > 0} choose={(start) => {
         selected = null;
-        hubTarget = keep ? { project, program, persistWorkspace: true } : { project, program };
+        hubTarget = start;
         access = 'ask';
         choosing = false;
       }} />

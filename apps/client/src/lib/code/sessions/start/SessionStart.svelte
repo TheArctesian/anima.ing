@@ -7,6 +7,12 @@
   import { isNode, placeEntries, placeWords, THIS_COMPUTER } from '../../pickers/places';
   import RepositoryPicker from '../../pickers/RepositoryPicker.svelte';
   import { shortName } from '../../pickers/repositories';
+  import { useHub } from '$lib/hub/context';
+  import { usePage } from '$lib/page/workspace/context';
+  import AccountChip from '../../accounts/AccountChip.svelte';
+  import AccountNote from '../../accounts/AccountNote.svelte';
+  import { accountField, CHOOSE_ACCOUNT, hasChoice, type Wanted } from '../../accounts/choice';
+  import { AccountMenu } from '../../accounts/menu.svelte';
   import type { StartChoices } from '../api';
   import type { SessionsState } from '../sessions.svelte';
   import { startEngine } from './engine';
@@ -22,6 +28,7 @@
   let choices = $state.raw<StartChoices>({ targets: [], hubProjects: [], projects: [], devices: [] });
   let choice = $state<DraftChoice>(FIRST_CHOICE);
   let start = $state<Omit<StartDraft, 'prompt' | 'program'>>({ device: ANY, project: '', folder: '', hubLoad: false });
+  let wanted = $state<Wanted>(null);
   let repository = $state({ projectId: '', repositoryId: '' });
   let problem = $state<string | null>(null);
   let done = $state<string | null>(null);
@@ -35,6 +42,14 @@
   const offered = $derived(new Set(choices.targets.filter((target) => target.program === program).map((target) => target.device)));
   const entries = $derived(placeEntries(choices.devices, { here, hubReady: null, offered }));
   const placed = $derived(hubPlaced(start.device));
+  const menu = new AccountMenu(useHub());
+  const page = usePage();
+  const held = $derived(menu.of(program));
+
+  // The page stays mounted while the person is in Settings, so each return reads the accounts again.
+  $effect(() => {
+    if (page.active) void menu.load();
+  });
 
   // Each opening reads the folders that the nodes offer now (TH33), the repositories of the hub (TH210) and the devices.
   $effect(() => {
@@ -56,9 +71,11 @@
   }
 
   async function send(prompt: string): Promise<{ ok: true } | { ok: false; words: string }> {
-    const key = JSON.stringify([start, program, prompt]);
+    const given = placed ? accountField(held, wanted) : {};
+    if (given === null) return { ok: false, words: CHOOSE_ACCOUNT };
+    const key = JSON.stringify([start, program, given, prompt]);
     if (attempt?.key !== key) attempt = { key, launch: crypto.randomUUID() };
-    const read = startInput({ ...start, program, prompt }, attempt.launch);
+    const read = startInput({ ...start, ...given, program, prompt }, attempt.launch);
     if (!read.ok) return { ok: false, words: read.words };
     const result = await sessions.api.start(read.input);
     if (!result.ok) return { ok: false, words: result.error.message };
@@ -69,7 +86,12 @@
     return { ok: true };
   }
 
-  const engine = $derived(startEngine(choice, (next) => (choice = next), send));
+  function choose(next: DraftChoice): void {
+    if (next.program !== choice.program) wanted = null;
+    choice = next;
+  }
+
+  const engine = $derived(startEngine(choice, choose, send));
 </script>
 
 {#snippet chips()}
@@ -77,6 +99,7 @@
   <PlacePicker {entries} value={start.device} folder={start.folder} folders={(device) => startOffers(choices.targets, device, program)} {problem} onChoose={place} />
   <RepositoryPicker projects={choices.projects} projectId={repository.projectId} repositoryId={repository.repositoryId} fixed={isNode(start.device) ? (start.project === '' ? 'Choose a folder' : shortName(start.project)) : null}
     onChoose={(chosen) => ((repository = chosen), (start = { ...start, project: `github.com/${chosen.fullName}` }), (done = null))} />
+  {#if placed && hasChoice(held, wanted)}<AccountChip {menu} {program} {held} {wanted} nodes={names} onpick={(next) => { wanted = next; done = null; }} />{/if}
   </div>
 {/snippet}
 
@@ -89,6 +112,7 @@
     <div class="hero">
       <h1>What should we build on <span class="place">{placeWords(start.device, names)}</span>?</h1>
       <p class="sub">{placed ? 'The hub makes a worktree of the repository for the session.' : 'The session runs in the folder that the node offers.'}</p>
+      <div class="note"><AccountNote {menu} {program} {held} {wanted} nodes={names} anyDevice={start.device === ANY} computer={placed ? undefined : names.get(start.device)} /></div>
     </div>
     {#if placed}
       <!--
@@ -177,6 +201,11 @@
     margin: var(--space-2) 0 0;
     color: var(--text-quiet);
     font-size: var(--code-text-small);
+  }
+
+  .note {
+    display: grid;
+    justify-items: center;
   }
 
   .load {

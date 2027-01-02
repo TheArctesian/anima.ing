@@ -62,6 +62,10 @@ export function dayClock(at: Date, now: Date, zone: string): string {
 }
 
 /** Where the words of a reason come from: the place of the bot, and the end of a limit. */
+/** A bot whose account was removed. The hub never takes a different one by itself (THR-342). */
+export const LOST_COPY = 'The account of this bot was removed. It starts nothing until you choose a different one.';
+export const LOST_TITLE = 'Its account was removed';
+
 interface ReasonFacts {
   readonly place: string;
   readonly until: Date | null;

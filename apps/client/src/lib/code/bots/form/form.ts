@@ -4,6 +4,7 @@
  */
 import type { BotEventKind, BotWeekday } from '$lib/hub/generated/graphql';
 import { validModel } from '../../nodes/workspace/preference/model';
+import { accountField, type AgentAccount, CHOOSE_ACCOUNT, type Wanted } from '../../accounts/choice';
 import { ANY_DEVICE, placeEntries, THE_HUB, type NodeFolder, type PlaceEntry } from '../../pickers/places';
 import type { AgentThreadLaunchProgram, Bot, BotChoices, BotImportDraft, BotInput } from '../api';
 import { WEEKDAYS } from '../words';
@@ -19,6 +20,8 @@ export interface BotDraft {
   /** `hub`, `any` (any device, THR-291) or the device ID of a node. */
   place: string;
   folder: string;
+  /** The account of the hub; `null` is the default of the program (THR-342). Not read on a computer, which has its own sign-in. */
+  account: Wanted;
   instructions: string;
   mode: ScheduleMode;
   time: string;
@@ -29,7 +32,7 @@ export interface BotDraft {
   workers: number;
 }
 
-export type DraftField = 'name' | 'project' | 'repository' | 'place' | 'localModel' | 'instructions' | 'schedule' | 'workers';
+export type DraftField = 'name' | 'project' | 'repository' | 'place' | 'account' | 'localModel' | 'instructions' | 'schedule' | 'workers';
 export type DraftRead = { readonly ok: true; readonly input: BotInput } | { readonly ok: false; readonly errors: Partial<Record<DraftField, string>> };
 
 const NAME = /^[a-z][a-z0-9-]{0,31}$/;
@@ -41,7 +44,7 @@ const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F]/;
 
 /** A new bot runs on the hub (THR-264) when it is mentioned; a schedule is one toggle away. */
 export function emptyDraft(zone: string): BotDraft {
-  return { name: '', localModel: '', program: 'claude_code', projectId: '', repositoryId: '', place: THE_HUB, folder: '', instructions: '', mode: 'none', time: '09:00', days: [...WEEKDAYS.slice(0, 5)], everyHours: 6, timeZone: zone, events: ['MENTION'], workers: 2 };
+  return { name: '', localModel: '', program: 'claude_code', projectId: '', repositoryId: '', place: THE_HUB, folder: '', account: null, instructions: '', mode: 'none', time: '09:00', days: [...WEEKDAYS.slice(0, 5)], everyHours: 6, timeZone: zone, events: ['MENTION'], workers: 2 };
 }
 
 type ScheduleFields = Pick<BotDraft, 'mode' | 'time' | 'days' | 'everyHours' | 'timeZone'>;
@@ -64,7 +67,7 @@ export function placeOf(place: Bot['place']): string {
 export function draftOf(bot: Bot, zone: string): BotDraft {
   return {
     name: bot.name, localModel: bot.localModel ?? '', program: bot.program, projectId: bot.projectId, repositoryId: bot.repositoryId,
-    place: placeOf(bot.place), folder: bot.place.folder ?? '', instructions: bot.instructions,
+    place: placeOf(bot.place), folder: bot.place.folder ?? '', account: bot.hubAccount ?? null, instructions: bot.instructions,
     ...scheduleFieldsOf(bot.schedule, zone), events: [...bot.events], workers: bot.workers,
   };
 }
@@ -75,7 +78,7 @@ export function draftOf(bot: Bot, zone: string): BotDraft {
  */
 export function withImported(draft: BotDraft, imported: BotImportDraft, zone: string): BotDraft {
   return {
-    ...draft, name: draft.name === '' ? imported.name : draft.name, program: imported.program, instructions: imported.instructions,
+    ...draft, name: draft.name === '' ? imported.name : draft.name, program: imported.program, account: imported.program === draft.program ? draft.account : null, instructions: imported.instructions,
     ...scheduleFieldsOf(imported.schedule, zone), events: [...imported.events],
   };
 }
@@ -104,13 +107,14 @@ function modelError(draft: BotDraft): string | undefined {
   return draft.localModel.startsWith('@') && validModel(draft.localModel) ? undefined : 'Choose a local model on this node.';
 }
 
-function errorsOf(draft: BotDraft): Partial<Record<DraftField, string>> {
+function errorsOf(draft: BotDraft, held: readonly AgentAccount[]): Partial<Record<DraftField, string>> {
   const errors: Partial<Record<DraftField, string | undefined>> = {
     name: NAME.test(draft.name) ? undefined : '1 to 32 lower-case letters, digits and hyphens, with a letter first.',
     project: draft.projectId === '' ? 'Choose a repository.' : undefined,
     repository: draft.repositoryId === '' ? 'Choose a repository.' : undefined,
     localModel: modelError(draft),
     place: pinned(draft.place) && draft.folder === '' ? 'Choose a folder that the node offers for this program and repository.' : undefined,
+    account: !pinned(draft.place) && accountField(held, draft.account) === null ? CHOOSE_ACCOUNT : undefined,
     instructions: instructionsError(draft.instructions),
     schedule: scheduleError(draft),
     workers: Number.isInteger(draft.workers) && draft.workers >= 0 ? undefined : 'Give 0 or more workers.',
@@ -118,9 +122,9 @@ function errorsOf(draft: BotDraft): Partial<Record<DraftField, string>> {
   return Object.fromEntries(Object.entries(errors).filter((entry): entry is [DraftField, string] => entry[1] !== undefined));
 }
 
-/** The input of `makeBot` and `changeBot`, or the words of each field that is wrong. */
-export function inputOf(draft: BotDraft): DraftRead {
-  const errors = errorsOf(draft);
+/** The input of `makeBot` and `changeBot`, or the words of each field that is wrong. `held`: the accounts of its program on the hub. */
+export function inputOf(draft: BotDraft, held: readonly AgentAccount[] = []): DraftRead {
+  const errors = errorsOf(draft, held);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   const zone = draft.timeZone.trim();
   const schedule = draft.mode === 'none' ? null : draft.mode === 'every' ? { everyHours: draft.everyHours, timeZone: zone } : { time: draft.time, days: WEEKDAYS.filter((day) => draft.days.includes(day)), timeZone: zone };
@@ -131,6 +135,7 @@ export function inputOf(draft: BotDraft): DraftRead {
       place: draft.place === THE_HUB || draft.place === ANY_DEVICE ? null : { deviceId: draft.place, folder: draft.folder },
       ...(draft.localModel && { localModel: draft.localModel }),
       anyDevice: draft.place === ANY_DEVICE,
+      ...(!pinned(draft.place) && accountField(held, draft.account)),
       instructions: draft.instructions, schedule, events: [...draft.events], workers: draft.workers,
     },
   };

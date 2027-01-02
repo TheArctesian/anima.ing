@@ -6,15 +6,18 @@
   import { sessionsApi } from '../../sessions/api';
   import { HUB_LOAD_COPY } from '../../sessions/start/start';
   import { programName } from '$lib/agent-threads/thread';
+  import AccountFold from '../../accounts/AccountFold.svelte';
+  import { accountField, accountFor, type Wanted } from '../../accounts/choice';
+  import { AccountMenu } from '../../accounts/menu.svelte';
   import HubSignInPanel from './HubSignIn.svelte';
   import { refusalWords } from '../../bots/bots.svelte';
-  import { canKeepWorkspace, type StartTarget } from '../api';
+  import { canKeepWorkspace, type HubStart, type StartTarget } from '../api';
   import CodeIcon from '../../icons/CodeIcon.svelte';
 
   type Program = StartTarget['program'];
   const { onnodes, choose, disabled }: {
     onnodes?: (() => void) | undefined;
-    choose: (project: string, program: Program, keep: boolean) => void;
+    choose: (start: HubStart) => void;
     disabled: boolean;
   } = $props();
   const hub = useHub();
@@ -36,11 +39,23 @@
   const words = $derived(runner && runnerWords(runner));
   const free = $derived(runner ? Math.max(0, runner.slots - runner.activeRuns) : 0);
   const copy = $derived(copies.find((item) => item.program === program));
+  const menu = new AccountMenu(hub);
+  let wanted = $state<Wanted>(null);
+  const held = $derived(program === undefined ? [] : menu.of(program));
+  const account = $derived(accountFor(held, wanted));
+  // The one sign-in of a program stays as it was. An API key is an account only.
+  const several = $derived(held.length > 1 || account?.kind === 'API_KEY');
   const offered = $derived(runner?.programs.some((item) => item.program === program));
 
   function firstAgent(): Program {
     return runner?.programs.find((item) => copies.some((signIn) => signIn.program === item.program))?.program
       ?? runner?.programs[0]?.program ?? 'claude_code';
+  }
+
+  function use(): void {
+    const given = accountField(held, wanted);
+    if (program === undefined || given === null) return;
+    choose({ project, program, ...(keep && supported && { persistWorkspace: true }), ...(several && given), ...(held.length > 1 && account && { accountName: account.label }) });
   }
 
   async function load(): Promise<void> {
@@ -49,7 +64,7 @@
     try {
       const api = botsApi(hub);
       const [info, accounts, choices, persistent] = await Promise.all([
-        api.runner(), api.signIns(), sessionsApi(hub).choices(), canKeepWorkspace(hub),
+        api.runner(), api.signIns(), sessionsApi(hub).choices(), canKeepWorkspace(hub), menu.load(),
       ]);
       runner = info.ok ? info.value : undefined;
       copies = accounts.ok ? accounts.value : [];
@@ -95,7 +110,7 @@
         {#each agents as id (id)}
           {@const agent = runner?.programs.find((item) => item.program === id)}
           <button type="button" aria-pressed={id === program} aria-label={programName(id)} disabled={blocked}
-            onclick={() => { if (program !== id) keep = false; program = id; }}>
+            onclick={() => { if (program !== id) { keep = false; wanted = null; menu.open = false; menu.leave(); } program = id; }}>
             {programName(id)}
             <small>{!agent ? 'Unavailable' : agent.installed ? 'Installed · ' + agent.version : 'Installs on first run'}</small>
           </button>
@@ -103,6 +118,8 @@
       </div>
       {#if accountError}
         <p role="alert">{accountError}</p>
+      {:else if several}
+        <AccountFold {menu} {program} {held} {wanted} {nodes} {disabled} onpick={(next) => { wanted = next; }} />
       {:else}
         {#key program}
           <HubSignInPanel {program} {nodes} {copy} refresh={load} disabled={disabled} bind:busy />
@@ -120,8 +137,8 @@
           <p>{keep ? 'Both agents share this workspace, one session at a time. The hub tries to save it when the session ends. The 512 MiB limit includes Git history. Push important changes.' : 'Fresh checkout. Push changes before the run ends to keep them.'}</p>
         </div>
         <label class="remote-choice"><input type="checkbox" bind:checked={accepted} disabled={blocked} />{HUB_LOAD_COPY}</label>
-        <button type="button" class="submit" disabled={blocked || !free || !copy || !accepted || !project}
-          onclick={() => program && choose(project, program, keep && supported)}>Use hub · Supervised</button>
+        <button type="button" class="submit" disabled={blocked || !free || !(several ? account : copy) || !accepted || !project}
+          onclick={use}>Use hub · Supervised</button>
       {:else if !projects.length}
         <p>{projectError}</p>
       {/if}

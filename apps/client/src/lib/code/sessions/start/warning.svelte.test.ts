@@ -7,6 +7,8 @@ import { SessionsState } from '../sessions.svelte';
 import SessionStart from './SessionStart.svelte';
 import { HUB_LOAD_COPY, HUB_LOAD_LINE } from './start';
 
+const mocks = vi.hoisted(() => ({ hub: { request: () => Promise.resolve({ ok: false, error: { code: 'unserved', message: '' } }) } }));
+vi.mock('$lib/hub/context', () => ({ useHub: () => mocks.hub }));
 vi.mock('motion', async (original) => (await import('../../screen.fixture')).fakeMotion(original));
 
 const showScreen = useScreen();

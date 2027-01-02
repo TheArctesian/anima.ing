@@ -3,8 +3,13 @@
   import ChatColumn from '../../chat/ChatColumn.svelte';
   import WorkspacePanel from '../../chat/workspace/WorkspacePanel.svelte';
   import TopBand from '../../shell/TopBand.svelte';
+  import type { Bot } from '../api';
   import type { BotsState } from '../bots.svelte';
   import BotHome from '../home/BotHome.svelte';
+  import { untrack } from 'svelte';
+  import { useHub } from '$lib/hub/context';
+  import { usePage } from '$lib/page/workspace/context';
+  import { BotAccount } from '../../accounts/bot.svelte';
   import BotPage from './BotPage.svelte';
 
   interface Props {
@@ -16,13 +21,30 @@
   const { bots, inset }: Props = $props();
   let panelWidth = $state<number>();
   let confirming = $state(false);
+  const hub = useHub();
+  const page = usePage();
+  const chosen = $derived(bots.chosen);
+  // Each bot has its own account and its own open menu.
+  const account = $derived.by(() => {
+    void chosen;
+    return untrack(() => (bots.bot === undefined ? null : accountOf(bots.bot)));
+  });
+
+  function accountOf(first: Bot): BotAccount {
+    return new BotAccount(hub, bots, () => bots.bot ?? first);
+  }
+
+  // The page stays mounted while the person is in Settings, so each return reads the accounts again.
+  $effect(() => {
+    if (page.active) void account?.menu.load();
+  });
 </script>
 
 <!--
   An open bot on the Code page (mockup code-bots, version 6): its page in the chat column, and its Home in the right
   panel under one tab named for the bot (THR-277). A row of the section Bots opens it; a thread row closes it.
 -->
-{#if bots.bot !== undefined}
+{#if bots.bot !== undefined && account !== null}
   {@const bot = bots.bot}
   <ChatColumn {panelWidth}>
     {#snippet header()}
@@ -33,10 +55,10 @@
         </TopBand>
       </div>
     {/snippet}
-    {#key bot.id}<BotPage {bots} {bot} bind:confirming />{/key}
+    {#key bot.id}<BotPage {bots} {bot} {account} bind:confirming />{/key}
     {#snippet changes()}
       <WorkspacePanel tabs={['home']} active="home" onselect={() => undefined} onresize={(width) => (panelWidth = width)} labelOf={() => bot.name}>
-        {#snippet surface()}<BotHome {bots} {bot} onconfirm={() => (confirming = true)} />{/snippet}
+        {#snippet surface()}<BotHome {bots} {bot} lost={account.lost} onconfirm={() => (confirming = true)} />{/snippet}
       </WorkspacePanel>
     {/snippet}
   </ChatColumn>

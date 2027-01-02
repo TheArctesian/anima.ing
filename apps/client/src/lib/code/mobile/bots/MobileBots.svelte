@@ -1,15 +1,11 @@
 <script lang="ts">
   import './phone.css';
-  import BotActions from './BotActions.svelte';
+  import PhoneBot from './PhoneBot.svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
-  import Modal from '$lib/forms/modal/Modal.svelte';
   import { botsState } from '../../bots/context';
-  import BotHome from '../../bots/home/BotHome.svelte';
-  import TermsDialog from '../../bots/page/TermsDialog.svelte';
   import { botOrder, botRow } from '../../bots/row';
 
   const bots = botsState();
-  let confirming = $state(false);
   // The read of the bots is optional: a page with no hub shows no section Bots (THR-282).
   $effect(() => bots?.watch());
   const rows = $derived(bots === undefined ? [] : botOrder(bots.list).map((bot) => botRow(bot, { now: bots.moment, zone: bots.zone, nodes: bots.nodes })));
@@ -38,15 +34,7 @@
   </ul>
   {#if bots.bot !== undefined && bots.editing === null}
     {@const bot = bots.bot}
-    <Modal open title={bot.name} onClose={() => bots.close()} preset="md" solid dismissible>
-      <div class="phone-bot-home">
-      <BotHome {bots} {bot} onconfirm={() => (confirming = true)} />
-      {#key bot.id}
-        <BotActions {bots} {bot} />
-      {/key}
-      </div>
-    </Modal>
-    <TermsDialog {bots} {bot} open={confirming} onClose={() => (confirming = false)} />
+    {#key bot.id}<PhoneBot {bots} {bot} />{/key}
   {/if}
 {/if}
 

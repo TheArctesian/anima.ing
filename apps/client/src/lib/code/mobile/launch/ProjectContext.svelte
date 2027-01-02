@@ -1,14 +1,14 @@
 <script lang="ts">
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
-  import type { StartTarget } from '../api';
+  import type { HubStart, StartTarget } from '../api';
 
   const id = $props.id();
   const { hubTarget, selected, machines, choose, canCreate, disabled, beginProject }: {
-    hubTarget: { project: string; persistWorkspace?: true } | null;
+    hubTarget: HubStart | null;
     selected: StartTarget | null; machines: ReadonlyMap<string, string>;
     choose: () => void; canCreate: boolean; disabled: boolean; beginProject: () => void;
   } = $props();
-  const machine = $derived(hubTarget ? hubTarget.persistWorkspace ? 'Hub · Saved' : 'Hub' : selected === null ? 'Computer' : machines.get(selected.device) ?? 'Computer');
+  const machine = $derived(hubTarget ? ['Hub', hubTarget.accountName, hubTarget.persistWorkspace && 'Saved'].filter(Boolean).join(' · ') : selected === null ? 'Computer' : machines.get(selected.device) ?? 'Computer');
   const folder = $derived(hubTarget ? hubTarget.project : selected === null ? 'Choose project' : selected.folder.split('/').filter(Boolean).at(-1) ?? selected.folder);
 </script>
 

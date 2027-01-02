@@ -10,19 +10,23 @@
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import type { Bot } from '../api';
   import type { BotsState } from '../bots.svelte';
+  import type { BotAccount } from '../../accounts/bot.svelte';
+  import { wantedOf } from '../../accounts/choice';
   import HubPlace from '../runner/HubPlace.svelte';
-  import { failureWords, pauseWords, placeName, reasonWords, STATE_WORDS, startsOn, WORKER_CAUTION_COPY } from '../words';
+  import { failureWords, LOST_COPY, pauseWords, placeName, reasonWords, STATE_WORDS, startsOn, WORKER_CAUTION_COPY } from '../words';
   import Askers from './Askers.svelte';
+  import BotAccountCard from './BotAccountCard.svelte';
   import TermsDialog from './TermsDialog.svelte';
 
   interface Props {
     bots: BotsState;
     bot: Bot;
+    account: BotAccount;
     /** The confirmation of the terms is open; the Home's line "Confirm the terms" opens it too. */
     confirming?: boolean;
   }
 
-  let { bots, bot, confirming = $bindable(false) }: Props = $props();
+  let { bots, bot, account, confirming = $bindable(false) }: Props = $props();
   let stopping = $state(false);
   let deleting = $state(false);
   let typed = $state('');
@@ -66,6 +70,8 @@
   }
 </script>
 
+{#snippet accountCard()}<BotAccountCard {account} program={bot.program} nodes={bots.nodes} />{/snippet}
+
 <!-- The page of a bot (THR-261 to THR-273): what it is, where it runs, who may ask it, and what the person can do with it. -->
 <article class="bot" aria-label={bot.name}>
   <header>
@@ -87,7 +93,16 @@
     </div>
   </header>
 
-  {#if bot.terms === null}
+  {#if account.lost}
+    <div class="banner" role="status">
+      <CodeIcon name="triangle-alert" size="sm" />
+      <p>{LOST_COPY}</p>
+      {#if account.standIn !== undefined}
+        {@const next = account.standIn}
+        <FormButton size="sm" tone="primary" busy={account.busy} onclick={() => void account.change(wantedOf(next))}>Use {next.label}</FormButton>
+      {/if}
+    </div>
+  {:else if bot.terms === null}
     <div class="banner" role="status">
       <CodeIcon name="triangle-alert" size="sm" />
       <p>The bot does not start until you confirm its terms. Each change of the bot asks again.</p>
@@ -107,7 +122,7 @@
   <section aria-labelledby="{bot.id}-place">
     <h3 id="{bot.id}-place">Runs on {place}</h3>
     {#if bot.place.deviceId === null}
-      <HubPlace {bots} program={bot.program} />
+      <HubPlace {bots} program={bot.program} account={account.held.length > 0 ? accountCard : undefined} />
     {:else}
       <p class="mono">{bot.place.folder}</p>
     {/if}

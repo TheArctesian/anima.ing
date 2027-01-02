@@ -24,6 +24,10 @@
     width?: number;
     open?: boolean;
     disabled?: boolean;
+    /** The panel holds work that a press outside must not throw away. Escape still closes it. */
+    held?: boolean;
+    /** The chip is a full row of a phone form: the panel is no wider than the row, and the form scrolls to give it room. */
+    row?: boolean;
     /** Quiet words with no pill, for a choice at the foot of a sheet ("More"). */
     plain?: boolean;
     /** The side of the chip that the panel lines up with. */
@@ -32,7 +36,7 @@
     panel: Snippet<[(back: boolean) => void]>;
   }
 
-  let { label, value, empty = 'Choose', icon, lead, prefix, invalid = false, popup = 'listbox', width = 4.5, open = $bindable(false), disabled = false, plain = false, align = 'start', panel }: Props = $props();
+  let { label, value, empty = 'Choose', icon, lead, prefix, invalid = false, popup = 'listbox', width = 4.5, open = $bindable(false), disabled = false, held = false, row = false, plain = false, align = 'start', panel }: Props = $props();
   const id = $props.id();
   let trigger = $state<HTMLButtonElement>();
   let surface = $state<HTMLElement>();
@@ -90,20 +94,50 @@
   }
 
   function onOutside(event: PointerEvent): void {
-    if (!open || !(event.target instanceof Node) || surface?.contains(event.target) === true || trigger?.contains(event.target) === true) return;
+    if (!open || held || !(event.target instanceof Node) || surface?.contains(event.target) === true || trigger?.contains(event.target) === true) return;
     close(false);
   }
 
-  function place(node: HTMLElement): void {
+  function put(node: HTMLElement): void {
     if (trigger === undefined) return;
+    if (row) makeRoom(node, trigger);
+    const anchor = trigger.getBoundingClientRect();
+    const gap = Number.parseFloat(getComputedStyle(node).marginBlockStart) || 0;
     const spot = menuPlace(
-      trigger.getBoundingClientRect(),
+      anchor,
       { width: node.offsetWidth, height: node.offsetHeight },
-      { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
-      { side: 'below', align, gap: Number.parseFloat(getComputedStyle(node).marginBlockStart) || 0 },
+      // The margin of the panel moves it down again, so the last of the window is not free.
+      { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight - 2 * gap },
+      { side: 'below', align, gap },
     );
+    const above = spot.top + node.offsetHeight <= anchor.top;
     node.style.insetInlineStart = `${String(spot.left)}px`;
-    node.style.insetBlockStart = `${String(spot.top)}px`;
+    node.style.insetBlockStart = `${String(above ? spot.top - gap : spot.top)}px`;
+  }
+
+  /** The body of the form cuts what goes past it, so the row goes up as far as the panel needs. */
+  function makeRoom(node: HTMLElement, chip: HTMLElement): void {
+    node.style.maxInlineSize = `${String(chip.offsetWidth)}px`;
+    let body = chip.parentElement;
+    while (body !== null && !/auto|scroll/.test(getComputedStyle(body).overflowY)) body = body.parentElement;
+    if (body === null) return;
+    const edge = body.getBoundingClientRect();
+    const at = chip.getBoundingClientRect();
+    // The end of the body fades out over about half a row.
+    const missing = at.bottom + node.offsetHeight + at.height / 2 - edge.bottom;
+    if (missing > 0) body.scrollTop += Math.min(missing, at.top - edge.top - at.height);
+  }
+
+  /** The panel stays by its chip when a step of it has a different height. */
+  function place(node: HTMLElement): (() => void) | undefined {
+    put(node);
+    const sized = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { put(node); }) : undefined;
+    sized?.observe(node);
+    if (!node.contains(document.activeElement)) takeFocus(node);
+    return () => { sized?.disconnect(); };
+  }
+
+  function takeFocus(node: HTMLElement): void {
     const first = node.querySelector<HTMLElement>('[data-autofocus]') ?? node.querySelector<HTMLElement>('[role="option"][aria-selected="true"]:not([aria-disabled="true"])') ?? options()[0];
     (first ?? node).focus();
   }

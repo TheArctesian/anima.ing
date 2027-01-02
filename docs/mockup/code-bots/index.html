@@ -523,7 +523,7 @@ the limit opens the account cards of the Agent usage page, and its link opens th
 <div class="tx col">
 <div class="ask"><div class="h"><svg class="i glyph"><use href="#bot"/></svg>triage<span class="m">@anima-triage · Claude Code · Active</span></div>
 <div class="btns"><span class="btn q">Change</span><span class="btn q">Pause</span><span class="btn q">Stop the run</span><span class="sp"></span><span class="btn">Delete</span></div></div>
-<div class="fact">Runs on studio-mac · /Users/you/acme-web. On the hub, this place shows the runner of the hub and says if the hub is signed in to the program, with a link to Settings, Integrations. The hub signs in there, or copies a sign-in and removes it, which lists the nodes that report the program, each with "Copy"; a node that cannot give a copy is grey with the reason (off: the command <code>anima-daemon sign-ins allow</code>; unsupported: the Keychain or a system service). "Copy" asks first (TH207).</div>
+<div class="fact">Runs on studio-mac · /Users/you/acme-web. On the hub, this place shows the runner of the hub and says if the hub is signed in to the program, with a link to Settings, Integrations. The hub signs in there, or copies a sign-in and removes it, which lists the nodes that report the program, each with "Copy"; a node that cannot give a copy is grey with the reason (off: the command <code>anima-daemon sign-ins allow</code>; unsupported: the Keychain or a system service). "Copy" asks first (TH207). With two accounts of the program, the card says "The hub runs it with Work" and has the menu of accounts, drawn below (IT-12).</div>
 <p class="msg"><b>Starts on</b><br>Mon to Fri at 09:00 (UTC) · A comment that names @anima-triage · The label anima-triage</p>
 <p class="msg"><b>Instructions</b><br>Read each new issue, label it, and ask the author for the missing steps. At most 4 workers in one run.</p>
 <p class="msg"><b>Who may ask</b><br>octocat #583231 <span class="btn q">Remove</span></p>
@@ -631,6 +631,35 @@ In a narrow window (720 px and less; TH226) the same parts wrap and never widen 
 the sheet New bot, on a line of their own when the room ends, and a touch screen shows no key under Create; the review puts "Stays
 behind" under "Comes across"; the line of the load of the hub puts "I understand" on a second line; and the composer keeps Runs on and
 Repository beside the paperclip and puts the model and the send on the line under them.</figcaption></figure>
+<figure><p class="label">Desktop and phone · the account of a bot or a session on the hub (IT-12)</p><div class="frame-wrap"><div class="app v8">
+<div class="v-pane"><div class="v-sheet">
+<h4>New bot</h4>
+<div class="v-chips"><span class="v-chip"><svg class="prog codex"><use href="#p-codex"/></svg>Codex</span><span class="v-chip sel">Work</span><span class="v-chip"><svg class="i"><use href="#server"/></svg><span class="q">on</span>The hub</span><span class="v-chip"><svg class="i"><use href="#branch"/></svg>acme/anima</span></div>
+<div class="v-pop" role="listbox" aria-label="Account" style="width:360px">
+<div class="v-pi on"><span>Work<span class="sub">Last worked 5 min ago</span></span><span class="s">Default <svg class="i"><use href="#check"/></svg></span></div>
+<div class="v-pi"><span>Personal<span class="sub">Not used yet</span></span></div>
+<div class="v-pi"><span>Team key<span class="sub">API key. OpenAI bills each request.</span></span></div>
+<div class="v-pi off"><span>⚠ Client<span class="sub">OpenAI refused it 2 h ago</span></span><span class="s"><span class="v-btn2">Sign in again</span></span></div>
+<div class="v-pi off"><span>⚠ Lab key<span class="sub">OpenAI refused it 2 days ago</span></span><span class="s"><span class="v-btn2">Change the key</span></span></div>
+</div></div></div>
+<div class="v-pane"><div class="v-sheet" style="width:640px;max-width:100%">
+<h4>triage</h4>
+<div class="v-warnline"><span class="w">⚠</span><span>The account of this bot was removed. It starts nothing until you choose a different one.</span><span class="v-cta">Use Work</span></div>
+<div class="v-lbl">Runs on the hub</div>
+<div class="v-pi"><span>This bot has no account<span class="sub">It starts nothing until it has one.</span></span><span class="s"><span class="v-chip">Choose an account</span></span></div>
+</div></div>
+<div class="v-pane"><div class="v-sheet" style="width:340px">
+<h4>Phone · Run on the hub</h4>
+<div class="v-pi"><span>Account: Work</span><span class="s">Change</span></div>
+<div class="v-note">Manage accounts in Settings</div>
+</div></div>
+</div></div>
+<figcaption><b>The account (IT-12).</b> The chip stands after the program in New bot, and after the repository in the composer of a new session. It shows
+only when the hub holds two accounts of the program, and never for a computer, which uses its own sign-in. An account that the vendor refused cannot be
+picked: its row says why and has the repair, which opens in the menu, so the draft stays. The default keeps following a later change of the default. With
+any device, a named account says "With Personal it runs on the hub, because the hub holds that account." The page of a bot has the menu in the card of its
+place. On the phone New bot has the account as a row of the run settings, the menu is as wide as the row, and the start on the hub opens the list in place.
+The sheet of a bot names its account with Change, and a removed account has the buttons Use Work and Choose another.</figcaption></figure>
 <figure><p class="label">Desktop · version 9 · a bot draft from the chat, and New bot opened with it (THR-295, TH233)</p><div class="frame-wrap"><div class="app v8">
 <div class="v-pane"><div class="v-thread">
 <div class="v-you">Make a bot that fixes the failing tests each night and opens a PR.</div>

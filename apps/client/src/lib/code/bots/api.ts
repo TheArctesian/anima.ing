@@ -42,6 +42,7 @@ graphql(`
 graphql(`
   fragment CodeBotFields on Bot {
     ...CodeFixedBotFields
+    hubAccount: account
     localModel
     pauseCause
     pauseReason
@@ -176,7 +177,7 @@ function pick<T, K extends keyof T>(result: HubResult<T>, key: K): HubResult<T[K
 // Before TH221, null deviceId meant the hub. Only apply this conversion to the older selection.
 function fixedBot(bot: CodeFixedBotFieldsFragment): Bot {
   return {
-    ...bot, localModel: null, pauseCause: null, pauseReason: null, place: { ...bot.place, anyDevice: false },
+    ...bot, hubAccount: null, localModel: null, pauseCause: null, pauseReason: null, place: { ...bot.place, anyDevice: false },
     terms: bot.terms === null ? null : { ...bot.terms, place: { ...bot.terms.place, anyDevice: false } },
   };
 }
@@ -193,17 +194,19 @@ function fixedInput(input: BotInput): BotInput {
 
 /** The fields that an older hub does not serve, newest first, and the name of the query without them. */
 const LATER = [
+  // Hubs before TH255 hold one sign-in for each program.
+  { query: 'CodeOneAccountBots', fields: ['hubAccount'] },
   // Hubs before TH235 do not say why they paused a bot.
-  { query: 'CodeUnpausedBots', fields: ['pauseCause', 'pauseReason'] },
+  { query: 'CodeUnpausedBots', fields: ['hubAccount', 'pauseCause', 'pauseReason'] },
   // Hubs between TH221 and CH23 support automatic placement. Preserve it when reading or changing bots there.
-  { query: 'CodeAnyBots', fields: ['pauseCause', 'pauseReason', 'localModel'] },
+  { query: 'CodeAnyBots', fields: ['hubAccount', 'pauseCause', 'pauseReason', 'localModel'] },
 ] as const;
 
 // Only drop the output selection, never the requested model in variables.
 function without<T extends DocumentNode>(document: T, { query, fields }: (typeof LATER)[number]): T {
   const left: readonly string[] = fields;
   return visit(document, {
-    Field: (field) => left.includes(field.name.value) ? null : undefined,
+    Field: (field) => left.includes((field.alias ?? field.name).value) ? null : undefined,
     Name: (name) => name.value === 'CodeBots' ? { ...name, value: query } : undefined,
   });
 }
