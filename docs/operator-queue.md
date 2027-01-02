@@ -370,7 +370,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (531)
+## 4. Checks that only the operator can do (533)
 
 | Check | What |
 | --- | --- |
@@ -627,6 +627,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-225 | Nightly updater isolation and stable promotion rehearsal |
 | HT-306 | The install of a catalogue entry on a real machine (H60) |
 | HT-226 | Brand marks in their real colours |
+| HT-227 | Read-only file systems are not disks |
 | HT-235 | A check and a web interface entry for an installed application |
 | HT-232 | Switch between the installed desktop channels |
 | HT-308 | The Hosting page of one machine |
@@ -797,6 +798,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-490 | A display session is open in one tab or window of the web client |
 | HT-484 | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) |
 | HT-487 | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) |
+| HT-496 | The MAC address filled from the daemon on a real Mac and on real Linux (RA-075) |
 | HT-495 | The wake relay sends to the broadcast address of each of its networks (RA-075) |
 | HT-497 | The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005) |
 | HT-501 | The notice "connection unstable" on a real slow network (RA-070) |
