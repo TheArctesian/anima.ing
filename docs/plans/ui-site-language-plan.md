@@ -60,6 +60,7 @@ Keep one owner for shared files. Review combined changes before integration.
 
 | Task | Defect | State | Check |
 | --- | --- | --- | --- |
+| DS-10-TIP-ESCAPE | In Code, Escape does not close the thread title tooltip when the pointer is on the title and the keyboard focus is on Scroll to end (UI-027, WCAG 1.4.13). | Not started | At 320 and 390 px, press Escape without moving the pointer. Check that the tooltip closes and the focus and draft stay in place. Check pointer exit separately. |
 | DS-14-PROJECT-FOCUS | After a person selects a project on a phone, Shift+Tab moves Browse folders under the fade (MAT-003, MAT-004). | Not started | Check both Tab directions at 320 px. Keep the focus indicator clear of the fade. Keep the selected project and access choice. |
 
 ### Coverage and evidence
